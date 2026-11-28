@@ -1,4 +1,4 @@
-import base64, sys, os
+import base64, sys, os, math, random
 D=sys.argv[1]; OUT=D+'/fmt'; os.makedirs(OUT,exist_ok=True)
 JOSH='data:image/png;base64,'+base64.b64encode(open(D+'/josh_sq.png','rb').read()).decode()
 FONTS='<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&display=swap">'
@@ -43,7 +43,7 @@ cx,cy=px(.5,.5)
 grid=''.join(f'<line x1="{L+i*(R-L)/10}" y1="{T}" x2="{L+i*(R-L)/10}" y2="{B}"/>' for i in range(11))+''.join(f'<line x1="{L}" y1="{T+i*(B-T)/10}" x2="{R}" y2="{T+i*(B-T)/10}"/>' for i in range(11))
 css=f'''body{{background:#0B0D12;color:#EDEFF3}}
 .glow{{position:absolute;right:-300px;top:-200px;width:1300px;height:1200px;background:radial-gradient(closest-side,rgba(245,183,0,.20),rgba(245,183,0,0))}}
-h1{{position:absolute;left:110px;top:60px;margin:0;width:1500px;font-size:92px;font-weight:900;letter-spacing:-.04em;line-height:1}}
+h1{{position:absolute;left:110px;top:60px;margin:0;width:1500px;font-size:104px;line-height:1;font-weight:900;letter-spacing:-.04em;line-height:1}}
 h1 .serif{{color:#F5C542;font-size:108px;letter-spacing:-.01em}}
 .wy{{display:inline-block;margin-top:6px;font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:150px;letter-spacing:-.01em;line-height:1;background:linear-gradient(100deg,#FFE9A8 0%,#F5C542 35%,#E39A00 70%,#FFD36B 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(245,183,0,.35));padding-right:20px}}
 .sub{{position:absolute;left:114px;top:300px;font-size:32px;color:#8C93A3;font-weight:500}}
@@ -57,11 +57,12 @@ h1 .serif{{color:#F5C542;font-size:108px;letter-spacing:-.01em}}
 .josh{{position:absolute;left:{jx}px;top:{jy}px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}}
 .ph{{width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFE08A,#F5B700 55%,#A87400);padding:7px;box-shadow:0 0 0 3px #0B0D12,0 0 0 6px #F5C542,0 0 90px rgba(245,183,0,.55)}}
 .ph div{{width:100%;height:100%;border-radius:50%;background:url({JOSH}) center 20%/cover, linear-gradient(160deg,#2B3550,#151A26);}}
-.josh b{{margin-top:22px;font-size:40px;font-weight:900;letter-spacing:-.02em}} .josh span{{font-size:27px;color:#F5C542;font-weight:700;margin-top:4px}}
+.pulse{{position:relative;width:60px;height:60px}} .pulse i{{position:absolute;inset:0;border-radius:50%;border:4px solid #F5C542}} .pulse i:nth-child(1){{background:#F5C542;box-shadow:0 0 60px rgba(245,197,66,.9)}} .pulse i:nth-child(2){{inset:-30px;opacity:.5}} .pulse i:nth-child(3){{inset:-62px;opacity:.22}}
+.josh b{{margin-top:56px;font-size:40px;font-weight:900;letter-spacing:-.02em}} .josh span{{font-size:27px;color:#F5C542;font-weight:700;margin-top:4px}}
 .note{{position:absolute;font-size:24px;color:#F5C542;font-weight:600;line-height:1.3}}
 .ft{{position:absolute;left:110px;bottom:46px;font-size:22px;color:#5C6373}}'''
 body=f'''<div class="glow"></div>
-<h1>How to buy a business<br><span class="wy">without your money</span></h1>
+<h1>How to buy a business<br>without your money</h1>
 <div class="hd">{HANDLE}</div>
 <svg width="{W}" height="{H}" style="position:absolute;left:0;top:0">
 <g stroke="#161A22" stroke-width="2">{grid}</g>
@@ -81,7 +82,7 @@ body=f'''<div class="glow"></div>
 <div class="ax" style="left:{L-60}px;top:{cy}px;transform:translateY(-50%)">← All your cash</div>
 <div class="ax" style="right:{W-R-60}px;top:{cy}px;transform:translateY(-50%)">None of your cash →</div>
 {nodes}
-<div class="josh"><div class="ph"><div></div></div><b>100% seller finance</b><span>Josh Li · 2 companies · $0 down</span></div>
+<div class="josh"><div class="pulse"><i></i><i></i><i></i></div><b>100% seller finance</b><span>The Hallelujah structure</span></div>
 '''
 pages.append(page('1_quadrant',W,H,css,body))
 
@@ -107,7 +108,7 @@ h1 .serif{font-size:112px;color:#B4231A}
 .ct b{font-weight:900}
 .ft{position:absolute;left:90px;bottom:70px;font-size:23px;color:#8A8C93;width:1080px;line-height:1.4}'''
 YOU=('#14161B','#F3EFE6'); BANK=('#2D5BFF','#fff'); NOTE=('#F5C542','#14161B'); ROLL=('#7AD9A8','#14161B')
-body=f'''<h1>Same business. <span class="serif">Three ways</span> to pay for it.</h1>
+body=f'''<h1>Same business.<br>3 ways to pay for it.</h1>
 
 <div class="hd">{HANDLE}</div>
 <div class="cols">
@@ -140,57 +141,75 @@ h1 .serif{color:#FF5F5F;font-size:90px}
 .cd{flex:1;height:100%;background:#242832;border-radius:16px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;border:2px solid #2F3440}
 .cd b{font-size:36px;font-weight:800;line-height:1.1} .cd span{font-size:22px;color:#8D93A1;margin-top:8px;font-weight:500}
 .ft{position:absolute;left:84px;bottom:56px;font-size:22px;color:#5E6473}'''
-body=f'''<div class="top"><h1>Funding a business buy, <span class="serif">ranked</span></h1><div class="hd">{HANDLE}</div></div>
+body=f'''<div class="top"><h1>Funding a business buy, ranked</h1><div class="hd">{HANDLE}</div></div>
 
 <div class="list">{rows}</div>
 '''
 pages.append(page('3_tier_list',W,H,css,body))
 
-# ---------- 4. iceberg ----------
-WL=600
-levels=[("THE TIP",["Find a business for sale","Get a bank loan","Pay a 20–30% deposit"],330,'tip'),
- ("SHALLOW",["Seller finance exists","Earn-outs","The seller keeps a slice"],720,''),
- ("DEEP",["Bankers have quarterly quotas","Profit covers repayments 1.5x","$100M is easier to borrow than $1M"],1000,''),
- ("DEEPER",["Email reception, not the owner","Build a board before your first deal","Google “[industry] near me”, zoom out 50km"],1290,''),
- ("THE ABYSS",["No personal guarantee. No security.","First repayment 9 months in","You don't build culture. You inherit it."],1590,'abyss')]
+# ---------- 4. iceberg (deep) ----------
+IW,IH=1600,3400; WL=560
+levels=[("THE TIP",["Find a business for sale","Get a bank loan","Pay a 20–30% deposit"]),
+ ("SHALLOW",["Seller finance exists","Earn-outs","The seller keeps a slice"]),
+ ("BELOW THE SURFACE",["Buy your competitor","$5M + $5M = $10M overnight","Inorganic growth"]),
+ ("DEEP",["Bankers have quarterly quotas","$100M is easier to borrow than $1M","Never ask “how much can you give me?”"]),
+ ("DEEPER",["Answer every question up front","Profit covers repayments 1.5x","Banks lend against the business, not you"]),
+ ("THE TRENCH",["Email reception, not the owner","Google “[industry] near me”, zoom out 50km","Call 100. It takes one."]),
+ ("THE DARK ZONE",["Build a board before your first deal","Borrow the experience you don't have","You inherit the culture. Expect resignations."]),
+ ("THE PRESSURE ZONE",["Offer more than the asking price","Ask for time, not a discount","Something over time beats nothing"]),
+ ("THE BOTTOM",["No personal guarantee","No security","First repayment 9 months in","7 years at 4%"]),
+]
+ABY=[("The Hallelujah structure","100% seller finance"),("The guarantor structure","Guarantor + 30% seller finance + 70% commercial debt")]
+y0=WL+150; step=(IH-y0-620)/(len(levels)-1)
 lv=''
-for t,xs,y,k in levels:
+for i,(t,xs) in enumerate(levels):
+    y=WL-250 if i==0 else y0+(i-1)*step+40
+    k='tip' if i==0 else ''
     lv+=f'<div class="lv {k}" style="top:{y}px"><div class="lt">{t}</div><div class="xs">'+''.join(f'<span>{x}</span>' for x in xs)+'</div></div>'
-tip=[(470,WL),(560,470),(640,420),(700,300),(760,345),(830,250),(900,330),(960,300),(1050,430),(1130,WL)]
-under=[(470,WL),(300,820),(170,1150),(230,1500),(420,1780),(700,1930),(980,1880),(1260,1660),(1420,1300),(1380,920),(1130,WL)]
+aby=''.join(f'<div class="ab"><b>{a}</b><span>{b}</span></div>' for a,b in ABY)
+tip=[(500,WL),(580,450),(650,400),(710,280),(770,330),(840,230),(910,310),(970,280),(1060,410),(1110,WL)]
+under=[(500,WL),(300,860),(180,1300),(150,1800),(260,2300),(430,2700),(640,2950),(900,3000),(1150,2860),(1340,2500),(1450,1950),(1430,1350),(1330,860),(1110,WL)]
 P=lambda pts:' '.join(f'{x},{y}' for x,y in pts)
 facets=''.join(f'<polygon points="{p}" fill="{f}"/>' for p,f in [
- ('700,300 640,420 760,345','#FFFFFF'),('760,345 640,420 700,'+str(WL),'#DDEFFC'),('830,250 760,345 900,330','#FFFFFF'),
- ('900,330 760,345 870,'+str(WL),'#C9E5FA'),('960,300 900,330 1050,430','#EEF8FF'),('1050,430 900,330 1000,'+str(WL),'#B4D9F5'),
- ('560,470 470,'+str(WL)+' 640,420','#E6F4FE'),('1050,430 1130,'+str(WL)+' 1000,'+str(WL),'#A9D2F2')])
-ufac=''.join(f'<polygon points="{p}" fill="rgba(170,220,255,{a})"/>' for p,a in [
- ('470,600 300,820 700,760',.10),('700,760 1130,600 1380,920',.07),('300,820 170,1150 620,1080',.06),('620,1080 1380,920 1420,1300',.05),
- ('170,1150 230,1500 700,1400',.05),('700,1400 1420,1300 1260,1660',.04),('230,1500 420,1780 900,1700',.035),('900,1700 1260,1660 980,1880',.03)])
-css=f'''body{{background:linear-gradient(180deg,#F2FAFF 0px,#CDEBFF {WL}px,#1D7AC4 {WL}px,#0C4A8A 900px,#062A55 1300px,#03132A 1700px,#01060E 2000px);color:#fff}}
+ ('710,280 650,400 770,330','#FFFFFF'),(f'770,330 650,400 720,{WL}','#DDEFFC'),('840,230 770,330 910,310','#FFFFFF'),
+ (f'910,310 770,330 880,{WL}','#C9E5FA'),('970,280 910,310 1060,410','#EEF8FF'),(f'1060,410 910,310 1010,{WL}','#B4D9F5'),
+ (f'580,450 500,{WL} 650,400','#E6F4FE'),(f'1060,410 1110,{WL} 1010,{WL}','#A9D2F2')])
+import random; random.seed(4)
+uf=''
+for (a,b) in zip(under[:-1],under[1:]):
+    cx,cy=800+random.randint(-150,150),(a[1]+b[1])/2*0.55+900
+    uf+=f'<polygon points="{a[0]},{a[1]} {b[0]},{b[1]} {cx},{cy}" fill="rgba(170,220,255,{random.uniform(.03,.09):.3f})"/>'
+bub=''.join(f'<circle cx="{random.randint(80,1520)}" cy="{random.randint(WL+80,IH-200)}" r="{random.choice([3,4,5,7])}" fill="none" stroke="rgba(200,235,255,.25)" stroke-width="2"/>' for _ in range(60))
+css=f'''body{{background:linear-gradient(180deg,#F2FAFF 0px,#CDEBFF {WL}px,#1D7AC4 {WL}px,#0E4E8F 1000px,#083366 1600px,#041C3D 2300px,#020C1D 2900px,#000207 {IH}px);color:#fff}}
 .top{{position:absolute;left:80px;right:80px;top:60px;display:flex;justify-content:space-between;align-items:flex-start;color:#0A2340;z-index:2}}
 h1{{margin:0;font-size:112px;font-weight:900;letter-spacing:-.045em;line-height:.95}}
-h1 .serif{{font-size:128px;color:#1F6FB5;letter-spacing:-.01em}}
 .hd{{font-size:26px;font-weight:800;margin-top:18px}}
 svg{{position:absolute;left:0;top:0}}
 .lv{{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:2}}
 .lt{{font-size:24px;font-weight:900;letter-spacing:.24em;color:rgba(255,255,255,.55)}}
-.xs{{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1300px}}
-.xs span{{font-size:34px;font-weight:800;letter-spacing:-.01em;padding:14px 28px;border-radius:999px;background:rgba(6,30,60,.55);border:2px solid rgba(160,215,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.25)}}
+.xs{{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1360px}}
+.xs span{{font-size:34px;font-weight:800;letter-spacing:-.01em;padding:14px 28px;border-radius:999px;background:rgba(6,30,60,.6);border:2px solid rgba(160,215,255,.32);box-shadow:0 10px 30px rgba(0,0,0,.25)}}
 .tip .lt{{color:#0A2340;opacity:.6}} .tip .xs span{{background:#0A2340;border-color:#0A2340;color:#fff}}
-.abyss .lt{{color:#F5C542;opacity:.9}} .abyss .xs span{{background:linear-gradient(180deg,#FFE08A,#F5C542);color:#1A1405;border-color:#FFE9A8;box-shadow:0 0 40px rgba(245,197,66,.35)}}'''
-body=f'''<svg width="1600" height="2000">
-<defs><linearGradient id="ug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED4FA" stop-opacity=".55"/><stop offset=".5" stop-color="#3E8FD0" stop-opacity=".22"/><stop offset="1" stop-color="#0A2E5C" stop-opacity=".1"/></linearGradient>
+.aby{{position:absolute;left:80px;right:80px;bottom:110px;display:flex;flex-direction:column;align-items:center;gap:22px;z-index:2}}
+.aby .lt{{color:#F5C542;opacity:1;font-size:30px;letter-spacing:.3em}}
+.ab{{width:100%;border-radius:34px;padding:34px 44px;background:linear-gradient(180deg,#FFE7A0,#F5C542 60%,#D99A00);color:#1A1405;box-shadow:0 0 80px rgba(245,197,66,.45),inset 0 2px 0 rgba(255,255,255,.7);text-align:center}}
+.ab b{{display:block;font-size:56px;font-weight:900;letter-spacing:-.03em}} .ab span{{display:block;font-size:36px;font-weight:800;margin-top:6px;opacity:.85}}'''
+body=f'''<svg width="{IW}" height="{IH}">
+<defs><linearGradient id="ug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED4FA" stop-opacity=".5"/><stop offset=".45" stop-color="#3E8FD0" stop-opacity=".18"/><stop offset="1" stop-color="#0A2E5C" stop-opacity=".06"/></linearGradient>
 <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BFE2FB"/></linearGradient>
-<radialGradient id="ray" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#BFE6FF" stop-opacity=".25"/><stop offset="1" stop-color="#BFE6FF" stop-opacity="0"/></radialGradient></defs>
-<rect x="0" y="{WL}" width="1600" height="900" fill="url(#ray)"/>
-<polygon points="{P(under)}" fill="url(#ug)" stroke="rgba(190,230,255,.35)" stroke-width="3"/>{ufac}
+<radialGradient id="ray" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#BFE6FF" stop-opacity=".28"/><stop offset="1" stop-color="#BFE6FF" stop-opacity="0"/></radialGradient>
+<radialGradient id="gold" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#F5C542" stop-opacity=".35"/><stop offset="1" stop-color="#F5C542" stop-opacity="0"/></radialGradient></defs>
+<rect x="0" y="{WL}" width="{IW}" height="1200" fill="url(#ray)"/>
+<rect x="0" y="{IH-900}" width="{IW}" height="900" fill="url(#gold)"/>
+<polygon points="{P(under)}" fill="url(#ug)" stroke="rgba(190,230,255,.3)" stroke-width="3"/>{uf}{bub}
 <polygon points="{P(tip)}" fill="url(#tg)"/>{facets}
 <path d="M0 {WL} Q 100 {WL-14} 200 {WL} T 400 {WL} T 600 {WL} T 800 {WL} T 1000 {WL} T 1200 {WL} T 1400 {WL} T 1600 {WL} V {WL+30} H 0 Z" fill="#2E8BD6" opacity=".9"/>
-<line x1="0" y1="{WL+2}" x2="1600" y2="{WL+2}" stroke="#E6F6FF" stroke-width="4" opacity=".8"/>
+<line x1="0" y1="{WL+2}" x2="{IW}" y2="{WL+2}" stroke="#E6F6FF" stroke-width="4" opacity=".8"/>
 </svg>
-<div class="top"><h1>The <span class="serif">acquisition</span><br>iceberg</h1><div class="hd">{HANDLE}</div></div>
-{lv}'''
-pages.append(page('4_iceberg',W,H,css,body))
+<div class="top"><h1>The acquisition<br>iceberg</h1><div class="hd">{HANDLE}</div></div>
+{lv}
+<div class="aby"><div class="lt">THE ABYSS</div>{aby}</div>'''
+pages.append(page('4_iceberg',IW,IH,css,body))
 
 # ---------- 5. receipt ----------
 lines=[("Purchase price","PAID BY SELLER"),("Deposit","$0.00"),("Personal guarantee","NONE"),("Security over assets","NONE"),
@@ -223,54 +242,186 @@ pages.append(page('5_receipt',1600,2000,css,body))
 # ---------- 6. midwit bell curve ----------
 import math
 pts=' '.join(f'{100+i*7},{1560-980*math.exp(-((i*7-700)/250)**2/2)}' for i in range(201))
-SKIN='#F2D3B3'; LINE='#1A1A1A'
-def happy(cx,cy):
-    return f'''<g transform="translate({cx},{cy})" stroke="{LINE}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-<path d="M-120 170 Q -110 60 0 60 Q 110 60 120 170" fill="#7FB3E8"/>
-<ellipse cx="0" cy="-20" rx="110" ry="125" fill="{SKIN}"/>
-<path d="M-100 -80 Q -60 -150 0 -145 Q 70 -150 105 -75" fill="none"/>
-<circle cx="-38" cy="-35" r="9" fill="{LINE}"/><circle cx="38" cy="-35" r="9" fill="{LINE}"/>
-<path d="M-55 30 Q 0 95 55 30" fill="#fff"/><path d="M-20 62 Q 0 80 20 62" fill="#E8787A" stroke-width="4"/>
-<path d="M-75 5 Q -65 15 -55 8" fill="none" stroke="#E79A8E"/><path d="M75 5 Q 65 15 55 8" fill="none" stroke="#E79A8E"/></g>'''
-def stressed(cx,cy):
-    return f'''<g transform="translate({cx},{cy})" stroke="{LINE}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-<path d="M-130 180 Q -120 70 0 70 Q 120 70 130 180" fill="#C9C9C9"/>
-<ellipse cx="0" cy="-15" rx="112" ry="128" fill="{SKIN}"/>
-<path d="M-112 -40 L -95 -120 L -60 -95 L -40 -150 L -5 -110 L 25 -155 L 50 -105 L 85 -135 L 100 -80 L 115 -45" fill="#5A4636"/>
-<circle cx="-45" cy="-20" r="34" fill="#fff" fill-opacity=".6"/><circle cx="45" cy="-20" r="34" fill="#fff" fill-opacity=".6"/><line x1="-11" y1="-20" x2="11" y2="-20"/>
-<path d="M-60 -22 Q -45 -8 -30 -22" fill="none"/><path d="M30 -22 Q 45 -8 60 -22" fill="none"/>
-<path d="M-70 -70 L -25 -55" /><path d="M70 -70 L 25 -55"/>
-<path d="M-45 14 Q -52 60 -40 90" fill="none" stroke="#5BB7F2" stroke-width="10"/><path d="M45 14 Q 52 60 40 90" fill="none" stroke="#5BB7F2" stroke-width="10"/>
-<path d="M-40 70 Q 0 35 40 70 Q 0 55 -40 70 Z" fill="#7A2E2E"/>
-<path d="M95 -95 Q 112 -70 98 -55 Q 82 -70 95 -95 Z" fill="#8FD3FF" stroke-width="4"/></g>'''
-def sage(cx,cy):
-    return f'''<g transform="translate({cx},{cy})" stroke="{LINE}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-<circle cx="0" cy="0" r="190" fill="#F5C542" fill-opacity=".18" stroke="none"/>
-<path d="M-150 190 Q -160 -40 -100 -130 Q 0 -230 100 -130 Q 160 -40 150 190 Z" fill="#2B2F3A"/>
-<ellipse cx="0" cy="-5" rx="85" ry="105" fill="{SKIN}"/>
-<path d="M-50 -20 Q -32 -8 -14 -20" fill="none"/><path d="M14 -20 Q 32 -8 50 -20" fill="none"/>
-<path d="M-55 25 Q -40 10 -20 18 L 0 28 L 20 18 Q 40 10 55 25" fill="none"/>
-<path d="M-60 40 Q 0 160 60 40 Q 30 70 0 70 Q -30 70 -60 40 Z" fill="#EDEDED"/>
-<path d="M-18 55 Q 0 66 18 55" fill="none" stroke-width="5"/></g>'''
+SK='#F4F1EC'; LN='#111'
+def brainlet(cx,cy):
+    return f'''<g transform="translate({cx},{cy})" stroke="{LN}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M-115 200 Q -110 95 -40 80 L 40 80 Q 110 95 115 200" fill="#fff"/>
+<path d="M-60 -150 Q -120 -120 -118 -30 Q -115 60 -40 95 Q 0 110 40 95 Q 112 60 110 -30 Q 108 -125 50 -150 Q 0 -168 -60 -150 Z" fill="{SK}"/>
+<path d="M-30 -165 Q -20 -190 0 -192 Q 22 -188 28 -164" />
+<ellipse cx="-42" cy="-30" rx="26" ry="30" fill="#fff"/><ellipse cx="42" cy="-30" rx="26" ry="30" fill="#fff"/>
+<circle cx="-38" cy="-24" r="9" fill="{LN}"/><circle cx="46" cy="-24" r="9" fill="{LN}"/>
+<path d="M-8 -5 Q 0 18 8 -2"/>
+<path d="M-62 30 Q 0 90 62 30 Q 0 55 -62 30 Z" fill="#fff"/>
+<path d="M-90 -60 Q -100 -40 -92 -20"/><path d="M90 -60 Q 100 -40 92 -20"/></g>'''
+def crier(cx,cy):
+    return f'''<g transform="translate({cx},{cy})" stroke="{LN}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M-120 200 Q -115 100 -45 85 L 45 85 Q 115 100 120 200" fill="#fff"/>
+<path d="M-70 -140 Q -125 -100 -120 -10 Q -112 70 -40 100 Q 0 112 40 100 Q 112 70 118 -10 Q 125 -100 70 -140 Q 0 -165 -70 -140 Z" fill="{SK}"/>
+<path d="M-60 -150 Q 0 -175 60 -150" />
+<circle cx="-45" cy="-25" r="36" fill="#fff" fill-opacity=".35"/><circle cx="45" cy="-25" r="36" fill="#fff" fill-opacity=".35"/><path d="M-9 -28 Q 0 -34 9 -28"/>
+<path d="M-118 -30 L -81 -27"/><path d="M118 -30 L 81 -27"/>
+<path d="M-62 -28 Q -45 -18 -28 -28"/><path d="M28 -28 Q 45 -18 62 -28"/>
+<path d="M-75 -70 Q -45 -82 -20 -64"/><path d="M75 -70 Q 45 -82 20 -64"/>
+<path d="M-45 12 C -55 50 -35 70 -50 110" stroke="#4AA8F0" stroke-width="9"/><path d="M45 12 C 55 50 35 70 50 110" stroke="#4AA8F0" stroke-width="9"/>
+<path d="M-38 62 Q 0 30 38 62 L 30 74 Q 0 56 -30 74 Z" fill="#5E1F1F"/>
+<path d="M-6 0 Q 0 16 6 2"/></g>'''
+def monk(cx,cy):
+    return f'''<g transform="translate({cx},{cy})" stroke="{LN}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<circle r="210" fill="#F5C542" fill-opacity=".16" stroke="none"/>
+<path d="M-160 210 Q -170 -40 -105 -140 Q 0 -250 105 -140 Q 170 -40 160 210 Z" fill="#1B1B1F"/>
+<path d="M-80 -60 Q -95 40 -40 95 Q 0 115 40 95 Q 95 40 80 -60 Q 40 -110 0 -110 Q -40 -110 -80 -60 Z" fill="{SK}"/>
+<circle cx="-34" cy="-12" r="11" fill="#9BE7FF" stroke="none"/><circle cx="34" cy="-12" r="11" fill="#9BE7FF" stroke="none"/>
+<circle cx="-34" cy="-12" r="22" fill="#9BE7FF" fill-opacity=".25" stroke="none"/><circle cx="34" cy="-12" r="22" fill="#9BE7FF" fill-opacity=".25" stroke="none"/>
+<path d="M-58 -42 L -14 -32"/><path d="M58 -42 L 14 -32"/>
+<path d="M-6 8 Q 0 26 6 10"/><path d="M-26 52 Q 0 62 26 52"/></g>'''
 css='''body{background:#FFFFFF;color:#111}
 .top{position:absolute;left:80px;right:80px;top:60px;display:flex;justify-content:space-between}
 h1{margin:0;font-size:96px;font-weight:900;letter-spacing:-.045em;line-height:.98;width:1180px}
-h1 .serif{font-size:110px;color:#2D5BFF;letter-spacing:-.01em}
 .hd{font-size:26px;font-weight:800;color:#444;margin-top:18px}
 svg{position:absolute;left:0;top:0}
 .b{position:absolute;font-weight:900;line-height:1.12;text-align:center;letter-spacing:-.01em}
 .side{width:400px;font-size:42px;background:#111;color:#fff;padding:30px 28px;border-radius:30px}
 .mid{left:440px;top:300px;width:720px;font-size:34px;color:#C4261C;background:#FFF1F0;border:4px solid #C4261C;border-radius:30px;padding:30px 34px}
 .pct{position:absolute;top:1590px;font-size:34px;font-weight:900;color:#111;transform:translateX(-50%)}'''
-body=f'''<div class="top"><h1>How to buy your first business <span class="serif">with no money</span></h1><div class="hd">{HANDLE}</div></div>
+body=f'''<div class="top"><h1>How to buy your first business with no money</h1><div class="hd">{HANDLE}</div></div>
 <svg width="1600" height="2000"><polygon points="100,1560 {pts} 1500,1560" fill="#EEF2FF"/><polyline points="{pts}" fill="none" stroke="#2D5BFF" stroke-width="7"/>
 <line x1="100" y1="1560" x2="1500" y2="1560" stroke="#111" stroke-width="5"/>
-{happy(290,940)}{stressed(800,800)}{sage(1310,920)}</svg>
+{brainlet(290,920)}{crier(800,800)}{monk(1310,900)}</svg>
 <div class="b side" style="left:90px;top:1170px">“Ask the owner if you can pay him over time.”</div>
 <div class="b side" style="right:90px;top:1170px;background:#2D5BFF">“Ask the owner if you can pay him over time.”</div>
 <div class="b mid">“You need a 30% deposit, an 800 credit score, an MBA, three investors, a 40-page business plan and ten years in the industry first.”</div>
-<div class="pct" style="left:290px">first-timer</div><div class="pct" style="left:800px">overthinker</div><div class="pct" style="left:1310px">done it twice</div>'''
+<div class="pct" style="left:290px">IQ 55</div><div class="pct" style="left:800px">IQ 100</div><div class="pct" style="left:1310px">IQ 145</div>'''
 pages.append(page('6_midwit',1600,2000,css,body))
+
+# ---------- 7. dealmakers ----------
+dm=[("JR","John D. Rockefeller","Standard Oil","Bought out his rivals, one refinery at a time","Roll up the competition"),
+ ("HS","Henry Singleton","Teledyne","Used expensive stock to buy 130 companies in the 1960s","Pay with paper"),
+ ("WB","Warren Buffett","Berkshire Hathaway","Used insurance float to buy whole companies","Other people's money, forever"),
+ ("JM","John Malone","TCI","Rolled up cable systems with debt and tax smarts","Leverage the cash flow"),
+ ("KKR","Kohlberg Kravis Roberts","RJR Nabisco, 1989","$25B leveraged buyout, the biggest of its era","Borrow against the target"),
+ ("ML","Mark Leonard","Constellation Software","Buys small software companies and never sells","Buy small, hold forever"),
+ ("JL","Josh Li","G&L M&A","Bought 2 companies at 25, 100% seller financed","Let the seller be the bank")]
+cards=''
+for i,(m,n,c,what,move) in enumerate(dm):
+    gold=' gold' if m=='JL' else ''
+    cards+=f'<div class="cd{gold}"><div class="mv">{move}</div><div class="who"><div class="mo">{m}</div><div><b>{n}</b><span>{c}</span></div></div><p>{what}</p></div>'
+css='''body{background:#0E0F12;color:#F2F2F2}
+.top{position:absolute;left:80px;right:80px;top:64px;display:flex;justify-content:space-between}
+h1{margin:0;font-size:100px;font-weight:900;letter-spacing:-.045em;line-height:.96}
+.hd{font-size:26px;font-weight:800;color:#9AA0AA;margin-top:18px}
+.g{position:absolute;left:80px;right:80px;top:330px;bottom:80px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:22px}
+.cd{background:#17191E;border:2px solid #262A31;border-radius:28px;padding:30px 34px;display:flex;flex-direction:column;justify-content:space-between}
+.cd.gold{grid-column:span 2;background:linear-gradient(135deg,#FFE7A0,#F5C542 55%,#D99A00);color:#1A1405;border-color:#FFE9A8;box-shadow:0 0 90px rgba(245,197,66,.35)}
+.mv{font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1.02}
+.gold .mv{font-size:64px}
+.who{display:flex;align-items:center;gap:18px}
+.mo{width:70px;height:70px;border-radius:50%;background:#262A31;display:grid;place-items:center;font-weight:900;font-size:24px;color:#F5C542;flex:none}
+.gold .mo{background:#1A1405}
+.who b{display:block;font-size:30px;font-weight:800} .who span{display:block;font-size:24px;font-weight:700;color:#8C929C}
+.gold .who span{color:#5A4300}
+.cd p{margin:0;font-size:27px;font-weight:700;color:#C9CDD4;line-height:1.25}
+.gold p{color:#2A2006;font-size:32px}'''
+body=f'''<div class="top"><h1>7 dealmakers.<br>7 ways to buy a company.</h1><div class="hd">{HANDLE}</div></div><div class="g">{cards}</div>'''
+pages.append(page('7_dealmakers',1600,2000,css,body))
+
+# ---------- 8. flowchart ----------
+css='''body{background:#F7F7F4;color:#111}
+.top{position:absolute;left:80px;right:80px;top:64px;display:flex;justify-content:space-between}
+h1{margin:0;font-size:104px;font-weight:900;letter-spacing:-.045em;line-height:.96}
+.hd{font-size:26px;font-weight:800;color:#555;margin-top:18px}
+svg{position:absolute;left:0;top:0}
+.n{position:absolute;transform:translate(-50%,-50%);text-align:center;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.q{background:#111;color:#fff;font-size:38px;padding:26px 36px;border-radius:24px;width:640px}
+.no{background:#fff;color:#C4261C;border:5px solid #C4261C;font-size:34px;padding:20px 28px;border-radius:22px;width:380px}
+.yes{background:linear-gradient(180deg,#FFE7A0,#F5C542);color:#1A1405;font-size:46px;padding:30px 40px;border-radius:28px;width:640px;box-shadow:0 20px 60px rgba(245,183,0,.35)}
+.lb{position:absolute;font-size:30px;font-weight:900;transform:translate(-50%,-50%);background:#F7F7F4;padding:0 10px}'''
+Y=[420,700,980,1260,1540,1820]; X=560; XN=1250
+qs=["Is it profitable?","Does the profit cover repayments 1.5x?","Will the seller finance part of it?","Will a bank lend the rest?","Is the owner tired, with no succession plan?"]
+nos=["Walk away","Ask for a longer term or a lower price","Find a guarantor or another seller","Ask the seller to finance more",""]
+nodes=''.join(f'<div class="n q" style="left:{X}px;top:{y}px">{q}</div>' for q,y in zip(qs,Y))
+nodes+=''.join(f'<div class="n no" style="left:{XN}px;top:{y}px">{t}</div>' for t,y in zip(nos[:4],Y))
+nodes+=f'<div class="n yes" style="left:{X}px;top:{Y[5]}px">Buy it. With their money.</div>'
+lines=''.join(f'<line x1="{X}" y1="{Y[i]+60}" x2="{X}" y2="{Y[i+1]-62}" stroke="#111" stroke-width="6" marker-end="url(#a)"/>' for i in range(5))
+lines+=''.join(f'<line x1="{X+330}" y1="{y}" x2="{XN-200}" y2="{y}" stroke="#C4261C" stroke-width="6" marker-end="url(#r)"/>' for y in Y[:4])
+lbls=''.join(f'<div class="lb" style="left:{X+50}px;top:{(Y[i]+Y[i+1])/2}px">YES</div>' for i in range(5))
+lbls+=''.join(f'<div class="lb" style="left:{(X+330+XN-200)/2}px;top:{y-34}px;color:#C4261C">NO</div>' for y in Y[:4])
+body=f'''<svg width="1600" height="2000"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C4261C"/></marker></defs>{lines}</svg>
+<div class="top"><h1>Should you buy<br>this business?</h1><div class="hd">{HANDLE}</div></div>{nodes}{lbls}'''
+pages.append(page('8_flowchart',1600,2000,css,body))
+
+# ---------- 9. periodic table ----------
+groups={"Funding":"#F5C542","Terms":"#7AD9A8","Sourcing":"#6FA8FF","Banks":"#FF8A8A","After you buy":"#C3A6FF"}
+els=[("Sf","Seller finance","Funding"),("Sn","Seller note","Funding"),("Cd","Commercial debt","Funding"),("Gu","Guarantor","Funding"),("Ro","Rollover equity","Funding"),("Eo","Earn-out","Funding"),
+ ("Pg","Personal guarantee","Terms"),("Se","Security","Terms"),("Ph","Payment holiday","Terms"),("Dc","1.5x debt cover","Terms"),("Tm","Term","Terms"),("Ir","Interest rate","Terms"),
+ ("Nm","“Near me”","Sourcing"),("Cc","Cold call","Sourcing"),("Rc","Reception email","Sourcing"),("Kp","Kingpin","Sourcing"),("Bd","Board","Sourcing"),("Fs","Fire sale","Sourcing"),
+ ("Qu","Quota","Banks"),("Fc","Free cash flow","Banks"),("Tx","Tax paid","Banks"),("Su","Super paid","Banks"),("Bn","Bankable story","Banks"),("Up","Up-front answers","Banks"),
+ ("Ig","Inorganic growth","After you buy"),("Cu","Culture","After you buy"),("Op","Optimise","After you buy"),("Fl","Flip","After you buy"),("Ho","Hold","After you buy"),("Mm","Make money","After you buy")]
+tiles=''.join(f'<div class="t" style="--c:{groups[g]}"><i>{i+1}</i><b>{s}</b><span>{n}</span></div>' for i,(s,n,g) in enumerate(els))
+leg=''.join(f'<div class="lg"><em style="background:{c}"></em>{g}</div>' for g,c in groups.items())
+css='''body{background:#0F1115;color:#fff}
+.top{position:absolute;left:70px;right:70px;top:64px;display:flex;justify-content:space-between}
+h1{margin:0;font-size:96px;font-weight:900;letter-spacing:-.045em;line-height:.96}
+.hd{font-size:26px;font-weight:800;color:#9AA0AA;margin-top:18px}
+.grid{position:absolute;left:70px;right:70px;top:340px;display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.t{aspect-ratio:1/1.12;background:color-mix(in srgb,var(--c) 18%,#14171C);border:3px solid var(--c);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.t i{font-style:normal;font-size:20px;font-weight:800;color:var(--c)} .t b{font-size:84px;font-weight:900;letter-spacing:-.04em;line-height:1;color:#fff}
+.t span{font-size:20px;font-weight:800;color:#E6E8EC;line-height:1.1}
+.legend{position:absolute;left:70px;right:70px;bottom:80px;display:flex;flex-wrap:wrap;gap:16px 34px;justify-content:center}
+.lg{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:900} .lg em{width:30px;height:30px;border-radius:8px}'''
+body=f'''<div class="top"><h1>The periodic table<br>of acquisitions</h1><div class="hd">{HANDLE}</div></div><div class="grid">{tiles}</div><div class="legend">{leg}</div>'''
+pages.append(page('9_periodic',1600,2000,css,body))
+
+# ---------- 10. radius map ----------
+CX,CY=800,1150
+rings=''.join(f'<circle cx="{CX}" cy="{CY}" r="{r}" fill="none" stroke="#F5C542" stroke-opacity="{o}" stroke-width="4" stroke-dasharray="{d}"/>' for r,o,d in [(250,.9,"0"),(480,.6,"16 12"),(700,.35,"16 12")])
+random.seed(9)
+roads=''.join(f'<path d="M{random.randint(-100,1700)} {random.randint(300,2100)} Q {random.randint(0,1600)} {random.randint(300,2000)} {random.randint(-100,1700)} {random.randint(300,2100)}" stroke="#232833" stroke-width="{random.choice([6,10,16])}" fill="none"/>' for _ in range(22))
+dots=''.join(f'<circle cx="{CX+math.cos(a)*r}" cy="{CY+math.sin(a)*r}" r="9" fill="#5C6475"/>' for a,r in [(random.uniform(0,6.28),random.uniform(120,690)) for _ in range(40)])
+pins=[(-0.9,330,"Tired owner, 30 years in",False),(2.3,560,"No succession plan",False),(0.5,620,"Your biggest competitor",False),(-2.4,600,"Burnt out, wants out",False),(1.4,420,"The local kingpin",True)]
+pinh=''
+for a,r,t,g in pins:
+    x,y=CX+math.cos(a)*r,CY+math.sin(a)*r
+    pinh+=f'<div class="pin{" g" if g else ""}" style="left:{x}px;top:{y}px"><div class="pt"></div><b>{t}</b></div>'
+css='''body{background:#12151B;color:#fff}
+.top{position:absolute;left:80px;right:80px;top:64px;display:flex;justify-content:space-between;z-index:3}
+h1{margin:0;font-size:100px;font-weight:900;letter-spacing:-.045em;line-height:.96}
+.hd{font-size:26px;font-weight:800;color:#9AA0AA;margin-top:18px}
+svg{position:absolute;left:0;top:0}
+.rl{position:absolute;font-size:30px;font-weight:900;color:#F5C542;transform:translate(-50%,-50%);background:#12151B;padding:2px 12px;border-radius:10px}
+.you{position:absolute;left:800px;top:1150px;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:40px;font-weight:900;box-shadow:0 0 0 14px rgba(255,255,255,.15),0 0 0 30px rgba(255,255,255,.06)}
+.pin{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+.pin .pt{width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;margin-bottom:-2px;order:2}
+.pin b{order:1;font-size:30px;font-weight:900;background:#fff;color:#111;padding:10px 18px;border-radius:14px;margin-bottom:12px;white-space:nowrap}
+.pin.g .pt{background:#F5C542;box-shadow:0 0 40px rgba(245,197,66,.8)} .pin.g b{background:#F5C542;font-size:38px}'''
+body=f'''<svg width="1600" height="2000">{roads}{dots}{rings}</svg>
+<div class="top"><h1>Your next acquisition<br>is within 50km.</h1><div class="hd">{HANDLE}</div></div>
+<div class="rl" style="left:{CX}px;top:{CY-250}px">10km</div><div class="rl" style="left:{CX}px;top:{CY-480}px">25km</div><div class="rl" style="left:{CX}px;top:{CY-700}px">50km</div>
+<div class="you">YOU</div>{pinh}'''
+pages.append(page('10_radius',1600,2000,css,body))
+
+# ---------- 11. two paths ----------
+rows=[("DAY 1","0 clients. A lease, a logo and hope.","Clients, staff and revenue from the first morning."),
+ ("MONTH 6","Still figuring out what sells.","Fixing what the last owner ignored."),
+ ("YEAR 1","Hoping to break even.","The business is paying the seller back."),
+ ("YEAR 3","Maybe a real business.","Buying the competitor down the road.")]
+rr=''.join(f'<div class="r"><div class="w">{w}</div><div class="a">{a}</div><div class="bb">{b}</div></div>' for w,a,b in rows)
+css='''body{background:#F4F1EA;color:#111}
+.top{position:absolute;left:80px;right:80px;top:64px;display:flex;justify-content:space-between}
+h1{margin:0;font-size:104px;font-weight:900;letter-spacing:-.045em;line-height:.96}
+.hd{font-size:26px;font-weight:800;color:#555;margin-top:18px}
+.hdr{position:absolute;left:80px;right:80px;top:350px;display:grid;grid-template-columns:200px 1fr 1fr;gap:20px}
+.hdr div{font-size:44px;font-weight:900;letter-spacing:-.02em;padding:22px 26px;border-radius:22px}
+.hdr .x1{background:#fff;border:4px solid #111} .hdr .x2{background:#111;color:#F5C542}
+.rows{position:absolute;left:80px;right:80px;top:500px;bottom:80px;display:grid;grid-auto-rows:1fr;gap:20px}
+.r{display:grid;grid-template-columns:200px 1fr 1fr;gap:20px}
+.w{display:grid;place-items:center;font-size:30px;font-weight:900;letter-spacing:.08em;background:#E4DED1;border-radius:22px;text-align:center}
+.a,.bb{display:flex;align-items:center;padding:26px 30px;border-radius:22px;font-size:40px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.a{background:#fff;border:4px solid #111;color:#555}
+.bb{background:linear-gradient(135deg,#FFE7A0,#F5C542);color:#1A1405}'''
+body=f'''<div class="top"><h1>Start one<br>or buy one?</h1><div class="hd">{HANDLE}</div></div>
+<div class="hdr"><div></div><div class="x1">Start from scratch</div><div class="x2">Buy with seller finance</div></div><div class="rows">{rr}</div>'''
+pages.append(page('11_two_paths',1600,2000,css,body))
 
 
 open(OUT+'/list.txt','w').write('\n'.join(f'{n} {w} {h}' for n,w,h in pages))
