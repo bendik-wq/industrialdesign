@@ -50,11 +50,15 @@ h1{{position:absolute;left:0;right:0;top:70px;margin:0;text-align:center;font-si
 {nodes}<div class="hd">{HANDLE}</div>'''
     return page(name,W,H,css,body)
 
-items=[("Pay all cash",.05,.94),("Start from scratch",.15,.80),("Bank loan",.24,.70),("Home equity loan",.36,.90),
- ("Franchise",.16,.40),("SBA 7(a) · US",.38,.80),("Earn-out",.33,.58),("50/50 partner",.40,.27),
- ("Bank + seller note",.56,.72),("Bank + seller rollover",.46,.47),("Existing business + bank<br>+ seller note",.80,.80),
- ("Outside guarantor + bank<br>+ seller note",.84,.62),("100% seller finance",.92,.95),
- ("Equity investor",.70,.30),("Family money",.84,.38),("Search fund",.85,.20),("Private equity backing",.88,.07),("Sweat equity",.66,.13)]
+items=[("Pay all cash",.05,.95),("Start from scratch",.13,.80),("Home equity loan",.26,.91),("SBA 7(a) · US",.34,.78),
+ ("Bank loan",.20,.68),("Earn-out",.40,.60),("Franchise",.14,.40),("50/50 partner",.30,.26),
+ ("100% seller finance",.95,.96),
+ ("Bank + seller note",.74,.88),
+ ("Existing business + bank<br>+ seller note",.90,.80),
+ ("Outside guarantor + bank<br>+ seller note",.76,.715),
+ ("Bank + seller rollover",.92,.61),
+ ("Bank + seller note<br>+ rollover",.68,.585),
+ ("Equity investor",.62,.34),("Family money",.86,.36),("Search fund",.78,.18),("Private equity backing",.92,.06),("Sweat equity",.58,.12)]
 pages.append(quad('1_quadrant','How to buy a business<br>without your money',items,
  ("You keep control ↑","↓ You give it away","← All your cash","None of your cash →"),
  ("YOUR MONEY · YOUR COMPANY","THEIR MONEY · YOUR COMPANY","YOUR MONEY · THEIR COMPANY","THEIR MONEY · THEIR COMPANY")))
@@ -269,7 +273,7 @@ pages.append(page('6_midwit',1600,2000,css,body))
 # ---------- 7. dealmakers (quadrant) ----------
 dm=[("Rockefeller<br>Standard Oil",.30,.80,"JR"),("Singleton<br>Teledyne",.56,.42,"HS"),("Buffett<br>Berkshire Hathaway",.76,.90,"WB"),
  ("Malone<br>TCI",.88,.68,"JM"),("KKR<br>RJR Nabisco",.95,.97,"KKR"),("Leonard<br>Constellation Software",.18,.14,"ML"),
- ("Josh Li<br>JC Health Group",.93,.12,"JL"),("Welch<br>General Electric",.40,.66,"JW"),("Icahn<br>Icahn Enterprises",.64,.66,"CI"),
+ ("Josh Li<br>JC Health Group",.93,.12,"JL"),("Welch<br>General Electric",.24,.64,"JW"),("Icahn<br>Icahn Enterprises",.64,.66,"CI"),
  ("Jacobs<br>United Rentals",.72,.24,"BJ")]
 COINC={"JR":"#FF8A5B","HS":"#6FA8FF","WB":"#7AD9A8","JM":"#C3A6FF","KKR":"#FF6B8B","ML":"#5ED3E0","JL":"#F5C542","JW":"#9FB3C8","CI":"#FFB86B","BJ":"#B8E986"}
 pages.append(quad('7_dealmakers','How the greatest dealmakers<br>bought companies',dm,
