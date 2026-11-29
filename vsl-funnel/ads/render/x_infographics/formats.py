@@ -28,7 +28,7 @@ items=[
  ("Bank + seller note + rollover","",.70,.555,"p"),
  ("Equity investor","Their money, a slice of you",.70,.30,"n"),
  ("Family money","Every holiday is a board meeting",.84,.38,"n"),
- ("Bank (guarantor)<br>+ seller finances the rest","",.89,.665,"p"),
+ ("Outside guarantor + bank<br>+ seller finances the rest","",.89,.665,"p"),
  ("Search fund","Investors own most of it",.85,.20,"n"),
  ("Private equity backing","They own the majority",.88,.07,"n"),
  ("Sweat equity","Work for a slice",.66,.13,"n"),
@@ -121,7 +121,7 @@ body=f'''<h1>Same business.<br>3 ways to pay for it.</h1>
 pages.append(page('2_capital_stack',W,H,css,body))
 
 # ---------- 3. tier list ----------
-tiers=[("S","#FF5F5F",[("100% seller finance",""),("Bank (guarantor) + seller note",""),("Bank + seller note + rollover","$0 in, give a slice")]),
+tiers=[("S","#FF5F5F",[("100% seller finance",""),("Outside guarantor + bank + seller note",""),("Bank + seller note + rollover","$0 in, give a slice")]),
  ("A","#FFA654",[("Bank + seller note",""),("SBA + seller note on standby","US · note covers part of the deposit")]),
  ("B","#FFD66B",[("SBA 7(a) loan","US · ~10% down"),("Earn-out","pay part later, if it performs"),("Seller rollover","seller stays in")]),
  ("C","#C7E86B",[("Bank loan alone","big deposit"),("Equity investor","you give up a slice"),("Search fund","investors own most")]),
@@ -155,11 +155,11 @@ levels=[("THE TIP",["Find a business for sale","Get a bank loan","Pay a 20–30%
  ("DEEP",["Bankers have quarterly quotas","$100M is easier to borrow than $1M","Never ask “how much can you give me?”"]),
  ("DEEPER",["Answer every question up front","Profit covers repayments 1.5x","Banks lend against the business, not you"]),
  ("THE TRENCH",["Email reception, not the owner","Google “[industry] near me”, zoom out 50km","Call 100. It takes one."]),
- ("THE DARK ZONE",["Build a board before your first deal","Borrow the experience you don't have","You inherit the culture. Expect resignations."]),
+ ("THE DARK ZONE",["Build a board before your first deal","Recruit a guarantor onto your board","You inherit the culture. Expect resignations."]),
  ("THE PRESSURE ZONE",["Offer more than the asking price","Ask for time, not a discount","Something over time beats nothing"]),
  ("THE BOTTOM",["No personal guarantee","No security","First repayment 9 months in","7 years at 4%"]),
 ]
-ABY=[("The Hallelujah structure","100% seller finance"),("The guarantor structure","Guarantor + 30% seller finance + 70% commercial debt")]
+ABY=[("The Hallelujah structure","100% seller finance"),("The guarantor structure","A board member guarantees 70% commercial debt + 30% seller finance")]
 y0=WL+150; step=(IH-y0-620)/(len(levels)-1)
 lv=''
 for i,(t,xs) in enumerate(levels):
