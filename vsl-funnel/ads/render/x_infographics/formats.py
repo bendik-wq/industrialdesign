@@ -6,10 +6,10 @@ BASE='''*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;-webk
 .serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
 .mono{font-family:'JetBrains Mono',monospace}'''
 def page(name,w,h,css,body):
-    open(f'{OUT}/{name}.html','w').write(f'<!doctype html><meta charset="utf-8">{FONTS}<style>{BASE}body{{width:{w}px;height:{h}px;position:relative;overflow:hidden}}{css}</style>{body}')
+    open(f'{OUT}/{name}.html','w').write(f'<!doctype html><meta charset="utf-8">{FONTS}<style>{BASE}body{{width:{w}px;height:{h}px;position:relative;overflow:hidden}}{css}.hd{{position:fixed!important;top:22px!important;right:80px!important;margin:0!important;font-size:22px!important;opacity:.8}}</style>{body}')
     return name,w,h
 pages=[]
-HANDLE='Josh Li · G&amp;L M&amp;A'
+HANDLE='Josh Li · G&amp;L M&amp;A · Founder, JC Health Group'
 
 # ---------- 1. quadrant v2 (dark ledger) ----------
 W=H=2000; L,R,T,B=190,1810,470,1780
@@ -24,10 +24,11 @@ items=[
  ("Earn-out","Part of the price paid later",.33,.58,"n"),
  ("50/50 partner","Half the cash, half the say",.40,.27,"n"),
  ("Bank + seller note","",.54,.72,"p"),
- ("Bank + seller note + rollover","",.70,.555,"p"),
+ ("Bank + seller rollover","",.46,.47,"n"),
+ ("Existing business + bank<br>+ seller note","",.80,.80,"p"),
  ("Equity investor","Their money, a slice of you",.70,.30,"n"),
  ("Family money","Every holiday is a board meeting",.84,.38,"n"),
- ("Outside guarantor + bank<br>+ seller finances the rest","",.89,.665,"p"),
+ ("Outside guarantor + bank<br>+ seller note","",.85,.63,"p"),
  ("Search fund","Investors own most of it",.85,.20,"n"),
  ("Private equity backing","They own the majority",.88,.07,"n"),
  ("Sweat equity","Work for a slice",.66,.13,"n"),
@@ -37,7 +38,7 @@ for n,s,x,y,k in items:
     X,Y=px(x,y)
     nodes+=f'<div class="it {"path" if k=="p" else ""}" style="left:{X}px;top:{Y}px"><div class="dot"></div><b>{n}</b></div>'
 jx,jy=px(.88,.885)
-P=[px(.24,.70),px(.54,.72),px(.70,.555)]
+P=[px(.24,.70),px(.54,.72),px(.85,.63)]
 cx,cy=px(.5,.5)
 grid=''.join(f'<line x1="{L+i*(R-L)/10}" y1="{T}" x2="{L+i*(R-L)/10}" y2="{B}"/>' for i in range(11))+''.join(f'<line x1="{L}" y1="{T+i*(B-T)/10}" x2="{R}" y2="{T+i*(B-T)/10}"/>' for i in range(11))
 css=f'''body{{background:#0B0D12;color:#EDEFF3}}
@@ -112,7 +113,7 @@ body=f'''<h1>Same business.<br>3 ways to pay for it.</h1>
 <div class="hd">{HANDLE}</div>
 <div class="cols">
 {bar("<b>Bank + deposit.</b> The way most people think it works.","EXAMPLE A",[("Your cash",30)+YOU,("Bank loan",70)+BANK])}
-{bar("<b>The $0-down stack.</b> Bank, seller note and seller rollover fill the gap.","EXAMPLE B",[("Seller rolls equity",10)+ROLL,("Seller note",30)+NOTE,("Bank loan",60)+BANK])}
+{bar("<b>The guarantor stack.</b> A board member guarantees the bank loan. The seller finances the rest.","EXAMPLE B",[("Seller note",30)+NOTE,("Bank loan, guaranteed by an outsider",70)+BANK])}
 {bar("<b>Josh's first deal.</b> No personal guarantee. 7 years at 4%. First repayment 9 months in.","REAL DEAL",[("Seller finance",100)+NOTE],True)}
 </div>
 '''
@@ -120,9 +121,9 @@ body=f'''<h1>Same business.<br>3 ways to pay for it.</h1>
 pages.append(page('2_capital_stack',W,H,css,body))
 
 # ---------- 3. tier list ----------
-tiers=[("S","#FF5F5F",[("100% seller finance",""),("Outside guarantor + bank + seller note",""),("Bank + seller note + rollover","$0 in, give a slice")]),
+tiers=[("S","#FF5F5F",[("100% seller finance",""),("Outside guarantor + bank + seller note",""),("Existing business + bank + seller note","")]),
  ("A","#FFA654",[("Bank + seller note",""),("SBA + seller note on standby","US · note covers part of the deposit")]),
- ("B","#FFD66B",[("SBA 7(a) loan","US · ~10% down"),("Earn-out","pay part later, if it performs"),("Seller rollover","seller stays in")]),
+ ("B","#FFD66B",[("SBA 7(a) loan","US · ~10% down"),("Earn-out","pay part later, if it performs"),("Bank + seller rollover","")]),
  ("C","#C7E86B",[("Bank loan alone","big deposit"),("Equity investor","you give up a slice"),("Search fund","investors own most")]),
  ("D","#6BD3E8",[("Home equity loan","your house on the line"),("Family money","awkward holidays")]),
  ("F","#9E8CFF",[("Pay all cash","savings gone in one cheque"),("Private equity backing","you work for them now")])]
@@ -152,7 +153,7 @@ levels=[("THE TIP",["Find a business for sale","Get a bank loan","Pay a 20–30%
  ("SHALLOW",["Seller finance exists","Earn-outs","The seller keeps a slice"]),
  ("BELOW THE SURFACE",["Buy your competitor","$5M + $5M = $10M overnight","Inorganic growth"]),
  ("DEEP",["Bankers have quarterly quotas","$100M is easier to borrow than $1M","Never ask “how much can you give me?”"]),
- ("DEEPER",["Answer every question up front","Profit covers repayments 1.5x","Banks lend against the business, not you"]),
+ ("DEEPER",["Answer every question up front","Profit covers repayments 1.5x","Banks want a guarantor or an existing business"]),
  ("THE TRENCH",["Email reception, not the owner","Google “[industry] near me”, zoom out 50km","Call 100. It takes one."]),
  ("THE DARK ZONE",["Build a board before your first deal","Recruit a guarantor onto your board","You inherit the culture. Expect resignations."]),
  ("THE PRESSURE ZONE",["Offer more than the asking price","Ask for time, not a discount","Something over time beats nothing"]),
@@ -299,7 +300,7 @@ dm=[("JR","John D. Rockefeller","Standard Oil","Bought out his rivals, one refin
  ("JM","John Malone","TCI","Rolled up cable systems with debt and tax smarts","Leverage the cash flow"),
  ("KKR","Kohlberg Kravis Roberts","RJR Nabisco, 1989","$25B leveraged buyout, the biggest of its era","Borrow against the target"),
  ("ML","Mark Leonard","Constellation Software","Buys small software companies and never sells","Buy small, hold forever"),
- ("JL","Josh Li","Founder, JC Health Group","Bought 2 companies at 25, 100% seller financed","Let the seller be the bank")]
+ ("JL","Josh Li","Founder, JC Health Group · G&amp;L M&amp;A","Bought 2 companies at 25, 100% seller financed","Let the seller be the bank")]
 cards=''
 for i,(m,n,c,what,move) in enumerate(dm):
     gold=' gold' if m=='JL' else ''
