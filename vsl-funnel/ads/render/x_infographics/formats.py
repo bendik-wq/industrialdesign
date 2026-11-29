@@ -11,80 +11,53 @@ def page(name,w,h,css,body):
 pages=[]
 HANDLE='Josh Li · G&amp;L M&amp;A · Founder, JC Health Group'
 
-# ---------- 1. quadrant v2 (dark ledger) ----------
-W=H=2000; L,R,T,B=190,1810,470,1780
-def px(x,y): return L+x*(R-L), B-y*(B-T)
-items=[
- ("Pay all cash","100% your savings",.05,.94,"n"),
- ("Start from scratch","Your cash + years of grind",.15,.80,"n"),
- ("Bank loan","Big deposit + personal guarantee",.24,.70,"p"),
- ("Home equity loan","Your house funds the deposit",.36,.90,"n"),
- ("Franchise","Fees, plus their rulebook",.16,.40,"n"),
- ("SBA 7(a) · US","~10% down + personal guarantee",.38,.80,"n"),
- ("Earn-out","Part of the price paid later",.33,.58,"n"),
- ("50/50 partner","Half the cash, half the say",.40,.27,"n"),
- ("Bank + seller note","",.54,.72,"p"),
- ("Bank + seller rollover","",.46,.47,"n"),
- ("Existing business + bank<br>+ seller note","",.80,.80,"p"),
- ("Equity investor","Their money, a slice of you",.70,.30,"n"),
- ("Family money","Every holiday is a board meeting",.84,.38,"n"),
- ("Outside guarantor + bank<br>+ seller note","",.85,.63,"p"),
- ("Search fund","Investors own most of it",.85,.20,"n"),
- ("Private equity backing","They own the majority",.88,.07,"n"),
- ("Sweat equity","Work for a slice",.66,.13,"n"),
-]
-nodes=''
-for n,s,x,y,k in items:
-    X,Y=px(x,y)
-    nodes+=f'<div class="it {"path" if k=="p" else ""}" style="left:{X}px;top:{Y}px"><div class="dot"></div><b>{n}</b></div>'
-jx,jy=px(.88,.885)
-P=[px(.24,.70),px(.54,.72),px(.85,.63)]
-cx,cy=px(.5,.5)
-grid=''.join(f'<line x1="{L+i*(R-L)/10}" y1="{T}" x2="{L+i*(R-L)/10}" y2="{B}"/>' for i in range(11))+''.join(f'<line x1="{L}" y1="{T+i*(B-T)/10}" x2="{R}" y2="{T+i*(B-T)/10}"/>' for i in range(11))
-css=f'''body{{background:#0B0D12;color:#EDEFF3}}
-.glow{{position:absolute;right:-300px;top:-200px;width:1300px;height:1200px;background:radial-gradient(closest-side,rgba(245,183,0,.20),rgba(245,183,0,0))}}
-h1{{position:absolute;left:110px;top:60px;margin:0;width:1500px;font-size:104px;line-height:1;font-weight:900;letter-spacing:-.04em;line-height:1}}
-h1 .serif{{color:#F5C542;font-size:108px;letter-spacing:-.01em}}
-.wy{{display:inline-block;margin-top:6px;font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:150px;letter-spacing:-.01em;line-height:1;background:linear-gradient(100deg,#FFE9A8 0%,#F5C542 35%,#E39A00 70%,#FFD36B 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(245,183,0,.35));padding-right:20px}}
-.sub{{position:absolute;left:114px;top:300px;font-size:32px;color:#8C93A3;font-weight:500}}
-.hd{{position:absolute;right:110px;top:92px;font-size:30px;font-weight:700;color:#C9CDD6}}
-.q{{position:absolute;font-size:28px;font-weight:600;color:#5C6373;letter-spacing:.02em}}
-.ax{{position:absolute;font-size:30px;font-weight:800;color:#EDEFF3;background:#0B0D12;padding:6px 14px;border:2px solid #2A2F3A;border-radius:999px}}
+# ---------- 1. quadrant (clean, all white) ----------
+COINC={}
+def quad(name,title,items,ax,ql,coins=False):
+    W=H=2000; L,R,T,B=190,1810,440,1780
+    px=lambda x,y:(L+x*(R-L), B-y*(B-T))
+    nodes=''
+    for it in items:
+        n,x,y=it[0],it[1],it[2]
+        X,Y=px(x,y)
+        mark=f'<div class="coin" style="background:{COINC.get(it[3],"#EDEFF3")}">{it[3]}</div>' if coins else '<div class="dot"></div>'
+        nodes+=f'<div class="it{" c" if coins else ""}" style="left:{X}px;top:{Y}px">{mark}<b>{n}</b></div>'
+    cx,cy=px(.5,.5)
+    grid=''.join(f'<line x1="{L+i*(R-L)/10}" y1="{T}" x2="{L+i*(R-L)/10}" y2="{B}"/>' for i in range(11))+''.join(f'<line x1="{L}" y1="{T+i*(B-T)/10}" x2="{R}" y2="{T+i*(B-T)/10}"/>' for i in range(11))
+    css=f'''body{{background:#0B0D12;color:#EDEFF3}}
+h1{{position:absolute;left:0;right:0;top:70px;margin:0;text-align:center;font-size:104px;font-weight:900;letter-spacing:-.04em;line-height:1}}
+.q{{position:absolute;font-size:28px;font-weight:700;color:#5C6373;letter-spacing:.04em}}
+.ax{{position:absolute;font-size:30px;font-weight:800;color:#EDEFF3;background:#0B0D12;padding:6px 16px;border:2px solid #2A2F3A;border-radius:999px;white-space:nowrap}}
 .it{{position:absolute;transform:translate(-50%,-14px);display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap}}
 .it .dot{{width:22px;height:22px;border-radius:50%;background:#EDEFF3;box-shadow:0 0 0 6px rgba(237,239,243,.12);margin-bottom:12px}}
-.it b{{line-height:1.15;font-size:32px;font-weight:700;background:#0B0D12;padding:0 8px;border-radius:8px}} .it span{{font-size:23px;color:#8C93A3;font-weight:500;background:#0B0D12;padding:0 8px}}
-.it.path .dot{{background:#F5C542;box-shadow:0 0 0 7px rgba(245,197,66,.22),0 0 30px rgba(245,197,66,.6)}} .it.path b{{color:#F5C542}}
-.josh{{position:absolute;left:{jx}px;top:{jy}px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}}
-.ph{{width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFE08A,#F5B700 55%,#A87400);padding:7px;box-shadow:0 0 0 3px #0B0D12,0 0 0 6px #F5C542,0 0 90px rgba(245,183,0,.55)}}
-.ph div{{width:100%;height:100%;border-radius:50%;background:url({JOSH}) center 20%/cover, linear-gradient(160deg,#2B3550,#151A26);}}
-.pulse{{position:relative;width:30px;height:30px}} .pulse i{{position:absolute;inset:0;border-radius:50%;border:4px solid #F5C542}} .pulse i:nth-child(1){{background:#F5C542;box-shadow:0 0 60px rgba(245,197,66,.9)}} .pulse i:nth-child(2){{inset:-14px;opacity:.45}} .pulse i:nth-child(3){{display:none}}
-.josh b{{margin-top:22px;font-size:34px;font-weight:900;letter-spacing:-.02em}} .josh span{{font-size:24px;color:#F5C542;font-weight:700;margin-top:4px}}
-.note{{position:absolute;font-size:24px;color:#F5C542;font-weight:600;line-height:1.3}}
-.ft{{position:absolute;left:110px;bottom:46px;font-size:22px;color:#5C6373}}'''
-body=f'''<div class="glow"></div>
-<h1>How to buy a business<br>without your money</h1>
-<div class="hd">{HANDLE}</div>
+.it b{{line-height:1.15;font-size:32px;font-weight:800;background:#0B0D12;padding:0 8px;border-radius:8px}}
+.it.c{{transform:translate(-50%,-55px)}}
+.coin{{width:110px;height:110px;border-radius:50%;background:#EDEFF3;color:#0B0D12;display:grid;place-items:center;font-size:38px;font-weight:900;letter-spacing:-.03em;box-shadow:0 0 0 8px rgba(237,239,243,.10),0 18px 40px rgba(0,0,0,.5);margin-bottom:16px}}
+.it.c b{{font-size:36px}}'''
+    body=f'''<h1>{title}</h1>
 <svg width="{W}" height="{H}" style="position:absolute;left:0;top:0">
 <g stroke="#161A22" stroke-width="2">{grid}</g>
-<defs><marker id="g" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F5C542"/></marker>
-<marker id="w" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3A4050"/></marker></defs>
+<defs><marker id="w" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3A4050"/></marker></defs>
 <line x1="{cx}" y1="{T}" x2="{cx}" y2="{B}" stroke="#3A4050" stroke-width="3" marker-start="url(#w)" marker-end="url(#w)"/>
 <line x1="{L}" y1="{cy}" x2="{R}" y2="{cy}" stroke="#3A4050" stroke-width="3" marker-start="url(#w)" marker-end="url(#w)"/>
-<path d="M{P[0][0]+24} {P[0][1]-3} Q {(P[0][0]+P[1][0])/2} {P[0][1]-90} {P[1][0]-28} {P[1][1]-3}" fill="none" stroke="#F5C542" stroke-width="4" stroke-dasharray="12 10" marker-end="url(#g)"/>
-<path d="M{P[1][0]+24} {P[1][1]-3} Q {(P[1][0]+P[2][0])/2} {P[1][1]-70} {P[2][0]-28} {P[2][1]-3}" fill="none" stroke="#F5C542" stroke-width="4" stroke-dasharray="12 10" marker-end="url(#g)"/>
 </svg>
-<div class="q" style="left:110px;top:380px">YOUR MONEY · YOUR COMPANY</div>
-<div class="q" style="right:110px;top:380px;color:#F5C542">THEIR MONEY · YOUR COMPANY</div>
-<div class="q" style="left:110px;bottom:110px">YOUR MONEY · THEIR COMPANY</div>
-<div class="q" style="right:110px;bottom:110px">THEIR MONEY · THEIR COMPANY</div>
-<div class="ax" style="left:{cx}px;top:{T-30}px;transform:translate(-50%,-50%)">You keep control ↑</div>
-<div class="ax" style="left:{cx}px;top:{B+10}px;transform:translate(-50%,-50%)">↓ You give it away</div>
-<div class="ax" style="left:{L-60}px;top:{cy}px;transform:translateY(-50%)">← All your cash</div>
-<div class="ax" style="right:{W-R-60}px;top:{cy}px;transform:translateY(-50%)">None of your cash →</div>
-{nodes}
-<div class="josh"><div class="pulse"><i></i><i></i><i></i></div><b>100% seller finance</b><span>The Hallelujah structure</span></div>
-'''
-pages.append(page('1_quadrant',W,H,css,body))
+<div class="q" style="left:110px;top:{T-70}px">{ql[0]}</div><div class="q" style="right:110px;top:{T-70}px">{ql[1]}</div>
+<div class="q" style="left:110px;bottom:110px">{ql[2]}</div><div class="q" style="right:110px;bottom:110px">{ql[3]}</div>
+<div class="ax" style="left:{cx}px;top:{T-24}px;transform:translate(-50%,-50%)">{ax[0]}</div>
+<div class="ax" style="left:{cx}px;top:{B+14}px;transform:translate(-50%,-50%)">{ax[1]}</div>
+<div class="ax" style="left:{L-60}px;top:{cy}px;transform:translateY(-50%)">{ax[2]}</div>
+<div class="ax" style="right:{W-R-60}px;top:{cy}px;transform:translateY(-50%)">{ax[3]}</div>
+{nodes}<div class="hd">{HANDLE}</div>'''
+    return page(name,W,H,css,body)
+
+items=[("Pay all cash",.05,.94),("Start from scratch",.15,.80),("Bank loan",.24,.70),("Home equity loan",.36,.90),
+ ("Franchise",.16,.40),("SBA 7(a) · US",.38,.80),("Earn-out",.33,.58),("50/50 partner",.40,.27),
+ ("Bank + seller note",.56,.72),("Bank + seller rollover",.46,.47),("Existing business + bank<br>+ seller note",.80,.80),
+ ("Outside guarantor + bank<br>+ seller note",.84,.62),("100% seller finance",.92,.95),
+ ("Equity investor",.70,.30),("Family money",.84,.38),("Search fund",.85,.20),("Private equity backing",.88,.07),("Sweat equity",.66,.13)]
+pages.append(quad('1_quadrant','How to buy a business<br>without your money',items,
+ ("You keep control ↑","↓ You give it away","← All your cash","None of your cash →"),
+ ("YOUR MONEY · YOUR COMPANY","THEIR MONEY · YOUR COMPANY","YOUR MONEY · THEIR COMPANY","THEIR MONEY · THEIR COMPANY")))
 
 # ---------- 2. capital stack ----------
 W,H=1600,2000
@@ -293,36 +266,15 @@ body=f'''<div class="top"><h1>How to buy your first business with no money</h1><
 <div class="pct" style="left:290px">IQ 55</div><div class="pct" style="left:800px">IQ 100</div><div class="pct" style="left:1310px">IQ 145</div>'''
 pages.append(page('6_midwit',1600,2000,css,body))
 
-# ---------- 7. dealmakers ----------
-dm=[("JR","John D. Rockefeller","Standard Oil","Bought out his rivals, one refinery at a time","Roll up the competition"),
- ("HS","Henry Singleton","Teledyne","Used expensive stock to buy 130 companies in the 1960s","Pay with paper"),
- ("WB","Warren Buffett","Berkshire Hathaway","Used insurance float to buy whole companies","Other people's money, forever"),
- ("JM","John Malone","TCI","Rolled up cable systems with debt and tax smarts","Leverage the cash flow"),
- ("KKR","Kohlberg Kravis Roberts","RJR Nabisco, 1989","$25B leveraged buyout, the biggest of its era","Borrow against the target"),
- ("ML","Mark Leonard","Constellation Software","Buys small software companies and never sells","Buy small, hold forever"),
- ("JL","Josh Li","Founder, JC Health Group · G&amp;L M&amp;A","Bought 2 companies at 25, 100% seller financed","Let the seller be the bank")]
-cards=''
-for i,(m,n,c,what,move) in enumerate(dm):
-    gold=' gold' if m=='JL' else ''
-    cards+=f'<div class="cd{gold}"><div class="mv">{move}</div><div class="who"><div class="mo">{m}</div><div><b>{n}</b><span>{c}</span></div></div><p>{what}</p></div>'
-css='''body{background:#0E0F12;color:#F2F2F2}
-.top{position:absolute;left:80px;right:80px;top:64px;display:flex;justify-content:space-between}
-h1{margin:0;font-size:100px;font-weight:900;letter-spacing:-.045em;line-height:.96}
-.hd{font-size:26px;font-weight:800;color:#9AA0AA;margin-top:18px}
-.g{position:absolute;left:80px;right:80px;top:330px;bottom:80px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:22px}
-.cd{background:#17191E;border:2px solid #262A31;border-radius:28px;padding:30px 34px;display:flex;flex-direction:column;justify-content:space-between}
-.cd.gold{grid-column:span 2;background:linear-gradient(135deg,#FFE7A0,#F5C542 55%,#D99A00);color:#1A1405;border-color:#FFE9A8;box-shadow:0 0 90px rgba(245,197,66,.35)}
-.mv{font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1.02}
-.gold .mv{font-size:64px}
-.who{display:flex;align-items:center;gap:18px}
-.mo{width:70px;height:70px;border-radius:50%;background:#262A31;display:grid;place-items:center;font-weight:900;font-size:24px;color:#F5C542;flex:none}
-.gold .mo{background:#1A1405}
-.who b{display:block;font-size:30px;font-weight:800} .who span{display:block;font-size:24px;font-weight:700;color:#8C929C}
-.gold .who span{color:#5A4300}
-.cd p{margin:0;font-size:27px;font-weight:700;color:#C9CDD4;line-height:1.25}
-.gold p{color:#2A2006;font-size:32px}'''
-body=f'''<div class="top"><h1>7 dealmakers.<br>7 ways to buy a company.</h1><div class="hd">{HANDLE}</div></div><div class="g">{cards}</div>'''
-pages.append(page('7_dealmakers',1600,2000,css,body))
+# ---------- 7. dealmakers (quadrant) ----------
+dm=[("Rockefeller<br>Standard Oil",.30,.80,"JR"),("Singleton<br>Teledyne",.56,.42,"HS"),("Buffett<br>Berkshire Hathaway",.76,.90,"WB"),
+ ("Malone<br>TCI",.88,.68,"JM"),("KKR<br>RJR Nabisco",.95,.97,"KKR"),("Leonard<br>Constellation Software",.18,.14,"ML"),
+ ("Josh Li<br>JC Health Group",.93,.12,"JL"),("Welch<br>General Electric",.40,.66,"JW"),("Icahn<br>Icahn Enterprises",.64,.66,"CI"),
+ ("Jacobs<br>United Rentals",.72,.24,"BJ")]
+COINC={"JR":"#FF8A5B","HS":"#6FA8FF","WB":"#7AD9A8","JM":"#C3A6FF","KKR":"#FF6B8B","ML":"#5ED3E0","JL":"#F5C542","JW":"#9FB3C8","CI":"#FFB86B","BJ":"#B8E986"}
+pages.append(quad('7_dealmakers','How the greatest dealmakers<br>bought companies',dm,
+ ("Giant deals ↑","↓ Small deals","← Their own cash","Other people's money →"),
+ ("BIG · OWN CASH","BIG · OTHER PEOPLE'S MONEY","SMALL · OWN CASH","SMALL · OTHER PEOPLE'S MONEY"),coins=True))
 
 # ---------- 8. flowchart ----------
 css='''body{background:#F7F7F4;color:#111}
