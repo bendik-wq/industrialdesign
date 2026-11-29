@@ -23,7 +23,6 @@ items=[
  ("SBA 7(a) · US","~10% down + personal guarantee",.38,.80,"n"),
  ("Earn-out","Part of the price paid later",.33,.58,"n"),
  ("50/50 partner","Half the cash, half the say",.40,.27,"n"),
- ("Business credit cards","Your personal credit on the line",.62,.93,"n"),
  ("Bank + seller note","",.54,.72,"p"),
  ("Bank + seller note + rollover","",.70,.555,"p"),
  ("Equity investor","Their money, a slice of you",.70,.30,"n"),
@@ -57,8 +56,8 @@ h1 .serif{{color:#F5C542;font-size:108px;letter-spacing:-.01em}}
 .josh{{position:absolute;left:{jx}px;top:{jy}px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}}
 .ph{{width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFE08A,#F5B700 55%,#A87400);padding:7px;box-shadow:0 0 0 3px #0B0D12,0 0 0 6px #F5C542,0 0 90px rgba(245,183,0,.55)}}
 .ph div{{width:100%;height:100%;border-radius:50%;background:url({JOSH}) center 20%/cover, linear-gradient(160deg,#2B3550,#151A26);}}
-.pulse{{position:relative;width:60px;height:60px}} .pulse i{{position:absolute;inset:0;border-radius:50%;border:4px solid #F5C542}} .pulse i:nth-child(1){{background:#F5C542;box-shadow:0 0 60px rgba(245,197,66,.9)}} .pulse i:nth-child(2){{inset:-30px;opacity:.5}} .pulse i:nth-child(3){{inset:-62px;opacity:.22}}
-.josh b{{margin-top:56px;font-size:40px;font-weight:900;letter-spacing:-.02em}} .josh span{{font-size:27px;color:#F5C542;font-weight:700;margin-top:4px}}
+.pulse{{position:relative;width:30px;height:30px}} .pulse i{{position:absolute;inset:0;border-radius:50%;border:4px solid #F5C542}} .pulse i:nth-child(1){{background:#F5C542;box-shadow:0 0 60px rgba(245,197,66,.9)}} .pulse i:nth-child(2){{inset:-14px;opacity:.45}} .pulse i:nth-child(3){{display:none}}
+.josh b{{margin-top:22px;font-size:34px;font-weight:900;letter-spacing:-.02em}} .josh span{{font-size:24px;color:#F5C542;font-weight:700;margin-top:4px}}
 .note{{position:absolute;font-size:24px;color:#F5C542;font-weight:600;line-height:1.3}}
 .ft{{position:absolute;left:110px;bottom:46px;font-size:22px;color:#5C6373}}'''
 body=f'''<div class="glow"></div>
@@ -125,7 +124,7 @@ tiers=[("S","#FF5F5F",[("100% seller finance",""),("Outside guarantor + bank + s
  ("A","#FFA654",[("Bank + seller note",""),("SBA + seller note on standby","US · note covers part of the deposit")]),
  ("B","#FFD66B",[("SBA 7(a) loan","US · ~10% down"),("Earn-out","pay part later, if it performs"),("Seller rollover","seller stays in")]),
  ("C","#C7E86B",[("Bank loan alone","big deposit"),("Equity investor","you give up a slice"),("Search fund","investors own most")]),
- ("D","#6BD3E8",[("Home equity loan","your house on the line"),("Business credit cards","personal credit on the line"),("Family money","awkward holidays")]),
+ ("D","#6BD3E8",[("Home equity loan","your house on the line"),("Family money","awkward holidays")]),
  ("F","#9E8CFF",[("Pay all cash","savings gone in one cheque"),("Private equity backing","you work for them now")])]
 rows=''.join(f'<div class="row"><div class="lt" style="background:{c}">{t}</div><div class="cards">'+''.join(f'<div class="cd"><b>{n}</b></div>' for n,s in its)+'</div></div>' for t,c,its in tiers)
 css='''body{background:#111318;color:#F1F2F5}
@@ -300,7 +299,7 @@ dm=[("JR","John D. Rockefeller","Standard Oil","Bought out his rivals, one refin
  ("JM","John Malone","TCI","Rolled up cable systems with debt and tax smarts","Leverage the cash flow"),
  ("KKR","Kohlberg Kravis Roberts","RJR Nabisco, 1989","$25B leveraged buyout, the biggest of its era","Borrow against the target"),
  ("ML","Mark Leonard","Constellation Software","Buys small software companies and never sells","Buy small, hold forever"),
- ("JL","Josh Li","G&L M&A","Bought 2 companies at 25, 100% seller financed","Let the seller be the bank")]
+ ("JL","Josh Li","Founder, JC Health Group","Bought 2 companies at 25, 100% seller financed","Let the seller be the bank")]
 cards=''
 for i,(m,n,c,what,move) in enumerate(dm):
     gold=' gold' if m=='JL' else ''
