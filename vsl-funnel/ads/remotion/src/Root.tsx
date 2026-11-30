@@ -6,6 +6,7 @@ import type {AdProps} from './types';
 import sample from '../props/test.json';
 import {InfoCardReel, InfoCardReelProps} from './InfoCardReel';
 import reelSample from '../props/reel_pe.json';
+import {ChalkIntro} from './ChalkIntro';
 
 const FPS = 30;
 
@@ -28,6 +29,7 @@ const reelMeta: CalculateMetadataFunction<InfoCardReelProps> = async ({props}) =
 
 export const RemotionRoot: React.FC = () => (
   <>
+  <Composition id="ChalkIntro" component={ChalkIntro} width={1920} height={1080} fps={FPS} durationInFrames={960} />
   <Composition
     id="InfoCardReel"
     component={InfoCardReel}
