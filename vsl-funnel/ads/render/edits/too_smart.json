@@ -4,41 +4,304 @@
  "transcript": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/t.json",
  "work": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/work",
  "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/too_smart_for_business_4k.mp4",
- "zoom": {"w": 3429, "h": 1929, "x": 226, "y": 150},
- "drop": [[1009.9, 1043.2]],
- "fix": [["Josh Leesam", "Josh-ism"], ["Josh Lee", "Josh Li"], ["DSER", "DSCR"], ["Dan Venier", "Dan Peña"],
-         ["Ty Lopez", "Tai Lopez"], ["proven and lost", "profit and loss"], ["owner's academy", "Owners Academy"],
-         ["by companies", "buy companies"], ["might not be business", "might know business"]],
- "censor": {"retarded": "r*tarded", "retard": "r*tard", "retardation": "r*tardation"},
- "chapters": [[0, "Too smart for business"], [144.9, "Finding deals"], [219.3, "Be delusional"], [359.7, "Learn by doing"],
-              [589.6, "Just go do it"], [698.8, "My routine"], [791.6, "Josh-isms"], [1043.3, "Work with me"]],
+ "zoom": {
+  "w": 3429,
+  "h": 1929,
+  "x": 226,
+  "y": 150
+ },
+ "drop": [
+  [
+   1009.9,
+   1043.2
+  ]
+ ],
+ "fix": [
+  [
+   "Josh Leesam",
+   "Josh-ism"
+  ],
+  [
+   "Josh Lee",
+   "Josh Li"
+  ],
+  [
+   "DSER",
+   "DSCR"
+  ],
+  [
+   "Dan Venier",
+   "Dan Peña"
+  ],
+  [
+   "Ty Lopez",
+   "Tai Lopez"
+  ],
+  [
+   "proven and lost",
+   "profit and loss"
+  ],
+  [
+   "owner's academy",
+   "Owners Academy"
+  ],
+  [
+   "by companies",
+   "buy companies"
+  ],
+  [
+   "might not be business",
+   "might know business"
+  ]
+ ],
+ "censor": {
+  "retarded": "r*tarded",
+  "retard": "r*tard",
+  "retardation": "r*tardation"
+ },
+ "chapters": [
+  [
+   0,
+   "Too smart for business"
+  ],
+  [
+   144.9,
+   "Finding deals"
+  ],
+  [
+   219.3,
+   "Be delusional"
+  ],
+  [
+   359.7,
+   "Learn by doing"
+  ],
+  [
+   589.6,
+   "Just go do it"
+  ],
+  [
+   698.8,
+   "My routine"
+  ],
+  [
+   791.6,
+   "Josh-isms"
+  ],
+  [
+   1043.3,
+   "Work with me"
+  ]
+ ],
  "callouts": [
-  {"at": 0.3, "to": 6, "k": "The hot take", "h": "Most people are too *smart* for business."},
-  {"at": 13.4, "to": 33.9, "max": 14, "k": "Business in a nutshell", "rows": ["• Sell it for $100", "- Costs: $80", "+ Left over: *$20*"]},
-  {"at": 55.4, "to": 66.3, "k": "The only question", "h": "Can the business *pay back* what you owe?"},
-  {"at": 72.8, "to": 81.4, "k": "My approach", "h": "Cash flow covers the debt? It's a *deal*."},
-  {"at": 90.6, "to": 101.2, "k": "All easy to understand", "rows": ["+ Finding deals", "+ Analysing deals", "+ Making offers", "+ Negotiating contracts"]},
-  {"at": 111.3, "to": 120.7, "k": "The real problem", "h": "It's not what you *know*."},
-  {"at": 132.8, "to": 141.1, "k": "Don't be a master", "h": "You need to *apply*."},
-  {"at": 151.9, "to": 169, "max": 12, "k": "How to find deals", "h": "Pick up the phone. Ask: *are you selling?*"},
-  {"at": 191.2, "to": 201.7, "max": 12, "k": "What owners say", "rows": ["- “I don't want to sell.”", "- “Who are you?”", "- “Where's your money?”", "- “I want $10 million.”"]},
-  {"at": 204.9, "to": 214.7, "k": "Where most people stop", "h": "Most quit after *3 or 4* noes."},
-  {"at": 219.3, "to": 231.1, "k": "The twist", "h": "You don't need to be smart. Be *delusional*."},
-  {"at": 284.2, "to": 301.3, "max": 12, "k": "The numbers game", "h": "500 noes in a row. The next one's a *yes*."},
-  {"at": 331.1, "to": 352.1, "max": 12, "k": "The boss level", "h": "Stuck for hours. Beat it on the *100th* try."},
-  {"at": 375.2, "to": 388, "k": "Learn the controls", "h": "You master them by *playing*."},
-  {"at": 472.2, "to": 486, "max": 12, "k": "Who would you learn from?", "rows": ["- Read 700 books", "+ Done *7 deals*"]},
-  {"at": 534, "to": 548.5, "max": 10, "k": "My rule", "h": "No advice from people who haven't *done it*."},
-  {"at": 605.1, "to": 625.8, "max": 10, "k": "Bankers and sellers", "h": "They're more *nervous* than you."},
-  {"at": 638.3, "to": 648.2, "k": "Overthinking", "h": "Most of what you worry about *never happens*."},
-  {"at": 655.2, "to": 667.7, "max": 12, "k": "Where I started", "rows": ["- Broke", "- Unemployed", "- No network", "+ Started *anyway*"]},
-  {"at": 693.0, "to": 697.7, "k": "The job", "h": "A dealmaker does what gets *deals done*."},
-  {"at": 707.5, "to": 753, "max": 14, "k": "My mornings", "rows": ["• 30 minutes of learning", "• Suit up", "+ Make the *calls*"]},
-  {"at": 798.6, "to": 808.7, "k": "A Josh-ism", "h": "Good is the enemy of *great*."},
-  {"at": 827.6, "to": 856, "max": 12, "k": "A Josh-ism", "h": "Perfection is the enemy of *progress*."},
-  {"at": 905, "to": 938.7, "max": 10, "k": "Learning to drive manual", "h": "You get it when your foot's on the *clutch*."},
-  {"at": 949.9, "to": 964.9, "max": 12, "k": "The mission", "h": "Building Australia's next leading *healthcare group*."},
-  {"at": 1084.2, "to": 1094.4, "max": 10, "k": "Work with Josh", "h": "No money down. My *bread and butter*."},
-  {"at": 1095.6, "to": 1108.2, "max": 10, "k": "Get in touch", "h": "Links in the *description*."}
- ]
+  {
+   "at": 0.3,
+   "to": 6,
+   "k": "The hot take",
+   "h": "Most people are too *smart* for business."
+  },
+  {
+   "at": 13.4,
+   "to": 33.9,
+   "max": 14,
+   "k": "Business in a nutshell",
+   "rows": [
+    "• Sell it for $100",
+    "- Costs: $80",
+    "+ Left over: *$20*"
+   ]
+  },
+  {
+   "at": 55.4,
+   "to": 66.3,
+   "k": "The only question",
+   "h": "Can the business *pay back* what you owe?"
+  },
+  {
+   "at": 72.8,
+   "to": 81.4,
+   "k": "My approach",
+   "h": "Cash flow covers the debt? It's a *deal*."
+  },
+  {
+   "at": 90.6,
+   "to": 101.2,
+   "k": "All easy to understand",
+   "rows": [
+    "+ Finding deals",
+    "+ Analysing deals",
+    "+ Making offers",
+    "+ Negotiating contracts"
+   ]
+  },
+  {
+   "at": 111.3,
+   "to": 120.7,
+   "k": "The real problem",
+   "h": "It's not what you *know*."
+  },
+  {
+   "at": 132.8,
+   "to": 141.1,
+   "k": "Don't be a master",
+   "h": "You need to *apply*."
+  },
+  {
+   "at": 151.9,
+   "to": 169,
+   "max": 12,
+   "k": "How to find deals",
+   "h": "Pick up the phone. Ask: *are you selling?*"
+  },
+  {
+   "at": 191.2,
+   "to": 201.7,
+   "max": 12,
+   "k": "What owners say",
+   "rows": [
+    "- “I don't want to sell.”",
+    "- “Who are you?”",
+    "- “Where's your money?”",
+    "- “I want $10 million.”"
+   ]
+  },
+  {
+   "at": 204.9,
+   "to": 214.7,
+   "k": "Where most people stop",
+   "h": "Most quit after *3 or 4* noes."
+  },
+  {
+   "at": 219.3,
+   "to": 231.1,
+   "k": "The twist",
+   "h": "You don't need to be smart. Be *delusional*."
+  },
+  {
+   "at": 284.2,
+   "to": 301.3,
+   "max": 12,
+   "k": "The numbers game",
+   "h": "500 noes in a row. The next one's a *yes*."
+  },
+  {
+   "at": 331.1,
+   "to": 352.1,
+   "max": 12,
+   "k": "The boss level",
+   "h": "Stuck for hours. Beat it on the *100th* try."
+  },
+  {
+   "at": 375.2,
+   "to": 388,
+   "k": "Learn the controls",
+   "h": "You master them by *playing*."
+  },
+  {
+   "at": 472.2,
+   "to": 486,
+   "max": 12,
+   "k": "Who would you learn from?",
+   "rows": [
+    "- Read 700 books",
+    "+ Done *7 deals*"
+   ]
+  },
+  {
+   "at": 534,
+   "to": 548.5,
+   "max": 10,
+   "k": "My rule",
+   "h": "No advice from people who haven't *done it*."
+  },
+  {
+   "at": 605.1,
+   "to": 625.8,
+   "max": 10,
+   "k": "Bankers and sellers",
+   "h": "They're more *nervous* than you."
+  },
+  {
+   "at": 638.3,
+   "to": 648.2,
+   "k": "Overthinking",
+   "h": "Most of what you worry about *never happens*."
+  },
+  {
+   "at": 655.2,
+   "to": 667.7,
+   "max": 12,
+   "k": "Where I started",
+   "rows": [
+    "- Broke",
+    "- Unemployed",
+    "- No network",
+    "+ Started *anyway*"
+   ]
+  },
+  {
+   "at": 693.0,
+   "to": 697.7,
+   "k": "The job",
+   "h": "A dealmaker does what gets *deals done*."
+  },
+  {
+   "at": 707.5,
+   "to": 753,
+   "max": 14,
+   "k": "My mornings",
+   "rows": [
+    "• 30 minutes of learning",
+    "• Suit up",
+    "+ Make the *calls*"
+   ]
+  },
+  {
+   "at": 798.6,
+   "to": 808.7,
+   "k": "A Josh-ism",
+   "h": "Good is the enemy of *great*."
+  },
+  {
+   "at": 827.6,
+   "to": 856,
+   "max": 12,
+   "k": "A Josh-ism",
+   "h": "Perfection is the enemy of *progress*."
+  },
+  {
+   "at": 905,
+   "to": 938.7,
+   "max": 10,
+   "k": "Learning to drive manual",
+   "h": "You get it when your foot's on the *clutch*."
+  },
+  {
+   "at": 949.9,
+   "to": 964.9,
+   "max": 12,
+   "k": "The mission",
+   "h": "Building Australia's next leading *healthcare group*."
+  },
+  {
+   "at": 1084.2,
+   "to": 1094.4,
+   "max": 10,
+   "k": "Work with Josh",
+   "h": "No money down. My *bread and butter*."
+  },
+  {
+   "at": 1095.6,
+   "to": 1108.2,
+   "max": 10,
+   "k": "Get in touch",
+   "h": "Links in the *description*."
+  }
+ ],
+ "zoom2": {
+  "w": 3072,
+  "h": 1728,
+  "x": 404,
+  "y": 136
+ }
 }

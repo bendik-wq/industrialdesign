@@ -14,8 +14,9 @@ SRC, WORK, OUT = spec['src'], spec['work'], spec['out']
 os.makedirs(WORK, exist_ok=True)
 W, H = 3840, 2160
 FPS = '24000/1001'
-KEEP_GAP, PAD = 0.26, 0.07
+KEEP_GAP, PAD = 0.16, 0.07
 ZOOM = spec.get('zoom', {'w': 3429, 'h': 1929, 'x': 186, 'y': 0})
+ZOOM2 = spec.get('zoom2', ZOOM)
 CHUNK = spec.get('chunk_seconds', 230)
 FONT_DIR = '/usr/share/fonts/opentype/inter'
 
@@ -30,7 +31,7 @@ def sh(cmd):
 # ---------------------------------------------------------------- 1. keep-intervals (source time)
 tr = json.load(open(spec['transcript']))
 RD = float(sh(f'ffprobe -v error -show_entries format=duration -of csv=p=0 "{SRC}"').strip())
-log = sh(f'ffmpeg -i "{spec["audio"]}" -af silencedetect=noise=-36dB:d=0.18 -f null -')
+log = sh(f'ffmpeg -i "{spec["audio"]}" -af silencedetect=noise=-40dB:d=0.14 -f null -')
 ss = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', log)]
 se = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)] + [RD]
 keep, t = [], 0.0
@@ -70,15 +71,15 @@ def s2o(t):
 
 
 # ---------------------------------------------------------------- 2. zoom windows (output time)
-zooms, zoomed, last = [], False, -99
+zooms = {1: [], 2: []}   # 1 = medium punch-in, 2 = close-up
+CYCLE, ci_, cur, last = [0, 1, 0, 2], 0, 0, -99
 for i in range(1, len(keep)):
     gap = keep[i][0] - keep[i - 1][1]
     tcut = offs[i]
-    if gap > 0.45 and tcut - last > 6:
-        zoomed = not zoomed; last = tcut
-        if zoomed: zstart = tcut
-        else: zooms.append((zstart, tcut))
-if zoomed: zooms.append((zstart, TOTAL))
+    if gap > 0.3 and tcut - last > 3.5:
+        if cur: zooms[cur].append((zstart, tcut))
+        ci_ = (ci_ + 1) % 4; cur = CYCLE[ci_]; zstart = tcut; last = tcut
+if cur: zooms[cur].append((zstart, TOTAL))
 
 # ---------------------------------------------------------------- 3. words + captions
 FIX = [(a.split(), b.split()) for a, b in spec.get('fix', [])]
@@ -102,7 +103,7 @@ while i < len(words):
 CENSOR = {k: v for k, v in spec.get('censor', {}).items()}
 ow = []
 for txt, a, b in words:
-    if not any(x <= a and b <= y + 0.05 for x, y in keep):
+    if not any(x <= (a + b) / 2 <= y for x, y in keep):
         continue
     core = txt.strip('.,?!').lower()
     if core in CENSOR:
@@ -130,7 +131,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Inter SemiBold,74,&H00FFFFFF,&H00FFFFFF,&H96000000,&H8C000000,0,0,0,0,100,100,0,0,1,2.5,4,2,200,200,170,1
+Style: Cap,Inter SemiBold,66,&H00FFFFFF,&H00FFFFFF,&H8C000000,&H96000000,0,0,0,0,100,100,0,0,1,2.2,2,2,200,200,150,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -159,18 +160,18 @@ def accent(s):  # *word* -> yellow
 
 CSS = """*{margin:0;box-sizing:border-box}html,body{background:transparent}
 body{width:3840px;height:2160px;position:relative;font-family:Inter,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,11,16,.78) 0%,rgba(9,11,16,.58) 26%,rgba(9,11,16,.22) 40%,rgba(9,11,16,0) 50%)}
 .box{position:absolute;left:230px;top:50%;transform:translateY(-50%);width:1250px}
-.h{font-weight:800;font-size:138px;line-height:1.04;letter-spacing:-.03em;text-shadow:0 6px 40px rgba(0,0,0,.35)}
+.h,.row{text-shadow:4.0px 0.0px 0 rgba(10,12,18,.72),3.7px 1.5px 0 rgba(10,12,18,.72),2.8px 2.8px 0 rgba(10,12,18,.72),1.5px 3.7px 0 rgba(10,12,18,.72),0.0px 4.0px 0 rgba(10,12,18,.72),-1.5px 3.7px 0 rgba(10,12,18,.72),-2.8px 2.8px 0 rgba(10,12,18,.72),-3.7px 1.5px 0 rgba(10,12,18,.72),-4.0px 0.0px 0 rgba(10,12,18,.72),-3.7px -1.5px 0 rgba(10,12,18,.72),-2.8px -2.8px 0 rgba(10,12,18,.72),-1.5px -3.7px 0 rgba(10,12,18,.72),-0.0px -4.0px 0 rgba(10,12,18,.72),1.5px -3.7px 0 rgba(10,12,18,.72),2.8px -2.8px 0 rgba(10,12,18,.72),3.7px -1.5px 0 rgba(10,12,18,.72),0 10px 36px rgba(0,0,0,.30)}
+.h{font-weight:700;font-size:140px;line-height:1.05;letter-spacing:-.035em}
 .ac{color:#FFC83D;position:relative;white-space:nowrap;margin:0 .1em}
-.row{display:flex;align-items:center;gap:36px;font-weight:800;font-size:96px;letter-spacing:-.025em;line-height:1.22;margin:14px 0}
+.row{display:flex;align-items:center;gap:36px;font-weight:700;font-size:92px;letter-spacing:-.025em;line-height:1.22;margin:14px 0}
 .row .ic{width:96px;height:96px;flex:none}
-.row.no{color:rgba(255,255,255,.66)}
+.row.no{color:#fff}
 svg.fx{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 """
 # hand-drawn marker decorations, measured from the real text layout in the page
 DRAW = r"""<svg width="0" height="0" style="position:absolute"><defs><filter id="m" x="-10%" y="-10%" width="120%" height="120%">
-<feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="SEED"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
+<feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="SEED"/><feDisplacementMap in="SourceGraphic" scale="3.5" result="d"/><feMorphology in="d" operator="dilate" radius="4" result="o"/><feFlood flood-color="#0C0E14" flood-opacity=".7"/><feComposite in2="o" operator="in" result="k"/><feMerge><feMergeNode in="k"/><feMergeNode in="d"/></feMerge></filter></defs></svg>
 <script>
 document.fonts.ready.then(()=>{
  const NS='http://www.w3.org/2000/svg', fx=document.createElementNS(NS,'svg');
@@ -184,16 +185,15 @@ document.fonts.ready.then(()=>{
      const cx=r.left+r.width/2, cy=r.top+r.height*.56, rx=r.width/2+30, ry=r.height/2+14;
      path(`M ${cx+rx*.95} ${cy-ry*.35} C ${cx+rx*1.05} ${cy+ry*1.1} ${cx-rx*1.1} ${cy+ry*1.05} ${cx-rx} ${cy}
            C ${cx-rx*.95} ${cy-ry*1.15} ${cx+rx*1.1} ${cy-ry*1.1} ${cx+rx*.98} ${cy+ry*.2}
-           C ${cx+rx*.9} ${cy+ry*.6} ${cx+rx*.5} ${cy+ry*.9} ${cx+rx*.2} ${cy+ry*1.02}`,'#FFC83D',10);
+           C ${cx+rx*.9} ${cy+ry*.6} ${cx+rx*.5} ${cy+ry*.9} ${cx+rx*.2} ${cy+ry*1.02}`,'#FFC83D',7);
    } else { // double marker swipe under longer accents
      const y=r.bottom-6;
-     path(`M ${r.left-6} ${y} C ${r.left+r.width*.35} ${y-14} ${r.left+r.width*.7} ${y+12} ${r.right+16} ${y-6}`,'#FFC83D',13);
-     path(`M ${r.left+30} ${y+30} C ${r.left+r.width*.4} ${y+18} ${r.left+r.width*.75} ${y+38} ${r.right-10} ${y+24}`,'#FFC83D',9);
+     path(`M ${r.left-6} ${y} C ${r.left+r.width*.35} ${y-14} ${r.left+r.width*.7} ${y+12} ${r.right+16} ${y-6}`,'#FFC83D',9);
    }
  }
  for(const ic of document.querySelectorAll('.row .ic')){
    const r=ic.getBoundingClientRect(), k=ic.dataset.k, x=r.left, y=r.top, s=r.width;
-   if(k==='+') path(`M ${x+s*.12} ${y+s*.55} L ${x+s*.4} ${y+s*.82} L ${x+s*.92} ${y+s*.16}`,'#FFC83D',13);
+   if(k==='+') path(`M ${x+s*.12} ${y+s*.55} L ${x+s*.4} ${y+s*.82} L ${x+s*.92} ${y+s*.16}`,'#FFC83D',11);
    else if(k==='-'){ path(`M ${x+s*.18} ${y+s*.2} L ${x+s*.82} ${y+s*.8}`,'#FF6B5E',12); path(`M ${x+s*.8} ${y+s*.18} L ${x+s*.2} ${y+s*.82}`,'#FF6B5E',12);}
    else path(`M ${x+s*.28} ${y+s*.52} L ${x+s*.74} ${y+s*.5}`,'#fff',13);
  }
@@ -207,7 +207,7 @@ for i, c in enumerate(spec['callouts']):
         inner = ''.join(f'<div class="row {"yes" if r[0]=="+" else "no" if r[0]=="-" else ""}"><span class="ic" data-k="{r[0] if r[0] in "+-" else "."}"></span><span>{accent(r[1:].strip())}</span></div>' for r in c['rows'])
     else:
         inner = f'<div class="h">{accent(c["h"])}</div>'
-    html = f'<style>{CSS}</style><div class="shade"></div><div class="box">{inner}</div>' + DRAW.replace('SEED', str(i + 3))
+    html = f'<style>{CSS}</style><div class="box">{inner}</div>' + DRAW.replace('SEED', str(i + 3))
     pngs.append((f'{WORK}/co_{i:02d}.png', html))
 for p, h in pngs:
     open(p.replace('.png', '.html'), 'w').write('<!doctype html><meta charset="utf-8">' + h)
@@ -242,13 +242,16 @@ for ci in range(min(len(bounds) - 1, spec.get('max_chunks', 999))):
     S0, S1 = pieces[0][0], pieces[-1][1]
     sel = '+'.join(f'between(t,{a - S0:.3f},{b - S0:.3f})' for a, b, _ in pieces)
     open(f'{WORK}/sel_{ci}.txt', 'w').write(sel)
-    zexpr = '+'.join(f'between(t,{max(a, o0) - o0:.3f},{min(b, o1) - o0:.3f})' for a, b in zooms if b > o0 and a < o1) or '0'
+    zexpr = {z: '+'.join(f'between(t,{max(a, o0) - o0:.3f},{min(b, o1) - o0:.3f})' for a, b in zooms[z] if b > o0 and a < o1) or '0' for z in (1, 2)}
     ass = f'{WORK}/cap_{ci}.ass'
     open(ass, 'w').write(ASS_HEAD + '\n'.join(ass_events(o0, o1)) + '\n')
     ins = [f'-ss {S0:.3f} -to {S1 + 0.05:.3f} -i "{SRC}"']
     fc = [f"[0:v]select='{sel}',setpts=N/({FPS})/TB,format=yuv420p,split[base][zs]",
-          f"[zs]crop={ZOOM['w']}:{ZOOM['h']}:{ZOOM['x']}:{ZOOM['y']},scale={W}:{H}[z]",
-          f"[base][z]overlay=enable='{zexpr}'[v0]",
+          f"[zs]split[zs1][zs2]",
+          f"[zs1]crop={ZOOM['w']}:{ZOOM['h']}:{ZOOM['x']}:{ZOOM['y']},scale={W}:{H}[z1]",
+          f"[zs2]crop={ZOOM2['w']}:{ZOOM2['h']}:{ZOOM2['x']}:{ZOOM2['y']},scale={W}:{H}[z2]",
+          f"[base][z1]overlay=enable='{zexpr[1]}'[vz]",
+          f"[vz][z2]overlay=enable='{zexpr[2]}'[v0]",
           f"[0:a]aselect='{sel}',asetpts=N/SR/TB[aout]"]
     vi, k = 'v0', 1
     for png, a, b, fd in sched:
@@ -259,7 +262,8 @@ for ci in range(min(len(bounds) - 1, spec.get('max_chunks', 999))):
         fin = f',fade=in:st=0:d={fd}:alpha=1' if a >= o0 else ''
         fout = f',fade=out:st={max(0, d - fd):.3f}:d={fd}:alpha=1' if b <= o1 else ''
         fc.append(f'[{k}:v]format=rgba{fin}{fout},setpts=PTS+{a0:.3f}/TB[o{k}]')
-        fc.append(f'[{vi}][o{k}]overlay=eof_action=pass[v{k}]'); vi = f'v{k}'; k += 1
+        slide = f":y='max(0,46*(1-(t-{a0:.3f})/0.45))':eval=frame" if a >= o0 else ''
+        fc.append(f'[{vi}][o{k}]overlay=eof_action=pass{slide}[v{k}]'); vi = f'v{k}'; k += 1
     fc.append(f"[{vi}]subtitles={ass}:fontsdir={FONT_DIR}[vout]")
     open(f'{WORK}/fc_{ci}.txt', 'w').write(';\n'.join(fc))
     part = f'{WORK}/part_{ci}.mov'
