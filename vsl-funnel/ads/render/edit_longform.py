@@ -157,47 +157,63 @@ def accent(s):  # *word* -> yellow
     return re.sub(r'\*(.+?)\*', r'<span class="ac">\1</span>', esc(s))
 
 
-CSS = '''*{margin:0;box-sizing:border-box}html,body{background:transparent}
+CSS = """*{margin:0;box-sizing:border-box}html,body{background:transparent}
 body{width:3840px;height:2160px;position:relative;font-family:Inter,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,11,16,.80) 0%,rgba(9,11,16,.62) 26%,rgba(9,11,16,.25) 40%,rgba(9,11,16,0) 50%)}
-.box{position:absolute;left:220px;top:50%;transform:translateY(-50%);width:1560px}
-.k{font-weight:600;font-size:46px;letter-spacing:.22em;color:rgba(255,255,255,.72);text-transform:uppercase;margin-bottom:34px}
-.h{font-weight:700;font-size:150px;line-height:1.02;letter-spacing:-.025em;text-shadow:0 6px 40px rgba(0,0,0,.35)}
-.ac{color:#FFC83D}
-svg.u{display:block;margin-top:34px}
-.row{display:flex;align-items:center;gap:44px;font-weight:700;font-size:104px;letter-spacing:-.02em;line-height:1.25;margin:8px 0}
-.row i{font-style:normal;width:90px;text-align:center;font-weight:600}
-.row.no{color:rgba(255,255,255,.62)} .row.no i{color:#fff}
-.row.yes i{color:#FFC83D}
-.top{position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0))}
-.brand{position:absolute;left:190px;top:104px;font-weight:600;font-size:52px;text-shadow:0 2px 14px rgba(0,0,0,.55)}
-.chap{position:absolute;right:190px;top:108px;display:flex;align-items:center;gap:44px;font-weight:500;font-size:46px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.6)}
-.dash{display:flex;gap:16px}.dash b{display:block;width:96px;height:6px;border-radius:3px;background:rgba(255,255,255,.45);box-shadow:0 1px 8px rgba(0,0,0,.45)}.dash b.on{background:#fff}
-'''
-
-
-def underline(w):
-    return f'<svg class="u" width="{w}" height="26"><path d="M4 16 C {w*.3:.0f} 6 {w*.65:.0f} 20 {w-6} 10" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></svg>'
-
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,11,16,.78) 0%,rgba(9,11,16,.58) 26%,rgba(9,11,16,.22) 40%,rgba(9,11,16,0) 50%)}
+.box{position:absolute;left:230px;top:50%;transform:translateY(-50%);width:1250px}
+.h{font-weight:800;font-size:138px;line-height:1.04;letter-spacing:-.03em;text-shadow:0 6px 40px rgba(0,0,0,.35)}
+.ac{color:#FFC83D;position:relative;white-space:nowrap;margin:0 .1em}
+.row{display:flex;align-items:center;gap:36px;font-weight:800;font-size:96px;letter-spacing:-.025em;line-height:1.22;margin:14px 0}
+.row .ic{width:96px;height:96px;flex:none}
+.row.no{color:rgba(255,255,255,.66)}
+svg.fx{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+"""
+# hand-drawn marker decorations, measured from the real text layout in the page
+DRAW = r"""<svg width="0" height="0" style="position:absolute"><defs><filter id="m" x="-10%" y="-10%" width="120%" height="120%">
+<feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="SEED"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
+<script>
+document.fonts.ready.then(()=>{
+ const NS='http://www.w3.org/2000/svg', fx=document.createElementNS(NS,'svg');
+ fx.setAttribute('class','fx');fx.setAttribute('width',3840);fx.setAttribute('height',2160);document.body.appendChild(fx);
+ const g=document.createElementNS(NS,'g');g.setAttribute('filter','url(#m)');fx.appendChild(g);
+ const path=(d,c,w)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',c);
+   p.setAttribute('stroke-width',w);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');g.appendChild(p);};
+ for(const el of document.querySelectorAll('.h .ac')){
+   const r=el.getBoundingClientRect();
+   if(el.textContent.length<=13){ // scribbled loop around short accent words
+     const cx=r.left+r.width/2, cy=r.top+r.height*.56, rx=r.width/2+30, ry=r.height/2+14;
+     path(`M ${cx+rx*.95} ${cy-ry*.35} C ${cx+rx*1.05} ${cy+ry*1.1} ${cx-rx*1.1} ${cy+ry*1.05} ${cx-rx} ${cy}
+           C ${cx-rx*.95} ${cy-ry*1.15} ${cx+rx*1.1} ${cy-ry*1.1} ${cx+rx*.98} ${cy+ry*.2}
+           C ${cx+rx*.9} ${cy+ry*.6} ${cx+rx*.5} ${cy+ry*.9} ${cx+rx*.2} ${cy+ry*1.02}`,'#FFC83D',10);
+   } else { // double marker swipe under longer accents
+     const y=r.bottom-6;
+     path(`M ${r.left-6} ${y} C ${r.left+r.width*.35} ${y-14} ${r.left+r.width*.7} ${y+12} ${r.right+16} ${y-6}`,'#FFC83D',13);
+     path(`M ${r.left+30} ${y+30} C ${r.left+r.width*.4} ${y+18} ${r.left+r.width*.75} ${y+38} ${r.right-10} ${y+24}`,'#FFC83D',9);
+   }
+ }
+ for(const ic of document.querySelectorAll('.row .ic')){
+   const r=ic.getBoundingClientRect(), k=ic.dataset.k, x=r.left, y=r.top, s=r.width;
+   if(k==='+') path(`M ${x+s*.12} ${y+s*.55} L ${x+s*.4} ${y+s*.82} L ${x+s*.92} ${y+s*.16}`,'#FFC83D',13);
+   else if(k==='-'){ path(`M ${x+s*.18} ${y+s*.2} L ${x+s*.82} ${y+s*.8}`,'#FF6B5E',12); path(`M ${x+s*.8} ${y+s*.18} L ${x+s*.2} ${y+s*.82}`,'#FF6B5E',12);}
+   else path(`M ${x+s*.28} ${y+s*.52} L ${x+s*.74} ${y+s*.5}`,'#fff',13);
+ }
+ window.__done=true;
+});
+</script>"""
 
 pngs = []
 for i, c in enumerate(spec['callouts']):
     if c.get('rows'):
-        inner = ''.join(f'<div class="row {"yes" if r[0]=="+" else "no" if r[0]=="-" else ""}"><i>{"✓" if r[0]=="+" else "✕" if r[0]=="-" else "•"}</i>{accent(r[1:].strip())}</div>' for r in c['rows'])
+        inner = ''.join(f'<div class="row {"yes" if r[0]=="+" else "no" if r[0]=="-" else ""}"><span class="ic" data-k="{r[0] if r[0] in "+-" else "."}"></span><span>{accent(r[1:].strip())}</span></div>' for r in c['rows'])
     else:
-        inner = f'<div class="h">{accent(c["h"])}</div>{underline(820)}'
-    html = f'<style>{CSS}</style><div class="shade"></div><div class="box"><div class="k">{esc(c["k"])}</div>{inner}</div>'
+        inner = f'<div class="h">{accent(c["h"])}</div>'
+    html = f'<style>{CSS}</style><div class="shade"></div><div class="box">{inner}</div>' + DRAW.replace('SEED', str(i + 3))
     pngs.append((f'{WORK}/co_{i:02d}.png', html))
-chaps = spec['chapters']
-for i, (t, label) in enumerate(chaps):
-    dash = ''.join(f'<b class="{"on" if j == i else ""}"></b>' for j in range(len(chaps)))
-    pngs.append((f'{WORK}/ch_{i:02d}.png', f'<style>{CSS}</style><div class="chap">{esc(label)}<div class="dash">{dash}</div></div>'))
-pngs.append((f'{WORK}/brand.png', f'<style>{CSS}</style><div class="top"></div><div class="brand">G&amp;L M&amp;A Advisory</div>'))
 for p, h in pngs:
     open(p.replace('.png', '.html'), 'w').write('<!doctype html><meta charset="utf-8">' + h)
-js = '''const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:3840,height:2160}});
-for(const f of process.argv.slice(2)){await p.goto('file://'+f.replace('.png','.html'));await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:f,omitBackground:true});}
-await b.close()})()'''
+js = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:3840,height:2160}});
+for(const f of process.argv.slice(2)){await p.goto('file://'+f.replace('.png','.html'));await p.waitForFunction('window.__done===true');await p.screenshot({path:f,omitBackground:true});}
+await b.close()})()"""
 open(f'{WORK}/shot.js', 'w').write(js)
 sh(f'cd {WORK} && node shot.js ' + ' '.join(p for p, _ in pngs))
 
@@ -207,9 +223,10 @@ for i, c in enumerate(spec['callouts']):
     a = s2o(c['at']); b = s2o(c['to']) if 'to' in c else a + c.get('dur', 6)
     b = min(b, a + c.get('max', 11))
     sched.append((f'{WORK}/co_{i:02d}.png', a, max(b, a + 3.5), 0.35))
-for i, (t, _) in enumerate(chaps):
-    a = s2o(t); b = s2o(chaps[i + 1][0]) if i + 1 < len(chaps) else TOTAL
-    sched.append((f'{WORK}/ch_{i:02d}.png', a, b, 0.25))
+# chapter timestamps for the YouTube description (no on-screen chapter UI)
+chap_txt = '\n'.join(f'{int(s2o(t)//60)}:{int(s2o(t)%60):02d} {label}' for t, label in spec.get('chapters', []))
+open(OUT.rsplit('.', 1)[0] + '_chapters.txt', 'w').write(chap_txt + '\n')
+print(chap_txt)
 
 # ---------------------------------------------------------------- 5. render chunks
 bounds, acc = [0], 0.0
@@ -228,13 +245,12 @@ for ci in range(min(len(bounds) - 1, spec.get('max_chunks', 999))):
     zexpr = '+'.join(f'between(t,{max(a, o0) - o0:.3f},{min(b, o1) - o0:.3f})' for a, b in zooms if b > o0 and a < o1) or '0'
     ass = f'{WORK}/cap_{ci}.ass'
     open(ass, 'w').write(ASS_HEAD + '\n'.join(ass_events(o0, o1)) + '\n')
-    ins = [f'-ss {S0:.3f} -to {S1 + 0.05:.3f} -i "{SRC}"', f'-loop 1 -framerate {FPS} -t {o1 - o0:.3f} -i "{WORK}/brand.png"']
+    ins = [f'-ss {S0:.3f} -to {S1 + 0.05:.3f} -i "{SRC}"']
     fc = [f"[0:v]select='{sel}',setpts=N/({FPS})/TB,format=yuv420p,split[base][zs]",
           f"[zs]crop={ZOOM['w']}:{ZOOM['h']}:{ZOOM['x']}:{ZOOM['y']},scale={W}:{H}[z]",
           f"[base][z]overlay=enable='{zexpr}'[v0]",
-          f"[0:a]aselect='{sel}',asetpts=N/SR/TB[aout]",
-          "[1:v]format=rgba[br]"]
-    vi, k = 'v0', 2
+          f"[0:a]aselect='{sel}',asetpts=N/SR/TB[aout]"]
+    vi, k = 'v0', 1
     for png, a, b, fd in sched:
         if b <= o0 or a >= o1: continue
         a0, b0 = max(a, o0) - o0, min(b, o1) - o0
@@ -244,8 +260,7 @@ for ci in range(min(len(bounds) - 1, spec.get('max_chunks', 999))):
         fout = f',fade=out:st={max(0, d - fd):.3f}:d={fd}:alpha=1' if b <= o1 else ''
         fc.append(f'[{k}:v]format=rgba{fin}{fout},setpts=PTS+{a0:.3f}/TB[o{k}]')
         fc.append(f'[{vi}][o{k}]overlay=eof_action=pass[v{k}]'); vi = f'v{k}'; k += 1
-    fc.append(f"[{vi}][br]overlay=eof_action=pass[vb]")
-    fc.append(f"[vb]subtitles={ass}:fontsdir={FONT_DIR}[vout]")
+    fc.append(f"[{vi}]subtitles={ass}:fontsdir={FONT_DIR}[vout]")
     open(f'{WORK}/fc_{ci}.txt', 'w').write(';\n'.join(fc))
     part = f'{WORK}/part_{ci}.mov'
     parts.append(part)

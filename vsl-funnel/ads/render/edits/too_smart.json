@@ -14,7 +14,7 @@
               [589.6, "Just go do it"], [698.8, "My routine"], [791.6, "Josh-isms"], [1043.3, "Work with me"]],
  "callouts": [
   {"at": 0.3, "to": 6, "k": "The hot take", "h": "Most people are too *smart* for business."},
-  {"at": 13.4, "to": 33.9, "max": 14, "k": "Business in a nutshell", "rows": ["• Sell it for $100", "- Costs and expenses: $80", "+ Left over: *$20*"]},
+  {"at": 13.4, "to": 33.9, "max": 14, "k": "Business in a nutshell", "rows": ["• Sell it for $100", "- Costs: $80", "+ Left over: *$20*"]},
   {"at": 55.4, "to": 66.3, "k": "The only question", "h": "Can the business *pay back* what you owe?"},
   {"at": 72.8, "to": 81.4, "k": "My approach", "h": "Cash flow covers the debt? It's a *deal*."},
   {"at": 90.6, "to": 101.2, "k": "All easy to understand", "rows": ["+ Finding deals", "+ Analysing deals", "+ Making offers", "+ Negotiating contracts"]},
@@ -27,7 +27,7 @@
   {"at": 284.2, "to": 301.3, "max": 12, "k": "The numbers game", "h": "500 noes in a row. The next one's a *yes*."},
   {"at": 331.1, "to": 352.1, "max": 12, "k": "The boss level", "h": "Stuck for hours. Beat it on the *100th* try."},
   {"at": 375.2, "to": 388, "k": "Learn the controls", "h": "You master them by *playing*."},
-  {"at": 472.2, "to": 486, "max": 12, "k": "Who would you learn from?", "rows": ["- Read 700 business books", "+ Done *7 deals*"]},
+  {"at": 472.2, "to": 486, "max": 12, "k": "Who would you learn from?", "rows": ["- Read 700 books", "+ Done *7 deals*"]},
   {"at": 534, "to": 548.5, "max": 10, "k": "My rule", "h": "No advice from people who haven't *done it*."},
   {"at": 605.1, "to": 625.8, "max": 10, "k": "Bankers and sellers", "h": "They're more *nervous* than you."},
   {"at": 638.3, "to": 648.2, "k": "Overthinking", "h": "Most of what you worry about *never happens*."},
