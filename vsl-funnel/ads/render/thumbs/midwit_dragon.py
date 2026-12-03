@@ -85,7 +85,8 @@ def monk(cv, cx, cy, s=1.0):
     cv.stroke([(cx - r(34), cy + r(108)), (cx + r(4), cy + r(114)), (cx + r(38), cy + r(102))], DK, 9)  # knowing half-smile
 
 
-def build(plate_path, out):
+def build(plate_path, out, v=None):
+    v = v or VERSIONS['base']
     img = Image.open(plate_path).convert('RGB')
     msk = josh_mask(plate_path)
     base = grade(img, msk).convert('RGBA')
@@ -95,14 +96,14 @@ def build(plate_path, out):
     base = Image.fromarray(a.astype('uint8'), 'RGBA')
 
     cv = Cv(W, H, 9)
-    X0, X1, BY, PK = 120, 2380, 1975, 1120
+    X0, X1, BY, PK = 120, 2380, 1975, 1190
     mu, sd = (X0 + X1) / 2, (X1 - X0) / 6.8
     curve = [(x, BY - (BY - PK) * math.exp(-((x - mu) / sd) ** 2 / 2)) for x in range(X0, X1 + 1, 20)]
     cv.scribble(cv.mask([curve + [(X1, BY), (X0, BY)]]), BLUE, ang=28, gap=22, w=13, over=4)
     cv.stroke(curve, WH, 14, taper=False)
     cv.stroke([(X0 - 20, BY + 4), (X1 + 20, BY)], WH, 11, taper=False)
     brainlet(cv, 380, 1440, 1.1)
-    midwit(cv, mu, 790, 1.0)
+    midwit(cv, mu, 862, 1.0)
     monk(cv, 2110, 1400, 1.1)
     dimg = cv.out()
     lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); lay.alpha_composite(dimg)
@@ -114,11 +115,18 @@ def build(plate_path, out):
     base.alpha_composite(g)
     base.alpha_composite(lay)
 
+    if v.get('arrow'):  # marker arrow pointing at the crying midwit
+        cv2 = Cv(W, H, 12)
+        ax, ay = v['arrow']
+        tx, ty = v.get('arrow_to', (ax - 420, ay + 200))
+        cv2.stroke(catmull([(ax, ay), ((ax + tx) / 2 + 40, ay - 60), (tx, ty)], 14), RED, 26)
+        ang = math.atan2(ty - ay + 60, tx - (ax + tx) / 2 - 40)
+        for d in (2.5, -2.5):
+            cv2.stroke([(tx, ty), (tx + 120 * math.cos(ang + d), ty + 120 * math.sin(ang + d))], RED, 26)
+        base.alpha_composite(cv2.out())
     ink = Ink()
-    ink.text(130, 40, 'TOO SMART', 250, YEL, rot=-3)
-    ink.text(130, 290, 'FOR BUSINESS', 230, WHITE, rot=-3)
-    ink.text(140, 930, 'JUST CALL', 150, WHITE, rot=-5)
-    ink.text(1820, 860, 'JUST CALL', 150, YEL, rot=-4)
+    for t, x, y, size, col, rot in v['text']:
+        ink.text(x, y, t, size, {'Y': YEL, 'W': WHITE, 'R': RED, 'C': CYAN}[col], rot=rot)
     ink.text(300, 2005, 'IQ 55', 95, WHITE, rot=-2)
     ink.text(1140, 2005, 'IQ 100', 95, WHITE, rot=-2)
     ink.text(2020, 2005, 'IQ 145', 95, WHITE, rot=-2)
@@ -128,5 +136,19 @@ def build(plate_path, out):
     print('done', out)
 
 
+CALLS = [('JUST CALL', 140, 930, 150, 'W', -5), ('JUST CALL', 1820, 860, 150, 'Y', -4)]
+VERSIONS = {
+    'base': {'text': [('TOO SMART', 130, 40, 250, 'Y', -3), ('FOR BUSINESS', 130, 290, 230, 'W', -3)] + CALLS},
+    'are_you': {'text': [('ARE YOU', 130, 40, 230, 'W', -3), ('TOO SMART?', 130, 270, 280, 'Y', -3)] + CALLS},
+    'which': {'text': [('WHICH ONE', 130, 40, 250, 'W', -3), ('ARE YOU?', 130, 290, 260, 'Y', -3),
+                        ('???', 210, 930, 170, 'W', -5), ('???', 1900, 860, 170, 'Y', -4)]},
+    'dont': {'text': [("DON'T BE", 130, 40, 230, 'W', -3), ('THIS GUY', 130, 270, 260, 'R', -3)] + CALLS, 'arrow': (1880, 380), 'arrow_to': (1440, 700)},
+    'stupidmax': {'text': [('STUPID', 130, 40, 260, 'Y', -3), ('MAXXING', 130, 300, 260, 'W', -3)] + CALLS},
+    'smart_broke': {'text': [('SMART', 130, 40, 260, 'W', -3), ('= STUCK?', 130, 300, 260, 'Y', -3),
+                              ('JUST CALL', 140, 930, 150, 'W', -5), ('???', 1900, 860, 170, 'Y', -4)]},
+}
+
 if __name__ == '__main__':
-    build(sys.argv[1], sys.argv[2])
+    plate, outdir = sys.argv[1], sys.argv[2]
+    for name in (sys.argv[3:] or VERSIONS):
+        build(plate, f'{outdir}/v13_{name}_4k.jpg', VERSIONS[name])
