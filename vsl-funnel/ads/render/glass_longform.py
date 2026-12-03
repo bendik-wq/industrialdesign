@@ -5,7 +5,8 @@ import json, os, subprocess, sys
 spec_p, clean, out = sys.argv[1:4]
 HERE = os.path.dirname(os.path.abspath(__file__)); REM = os.path.join(HERE, '..', 'remotion')
 spec = json.load(open(spec_p))
-work = spec['work'] + '_glass'; os.makedirs(work, exist_ok=True)
+SCALE = int(os.environ.get('GLASS_SCALE', '1'))  # 2 = render the 1080p layout at 4K
+work = spec['work'] + ('_glass' if SCALE == 1 else f'_glass{SCALE}x'); os.makedirs(work, exist_ok=True)
 FPS = 24000 / 1001
 
 
@@ -127,7 +128,7 @@ for i, c in enumerate(plan['callouts']):
     if os.path.exists(seg): continue
     json.dump(props, open(f'{work}/seg_{i:02d}.json', 'w'))
     if os.environ.get('DRY'): continue
-    sh(f'cd {REM} && npx remotion render {BUNDLE or ""} GlassCallout {seg} --props={work}/seg_{i:02d}.json --concurrency=4 --crf=16 --log=error')
+    sh(f'cd {REM} && npx remotion render {BUNDLE or ""} GlassCallout {seg} --props={work}/seg_{i:02d}.json --concurrency=4 --crf={16 if SCALE == 1 else 19} --scale={SCALE} --log=error')
 if os.environ.get('DRY'): raise SystemExit('dry run')
 
 ins = ''.join(f' -i "{s}"' for s, _, _ in segs)
@@ -137,6 +138,6 @@ for k, (s, t0, d) in enumerate(segs, 1):
     fc.append(f'[{prev}][s{k}]overlay=eof_action=pass:enable=\'between(t,{t0:.4f},{t0 + d - 0.001:.4f})\'[v{k}]'); prev = f'v{k}'
 fc.append(f"[{prev}]subtitles={plan_p.replace('.json', '.ass')}:fontsdir=/usr/share/fonts/opentype/inter[vout]")
 open(f'{work}/fc.txt', 'w').write(';\n'.join(fc))
-sh(f'ffmpeg -y -i "{clean}"{ins} -filter_complex_script {work}/fc.txt -map "[vout]" -map 0:a -c:v libx264 -preset medium -crf 20 '
-   f'-maxrate 5M -bufsize 10M -pix_fmt yuv420p -c:a copy -movflags +faststart "{out}"')
+sh(f'ffmpeg -y -i "{clean}"{ins} -filter_complex_script {work}/fc.txt -map "[vout]" -map 0:a -c:v libx264 '
+   + ('-preset medium -crf 20 -maxrate 5M -bufsize 10M' if SCALE == 1 else '-preset veryfast -crf 20') + f' -pix_fmt yuv420p -c:a copy -movflags +faststart "{out}"')
 print('done', out)
