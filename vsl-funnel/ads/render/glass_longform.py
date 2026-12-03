@@ -116,6 +116,9 @@ for i, c in enumerate(plan['callouts']):
     f0 = max(0, round(times[0] * FPS) - lead)
     end = max(c['end'], times[-1] + 3.0)
     nf = round(end * FPS) - f0 + 14
+    seg = f'{work}/seg_{i:02d}.mp4'
+    if os.path.exists(seg):
+        segs.append((seg, f0 / FPS, nf / FPS)); continue
     fx = face_left(f0 / FPS, (f0 + nf) / FPS)
     props = {'videoSrc': VIDEO_URL, 'startFrame': f0, 'durationInFrames': nf, 'variant': var, 'lead': lead,
              'maxRight': int(max(470, fx - 50)), 'at': [round(x * FPS) - f0 for x in times]}
