@@ -7,6 +7,7 @@ import sample from '../props/test.json';
 import {InfoCardReel, InfoCardReelProps} from './InfoCardReel';
 import reelSample from '../props/reel_pe.json';
 import {ChalkIntro} from './ChalkIntro';
+import {GlassCallout, GlassCalloutProps} from './GlassCallout';
 
 const FPS = 30;
 
@@ -29,6 +30,9 @@ const reelMeta: CalculateMetadataFunction<InfoCardReelProps> = async ({props}) =
 
 export const RemotionRoot: React.FC = () => (
   <>
+  <Composition id="GlassCallout" component={GlassCallout} width={1920} height={1080} fps={24000 / 1001} durationInFrames={120}
+    defaultProps={{videoSrc: 'longform_clean.mp4', startFrame: 0, durationInFrames: 120, variant: 'drop', h: 'Most people are too *smart* for business.'} as GlassCalloutProps}
+    calculateMetadata={async ({props}) => ({durationInFrames: (props as GlassCalloutProps).durationInFrames})} />
   <Composition id="ChalkIntro" component={ChalkIntro} width={1920} height={1080} fps={FPS} durationInFrames={960} />
   <Composition
     id="InfoCardReel"

@@ -1,0 +1,105 @@
+{
+ "src": "/home/user/industrialdesign/vsl-funnel/ads/out/clips/src/smart.mp4",
+ "audio": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/a.wav",
+ "transcript": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/t.json",
+ "work": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/work_clean",
+ "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/too_smart_for_business_clean_1080p.mp4",
+ "zoom": {
+  "w": 3429,
+  "h": 1929,
+  "x": 226,
+  "y": 150
+ },
+ "drop": [
+  [
+   1009.9,
+   1043.2
+  ]
+ ],
+ "fix": [
+  [
+   "Josh Leesam",
+   "Josh-ism"
+  ],
+  [
+   "Josh Lee",
+   "Josh Li"
+  ],
+  [
+   "DSER",
+   "DSCR"
+  ],
+  [
+   "Dan Venier",
+   "Dan Peña"
+  ],
+  [
+   "Ty Lopez",
+   "Tai Lopez"
+  ],
+  [
+   "proven and lost",
+   "profit and loss"
+  ],
+  [
+   "owner's academy",
+   "Owners Academy"
+  ],
+  [
+   "by companies",
+   "buy companies"
+  ],
+  [
+   "might not be business",
+   "might know business"
+  ]
+ ],
+ "censor": {
+  "retarded": "r*tarded",
+  "retard": "r*tard",
+  "retardation": "r*tardation"
+ },
+ "chapters": [
+  [
+   0,
+   "Too smart for business"
+  ],
+  [
+   144.9,
+   "Finding deals"
+  ],
+  [
+   219.3,
+   "Be delusional"
+  ],
+  [
+   359.7,
+   "Learn by doing"
+  ],
+  [
+   589.6,
+   "Just go do it"
+  ],
+  [
+   698.8,
+   "My routine"
+  ],
+  [
+   791.6,
+   "Josh-isms"
+  ],
+  [
+   1043.3,
+   "Work with me"
+  ]
+ ],
+ "callouts": [],
+ "zoom2": {
+  "w": 3072,
+  "h": 1728,
+  "x": 404,
+  "y": 136
+ },
+ "out_size": "1920:1080",
+ "captions": "none"
+}

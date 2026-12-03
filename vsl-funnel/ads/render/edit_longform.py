@@ -213,6 +213,15 @@ document.fonts.ready.then(()=>{
 });
 </script>"""
 
+if spec.get('plan_only'):  # timeline for other renderers (glass callouts): callout windows + full caption track
+    plan = {'total': TOTAL, 'callouts': []}
+    for c in spec['callouts']:
+        a0 = s2o(c['at']); b0 = s2o(c['to']) if 'to' in c else a0 + c.get('dur', 6)
+        b0 = max(min(b0, a0 + c.get('max', 11)), a0 + 3.5)
+        plan['callouts'].append(dict(c, start=a0, end=b0))
+    json.dump(plan, open(spec['plan_only'], 'w'), indent=1, ensure_ascii=False)
+    open(spec['plan_only'].replace('.json', '.ass'), 'w').write(ASS_HEAD + '\n'.join(ass_events(0, TOTAL)) + '\n')
+    raise SystemExit('plan written')
 pngs = []
 for i, c in enumerate(spec['callouts']):
     if c.get('rows'):
@@ -278,7 +287,10 @@ for ci in range(min(len(bounds) - 1, spec.get('max_chunks', 999))):
         fc.append(f'[{vi}][o{k}]overlay=eof_action=pass{slide}[v{k}]'); vi = f'v{k}'; k += 1
     if spec.get('out_size'):
         fc.append(f"[{vi}]scale={spec['out_size']}:flags=lanczos[vs]"); vi = 'vs'
-    fc.append(f"[{vi}]subtitles={ass}:fontsdir={FONT_DIR}[vout]")
+    if spec.get('captions') == 'none':
+        fc.append(f"[{vi}]null[vout]")
+    else:
+        fc.append(f"[{vi}]subtitles={ass}:fontsdir={FONT_DIR}[vout]")
     open(f'{WORK}/fc_{ci}.txt', 'w').write(';\n'.join(fc))
     part = f'{WORK}/part_{ci}.mov'
     parts.append(part)
