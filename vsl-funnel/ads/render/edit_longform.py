@@ -264,6 +264,8 @@ for ci in range(min(len(bounds) - 1, spec.get('max_chunks', 999))):
         fc.append(f'[{k}:v]format=rgba{fin}{fout},setpts=PTS+{a0:.3f}/TB[o{k}]')
         slide = f":y='max(0,46*(1-(t-{a0:.3f})/0.45))':eval=frame" if a >= o0 else ''
         fc.append(f'[{vi}][o{k}]overlay=eof_action=pass{slide}[v{k}]'); vi = f'v{k}'; k += 1
+    if spec.get('out_size'):
+        fc.append(f"[{vi}]scale={spec['out_size']}:flags=lanczos[vs]"); vi = 'vs'
     fc.append(f"[{vi}]subtitles={ass}:fontsdir={FONT_DIR}[vout]")
     open(f'{WORK}/fc_{ci}.txt', 'w').write(';\n'.join(fc))
     part = f'{WORK}/part_{ci}.mov'
