@@ -16,6 +16,7 @@ export type GlassCalloutProps = {
   h?: string; // headline, *accent*
   rows?: string[]; // '+ text' | '- text' | '• text'
   lead?: number; // frames before the callout begins
+  maxRight?: number; // nothing may extend right of this x (keeps Josh's face clear)
 };
 
 const ACC = '#FFD66B';
@@ -69,10 +70,12 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
   const leaveOp = 1 - out;
 
   let body: React.ReactNode = null;
-  const X = 110;
+  const X = 90;
+  const AV = Math.max(380, (p.maxRight ?? 880) - X); // usable width left of the face
+  const k = Math.min(1, Math.max(0.78, AV / 640)); // shrink type when space is tight
 
   if (ready && (p.variant === 'drop' || p.variant === 'bloom') && p.h) {
-    const size = 62, w = 760, padX = 46, padY = 36;
+    const size = Math.round(62 * k), w = Math.min(760, AV), padX = 42, padY = 34;
     const lines = lineCount(p.h, size, w - padX * 2);
     const hh = Math.round(lines * size * 1.08 + padY * 2);
     const yC = 540 - hh / 2;
@@ -105,9 +108,9 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
     const m = p.h.match(/\*([^*]+)\*/);
     const word = m ? m[1] : plain(p.h).split(' ').slice(-1)[0];
     const s = sp(0, {damping: 10, stiffness: 140, mass: 0.7});
-    const D = 300;
+    const D = Math.round(Math.min(300, AV * 0.55));
     const cx = X + D / 2 + 10, cy = 400;
-    const size = 54, w = 760;
+    const size = Math.round(54 * k), w = Math.min(760, AV);
     const lines = lineCount(p.h, size, w - 80);
     const ph = Math.round(lines * size * 1.1 + 64);
     const pill = sp(8);
@@ -135,7 +138,7 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
 
   if (ready && (p.variant === 'slide' || p.variant === 'stack') && p.rows) {
     const rows = p.rows;
-    const size = 50, rowH = 92, w = 740;
+    const size = Math.round(50 * k), rowH = Math.round(92 * k), w = Math.min(740, AV);
     const icon = (r: string) => (r[0] === '+' ? ['✓', GOOD] : r[0] === '-' ? ['✕', BAD] : ['•', '#fff']);
     if (p.variant === 'slide') {
       const s = sp(0, {damping: 16, stiffness: 140, mass: 0.9});
@@ -168,7 +171,7 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
             const s = sp(i * 9, {damping: 11, stiffness: 170, mass: 0.7});
             const [ic, col] = icon(r);
             const tw = measureText({text: plain(r.slice(1).trim()), fontFamily: DISPLAY_FONT, fontSize: size, fontWeight: '700'}).width;
-            const pw = Math.min(w + 60, Math.round((tw + 150) / 2) * 2);
+            const pw = Math.min(AV, Math.round((tw + 150) / 2) * 2);
             return (
               <div key={i} style={{position: 'absolute', left: X, top: top + i * 112, width: pw, height: 96, transform: `scale(${Math.max(0, s) * leaveScale})`, transformOrigin: '0 50%'}}>
                 <Glass width={pw} height={96} radius={48} {...GLASS} lightAngle={light + i * 20} sheen={sheenAt(i * 9 + 4)} opacity={Math.min(1, s * 1.6) * leaveOp}>
@@ -186,7 +189,7 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
   }
 
   if (ready && p.variant === 'versus' && p.rows) {
-    const cw = 330, ch = 290;
+    const cw = Math.min(330, Math.floor((AV - 24) / 2)), ch = 290;
     body = (
       <>
         {p.rows.slice(0, 2).map((r, i) => {
