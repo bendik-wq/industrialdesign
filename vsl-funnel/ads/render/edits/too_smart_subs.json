@@ -3,7 +3,7 @@
  "audio": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/a.wav",
  "transcript": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/t.json",
  "work": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_smart/work_subs",
- "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/too_smart_for_business_subs_1080p.mp4",
+ "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/too_smart_for_business_subs_premium_1080p.mp4",
  "zoom": {
   "w": 3429,
   "h": 1929,
@@ -100,5 +100,6 @@
   "x": 404,
   "y": 136
  },
- "out_size": "1920:1080"
+ "out_size": "1920:1080",
+ "captions": "premium"
 }

@@ -103,7 +103,7 @@ while i < len(words):
 CENSOR = {k: v for k, v in spec.get('censor', {}).items()}
 ow = []
 for txt, a, b in words:
-    if not any(x <= (a + b) / 2 <= y for x, y in keep):
+    if not any(b > x + 0.04 and a < y - 0.04 for x, y in keep):
         continue
     core = txt.strip('.,?!').lower()
     if core in CENSOR:
@@ -112,7 +112,8 @@ for txt, a, b in words:
 
 lines, cur = [], []
 for w in ow:
-    if cur and (len(cur) >= 7 or w[1] - cur[-1][2] > 0.55 or cur[-1][0][-1:] in '.?!'):
+    PREM = spec.get('captions') == 'premium'
+    if cur and (len(cur) >= (5 if PREM else 7) and not (PREM and w[0][-1:] in '.?!' and len(cur) < 7) or w[1] - cur[-1][2] > 0.55 or cur[-1][0][-1:] in ('.?!,' if PREM else '.?!')):
         lines.append(cur); cur = []
     cur.append(w)
 if cur: lines.append(cur)
@@ -131,6 +132,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: CapP,Inter Display Medium,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,1.5,0,1,0,0,2,200,200,200,1
 Style: Cap,Inter SemiBold,66,&H00FFFFFF,&H00FFFFFF,&H8C000000,&H96000000,0,0,0,0,100,100,0,0,1,2.2,2,2,200,200,150,1
 
 [Events]
@@ -139,14 +141,24 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def ass_events(t0, t1):
+    prem = spec.get('captions') == 'premium'
     ev = []
-    for ln in lines:
+    for li, ln in enumerate(lines):
         if ln[-1][2] < t0 or ln[0][1] > t1:
             continue
+        nxt = lines[li + 1][0][1] - 0.02 if li + 1 < len(lines) else 1e9
+        ws = [re.sub(r'[.,]+$', '', x[0]) if prem else x[0] for x in ln]
         for k, w in enumerate(ln):
-            a = w[1]; b = ln[k + 1][1] if k + 1 < len(ln) else ln[-1][2] + 0.35
-            txt = ' '.join(('{\\1a&H00&}' if j <= k else '{\\1a&H78&}') + x[0] for j, x in enumerate(ln))
-            ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},Cap,,0,0,0,,{txt}')
+            a = w[1]; b = ln[k + 1][1] if k + 1 < len(ln) else min(ln[-1][2] + 0.35, nxt)
+            if prem:
+                fad = '{\\fad(140,0)}' if k == 0 else ''
+                glow = ' '.join(ws)
+                ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},CapP,,0,0,0,,{fad}{{\\1a&HFF&\\bord14\\blur22\\3c&H000000&\\3a&HB4&}}{glow}')
+                txt = ' '.join(('{\\1a&H00&}' if j <= k else '{\\1a&H6E&}') + x for j, x in enumerate(ws))
+                ev.append(f'Dialogue: 1,{ts(a - t0)},{ts(b - t0)},CapP,,0,0,0,,{fad}{txt}')
+            else:
+                txt = ' '.join(('{\\1a&H00&}' if j <= k else '{\\1a&H78&}') + x for j, x in enumerate(ws))
+                ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},Cap,,0,0,0,,{txt}')
     return ev
 
 
