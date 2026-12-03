@@ -214,7 +214,7 @@ document.fonts.ready.then(()=>{
 </script>"""
 
 if spec.get('plan_only'):  # timeline for other renderers (glass callouts): callout windows + full caption track
-    plan = {'total': TOTAL, 'callouts': []}
+    plan = {'total': TOTAL, 'callouts': [], 'words': ow}
     for c in spec['callouts']:
         a0 = s2o(c['at']); b0 = s2o(c['to']) if 'to' in c else a0 + c.get('dur', 6)
         b0 = max(min(b0, a0 + c.get('max', 11)), a0 + 3.5)

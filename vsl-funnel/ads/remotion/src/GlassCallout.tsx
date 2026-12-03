@@ -6,16 +6,19 @@ import {useFontsReady} from './useFontsReady';
 import {Glass} from './glass/Glass';
 
 // One long-form callout rendered over its own slice of the cut footage, so the glass refracts the real video.
-// Six entrance styles; every one also exits by melting back down.
+// Every line / row / card appears on the frame Josh says it (`at`), and the accent word turns yellow when he says it.
 
 export type GlassCalloutProps = {
   videoSrc: string;
   startFrame: number; // where this slice starts in the cut video
   durationInFrames: number;
-  variant: 'drop' | 'bloom' | 'slide' | 'stack' | 'versus' | 'lens';
+  variant: 'drop' | 'bloom' | 'build' | 'slide' | 'stack' | 'versus';
   h?: string; // headline, *accent*
+  parts?: string[]; // headline split into sentences, each revealed at its own time
   rows?: string[]; // '+ text' | '- text' | '• text'
-  lead?: number; // frames before the callout begins
+  at?: number[]; // frame (in this slice) each part / row is spoken
+  accentAt?: number; // frame the accent word is spoken
+  lead?: number;
   maxRight?: number; // nothing may extend right of this x (keeps Josh's face clear)
 };
 
@@ -24,11 +27,12 @@ const GOOD = '#7CF0B0';
 const BAD = '#FF8C8C';
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
-const Rich: React.FC<{t: string; style?: React.CSSProperties}> = ({t, style}) => (
+const Rich: React.FC<{t: string; style?: React.CSSProperties; lit?: number}> = ({t, style, lit = 1}) => (
   <span style={style}>
     {t.split(/(\*[^*]+\*)/).map((p, i) =>
       p.startsWith('*') ? (
-        <span key={i} style={{color: ACC}}>
+        <span key={i} style={{color: lit >= 1 ? ACC : `rgb(${255},${Math.round(255 - (255 - 214) * lit)},${Math.round(255 - (255 - 107) * lit)})`,
+          display: 'inline-block', transform: `scale(${1 + Math.sin(Math.min(1, lit) * Math.PI) * 0.1})`}}>
           {p.slice(1, -1)}
         </span>
       ) : (
@@ -73,66 +77,55 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
   const X = 90;
   const AV = Math.max(380, (p.maxRight ?? 880) - X); // usable width left of the face
   const k = Math.min(1, Math.max(0.78, AV / 640)); // shrink type when space is tight
+  const at = (p.at ?? [lead]).map((x) => x - lead); // delays relative to the callout start
+  const dly = (i: number) => at[Math.min(i, at.length - 1)] ?? 0;
+  const lit = p.accentAt === undefined ? 1 : interpolate(f, [p.accentAt, p.accentAt + 7], [0, 1], clamp);
+  const reveal = (d: number) => interpolate(t, [d, d + 9], [0, 1], clamp);
 
-  if (ready && (p.variant === 'drop' || p.variant === 'bloom') && p.h) {
-    const size = Math.round(62 * k), w = Math.min(760, AV), padX = 42, padY = 34;
-    const lines = lineCount(p.h, size, w - padX * 2);
-    const hh = Math.round(lines * size * 1.08 + padY * 2);
-    const yC = 540 - hh / 2;
+  if (ready && (p.variant === 'drop' || p.variant === 'bloom' || p.variant === 'build') && p.h) {
+    const parts = p.parts?.length ? p.parts : [p.h];
+    const size = Math.round(62 * k), w = Math.min(760, AV), padX = 42, padY = 34, lh = size * 1.08;
+    const pl = parts.map((x) => lineCount(x, size, w - padX * 2));
+    const fullH = Math.round(pl.reduce((a2, b2) => a2 + b2, 0) * lh + padY * 2);
+    let hh = fullH;
+    if (p.variant === 'build') { // card grows like a droplet as each sentence lands
+      hh = Math.round(padY * 2 + pl.reduce((acc2, n, i) => acc2 + n * lh * Math.min(1.04, Math.max(0, sp(dly(i), {damping: 14, stiffness: 160, mass: 0.8}))), 0));
+      hh = Math.max(2, Math.round(hh / 2) * 2);
+    }
+    const yC = 540 - fullH / 2;
     let x = X, y = yC, gw = w, gh = hh, sx = 1, sy = 1, r = 44;
     const s = sp(0);
     if (p.variant === 'drop') {
       y = interpolate(s, [0, 1], [-hh - 60, yC]);
-      const land = Math.max(0, s - 1); // overshoot -> squash like a droplet
+      const land = Math.max(0, s - 1);
       sx = 1 + land * 0.5; sy = 1 - land * 0.7;
-    } else {
+    } else if (p.variant === 'bloom') {
       const g = sp(0, {damping: 11, stiffness: 120, mass: 0.9});
       gw = interpolate(Math.min(g, 1.15), [0, 0.45, 1], [70, 140, w], {extrapolateRight: 'extend'});
       gh = interpolate(Math.min(g, 1.15), [0, 0.45, 1], [70, 140, hh], {extrapolateRight: 'extend'});
       r = Math.min(gh / 2, 44 + (1 - Math.min(1, g)) * 40);
       x = X + (w - gw) * 0.15; y = 540 - gh / 2;
+    } else {
+      x = X + (1 - Math.min(1, s)) * -60;
+      const flex = parts.reduce((m, _, i) => { const q = t - dly(i); return q >= 0 && q < 16 ? Math.max(m, Math.sin((q / 16) * Math.PI) * 0.015) : m; }, 0);
+      sx = 1 + flex; sy = 1 - flex * 0.6;
     }
-    const txt = interpolate(t, [10, 22], [0, 1], clamp);
+    let lineTop = 0;
     body = (
       <div style={{position: 'absolute', left: x, top: y, width: Math.max(2, gw), height: Math.max(2, gh), transform: `scale(${sx * leaveScale},${sy * leaveScale})`, transformOrigin: '50% 100%'}}>
-        <Glass width={Math.max(2, Math.round(gw / 2) * 2)} height={Math.max(2, Math.round(gh / 2) * 2)} radius={r} {...GLASS} lightAngle={light} sheen={sheenAt(8)} opacity={Math.min(1, s * 2) * leaveOp}>
-          <div style={{position: 'absolute', left: padX, top: padY, width: w - padX * 2, opacity: txt * leaveOp, filter: `blur(${(1 - txt) * 8}px)`, transform: `translateY(${(1 - txt) * 14}px)`}}>
-            <Rich t={p.h} style={{...TXT, fontSize: size, lineHeight: 1.08, display: 'block'}} />
-          </div>
+        <Glass width={Math.max(2, Math.round(gw / 2) * 2)} height={Math.max(2, Math.round(gh / 2) * 2)} radius={r} {...GLASS} lightAngle={light}
+          sheen={sheenAt(8) ?? parts.slice(1).map((_, i) => sheenAt(dly(i + 1) + 2)).find((v) => v !== undefined)} opacity={Math.min(1, s * 2) * leaveOp}>
+          {parts.map((pt, i) => {
+            const rv = reveal(dly(i) + (i === 0 ? 4 : 0));
+            const top = padY + lineTop; lineTop += pl[i] * lh;
+            return (
+              <div key={i} style={{position: 'absolute', left: padX, top, width: w - padX * 2, opacity: rv * leaveOp, filter: `blur(${(1 - rv) * 8}px)`, transform: `translateY(${(1 - rv) * 14}px)`}}>
+                <Rich t={pt} lit={lit} style={{...TXT, fontSize: size, lineHeight: 1.08, display: 'block'}} />
+              </div>
+            );
+          })}
         </Glass>
       </div>
-    );
-  }
-
-  if (ready && p.variant === 'lens' && p.h) {
-    const m = p.h.match(/\*([^*]+)\*/);
-    const word = m ? m[1] : plain(p.h).split(' ').slice(-1)[0];
-    const s = sp(0, {damping: 10, stiffness: 140, mass: 0.7});
-    const D = Math.round(Math.min(300, AV * 0.55));
-    const cx = X + D / 2 + 10, cy = 400;
-    const size = Math.round(54 * k), w = Math.min(760, AV);
-    const lines = lineCount(p.h, size, w - 80);
-    const ph = Math.round(lines * size * 1.1 + 64);
-    const pill = sp(8);
-    const bob = Math.sin(f / 18) * 6;
-    const ws = Math.min(1, (D * 0.74) / Math.max(1, measureText({text: word, fontFamily: DISPLAY_FONT, fontSize: 120 * 0.82, fontWeight: '800'}).width));
-    body = (
-      <>
-        <div style={{position: 'absolute', left: cx - D / 2, top: cy - D / 2 + bob, width: D, height: D, transform: `scale(${s * leaveScale})`}}>
-          <Glass width={D} height={D} radius={D / 2} {...GLASS} bezel={70} refraction={120} tint="rgba(255,214,107,0.10)" lightAngle={light} sheen={sheenAt(6)} opacity={leaveOp}>
-            <div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center'}}>
-              <span style={{...TXT, fontWeight: 800, fontSize: 120 * ws * 0.82, color: ACC, whiteSpace: 'nowrap', opacity: interpolate(t, [8, 18], [0, 1], clamp) * leaveOp}}>{word}</span>
-            </div>
-          </Glass>
-        </div>
-        <div style={{position: 'absolute', left: X, top: cy + D / 2 + 40, width: w, height: ph, transform: `translateX(${(1 - Math.min(1, pill)) * -90}px) scale(${leaveScale})`, transformOrigin: '0 50%'}}>
-          <Glass width={w} height={ph} radius={Math.min(40, ph / 2)} {...GLASS} lightAngle={light} sheen={sheenAt(14)} opacity={Math.min(1, pill * 1.5) * leaveOp}>
-            <div style={{position: 'absolute', left: 40, top: 32, width: w - 80, opacity: interpolate(t, [14, 24], [0, 1], clamp) * leaveOp}}>
-              <Rich t={p.h} style={{...TXT, fontSize: size, lineHeight: 1.1, display: 'block'}} />
-            </div>
-          </Glass>
-        </div>
-      </>
     );
   }
 
@@ -140,22 +133,24 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
     const rows = p.rows;
     const size = Math.round(50 * k), rowH = Math.round(92 * k), w = Math.min(740, AV);
     const icon = (r: string) => (r[0] === '+' ? ['✓', GOOD] : r[0] === '-' ? ['✕', BAD] : ['•', '#fff']);
-    if (p.variant === 'slide') {
+    if (p.variant === 'slide') { // panel grows a row at a time as each one is said
       const s = sp(0, {damping: 16, stiffness: 140, mass: 0.9});
-      const ph = rows.length * rowH + 60;
+      const grow = rows.reduce((acc2, _, i) => acc2 + rowH * Math.min(1, Math.max(0, sp(dly(i), {damping: 15, stiffness: 170, mass: 0.8}))), 0);
+      const ph = Math.max(2, Math.round((grow + 60) / 2) * 2);
+      const fullPh = rows.length * rowH + 60;
       const x = interpolate(s, [0, 1], [-w - 80, X]);
       body = (
-        <div style={{position: 'absolute', left: x, top: 540 - ph / 2, width: w, height: ph, transform: `scale(${leaveScale})`, transformOrigin: '0 50%'}}>
-          <Glass width={w} height={ph} radius={42} {...GLASS} lightAngle={light} sheen={sheenAt(10)} opacity={leaveOp}>
+        <div style={{position: 'absolute', left: x, top: 540 - fullPh / 2, width: w, height: ph, transform: `scale(${leaveScale})`, transformOrigin: '0 0'}}>
+          <Glass width={w} height={ph} radius={42} {...GLASS} lightAngle={light} sheen={rows.map((_, i) => sheenAt(dly(i) + 2)).find((v) => v !== undefined)} opacity={leaveOp}>
             {rows.map((r, i) => {
-              const d = 10 + i * 9;
-              const a = interpolate(t, [d, d + 10], [0, 1], clamp);
+              const d = dly(i) + 2;
+              const a = reveal(d);
               const glint = interpolate(t, [d + 2, d + 8, d + 26], [0, 1, 0], clamp);
               const [ic, col] = icon(r);
               return (
                 <div key={i} style={{position: 'absolute', left: 22, right: 22, top: 30 + i * rowH, height: rowH - 10, borderRadius: 24, display: 'flex', alignItems: 'center', gap: 22, padding: '0 22px',
                   background: `linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,${0.16 * glint}) 55%, rgba(255,255,255,0))`, opacity: a * leaveOp, transform: `translateX(${(1 - a) * 30}px)`}}>
-                  <span style={{...TXT, fontSize: 44, color: col as string, width: 44, textAlign: 'center'}}>{ic}</span>
+                  <span style={{...TXT, fontSize: 44 * k, color: col as string, width: 44, textAlign: 'center'}}>{ic}</span>
                   <Rich t={r.slice(1).trim()} style={{...TXT, fontSize: size}} />
                 </div>
               );
@@ -168,15 +163,15 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
       body = (
         <>
           {rows.map((r, i) => {
-            const s = sp(i * 9, {damping: 11, stiffness: 170, mass: 0.7});
+            const s = sp(dly(i), {damping: 11, stiffness: 170, mass: 0.7});
             const [ic, col] = icon(r);
             const tw = measureText({text: plain(r.slice(1).trim()), fontFamily: DISPLAY_FONT, fontSize: size, fontWeight: '700'}).width;
             const pw = Math.min(AV, Math.round((tw + 150) / 2) * 2);
             return (
               <div key={i} style={{position: 'absolute', left: X, top: top + i * 112, width: pw, height: 96, transform: `scale(${Math.max(0, s) * leaveScale})`, transformOrigin: '0 50%'}}>
-                <Glass width={pw} height={96} radius={48} {...GLASS} lightAngle={light + i * 20} sheen={sheenAt(i * 9 + 4)} opacity={Math.min(1, s * 1.6) * leaveOp}>
-                  <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 18, paddingLeft: 30, opacity: interpolate(t, [i * 9 + 5, i * 9 + 13], [0, 1], clamp) * leaveOp}}>
-                    <span style={{...TXT, fontSize: 40, color: col as string}}>{ic}</span>
+                <Glass width={pw} height={96} radius={48} {...GLASS} lightAngle={light + i * 20} sheen={sheenAt(dly(i) + 4)} opacity={Math.min(1, Math.max(0, s) * 1.6) * leaveOp}>
+                  <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 18, paddingLeft: 30, opacity: reveal(dly(i) + 5) * leaveOp}}>
+                    <span style={{...TXT, fontSize: 40 * k, color: col as string}}>{ic}</span>
                     <Rich t={r.slice(1).trim()} style={{...TXT, fontSize: size}} />
                   </div>
                 </Glass>
@@ -193,14 +188,14 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
     body = (
       <>
         {p.rows.slice(0, 2).map((r, i) => {
-          const s = sp(i * 12, {damping: 12, stiffness: 150, mass: 0.8});
+          const s = sp(dly(i), {damping: 12, stiffness: 150, mass: 0.8});
           const good = r[0] === '+';
           return (
-            <div key={i} style={{position: 'absolute', left: X + i * (cw + 24), top: 540 - ch / 2 + (1 - Math.min(1, s)) * 120, width: cw, height: ch, transform: `scale(${(0.7 + 0.3 * Math.min(1.1, s)) * leaveScale})`}}>
-              <Glass width={cw} height={ch} radius={46} {...GLASS} tint={good ? 'rgba(124,240,176,0.14)' : 'rgba(10,12,20,0.34)'} glow={good ? 0.5 : 0} lightAngle={light} sheen={sheenAt(i * 12 + 6)} opacity={Math.min(1, s * 1.5) * leaveOp}>
-                <div style={{position: 'absolute', inset: 0, padding: 34, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', opacity: interpolate(t, [i * 12 + 6, i * 12 + 14], [0, 1], clamp) * leaveOp}}>
+            <div key={i} style={{position: 'absolute', left: X + i * (cw + 24), top: 540 - ch / 2 + (1 - Math.min(1, Math.max(0, s))) * 120, width: cw, height: ch, transform: `scale(${(0.7 + 0.3 * Math.min(1.1, Math.max(0, s))) * leaveScale})`}}>
+              <Glass width={cw} height={ch} radius={46} {...GLASS} tint={good ? 'rgba(124,240,176,0.14)' : 'rgba(10,12,20,0.34)'} glow={good ? 0.5 : 0} lightAngle={light} sheen={sheenAt(dly(i) + 6)} opacity={Math.min(1, Math.max(0, s) * 1.5) * leaveOp}>
+                <div style={{position: 'absolute', inset: 0, padding: 34, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', opacity: reveal(dly(i) + 6) * leaveOp}}>
                   <span style={{...TXT, fontSize: 64, color: good ? GOOD : BAD}}>{good ? '✓' : '✕'}</span>
-                  <Rich t={r.slice(1).trim()} style={{...TXT, fontSize: 48, lineHeight: 1.08}} />
+                  <Rich t={r.slice(1).trim()} style={{...TXT, fontSize: 48 * k, lineHeight: 1.08}} />
                 </div>
               </Glass>
             </div>
