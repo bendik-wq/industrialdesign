@@ -115,13 +115,13 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
     const ph = Math.round(lines * size * 1.1 + 64);
     const pill = sp(8);
     const bob = Math.sin(f / 18) * 6;
-    const ws = Math.min(1, 330 / Math.max(1, measureText({text: word, fontFamily: DISPLAY_FONT, fontSize: 120, fontWeight: '800'}).width));
+    const ws = Math.min(1, (D * 0.74) / Math.max(1, measureText({text: word, fontFamily: DISPLAY_FONT, fontSize: 120 * 0.82, fontWeight: '800'}).width));
     body = (
       <>
         <div style={{position: 'absolute', left: cx - D / 2, top: cy - D / 2 + bob, width: D, height: D, transform: `scale(${s * leaveScale})`}}>
           <Glass width={D} height={D} radius={D / 2} {...GLASS} bezel={70} refraction={120} tint="rgba(255,214,107,0.10)" lightAngle={light} sheen={sheenAt(6)} opacity={leaveOp}>
             <div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center'}}>
-              <span style={{...TXT, fontWeight: 800, fontSize: 120 * ws * 0.82, color: ACC, opacity: interpolate(t, [8, 18], [0, 1], clamp) * leaveOp}}>{word}</span>
+              <span style={{...TXT, fontWeight: 800, fontSize: 120 * ws * 0.82, color: ACC, whiteSpace: 'nowrap', opacity: interpolate(t, [8, 18], [0, 1], clamp) * leaveOp}}>{word}</span>
             </div>
           </Glass>
         </div>
