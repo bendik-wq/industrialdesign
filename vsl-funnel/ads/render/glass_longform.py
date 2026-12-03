@@ -19,7 +19,8 @@ def sh(c):
 plan_p = f'{work}/plan.json'
 ps = dict(spec, plan_only=plan_p, captions='premium')
 json.dump(ps, open(f'{work}/plan_spec.json', 'w'))
-subprocess.run(f'python3 {HERE}/edit_longform.py {work}/plan_spec.json', shell=True, capture_output=True)
+if not os.path.exists(plan_p):
+    subprocess.run(f'python3 {HERE}/edit_longform.py {work}/plan_spec.json', shell=True, capture_output=True)
 plan = json.load(open(plan_p))
 
 # Remotion reads the clean cut over a local HTTP server (python3 -m http.server 8765 in the clean cut's folder)
