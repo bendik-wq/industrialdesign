@@ -1,6 +1,6 @@
 # Roll-up long-forms + reel versions (built from Josh's top reels)
 
-Source: @officialjoshli reels pulled 2026-12-04, ranked by plays. The top reel, "The actual strategy to $100M+" (128,830 plays, 22x the next best), drives everything here. Supporting reels: "Don't beg. Interview." (bankers, 4,501) and "Always be hunting for deals" (deal flow, 5,672).
+Source: @officialjoshli reels pulled 2026-12-04, ranked by plays. The top reel, "The actual strategy to $100M+" (128,830 plays, 22x the next best), drives everything here. Supporting reels: all 9 others (bankers, equity myth, 3C model, $100M, risk, picking winners, many of the same, the organic ceiling, deal flow).
 Goal: client acquisition. Every piece ends on a comment/DM keyword that routes into the application; if it's a fit, the team books a strategy call (never "free").
 Every claim is Josh's own words from his reels or his approved record. Items marked † need Josh's sign-off before posting.
 
@@ -159,6 +159,114 @@ That's a roll-up, and in my opinion it's one of the highest-leverage strategies 
 
 Doing $1M+ a year? Comment "OWNER" and I'll show you how to start
 
+## LF9 · The equity myth
+
+If you're putting big chunks of your own cash into deals, you're overpaying
+
+The bank says it wants an equity contribution, so everyone assumes that means their own savings
+
+Read the loan documents. What counts as equity is usually at the lender's and the credit team's discretion
+
+Say you're buying a $1M business and the bank will lend $700K. That doesn't mean you write a $300K cheque. That $300K can be vendor finance, a rollover, or a mix, if the credit team signs off on it
+
+And whether they sign off comes down to one question they spend far more time on than the numbers: can we trust you to pay it back?
+
+That's your story, your track record and your strategy. Find out what the bank wants before you present, wrap the deal exactly that way, and the money part is easy
+
+Doing $1M+ and want to fund acquisitions without your own cash? Comment "OWNER"
+
+## LF10 · Three ways you won't make $100M
+
+How are you actually going to make $100 million?
+
+Three ways you won't:
+
+Scaling one business by obsessing over marketing and hiring
+
+Waiting for the market to come to you
+
+Doing exactly what you're doing now, just harder
+
+Acquisitions are the steroids of the business world. Inorganic growth. And like steroids, only a small percentage of the people using them know how to use them properly
+
+My own steroid story: no money, never owned a business, never worked in healthcare. My first deal, in September 2022, was a half-million-dollar clinic. I pulled out about $150K cash in the first year and we doubled that business. A couple more deals later we're multi seven figures at about 20% margins
+
+Most of us aren't Steve Jobs. It's easier to buy things that already work than to build from scratch
+
+Already own a profitable business? Why aren't you buying your competitors? Comment "OWNER"
+
+## LF11 · A dozen deals and still guessing
+
+I spoke to a business owner who's done over a dozen acquisitions and still doesn't know what he's doing
+
+Some of his deals lose money. Some are massive headaches. Some are okay
+
+The textbook answer is metrics, frameworks and valuations. A business plan has never failed on paper. Run a business for two weeks and you know your five-year plan is already dead
+
+I only worry about two things when I buy
+
+Performance: is it making cash, and has it done that long enough that I trust it'll continue? Past performance only. I don't care what the owner thinks will happen
+
+The only financial metric I really watch is DSCR, free cash flow divided by debt service. At 1.5 or more, the numbers take care of themselves
+
+Culture: the people. You can't learn it from a spreadsheet. I ask, I observe, and I'm very critical of people. I assess the team more than the product
+
+Get those two right and almost everything else can be fixed after you own it
+
+Doing $1M+ and want a system for picking winners? Comment "OWNER"
+
+## LF12 · Many of the same
+
+You don't get rich off one business
+
+You don't get rich off lots of different businesses either. That's profit and cash flow, not wealth
+
+Real wealth comes from owning many of the same business, because there's a massive exit at the end of the tunnel
+
+Doctor, builder, accountant, it applies to almost any industry. Doing $1M+ with good margins? Buy out the owners around you. Then go a bit wider. Then wider again. Rinse and repeat
+
+"I'd do that if I had a million dollars." You don't need it. Other people's money and creative financing fund the deals. What you need is the capability to execute, a capital structure to fund them and a closing process to get them done and integrated
+
+That's the 3C model. It's how I went from $0 to a couple of million in a few years, and we've just moved into a bigger building
+
+Want to sell your company one day for a big bang? Comment "OWNER"
+
+## LF13 · The 15-year loop
+
+I was talking to a clinic owner who's been building his business for over 15 years
+
+Every year it's a different diagnosis. It must be the marketing. No, the systems. No, the hiring. No, it's the marketing again
+
+Maybe he finds another $100K of profit. Maybe the staff stop bugging him so much. Small wins that feel like progress
+
+Then one day he says "I'm done, I want to sell and take a fat payday", and the market looks back at him and says you're not worth that much
+
+Every traditional business has an organic ceiling, and only inorganic growth breaks it
+
+The 8x to 15x multiples go to companies with scale by market share and geography: multiple sites of the same business integrated into one group. That's where the value is, and it's how my friend exited for $200 million
+
+Keep doing the marketing and the hiring. Just stop expecting them to do a job only acquisitions can do
+
+Doing $1M+ and planning an exit? Comment "OWNER"
+
+## LF14 · Baby steps
+
+The outliers don't take baby steps. They jump
+
+Dish pig to banker
+
+First freelance client: $85,000, with no experience
+
+First acquisition: a half-million-dollar clinic, no money down, no industry experience
+
+If I'd taken the realistic, achievable step each time, I'd still be in a bank
+
+How much risk you're willing to take tracks how much you believe in yourself. The story in your head drives the action. See something daunting and say: I'll figure it out, I'll make it work
+
+Buying your first competitor feels like a jump. It's smaller than the one you took when you started the business
+
+Doing $1M+ and ready to jump? Comment "OWNER"
+
 ---
 
 ## Reel versions (same format as the top reel)
@@ -205,6 +313,12 @@ On-screen: what a 9 figure company actually looks like...
 - What sits in the head office: finance, HR, marketing, operations.
 - Why that's what the whales pay for.
 - CTA: comment owner.
+
+## Themes across all 10 reels
+- **Hook formula that repeats:** a contrarian claim about wealth ("you don't get rich off one business", "how are you actually going to make $100M?", "you're overpaying").
+- **Proof stack Josh reuses:** first deal Sept 2022, a half-million-dollar clinic, about $150K out in year one, the business doubled, multi seven figures at about 20% margins, $0 to about $2M, a friend's $200M exit.
+- **Mechanism:** the 3C model (Capabilities, Capital, Closing).
+- **Every reel ends "comment owner".** The top reels are the ones about exits and roll-ups, not about mindset.
 
 ## Checks before posting
 - † LF5 / R4: confirm Josh is happy to post the lost-deal story, and keep the investors anonymous.
