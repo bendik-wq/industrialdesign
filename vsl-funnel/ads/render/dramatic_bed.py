@@ -19,7 +19,7 @@ shift = [0, -2, 1][shift]
 L = np.zeros(n); R = np.zeros(n)
 
 def add(sig, start, pan=0.5):
-    i0 = int(start * SR)
+    i0 = max(0, int(start * SR))
     if i0 >= n: return
     sig = sig[: n - i0]
     L[i0:i0 + len(sig)] += sig * (1 - pan); R[i0:i0 + len(sig)] += sig * pan

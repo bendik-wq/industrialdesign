@@ -14,9 +14,10 @@ def dur(f):
 for i, f in enumerate(sorted(glob.glob(os.path.join(IN, '*.mp4')))):
     name = os.path.basename(f).replace('.mp4', '')
     D = min(dur(f), LIMIT) if LIMIT else dur(f)
+    out = os.path.join(OUT, f'{name}_dramatic.mp4')
+    if os.path.exists(out) and not LIMIT: continue
     bed = os.path.join(OUT, f'_{name}_bed.wav')
     subprocess.run(['python3', os.path.join(HERE, 'dramatic_bed.py'), bed, str(D + 0.5), str(i + 1)], check=True)
-    out = os.path.join(OUT, f'{name}_dramatic.mp4')
     N = int(D * 30)
     # push-in 1.00 -> 1.045 across the reel (starts at 1.0 so the on-screen hook stays whole)
     z = f"1+0.045*on/{N}"
