@@ -8,7 +8,7 @@ REELS, DRAM, ASSETS, OUT = sys.argv[1:5]
 os.makedirs(OUT, exist_ok=True)
 words = json.load(open(os.path.join(REELS, 'words.json')))
 FPS, ASSET_W, Y = 30, 820, 150          # element width and top offset on the 1080x1920 frame
-MIN_START, MIN_GAP = 3.5, 6.0           # keep clear of the on-screen hook; space the pops out
+MIN_START, MIN_GAP = 3.5, 4.5           # keep clear of the on-screen hook; space the pops out
 
 def norm(w): return re.sub(r'[^a-z0-9$.]', '', w.lower())
 
@@ -21,6 +21,7 @@ RULES = [
     ('85K', lambda w, i: w[i] in ('$85000', '85000', '$85', '85')),
     ('3CMODEL', lambda w, i: w[i] in ('3c', '3cs') or (w[i] in ('3', 'three') and w[i + 1:i + 2] in (['c'], ['cs']))),
     ('DSCR15x', lambda w, i: w[i] == 'dscr'),
+    ('20UNITS', lambda w, i: w[i] == '20' and 'units' in w[i + 1:i + 3]),
     ('ROLLUP', lambda w, i: w[i] == 'roll' and w[i + 1:i + 2] == ['up']),
     ('815x', lambda w, i: w[i] in ('8x', '8') and any(x in ('15x', '15') for x in w[i + 1:i + 4])),
 ]
