@@ -10,7 +10,7 @@ words = json.load(open(os.path.join(REELS, 'words.json')))
 FPS, ASSET_W, Y = 30, 820, 150          # element width and top offset on the 1080x1920 frame
 MIN_START, MIN_GAP = 3.5, 4.5           # keep clear of the on-screen hook; space the pops out
 
-def norm(w): return re.sub(r'[^a-z0-9$.]', '', w.lower())
+def norm(w): return re.sub(r'[^a-z0-9$.]', '', w.lower()).strip('.')
 
 # (asset folder, matcher over a window of normalised words starting at i)
 RULES = [
@@ -19,8 +19,12 @@ RULES = [
     ('3M', lambda w, i: w[i] in ('$3', '3') and w[i + 1:i + 2] == ['million']),
     ('150K', lambda w, i: w[i] in ('150k', '$150k', '150', '$150')),
     ('85K', lambda w, i: w[i] in ('$85000', '85000', '$85', '85')),
-    ('3CMODEL', lambda w, i: w[i] in ('3c', '3cs') or (w[i] in ('3', 'three') and w[i + 1:i + 2] in (['c'], ['cs']))),
+    ('3CMODEL', lambda w, i: w[i] in ('3c', '3cs') or (w[i] in ('3', 'three') and w[i + 1:i + 2] in (['c'], ['cs'], ['seam']))),
     ('DSCR15x', lambda w, i: w[i] == 'dscr'),
+    ('300K', lambda w, i: w[i] in ('300k', '$300k')),
+    ('500K', lambda w, i: w[i] == 'half' and w[i + 1:i + 3] == ['a', 'million']),
+    ('02M', lambda w, i: w[i] in ('$0', 'zero') and w[i + 1:i + 2] == ['to'] and any(x in ('$2', '2', 'a') for x in w[i + 2:i + 4])),
+    ('MONOPOLY', lambda w, i: w[i] == 'monopoly'),
     ('20UNITS', lambda w, i: w[i] == '20' and any(x.startswith('unit') for x in w[i + 1:i + 3])),
     ('ROLLUP', lambda w, i: w[i] == 'roll' and w[i + 1:i + 2] == ['up']),
     ('815x', lambda w, i: w[i] in ('8x', '8') and any(x in ('15x', '15') for x in w[i + 1:i + 4])),

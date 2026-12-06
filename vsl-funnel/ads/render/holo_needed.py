@@ -1,7 +1,7 @@
 """Exit 0 if any reel's transcript triggers the given holo element (rule key from holo_overlay.RULES)."""
 import json, re, sys
 src = open('holo_overlay.py').read()
-ns = {'norm': lambda w: re.sub(r'[^a-z0-9$.]', '', w.lower())}
+ns = {'norm': lambda w: re.sub(r'[^a-z0-9$.]', '', w.lower()).strip('.')}
 exec(src[src.index('RULES = ['):src.index(']\n\ndef shimmer') + 1], ns)
 fn = dict(ns['RULES']).get(sys.argv[1])
 for ws in json.load(open('../out/josh_top_reels/words.json')).values():

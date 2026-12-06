@@ -17,4 +17,6 @@ render 'OWNER' 'Comment below'; render '$100M' 'Exit value'; render '$200M' 'Exi
 render 'ROLL-UP' 'Buy · integrate · exit'; render '20 UNITS' 'One head office'; render '$3M' 'Deal size'
 render '3C MODEL' 'Capabilities · Capital · Closing'; render '$150K' 'Cash out, year one'
 render 'DSCR 1.5x' 'Free cash flow ÷ debt service'; render '8–15x' 'Exit multiple'; render '$85K' 'First client'
+render '$300K' 'Vendor finance + rollover'; render '$500K' 'First acquisition'
+render '$0 → $2M' 'In a few years'; render 'MONOPOLY' 'Buy the ones around you'
 python3 holo_overlay.py $R $R/dramatic $A $R/holo
