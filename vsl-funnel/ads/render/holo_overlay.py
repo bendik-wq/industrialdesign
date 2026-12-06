@@ -21,7 +21,7 @@ RULES = [
     ('85K', lambda w, i: w[i] in ('$85000', '85000', '$85', '85')),
     ('3CMODEL', lambda w, i: w[i] in ('3c', '3cs') or (w[i] in ('3', 'three') and w[i + 1:i + 2] in (['c'], ['cs']))),
     ('DSCR15x', lambda w, i: w[i] == 'dscr'),
-    ('20UNITS', lambda w, i: w[i] == '20' and 'units' in w[i + 1:i + 3]),
+    ('20UNITS', lambda w, i: w[i] == '20' and any(x.startswith('unit') for x in w[i + 1:i + 3])),
     ('ROLLUP', lambda w, i: w[i] == 'roll' and w[i + 1:i + 2] == ['up']),
     ('815x', lambda w, i: w[i] in ('8x', '8') and any(x in ('15x', '15') for x in w[i + 1:i + 4])),
 ]
@@ -38,7 +38,9 @@ def shimmer(path):
 
 SFX = os.path.join(OUT, '_shimmer.wav'); shimmer(SFX)
 
+ONLY = os.environ.get('ONLY', '')
 for reel, ws in sorted(words.items()):
+    if ONLY and not reel.startswith(ONLY): continue
     name = reel.replace('.mp4', '')
     src = os.path.join(DRAM, f'{name}_dramatic.mp4'); dst = os.path.join(OUT, f'{name}_holo.mp4')
     if not os.path.exists(src) or os.path.exists(dst): continue

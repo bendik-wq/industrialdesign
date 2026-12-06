@@ -1,13 +1,20 @@
 #!/bin/bash
-# Waits for the base renders, renders any extra holo elements the transcripts call for, then composites.
+# Renders the premium liquid-glass elements (render_hologram.py) the reels need, then composites them.
+# Usage: holo_pipeline.sh [reel-prefix]   e.g. "01" to finish just the top reel first
 cd "$(dirname "$0")"
 R=../out/josh_top_reels; A=$R/holo_assets
-busy() { pgrep -f "[b]lender_holo.py" >/dev/null || pgrep -f "[d]ramatic_reels.py" >/dev/null || pgrep -f "[w]hisper" >/dev/null; }
-while busy || [ "$(grep -c done $R/words.json.log)" -lt 10 ]; do sleep 30; done
-for T in '$100M' '$200M' 'OWNER' '3C MODEL' '20 UNITS' 'ROLL-UP' '$3M' '$150K' 'DSCR 1.5x' '8-15x' '$85K'; do
-  key=$(echo "$T" | tr -cd 'A-Za-z0-9'); d=$A/$key
-  [ -f $d/0060.png ] && continue
-  case "$key" in 100M|200M|OWNER|3CMODEL) ;; *) python3 holo_needed.py "$key" || continue ;; esac
-  /opt/bpyenv/bin/python blender_holo.py "$T" $d 60 760 24 2>&1 | grep -E "rendered|rror"
-done
+render() {  # text, subtext
+  key=$(echo "$1" | tr -cd 'A-Za-z0-9'); d=$A/$key
+  [ -f $d/0060.png ] && return
+  /opt/bpyenv/bin/python render_hologram.py --text "$1" --subtext "$2" --out $d --frames 60 --width 656 --height 416 --samples 16 2>&1 | grep -E "validate|rror"
+}
+if [ "$1" = "01" ]; then
+  render '$100M' 'Exit value'; render '$200M' 'Exit to private equity'; render 'ROLL-UP' 'Buy · integrate · exit'
+  render '20 UNITS' 'One head office'; render 'OWNER' 'Comment below'
+  ONLY=01 python3 holo_overlay.py $R $R/dramatic $A $R/holo; exit
+fi
+render 'OWNER' 'Comment below'; render '$100M' 'Exit value'; render '$200M' 'Exit to private equity'
+render 'ROLL-UP' 'Buy · integrate · exit'; render '20 UNITS' 'One head office'; render '$3M' 'Deal size'
+render '3C MODEL' 'Capabilities · Capital · Closing'; render '$150K' 'Cash out, year one'
+render 'DSCR 1.5x' 'Free cash flow ÷ debt service'; render '8–15x' 'Exit multiple'; render '$85K' 'First client'
 python3 holo_overlay.py $R $R/dramatic $A $R/holo
