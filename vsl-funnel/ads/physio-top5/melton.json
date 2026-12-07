@@ -1,0 +1,71 @@
+{
+ "kicker": "TOP 5",
+ "title": "Physio clinics in Melton",
+ "year": "2026",
+ "cta": "meltonphysiotherapyclinic.com",
+ "disclosure": "Presented by Melton Physiotherapy & Sports Medicine Clinic. Ratings: Google, Dec 2026.",
+ "method": "Picks #2–#5: the highest-rated, most-reviewed physiotherapy clinics on Google in the area (Dec 2026).",
+ "items": [
+  {
+   "rank": 1,
+   "name": "Melton Physiotherapy & Sports Medicine Clinic",
+   "area": "Melton, VIC",
+   "rating": 4.7,
+   "reviews": 123,
+   "tags": [
+    "Physiotherapy",
+    "Sports medicine",
+    "Women's health"
+   ],
+   "details": [
+    "132 Coburns Rd, Melton VIC 3337",
+    "Mon–Thu 9am–7:30pm · Fri 9am–5pm",
+    "Book: (03) 9743 7160"
+   ]
+  },
+  {
+   "rank": 2,
+   "name": "Western Region Health Osteopathy & Physio",
+   "area": "Melton, VIC",
+   "rating": 5.0,
+   "reviews": 472,
+   "tags": [
+    "Physiotherapy",
+    "Osteopathy",
+    "Pilates"
+   ]
+  },
+  {
+   "rank": 3,
+   "name": "101 Physio and Podiatry Melton",
+   "area": "Melton West, VIC",
+   "rating": 4.8,
+   "reviews": 240,
+   "tags": [
+    "Physiotherapy",
+    "Podiatry",
+    "Sports medicine"
+   ]
+  },
+  {
+   "rank": 4,
+   "name": "Back In Motion Melton",
+   "area": "Melton, VIC",
+   "rating": 4.7,
+   "reviews": 123,
+   "tags": [
+    "Physiotherapy"
+   ]
+  },
+  {
+   "rank": 5,
+   "name": "Melton Physio",
+   "area": "Melton, VIC",
+   "rating": 4.8,
+   "reviews": 39,
+   "tags": [
+    "Physiotherapy"
+   ]
+  }
+ ]
+}

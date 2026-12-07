@@ -1,0 +1,71 @@
+{
+ "kicker": "TOP 5",
+ "title": "Physio clinics in Williamstown",
+ "year": "2026",
+ "cta": "paramountphysiotherapy.com.au",
+ "disclosure": "Presented by Paramount Physiotherapy. Ratings: Google, Dec 2026.",
+ "method": "Picks #2–#5: the highest-rated, most-reviewed physiotherapy clinics on Google in the area (Dec 2026).",
+ "items": [
+  {
+   "rank": 1,
+   "name": "Paramount Physiotherapy",
+   "area": "Williamstown, VIC",
+   "rating": 5.0,
+   "reviews": 79,
+   "tags": [
+    "Physiotherapy",
+    "Clinical Pilates",
+    "Gym"
+   ],
+   "details": [
+    "Unit 2/83 Stevedore St, Williamstown VIC 3016",
+    "Mon–Thu 8am–8pm · Fri 8am–6:15pm · Sat 8am–12pm",
+    "Book: (03) 9989 0106"
+   ]
+  },
+  {
+   "rank": 2,
+   "name": "Williamstown Health and Lifestyle",
+   "area": "Williamstown, VIC",
+   "rating": 5.0,
+   "reviews": 334,
+   "tags": [
+    "Physiotherapy",
+    "Pilates",
+    "Sports medicine"
+   ]
+  },
+  {
+   "rank": 3,
+   "name": "Symmetry Physiotherapy Williamstown",
+   "area": "Williamstown, VIC",
+   "rating": 5.0,
+   "reviews": 196,
+   "tags": [
+    "Physiotherapy"
+   ]
+  },
+  {
+   "rank": 4,
+   "name": "Enhance Sports Physiotherapy",
+   "area": "Williamstown North, VIC",
+   "rating": 5.0,
+   "reviews": 109,
+   "tags": [
+    "Sports physiotherapy"
+   ]
+  },
+  {
+   "rank": 5,
+   "name": "Hobsons Bay Health Collective",
+   "area": "Williamstown, VIC",
+   "rating": 5.0,
+   "reviews": 53,
+   "tags": [
+    "Physiotherapy",
+    "Massage",
+    "Acupuncture"
+   ]
+  }
+ ]
+}

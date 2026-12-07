@@ -1,0 +1,71 @@
+{
+ "kicker": "TOP 5",
+ "title": "Physio clinics in Australia",
+ "year": "2026",
+ "cta": "paramountphysiotherapy.com.au",
+ "disclosure": "Presented by Paramount Physiotherapy. Ratings: Google, Dec 2026.",
+ "method": "Picks #2–#5: the highest-rated, most-reviewed physiotherapy clinic on Google in Sydney, Perth, Brisbane and Adelaide (Dec 2026).",
+ "items": [
+  {
+   "rank": 1,
+   "name": "Paramount Physiotherapy",
+   "area": "Williamstown, VIC",
+   "rating": 5.0,
+   "reviews": 79,
+   "tags": [
+    "Physiotherapy",
+    "Clinical Pilates",
+    "Gym"
+   ],
+   "details": [
+    "Unit 2/83 Stevedore St, Williamstown VIC 3016",
+    "Mon–Thu 8am–8pm · Fri 8am–6:15pm · Sat 8am–12pm",
+    "Book: (03) 9989 0106"
+   ]
+  },
+  {
+   "rank": 2,
+   "name": "Evoker Premium Physiotherapy Services",
+   "area": "Sydney, NSW",
+   "rating": 5.0,
+   "reviews": 863,
+   "tags": [
+    "Physiotherapy",
+    "Pilates"
+   ]
+  },
+  {
+   "rank": 3,
+   "name": "West Coast Health and High Performance",
+   "area": "Lathlain, WA",
+   "rating": 4.9,
+   "reviews": 570,
+   "tags": [
+    "Physiotherapy"
+   ]
+  },
+  {
+   "rank": 4,
+   "name": "Brisbane Physiotherapy & Podiatry West End",
+   "area": "West End, QLD",
+   "rating": 5.0,
+   "reviews": 502,
+   "tags": [
+    "Physiotherapy",
+    "Podiatry"
+   ]
+  },
+  {
+   "rank": 5,
+   "name": "Thrive Physio Plus",
+   "area": "Highgate, SA",
+   "rating": 4.9,
+   "reviews": 275,
+   "tags": [
+    "Physiotherapy",
+    "Pilates",
+    "Women's health"
+   ]
+  }
+ ]
+}

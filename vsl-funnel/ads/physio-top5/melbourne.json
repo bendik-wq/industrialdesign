@@ -1,0 +1,72 @@
+{
+ "kicker": "TOP 5",
+ "title": "Physio clinics in Melbourne",
+ "year": "2026",
+ "cta": "paramountphysiotherapy.com.au",
+ "disclosure": "Presented by Paramount Physiotherapy. Ratings: Google, Dec 2026.",
+ "method": "Picks #2–#5: the highest-rated, most-reviewed physiotherapy clinics on Google across Melbourne (Dec 2026).",
+ "items": [
+  {
+   "rank": 1,
+   "name": "Paramount Physiotherapy",
+   "area": "Williamstown, VIC",
+   "rating": 5.0,
+   "reviews": 79,
+   "tags": [
+    "Physiotherapy",
+    "Clinical Pilates",
+    "Gym"
+   ],
+   "details": [
+    "Unit 2/83 Stevedore St, Williamstown VIC 3016",
+    "Mon–Thu 8am–8pm · Fri 8am–6:15pm · Sat 8am–12pm",
+    "Book: (03) 9989 0106"
+   ]
+  },
+  {
+   "rank": 2,
+   "name": "Keilor Road Physiotherapy",
+   "area": "Niddrie, VIC",
+   "rating": 5.0,
+   "reviews": 497,
+   "tags": [
+    "Physiotherapy"
+   ]
+  },
+  {
+   "rank": 3,
+   "name": "Results Based Physiotherapy",
+   "area": "Albert Park, VIC",
+   "rating": 5.0,
+   "reviews": 440,
+   "tags": [
+    "Physiotherapy",
+    "Massage"
+   ]
+  },
+  {
+   "rank": 4,
+   "name": "The Sports Clinic of Melbourne",
+   "area": "Prahran, VIC",
+   "rating": 5.0,
+   "reviews": 432,
+   "tags": [
+    "Physiotherapy",
+    "Pilates",
+    "Dietitian"
+   ]
+  },
+  {
+   "rank": 5,
+   "name": "Melbourne CBD Physiotherapy & Sports Medicine",
+   "area": "Melbourne CBD, VIC",
+   "rating": 5.0,
+   "reviews": 332,
+   "tags": [
+    "Physiotherapy",
+    "Sports medicine",
+    "Podiatry"
+   ]
+  }
+ ]
+}
