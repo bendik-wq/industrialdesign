@@ -78,11 +78,11 @@ const Card: React.FC<{item: TopFiveItem; start: number; dur: number; hero?: bool
   const y = interpolate(inS, [0, 1], [260, 0]) - out * 220;
   const sc = interpolate(inS, [0, 1], [0.86, 1]) * (1 - out * 0.08);
   const op = Math.min(1, t / 6) * (1 - out);
-  const W = wide ? 1400 : 940, H = wide ? (hero ? 700 : 560) : (hero ? 900 : 720);
+  const W = wide ? 1400 : 940, H = wide ? (hero ? 700 : 560) : (hero ? 980 : 720);
   const rankS = spring({frame: t - 4, fps, config: {damping: 9, stiffness: 140}});
   const line = (d: number) => interpolate(t, [d, d + 12], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
   return (
-    <div style={{position: 'absolute', left: (width - W) / 2, top: wide ? (hero ? 250 : 300) : (hero ? 440 : 520), transform: `translateY(${y}px) scale(${sc})`}}>
+    <div style={{position: 'absolute', left: (width - W) / 2, top: wide ? (hero ? 250 : 300) : (hero ? 400 : 520), transform: `translateY(${y}px) scale(${sc})`}}>
       <Glass width={W} height={H} radius={64} refraction={hero ? 60 : 48} blur={10} opacity={op}
         tint={hero ? 'rgba(245,215,161,0.10)' : 'rgba(255,255,255,0.07)'} lightAngle={-35 + t * 0.6}
         sheen={interpolate(t, [8, 40], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})} glow={hero ? 0.6 : 0.2}>
