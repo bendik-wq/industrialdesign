@@ -36,7 +36,7 @@ for key in (sys.argv[1:] or ['williamstown', 'melton', 'melbourne', 'australia']
     for name, text in segs:
         p = os.path.join(WORK, f'{key}_{name}.wav'); tts(text, p); files.append(p); lens.append(dur(p))
     # frames per segment: speech + breathing room; #1 gets extra time for its detail lines
-    pad = {'intro': 0.6, 'r1': 1.6, 'outro': 2.2}
+    pad = {'intro': 0.6, 'r1': 1.6, 'outro': 4.5}
     frames = [round((l + pad.get(n, GAP + 0.35)) * FPS) for (n, _), l in zip(segs, lens)]
     frames[0] = max(frames[0], 75)
     props['segs'] = {'intro': frames[0], 'items': frames[1:6], 'outro': frames[6]}

@@ -171,12 +171,24 @@ export const TopFive: React.FC<TopFiveProps> = (p) => {
       {outT >= 0 && (
         <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 80px',
           opacity: Math.min(1, outT / 10), transform: `translateY(${(1 - outS) * 60}px)`}}>
-          <div style={{fontSize: 34, letterSpacing: 6, color: GOLD, fontWeight: 700}}>#1 · {p.title.toUpperCase()}</div>
-          <div style={{fontFamily: DISPLAY_FONT, fontWeight: 900, fontSize: 92, lineHeight: 1.02, marginTop: 24}}>
-            {p.items.find((x) => x.rank === 1)?.name}</div>
-          <div style={{fontSize: 40, fontWeight: 600, marginTop: 40, padding: '20px 40px', borderRadius: 999,
-            border: `2px solid ${ICE}`, background: 'rgba(168,230,255,0.08)'}}>{p.cta}</div>
-          <div style={{fontSize: 26, color: 'rgba(255,255,255,0.6)', marginTop: 50, lineHeight: 1.4}}>{p.method}</div>
+          <div style={{fontFamily: DISPLAY_FONT, fontWeight: 900, fontSize: wide ? 64 : 72, lineHeight: 1.05}}>{p.kicker} {p.title}</div>
+          <div style={{fontSize: 30, color: GOLD, letterSpacing: 4, marginTop: 12, fontWeight: 600}}>{p.year} · GOOGLE-RATED</div>
+          <div style={{marginTop: wide ? 36 : 60, display: 'flex', flexDirection: 'column', gap: wide ? 16 : 26, textAlign: 'left'}}>
+            {byRank.map((it, i) => {
+              const r = interpolate(outT, [6 + i * 5, 18 + i * 5], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+              return (
+                <div key={it.rank} style={{display: 'flex', alignItems: 'baseline', gap: 24, opacity: r, transform: `translateX(${(1 - r) * 40}px)`}}>
+                  <div style={{fontFamily: DISPLAY_FONT, fontWeight: 900, fontSize: wide ? 50 : 58, width: wide ? 80 : 96,
+                    color: it.rank === 1 ? GOLD : ICE}}>#{it.rank}</div>
+                  <div>
+                    <div style={{fontFamily: DISPLAY_FONT, fontWeight: 800, fontSize: wide ? 40 : 44, lineHeight: 1.1}}>{it.name}</div>
+                    <div style={{fontSize: wide ? 24 : 28, color: 'rgba(255,255,255,0.65)', marginTop: 4}}>
+                      {it.area} · {it.rating.toFixed(1)}★ · {it.reviews.toLocaleString('en-AU')} reviews</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </AbsoluteFill>
       )}
       {/* disclosure, always on */}
