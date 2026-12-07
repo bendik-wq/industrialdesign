@@ -56,7 +56,9 @@ for key in (sys.argv[1:] or ['williamstown', 'melton', 'melbourne', 'australia']
                     '-map', '[vo]', '-ac', '2', vo], check=True)
     bed = os.path.join(WORK, f'{key}_bed.wav')
     subprocess.run(['python3', os.path.join(HERE, '..', 'render', 'ambient.py'), bed, f'{total + 1:.2f}'], check=True)
-    for comp, tag in (('TopFive', 'vertical'), ('TopFiveWide', 'youtube')):
+    fmts = (('TopFive', 'vertical'), ('TopFiveWide', 'youtube'))
+    if os.environ.get('WIDE_FIRST'): fmts = fmts[::-1]
+    for comp, tag in fmts:
         final = os.path.join(OUT, f'top-5-physio-clinics-{key}-2026-{tag}.mp4')
         if os.path.exists(final): continue
         silent = os.path.join(WORK, f'{key}_{tag}_silent.mp4')
