@@ -117,10 +117,11 @@ const Card: React.FC<{item: TopFiveItem; start: number; dur: number; hero?: bool
               transform: `translateY(${(1 - line(30)) * 14}px)`}}>{item.blurb}</div>
           )}
           {hero && item.details && (
-            <div style={{marginTop: 40, display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={wide ? {position: 'absolute', top: 64, right: 60, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-end', textAlign: 'right'}
+              : {marginTop: 40, display: 'flex', flexDirection: 'column', gap: 16}}>
               {item.details.map((d, i) => (
                 <div key={d} style={{fontSize: 32, fontWeight: 500, color: 'rgba(255,255,255,0.86)', opacity: line(40 + i * 8),
-                  transform: `translateX(${(1 - line(40 + i * 8)) * 30}px)`}}>{d}</div>
+                  transform: `translateX(${(1 - line(40 + i * 8)) * (wide ? -30 : 30)}px)`}}>{d}</div>
               ))}
             </div>
           )}
