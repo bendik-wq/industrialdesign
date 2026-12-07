@@ -11,6 +11,7 @@ export type TopFiveItem = {
   reviews: number;     // Google review count
   tags: string[];      // 2-3 services from the Google listing
   details?: string[];  // #1 only: address, hours, booking line
+  blurb?: string;      // one-line description from the clinic's own site
 };
 export type TopFiveProps = {
   kicker: string;      // e.g. "TOP 5"
@@ -20,10 +21,13 @@ export type TopFiveProps = {
   cta: string;         // e.g. "Book: paramountphysiotherapy.com.au"
   disclosure: string;  // shown throughout, bottom
   method: string;      // shown on outro
+  /** frame lengths from the voiceover: intro, ranks 1..5, outro. Falls back to fixed timings. */
+  segs?: {intro: number; items: number[]; outro: number};
 };
 
 export const TOP5_INTRO = 75, TOP5_ITEM = 120, TOP5_ONE = 190, TOP5_OUTRO = 150;
-export const top5Duration = () => TOP5_INTRO + 4 * TOP5_ITEM + TOP5_ONE + TOP5_OUTRO;
+const timing = (p: Partial<TopFiveProps>) => p.segs ?? {intro: TOP5_INTRO, items: [TOP5_ONE, TOP5_ITEM, TOP5_ITEM, TOP5_ITEM, TOP5_ITEM], outro: TOP5_OUTRO};
+export const top5Duration = (p: Partial<TopFiveProps> = {}) => { const t = timing(p); return t.intro + t.items.reduce((a, b) => a + b, 0) + t.outro; };
 
 const GOLD = '#F5D7A1', ICE = '#A8E6FF';
 
@@ -65,7 +69,8 @@ const Stars: React.FC<{rating: number; t: number; size?: number}> = ({rating, t,
 );
 
 const Card: React.FC<{item: TopFiveItem; start: number; dur: number; hero?: boolean}> = ({item, start, dur, hero}) => {
-  const f = useCurrentFrame(); const {fps} = useVideoConfig();
+  const f = useCurrentFrame(); const {fps, width, height} = useVideoConfig();
+  const wide = width > height;
   const t = f - start;
   if (t < 0 || t > dur) return null;
   const inS = spring({frame: t, fps, config: {damping: 14, stiffness: 120, mass: 0.9}});
@@ -73,11 +78,11 @@ const Card: React.FC<{item: TopFiveItem; start: number; dur: number; hero?: bool
   const y = interpolate(inS, [0, 1], [260, 0]) - out * 220;
   const sc = interpolate(inS, [0, 1], [0.86, 1]) * (1 - out * 0.08);
   const op = Math.min(1, t / 6) * (1 - out);
-  const W = 940, H = hero ? 820 : 620;
+  const W = wide ? 1400 : 940, H = wide ? (hero ? 700 : 560) : (hero ? 900 : 720);
   const rankS = spring({frame: t - 4, fps, config: {damping: 9, stiffness: 140}});
   const line = (d: number) => interpolate(t, [d, d + 12], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
   return (
-    <div style={{position: 'absolute', left: 70, top: hero ? 470 : 560, transform: `translateY(${y}px) scale(${sc})`}}>
+    <div style={{position: 'absolute', left: (width - W) / 2, top: wide ? (hero ? 250 : 300) : (hero ? 440 : 520), transform: `translateY(${y}px) scale(${sc})`}}>
       <Glass width={W} height={H} radius={64} refraction={hero ? 60 : 48} blur={10} opacity={op}
         tint={hero ? 'rgba(245,215,161,0.10)' : 'rgba(255,255,255,0.07)'} lightAngle={-35 + t * 0.6}
         sheen={interpolate(t, [8, 40], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})} glow={hero ? 0.6 : 0.2}>
@@ -107,6 +112,10 @@ const Card: React.FC<{item: TopFiveItem; start: number; dur: number; hero?: bool
                 border: `1.5px solid ${hero ? 'rgba(245,215,161,0.55)' : 'rgba(168,230,255,0.45)'}`, background: 'rgba(255,255,255,0.06)'}}>{tg}</div>
             ))}
           </div>
+          {item.blurb && (
+            <div style={{fontSize: 32, fontWeight: 600, marginTop: 28, color: hero ? GOLD : 'rgba(255,255,255,0.9)', opacity: line(30),
+              transform: `translateY(${(1 - line(30)) * 14}px)`}}>{item.blurb}</div>
+          )}
           {hero && item.details && (
             <div style={{marginTop: 40, display: 'flex', flexDirection: 'column', gap: 16}}>
               {item.details.map((d, i) => (
@@ -123,19 +132,22 @@ const Card: React.FC<{item: TopFiveItem; start: number; dur: number; hero?: bool
 
 export const TopFive: React.FC<TopFiveProps> = (p) => {
   const f = useCurrentFrame(); const {fps, durationInFrames} = useVideoConfig();
-  const byRank = [...p.items].sort((a, b) => b.rank - a.rank); // 5,4,3,2,1
-  const oneStart = TOP5_INTRO + 4 * TOP5_ITEM;
-  const outroStart = oneStart + TOP5_ONE;
+  const T = timing(p);
+  const byRank = [...p.items].sort((a, b) => a.rank - b.rank); // 1,2,3,4,5
+  const starts = T.items.map((_, i) => T.intro + T.items.slice(0, i).reduce((a, b) => a + b, 0));
+  const oneStart = starts[0];
+  const outroStart = starts[4] + T.items[4];
+  const wide = useVideoConfig().width > useVideoConfig().height;
   const introT = spring({frame: f, fps, config: {damping: 12, stiffness: 90}});
-  const introOut = interpolate(f, [TOP5_INTRO - 12, TOP5_INTRO], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const headerIn = interpolate(f, [TOP5_INTRO - 6, TOP5_INTRO + 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const introOut = interpolate(f, [T.intro - 12, T.intro], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const headerIn = interpolate(f, [T.intro - 6, T.intro + 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const outT = f - outroStart;
   const outS = spring({frame: outT, fps, config: {damping: 14}});
   return (
     <AbsoluteFill style={{fontFamily: TEXT_FONT, color: 'white'}}>
       <Backdrop />
       {/* intro title */}
-      {f < TOP5_INTRO && (
+      {f < T.intro && (
         <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center',
           opacity: 1 - introOut, transform: `scale(${0.9 + 0.1 * introT + introOut * 0.15})`}}>
           <div style={{fontFamily: DISPLAY_FONT, fontWeight: 900, fontSize: 300, letterSpacing: -12, lineHeight: 0.9,
@@ -145,15 +157,13 @@ export const TopFive: React.FC<TopFiveProps> = (p) => {
         </AbsoluteFill>
       )}
       {/* persistent header during the countdown */}
-      {f >= TOP5_INTRO - 6 && f < outroStart && (
-        <div style={{position: 'absolute', top: 170, left: 0, right: 0, textAlign: 'center', opacity: headerIn}}>
+      {f >= T.intro - 6 && f < outroStart && (
+        <div style={{position: 'absolute', top: wide ? 70 : 170, left: 0, right: 0, textAlign: 'center', opacity: headerIn}}>
           <div style={{fontFamily: DISPLAY_FONT, fontWeight: 900, fontSize: 64, letterSpacing: -1}}>{p.kicker} {p.title}</div>
           <div style={{fontSize: 30, color: 'rgba(255,255,255,0.6)', marginTop: 10, letterSpacing: 3}}>{p.year} · GOOGLE-RATED</div>
         </div>
       )}
-      {byRank.map((it, i) => it.rank === 1
-        ? <Card key={it.rank} item={it} start={oneStart} dur={TOP5_ONE} hero />
-        : <Card key={it.rank} item={it} start={TOP5_INTRO + i * TOP5_ITEM} dur={TOP5_ITEM} />)}
+      {byRank.map((it, i) => <Card key={it.rank} item={it} start={starts[i]} dur={T.items[i]} hero={it.rank === 1} />)}
       {/* #1 build-up flash */}
       <AbsoluteFill style={{pointerEvents: 'none', background: `radial-gradient(circle at 50% 45%, rgba(245,215,161,0.45), transparent 60%)`,
         opacity: interpolate(f, [oneStart - 4, oneStart + 2, oneStart + 20], [0, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}} />
@@ -170,7 +180,7 @@ export const TopFive: React.FC<TopFiveProps> = (p) => {
         </AbsoluteFill>
       )}
       {/* disclosure, always on */}
-      <div style={{position: 'absolute', bottom: 120, left: 60, right: 60, textAlign: 'center', fontSize: 24,
+      <div style={{position: 'absolute', bottom: wide ? 40 : 120, left: 60, right: 60, textAlign: 'center', fontSize: 24,
         color: 'rgba(255,255,255,0.55)', lineHeight: 1.35}}>{p.disclosure}</div>
       {f > durationInFrames && null}
     </AbsoluteFill>

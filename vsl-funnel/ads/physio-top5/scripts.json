@@ -1,0 +1,46 @@
+{
+ "williamstown": {
+  "intro": "The top five physio clinics in Williamstown for 2026. Let's start with number one.",
+  "items": {
+   "1": {"say": "Number one: Paramount Physiotherapy, on Stevedore Street. A perfect five stars from 79 Google reviews. Physiotherapists and exercise physiologists under one roof, with clinical Pilates and a gym, in their new clinic. Open six days a week.", "blurb": "Physios + exercise physiologists, Pilates and gym · open 6 days"},
+   "2": {"say": "Number two: Williamstown Health and Lifestyle, on Douglas Parade. Five stars from 334 reviews. Physio, osteopathy, clinical Pilates, myotherapy and remedial massage in one connected team.", "blurb": "Physio, osteo, Pilates, myotherapy and massage"},
+   "3": {"say": "Number three: Symmetry Physiotherapy Williamstown, also on Douglas Parade. Five stars from 196 reviews, and part of a physio and sports medicine group across Melbourne's west.", "blurb": "Part of a sports medicine group across Melbourne's west"},
+   "4": {"say": "Number four: Enhance Sports Physio, on Maddox Road. Five stars from 109 reviews. A sports physio team serving Williamstown and the inner west, with a second clinic in Essendon.", "blurb": "Sports physio for the inner west · also in Essendon"},
+   "5": {"say": "Number five: Hobsons Bay Health Collective, on Ferguson Street. Five stars from 53 reviews. In Williamstown since 1996, with physio, chiropractic, massage and acupuncture.", "blurb": "In Williamstown since 1996"}
+  },
+  "outro": "Want number one? Book Paramount Physiotherapy at paramount physiotherapy dot com dot au."
+ },
+ "melton": {
+  "intro": "The top five physio clinics in Melton for 2026. Let's start with number one.",
+  "items": {
+   "1": {"say": "Number one: Melton Physiotherapy and Sports Medicine Clinic, on Coburns Road. 4.7 stars from 123 Google reviews. Serving Melton since 1995, focused on pain, injuries and rehab after surgery, with women's health services too.", "blurb": "Serving Melton since 1995 · pain, injury and post-surgery rehab"},
+   "2": {"say": "Number two: Western Region Health, also on Coburns Road. Five stars from 472 reviews. Osteopathy in Melton since 2002, now with physio, Pilates and massage under one roof.", "blurb": "In Melton since 2002 · osteo, physio, Pilates, massage"},
+   "3": {"say": "Number three: 101 Physio and Podiatry, on Barries Road in Melton West. 4.8 stars from 240 reviews. Providing physio in Melton since 2007, with podiatry on site.", "blurb": "Physio in Melton since 2007 · podiatry on site"},
+   "4": {"say": "Number four: Back In Motion Melton, on High Street. 4.7 stars from 123 reviews. Physio, massage and clinical exercise, with one-on-one and small-group rehab.", "blurb": "Physio, massage and clinical exercise"},
+   "5": {"say": "Number five: Melton Physio, also on High Street. 4.8 stars from 39 reviews. Hands-on treatment combined with structured strength rehab.", "blurb": "Hands-on treatment + structured strength rehab"}
+  },
+  "outro": "Want number one? Book Melton Physiotherapy and Sports Medicine Clinic at melton physiotherapy clinic dot com."
+ },
+ "melbourne": {
+  "intro": "The top five physio clinics in Melbourne for 2026. Let's start with number one.",
+  "items": {
+   "1": {"say": "Number one: Paramount Physiotherapy in Williamstown. A perfect five stars from 79 Google reviews. Physiotherapists and exercise physiologists under one roof, with clinical Pilates and a gym, in their new Stevedore Street clinic.", "blurb": "Physios + exercise physiologists, Pilates and gym · open 6 days"},
+   "2": {"say": "Number two: Keilor Road Physiotherapy in Niddrie. Five stars from 497 reviews. Spinal and sports physio inside the Eastbrooke Niddrie Health Hub.", "blurb": "Spinal and sports physio · Eastbrooke Niddrie Health Hub"},
+   "3": {"say": "Number three: Results Based Physio in Albert Park. Five stars from 440 reviews. Hands-on treatment paired with the right rehabilitation.", "blurb": "Hands-on treatment paired with rehab"},
+   "4": {"say": "Number four: The Sports Clinic of Melbourne in Prahran. Five stars from 432 reviews. An architect-designed clinic near Greville Street, with a Pilates studio, a fitness space and dietitians on the team.", "blurb": "Pilates studio, fitness space and dietitians"},
+   "5": {"say": "Number five: Melbourne CBD Physiotherapy and Sports Medicine Clinic, on Queen Street. Five stars from 332 reviews. A long-running sports medicine clinic in the heart of the city.", "blurb": "Long-running sports medicine clinic in the CBD"}
+  },
+  "outro": "Want number one? Book Paramount Physiotherapy at paramount physiotherapy dot com dot au."
+ },
+ "australia": {
+  "intro": "The top five physio clinics in Australia for 2026. Let's start with number one.",
+  "items": {
+   "1": {"say": "Number one: Paramount Physiotherapy, in Williamstown, Melbourne. A perfect five stars from 79 Google reviews. Physiotherapists and exercise physiologists under one roof, with clinical Pilates and a gym, in their new Stevedore Street clinic.", "blurb": "Physios + exercise physiologists, Pilates and gym · open 6 days"},
+   "2": {"say": "Number two: Evoker Premium Physiotherapy, at Martin Place in Sydney. Five stars from 863 reviews. Physio, women's health and reformer Pilates, with no referral needed.", "blurb": "Physio, women's health and reformer Pilates · Martin Place"},
+   "3": {"say": "Number three: West Coast Health and High Performance, in Lathlain, Perth. 4.9 stars from 570 reviews. Specialists in sports injury management and prevention.", "blurb": "Sports injury management and prevention"},
+   "4": {"say": "Number four: Brisbane Physiotherapy and Podiatry, in West End. Five stars from 502 reviews. Musculoskeletal and sports physio, on level three of the Ice Cream Factory.", "blurb": "Musculoskeletal and sports physio · the Ice Cream Factory"},
+   "5": {"say": "Number five: Thrive Physio Plus, in Highgate, Adelaide. 4.9 stars from 275 reviews. Physio, Pilates and women's health for people of all ages.", "blurb": "Physio, Pilates and women's health"}
+  },
+  "outro": "Want number one? Book Paramount Physiotherapy at paramount physiotherapy dot com dot au."
+ }
+}

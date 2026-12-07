@@ -36,7 +36,9 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={{videoSrc: 'longform_clean.mp4', startFrame: 0, durationInFrames: 120, variant: 'drop', h: 'Most people are too *smart* for business.', at: [6]} as GlassCalloutProps}
     calculateMetadata={async ({props}) => ({durationInFrames: (props as GlassCalloutProps).durationInFrames})} />
   <Composition id="TopFive" component={TopFive} width={1080} height={1920} fps={FPS} durationInFrames={top5Duration()}
-    defaultProps={top5Sample as TopFiveProps} />
+    defaultProps={top5Sample as TopFiveProps} calculateMetadata={async ({props}) => ({durationInFrames: top5Duration(props as TopFiveProps)})} />
+  <Composition id="TopFiveWide" component={TopFive} width={1920} height={1080} fps={FPS} durationInFrames={top5Duration()}
+    defaultProps={top5Sample as TopFiveProps} calculateMetadata={async ({props}) => ({durationInFrames: top5Duration(props as TopFiveProps)})} />
   <Composition id="ChalkIntro" component={ChalkIntro} width={1920} height={1080} fps={FPS} durationInFrames={960} />
   <Composition
     id="InfoCardReel"
