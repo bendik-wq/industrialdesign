@@ -9,6 +9,7 @@ import reelSample from '../props/reel_pe.json';
 import {ChalkIntro} from './ChalkIntro';
 import {GlassCallout, GlassCalloutProps} from './GlassCallout';
 import {TopFive, TopFiveProps, top5Duration} from './TopFive';
+import {GlassChart} from './GlassChart';
 import top5Sample from '../../physio-top5/williamstown.json';
 
 const FPS = 30;
@@ -35,6 +36,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="GlassCallout" component={GlassCallout} width={1920} height={1080} fps={24000 / 1001} durationInFrames={120}
     defaultProps={{videoSrc: 'longform_clean.mp4', startFrame: 0, durationInFrames: 120, variant: 'drop', h: 'Most people are too *smart* for business.', at: [6]} as GlassCalloutProps}
     calculateMetadata={async ({props}) => ({durationInFrames: (props as GlassCalloutProps).durationInFrames})} />
+  <Composition id="GlassChart" component={GlassChart} width={1600} height={2000} fps={30} durationInFrames={1} defaultProps={{chart: 'buy' as const}} />
   <Composition id="TopFive" component={TopFive} width={1080} height={1920} fps={FPS} durationInFrames={top5Duration()}
     defaultProps={top5Sample as TopFiveProps} calculateMetadata={async ({props}) => ({durationInFrames: top5Duration(props as TopFiveProps)})} />
   <Composition id="TopFiveWide" component={TopFive} width={1920} height={1080} fps={FPS} durationInFrames={top5Duration()}
