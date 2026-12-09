@@ -18,7 +18,7 @@ def cfg_quit():
     def front(p):
         p.ellipse((two + B[2]) / 2 + 5, (B[1] + B[3]) / 2 + 12, (B[2] - two) / 2 + 70, (B[3] - B[1]) / 2 + 48, rot=-5, w=14)
         p.underline(C[0], C[2], C[3] + 40, w=12)
-    return dict(t='q2800', ivory=[b, c], gold=[a], scribble={'front': front},
+    return dict(zoom=1.5, t='q92', ivory=[b, c], gold=[a], scribble={'front': front},
                 note=(X + 20, C[3] + 150, 'with $0 down', HAND, 120, 4))
 
 
@@ -33,7 +33,7 @@ def cfg_zero():
     def front(p):
         p.ellipse((zero + zw) / 2, (A[1] + A[3]) / 2 + 5, (zw - zero) / 2 + 65, (A[3] - A[1]) / 2 + 55, rot=8, w=14)
         p.underline(B[0], B[2], B[3] + 45, w=12)
-    return dict(t='q2800', ivory=[b], gold=[a], scribble={'front': front},
+    return dict(zoom=1.5, t='q14067', ivory=[b], gold=[a], scribble={'front': front},
                 note=(B[0] + 10, B[3] + 200, 'no money. no experience.', HAND, 110, 3))
 
 
@@ -46,7 +46,7 @@ def cfg_banker():
     def front(p):
         p.strike(A[0] - 40, A[2] + 50, (A[1] + A[3]) / 2 + 35, w=18)
         p.curve((A[2] + 120, (A[1] + A[3]) / 2), (A[2] + 380, A[3] + 120), (A[2] - 60, 820), w=13, hs=80)
-    return dict(t='q2800', ivory=[a], gold=[b], scribble={'front': front},
+    return dict(zoom=1.5, t='q14067', ivory=[a], gold=[b], scribble={'front': front},
                 note=(X + 20, 1400, 'of two companies, $0 down', HAND, 105, 3))
 
 
