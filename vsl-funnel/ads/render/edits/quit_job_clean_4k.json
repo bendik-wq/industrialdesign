@@ -1,0 +1,163 @@
+{
+ "src": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/quit_job/source_4k.mp4",
+ "audio": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_quit/a.wav",
+ "transcript": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_quit/t.json",
+ "work": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_quit/work_clean",
+ "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/quit_job/quit_job_clean_4k.mp4",
+ "zoom": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "zoom2": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "drop": [],
+ "fix": [
+  [
+   "you should notice",
+   "you should know this"
+  ],
+  [
+   "Quig my job",
+   "Quit my job"
+  ],
+  [
+   "suckers guarantee",
+   "sucker's guarantee"
+  ],
+  [
+   "principle and interest",
+   "principal and interest"
+  ],
+  [
+   "out of power of the industry",
+   "outside of the industry"
+  ]
+ ],
+ "censor": {
+  "cunt": "c*nt",
+  "retard": "r*tard",
+  "retarded": "r*tarded"
+ },
+ "chapters": [
+  [
+   0,
+   "Quit my job"
+  ],
+  [
+   53.7,
+   "Where the money is"
+  ],
+  [
+   119.7,
+   "Use debt"
+  ],
+  [
+   145.6,
+   "Only buy cash flow"
+  ],
+  [
+   190.8,
+   "The 1.5x rule"
+  ],
+  [
+   224.3,
+   "Banks & guarantees"
+  ],
+  [
+   457.4,
+   "Earn the bank's trust"
+  ],
+  [
+   474.0,
+   "Build a team"
+  ],
+  [
+   532.7,
+   "Finding deals"
+  ],
+  [
+   544.9,
+   "Recap"
+  ]
+ ],
+ "callouts": [],
+ "lift": [
+  [
+   6.5065,
+   13.013
+  ],
+  [
+   26.5265,
+   27.5275
+  ],
+  [
+   43.043,
+   47.5475
+  ],
+  [
+   63.063,
+   68.5685
+  ],
+  [
+   79.5795,
+   86.086
+  ],
+  [
+   108.6085,
+   110.6105
+  ],
+  [
+   122.6225,
+   125.125
+  ],
+  [
+   172.6725,
+   176.6765
+  ],
+  [
+   210.7105,
+   216.7165
+  ],
+  [
+   285.285,
+   288.288
+  ],
+  [
+   326.8265,
+   327.8275
+  ],
+  [
+   356.8565,
+   358.8585
+  ],
+  [
+   363.8635,
+   374.8745
+  ],
+  [
+   480.48,
+   482.482
+  ],
+  [
+   487.487,
+   489.489
+  ],
+  [
+   506.0055,
+   514.0135
+  ],
+  [
+   551.0505,
+   553.553
+  ]
+ ],
+ "lift_y": 1380,
+ "captions": "none",
+ "crf": 20
+}

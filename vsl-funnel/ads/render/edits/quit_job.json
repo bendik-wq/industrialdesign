@@ -1,0 +1,248 @@
+{
+ "src": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/quit_job/source_4k.mp4",
+ "audio": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_quit/a.wav",
+ "transcript": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_quit/t.json",
+ "work": "/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/edit_quit/work",
+ "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/quit_job/quit_job_clean_4k.mp4",
+ "zoom": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "zoom2": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "drop": [],
+ "fix": [
+  [
+   "you should notice",
+   "you should know this"
+  ],
+  [
+   "Quig my job",
+   "Quit my job"
+  ],
+  [
+   "suckers guarantee",
+   "sucker's guarantee"
+  ],
+  [
+   "principle and interest",
+   "principal and interest"
+  ],
+  [
+   "out of power of the industry",
+   "outside of the industry"
+  ]
+ ],
+ "censor": {
+  "cunt": "c*nt",
+  "retard": "r*tard",
+  "retarded": "r*tarded"
+ },
+ "chapters": [
+  [
+   0,
+   "Quit my job"
+  ],
+  [
+   53.7,
+   "Where the money is"
+  ],
+  [
+   119.7,
+   "Use debt"
+  ],
+  [
+   145.6,
+   "Only buy cash flow"
+  ],
+  [
+   190.8,
+   "The 1.5x rule"
+  ],
+  [
+   224.3,
+   "Banks & guarantees"
+  ],
+  [
+   457.4,
+   "Earn the bank's trust"
+  ],
+  [
+   474.0,
+   "Build a team"
+  ],
+  [
+   532.7,
+   "Finding deals"
+  ],
+  [
+   544.9,
+   "Recap"
+  ]
+ ],
+ "callouts": [
+  {
+   "at": 33.6,
+   "to": 42.6,
+   "k": "Where I started",
+   "rows": [
+    "- No money, no savings",
+    "- No experience",
+    "+ Now: *two clinics*"
+   ]
+  },
+  {
+   "at": 58.5,
+   "to": 62.9,
+   "k": "Today",
+   "h": "Where the *money* actually comes from."
+  },
+  {
+   "at": 103.6,
+   "to": 108.4,
+   "k": "Funding",
+   "h": "Investors are my *last* resort."
+  },
+  {
+   "at": 150.7,
+   "to": 162,
+   "k": "Golden rule",
+   "h": "Never use debt on a *struggling* business."
+  },
+  {
+   "at": 190.8,
+   "to": 210.4,
+   "k": "The test",
+   "h": "Free cash flow covers debt *1.5x* or more."
+  },
+  {
+   "at": 227,
+   "to": 240,
+   "k": "The myth",
+   "h": "You need property to borrow? *No.*"
+  },
+  {
+   "at": 266,
+   "to": 275,
+   "k": "With bankers",
+   "h": "Don't sign a *sucker's* guarantee."
+  },
+  {
+   "at": 278,
+   "to": 285.2,
+   "k": "Who to call",
+   "h": "Bankers who know *your industry*."
+  },
+  {
+   "at": 458,
+   "to": 470,
+   "k": "How a bank trusts you",
+   "rows": [
+    "\u2022 Look the part",
+    "\u2022 Dress the part",
+    "\u2022 Know someone they know"
+   ]
+  },
+  {
+   "at": 498,
+   "to": 505.9,
+   "k": "The secret",
+   "h": "Find the *old heads* who've done it."
+  },
+  {
+   "at": 536,
+   "to": 545,
+   "k": "Finding deals",
+   "h": "Ask: ever thought about *selling*?"
+  },
+  {
+   "at": 554,
+   "to": 567,
+   "k": "The recap",
+   "rows": [
+    "\u2022 Use debt",
+    "\u2022 Build a team",
+    "+ Then *knock on doors*"
+   ]
+  }
+ ],
+ "lift": [
+  [
+   6.5065,
+   13.013
+  ],
+  [
+   26.5265,
+   27.5275
+  ],
+  [
+   43.043,
+   47.5475
+  ],
+  [
+   63.063,
+   68.5685
+  ],
+  [
+   79.5795,
+   86.086
+  ],
+  [
+   108.6085,
+   110.6105
+  ],
+  [
+   122.6225,
+   125.125
+  ],
+  [
+   172.6725,
+   176.6765
+  ],
+  [
+   210.7105,
+   216.7165
+  ],
+  [
+   285.285,
+   288.288
+  ],
+  [
+   326.8265,
+   327.8275
+  ],
+  [
+   356.8565,
+   358.8585
+  ],
+  [
+   363.8635,
+   374.8745
+  ],
+  [
+   480.48,
+   482.482
+  ],
+  [
+   487.487,
+   489.489
+  ],
+  [
+   506.0055,
+   514.0135
+  ],
+  [
+   551.0505,
+   553.553
+  ]
+ ],
+ "lift_y": 1380,
+ "captions": "none",
+ "crf": 20
+}

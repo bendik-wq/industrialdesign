@@ -140,12 +140,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 '''
 
 
+LIFT = [(s2o(a), s2o(b)) for a, b in spec.get('lift', [])]  # source windows where burned-in lower-thirds sit: captions go above them
+
+
 def ass_events(t0, t1):
     prem = spec.get('captions') == 'premium'
     ev = []
     for li, ln in enumerate(lines):
         if ln[-1][2] < t0 or ln[0][1] > t1:
             continue
+        up = '{\\an2\\pos(%d,%d)}' % (W // 2, spec.get('lift_y', 1380)) if any(a - 0.3 < ln[-1][2] and ln[0][1] < b + 0.3 for a, b in LIFT) else ''
         nxt = lines[li + 1][0][1] - 0.02 if li + 1 < len(lines) else 1e9
         ws = [re.sub(r'[.,]+$', '', x[0]) if prem else x[0] for x in ln]
         for k, w in enumerate(ln):
@@ -153,12 +157,12 @@ def ass_events(t0, t1):
             if prem:
                 fad = '{\\fad(140,0)}' if k == 0 else ''
                 glow = ' '.join(ws)
-                ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},CapP,,0,0,0,,{fad}{{\\1a&HFF&\\bord14\\blur22\\3c&H000000&\\3a&HB4&}}{glow}')
+                ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},CapP,,0,0,0,,{up}{fad}{{\\1a&HFF&\\bord14\\blur22\\3c&H000000&\\3a&HB4&}}{glow}')
                 txt = ' '.join(('{\\1a&H00&}' if j <= k else '{\\1a&H6E&}') + x for j, x in enumerate(ws))
-                ev.append(f'Dialogue: 1,{ts(a - t0)},{ts(b - t0)},CapP,,0,0,0,,{fad}{txt}')
+                ev.append(f'Dialogue: 1,{ts(a - t0)},{ts(b - t0)},CapP,,0,0,0,,{up}{fad}{txt}')
             else:
                 txt = ' '.join(('{\\1a&H00&}' if j <= k else '{\\1a&H78&}') + x for j, x in enumerate(ws))
-                ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},Cap,,0,0,0,,{txt}')
+                ev.append(f'Dialogue: 0,{ts(a - t0)},{ts(b - t0)},Cap,,0,0,0,,{up}{txt}')
     return ev
 
 
