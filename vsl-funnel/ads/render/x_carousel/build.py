@@ -70,30 +70,30 @@ f'''<h1>The biggest roll-ups &amp; serial acquirers</h1><div class="leg">{legend
 
 # ---------------------------------------------------------------- 2. quadrant
 # x: 0 never compounds -> 1 compounds for decades ; y: 0 nobody talks about it -> 1 everyone on X pitches it
-Q = [('icon', 'laundromat', 'Laundromats', .10, .90), ('icon', 'carwash', 'Car washes', .26, .80), ('icon', 'franchise', 'Franchises', .14, .62),
-     ('icon', 'cash', 'Vending machines', .33, .95), ('icon', 'shop', 'Restaurants', .30, .58),
-     ('logo', 'wso', 'HVAC', .64, .90), ('logo', 'rol', 'Pest control', .82, .74), ('icon', 'dental', 'Dental', .70, .62),
-     ('icon', 'physio', 'Allied health', .88, .64), ('icon', 'accounting', 'Accounting firms', .58, .70),
-     ('logo', 'sci', 'Funeral homes', .80, .30), ('logo', 'rsg', 'Waste', .93, .16), ('logo', 'csu', 'Vertical software', .66, .12),
-     ('logo', 'tdg', 'Aircraft parts', .88, .40), ('logo', 'ajg', 'Insurance broking', .57, .34), ('logo', 'pool', 'Pool supplies', .70, .22),
-     ('icon', 'plumbing', 'Plumbing', .54, .82), ('icon', 'landscaping', 'Landscaping', .38, .70),
-     ('icon', 'briefcase', 'Marketing agencies', .14, .30), ('icon', 'stopwatch', 'Gyms', .28, .40), ('icon', 'house', 'Print shops', .10, .12)]
+Q = [('evi', 'Laundromats', 'EVI Industries', .10, .90), ('mcw', 'Car washes', 'Mister Car Wash', .26, .80), ('subway', 'Franchises', 'Subway', .13, .62),
+     ('canteen', 'Vending machines', 'Canteen', .34, .95), ('darden', 'Restaurants', 'Darden', .31, .61), ('psa', 'Self storage', 'Public Storage', .60, .88),
+     ('wso', 'HVAC', 'Watsco', .76, .93), ('rol', 'Pest control', 'Rollins', .88, .80), ('aspen', 'Dental', 'Aspen Dental', .72, .61),
+     ('usph', 'Physical therapy', 'U.S. Physical Therapy', .90, .64), ('citrin', 'Accounting firms', 'Citrin Cooperman', .55, .66),
+     ('roto', 'Plumbing', 'Roto-Rooter', .64, .76), ('bv', 'Landscaping', 'BrightView', .38, .73), ('sci', 'Funeral homes', 'Service Corp. Int.', .80, .30),
+     ('rsg', 'Waste', 'Republic Services', .93, .15), ('csu', 'Vertical software', 'Constellation', .66, .12), ('tdg', 'Aircraft parts', 'TransDigm', .89, .42),
+     ('ajg', 'Insurance broking', 'Gallagher', .57, .35), ('pool', 'Pool supplies', 'Pool Corp', .72, .21), ('stagwell', 'Marketing agencies', 'Stagwell', .14, .30),
+     ('xpof', 'Gyms', 'Xponential', .30, .40), ('minuteman', 'Print shops', 'Minuteman Press', .10, .12)]
 L, R, T, B = 80, 1420, 220, 1400
 def qp(x, y): return L + x * (R - L), B - y * (B - T)
 items = ''
-for kind, k, lab, x, y in Q:
+for k, lab, ex, x, y in Q:
     X, Y = qp(x, y)
-    tile = logo(k, 76) if kind == 'logo' else icon_tile(k, 76)
-    items += f'<div class="it" style="left:{X}px;top:{Y}px">{tile}<b>{lab}</b></div>'
+    items += f'<div class="it" style="left:{X}px;top:{Y}px">{logo(k, 72)}<b>{lab}</b><i>{ex}</i></div>'
 cx, cy = qp(.5, .5)
 pages.append(page('2-quadrant', 1500, 1500, f'''
 body{{background:linear-gradient(180deg,#FFFFFF 0%,#F3F4F6 75%,#E8E9EC 100%);color:#0E1116}}
 h1{{position:absolute;left:70px;top:62px;margin:0;font:900 60px/1.04 'Inter Tight';letter-spacing:-2px}}
 .ax{{position:absolute;font:800 26px 'Inter Tight';background:transparent;white-space:nowrap}}
 .it{{position:absolute;transform:translate(-50%,-38px);display:flex;flex-direction:column;align-items:center;gap:8px}}
-.it b{{font:700 19px Inter;white-space:nowrap;color:#1A1E26}}
+.it b{{font:700 19px Inter;white-space:nowrap;color:#1A1E26}}.it i{{font:500 15px Inter;font-style:normal;color:#8A909C;margin-top:-6px;white-space:nowrap}}
+.note{{position:absolute;left:72px;bottom:40px;font:500 19px Inter;color:#8A909C}}
 .ft{{position:absolute;right:70px;bottom:36px;font:800 24px 'Inter Tight'}}''',
-f'''<h1>Roll-ups: what X pitches<br>vs what actually compounds</h1>
+f'''<h1>Roll-ups: what X pitches<br>vs what actually compounds</h1><div class="note">How we see it. Each logo is a well-known name in that industry.</div>
 <svg width="1500" height="1500" style="position:absolute;left:0;top:0"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0E1116"/></marker></defs>
 <line x1="{L-20}" y1="{cy}" x2="{R+20}" y2="{cy}" stroke="#0E1116" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
 <line x1="{cx}" y1="{T+30}" x2="{cx}" y2="{B-10}" stroke="#0E1116" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/></svg>
@@ -142,6 +142,91 @@ img.m{width:1060px;height:1060px;object-fit:contain;margin-top:10px;mix-blend-mo
 .cap{font:500 40px/1.35 Inter;text-align:center;max-width:1100px;margin-top:20px}''',
 f'''<div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="#0E1116" stroke-width="1.8"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg>Your bank</div>
 <img class="m" src="assets/meme.jpg"><div class="cap">Great news, you're approved! We'll just need<br>30% down, your house and a personal guarantee.</div>'''))
+
+# ---------------------------------------------------------------- 5. two-panel meme
+pages.append(page('5-meme2', 1500, 1500, '''
+body{background:#fff;color:#0E1116}
+.r{position:absolute;left:0;right:0;height:750px;display:flex;align-items:center;border-bottom:3px solid #0E1116}
+.r img{width:750px;height:750px;object-fit:cover;border-right:3px solid #0E1116}
+.r div{flex:1;padding:0 70px;font:800 62px/1.12 'Inter Tight';letter-spacing:-1.5px}
+.ft{position:absolute;right:40px;bottom:28px;font:800 24px 'Inter Tight';color:#8A909C}''',
+f'''<div class="r" style="top:0"><img src="assets/m2a.jpg"><div>Saving for 10 years to buy a business</div></div>
+<div class="r" style="top:750px;border-bottom:0"><img src="assets/m2b.jpg"><div>Asking the seller to finance it</div></div><div class="ft">{HANDLE}</div>'''))
+
+# ---------------------------------------------------------------- 10-year price data (Twelve Data, monthly close Dec 2016 -> Dec 2026, split-adjusted, excl. dividends)
+P10 = [('hei', 'HEICO', 'Aircraft parts', 39.50, 362.95), ('ajg', 'Gallagher', 'Insurance broking', 51.96, 287.69), ('tdg', 'TransDigm', 'Aircraft parts', 248.96, 1267.68),
+       ('ame', 'AMETEK', 'Instruments', 48.60, 236.65), ('csu', 'Constellation', 'Vertical software', 457.41, 2199.73), ('rsg', 'Republic Services', 'Waste', 57.05, 250.22),
+       ('brk', 'Berkshire Hathaway', 'Holding company', 162.98, 573.14), ('wcn', 'Waste Connections', 'Waste', 52.39, 181.01), ('dhr', 'Danaher', 'Life sciences', 69.01, 230.68),
+       ('spy', 'S&P 500', 'Index (SPY)', 223.53, 723.07), ('rop', 'Roper Technologies', 'Software', 183.08, 487.21)]
+V = {k: 10000 * b / a for k, n, s, a, b in P10}
+def spy_tile(size):
+    return f'<div class="lg" style="width:{size}px;height:{size}px;border-radius:{size*.24}px;background:#0E1116;color:#fff;font:800 {size*.24}px/1.05 Inter Tight;display:grid;place-items:center;text-align:center">S&amp;P<br>500</div>'
+def lg(k, size): return spy_tile(size) if k == 'spy' else logo(k, size)
+def k_(v): return f'${v/1000:.1f}K'
+
+# ---------------------------------------------------------------- 6. $10K comparison cards
+cards = ''
+for k, col in (('hei', '#16A34A'), ('spy', '#5A6170'), ('rop', '#DC2626')):
+    n, s = next((n, s) for kk, n, s, a, b in P10 if kk == k)
+    cards += f'''<div class="c">{lg(k, 150)}<div class="n">{n}</div><div class="s">{s}</div><div class="v" style="color:{col}">{k_(V[k])}</div>
+<div class="x">{V[k]/10000:.1f}x in 10 years</div></div>'''
+pages.append(page('6-10k', 1500, 1500, '''
+body{background:linear-gradient(180deg,#FFFFFF 0%,#F2F3F5 75%,#E6E7EA 100%);color:#0E1116}
+.top{position:absolute;left:0;right:0;top:110px;text-align:center}
+.top .k{font:700 30px Inter;color:#8A909C}.top h1{margin:10px 0 0;font:900 84px/1 'Inter Tight';letter-spacing:-2.8px}
+.cs{position:absolute;left:70px;right:70px;top:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.c{background:#fff;border-radius:40px;padding:80px 30px 76px;display:flex;flex-direction:column;align-items:center;box-shadow:0 24px 60px rgba(14,17,22,.08),0 0 0 1.5px #E6E8EC}
+.n{font:800 38px 'Inter Tight';margin-top:34px;letter-spacing:-.6px;text-align:center}.s{font:600 21px Inter;color:#8A909C;margin-top:6px}
+.v{font:900 92px 'Inter Tight';letter-spacing:-3px;margin-top:40px}.x{font:700 24px Inter;color:#5A6170;margin-top:6px}
+.ft{position:absolute;left:72px;right:70px;bottom:44px;display:flex;justify-content:space-between;font:600 20px Inter;color:#8A909C}.ft b{color:#0E1116;font:800 24px 'Inter Tight'}''',
+f'''<div class="top"><div class="k">$10,000 invested in December 2016</div><h1>is worth today…</h1></div><div class="cs">{cards}</div>
+<div class="ft"><span>Share price only, split-adjusted, excludes dividends. Dec 2016 to Dec 2026. Source: Twelve Data.</span><b>{HANDLE}</b></div>'''))
+
+# ---------------------------------------------------------------- 7. bar ranking
+mx = max(V.values()); bars = ''
+for i, (k, n, s, a, b) in enumerate(sorted(P10, key=lambda r: -V[r[0]])):
+    w = V[k] / mx * 860; spy = k == 'spy'
+    bars += f'''<div class="br{' spy' if spy else ''}"><div class="lab">{lg(k, 58)}<div><b>{n}</b><span>{s}</span></div></div>
+<div class="bar" style="width:{w:.0f}px"></div><div class="val">{k_(V[k])}</div></div>'''
+pages.append(page('7-bars', 1500, 1500, '''
+body{background:linear-gradient(180deg,#FFFFFF 0%,#F3F4F6 75%,#E8E9EC 100%);color:#0E1116}
+h1{position:absolute;left:70px;top:66px;margin:0;font:900 66px/1.04 'Inter Tight';letter-spacing:-2.2px}
+.sub{position:absolute;left:72px;top:218px;font:600 24px Inter;color:#8A909C}
+.bs{position:absolute;left:70px;right:70px;top:290px}
+.br{display:flex;align-items:center;height:96px;gap:18px}
+.lab{width:330px;display:flex;align-items:center;gap:16px;flex:none}.lab b{display:block;font:800 25px 'Inter Tight';letter-spacing:-.3px;line-height:1.05}
+.lab span{display:block;font:600 16px Inter;color:#8A909C;margin-top:3px}
+.bar{height:44px;border-radius:12px;background:linear-gradient(90deg,#1F3A8A,#3B82F6)}
+.spy .bar{background:repeating-linear-gradient(135deg,#9AA0AB 0 10px,#B7BCC5 10px 20px)}.spy b{color:#5A6170}
+.val{font:900 34px 'Inter Tight';letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.ft{position:absolute;left:72px;right:70px;bottom:44px;display:flex;justify-content:space-between;font:600 19px Inter;color:#8A909C}.ft b{color:#0E1116;font:800 24px 'Inter Tight'}''',
+f'''<h1>Serial acquirers vs the S&amp;P 500:<br>$10K invested 10 years ago</h1><div class="sub">Value today of $10,000 put in each stock in Dec 2016</div><div class="bs">{bars}</div>
+<div class="ft"><span>Share price only, split-adjusted, excludes dividends. Source: Twelve Data, Dec 2026.</span><b>{HANDLE}</b></div>'''))
+
+# ---------------------------------------------------------------- 8. roll-up math waterfall (illustrative)
+steps = [('Pay for 20 businesses', '$1M EBITDA each × 4x', 80, 0, '#9AA0AB'), ('Combine them', '$20M EBITDA, one head office', 0, 0, None),
+         ('Sell the platform', '$20M EBITDA × 10x', 200, 0, '#2563EB'), ('Created by the multiple', '$200M − $80M', 120, 80, '#16A34A')]
+base_y, scale = 1230, 4.2; cols = ''
+for i, (t, s, v, off, c) in enumerate(steps):
+    x = 110 + i * 330
+    if c:
+        h = v * scale; y = base_y - (off + v) * scale
+        cols += f'<div class="col" style="left:{x}px;top:{y:.0f}px;height:{h:.0f}px;background:{c}"><span>${v}M</span></div>'
+    else:
+        cols += f'<div class="mid" style="left:{x}px;top:{base_y-80*scale-60:.0f}px">20 → 1</div>'
+    cols += f'<div class="cl" style="left:{x-20}px;top:{base_y+24}px"><b>{t}</b><span>{s}</span></div>'
+pages.append(page('8-rollup-math', 1500, 1500, f'''
+body{{background:linear-gradient(180deg,#FFFFFF 0%,#F3F4F6 75%,#E8E9EC 100%);color:#0E1116}}
+h1{{position:absolute;left:70px;top:66px;margin:0;font:900 72px/1.04 'Inter Tight';letter-spacing:-2.4px}}
+.sub{{position:absolute;left:72px;top:230px;font:600 26px Inter;color:#8A909C}}
+.col{{position:absolute;width:240px;border-radius:22px;display:flex;align-items:flex-start;justify-content:center;padding-top:24px}}
+.col span{{font:900 54px 'Inter Tight';color:#fff;letter-spacing:-1.5px}}
+.mid{{position:absolute;width:240px;text-align:center;font:900 64px 'Inter Tight';color:#0E1116;letter-spacing:-2px}}
+.cl{{position:absolute;width:280px;text-align:center}}.cl b{{display:block;font:800 26px 'Inter Tight';letter-spacing:-.3px}}.cl span{{display:block;font:600 19px Inter;color:#8A909C;margin-top:6px}}
+.base{{position:absolute;left:80px;right:80px;top:{base_y}px;height:3px;background:#0E1116}}
+.ft{{position:absolute;left:72px;right:70px;bottom:44px;display:flex;justify-content:space-between;font:600 20px Inter;color:#8A909C}}.ft b{{color:#0E1116;font:800 24px 'Inter Tight'}}''',
+f'''<h1>How a roll-up makes<br>money without growing</h1><div class="sub">Small businesses sell for 3–5x EBITDA. Platforms sell for 8–12x.</div>
+{cols}<div class="base"></div><div class="ft"><span>Illustrative numbers, typical multiples.</span><b>{HANDLE}</b></div>'''))
 
 open(os.path.join(OUT, 'list.txt'), 'w').write('\n'.join(pages))
 js = '''const {chromium}=require('playwright');const fs=require('fs');

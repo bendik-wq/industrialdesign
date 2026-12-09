@@ -258,3 +258,23 @@ Infographics are bookmark bait: the same mechanism as long text, readable in 3 s
 - **Weekly:** one infographic with a 2-line caption; the full explanation goes in the first reply.
 - **Every post:** a number in line one. No links in the post. Comment OWNER routes to the application, and if it's a fit the team books a strategy call.
 - Re-scrape monthly with the same filter to catch new outliers and formats.
+
+---
+
+## 7. Chart carousel formats (built in `render/x_carousel/build.py`)
+
+The X algorithm rewards bookmarks, replies and quotes. A dense, clean chart that people zoom into and argue with gets all three.
+
+| Slide | Format | Data |
+|---|---|---|
+| Ranking table | 2 columns, rank, logo, category colour, value | Market caps, Yahoo Finance via treg |
+| Opinion quadrant | Two axes, logos as points | Our judgement; one well-known company per industry as its logo |
+| Dotted world map | Pins with logos per country | Picks, not a ranking |
+| Reaction meme | Original character + caption, or two-panel yes/no | Generated art (Gemini) |
+| "$10K invested" cards | 3 cards: winner, benchmark, loser | 10-year share price, Twelve Data |
+| Bar ranking | Logo, bar, value; benchmark hatched | Same price data |
+| Waterfall | Buy → combine → sell → value created | Illustrative, typical multiples |
+
+Where to take layouts from: @EXM7777 (rankings, quadrants, maps), Visual Capitalist, Chartr, Voronoi, Barchart and Charlie Bilello (finance comparisons), Statista.
+Where to take data from (through treg): Yahoo Finance profiles (market cap), Twelve Data / Tiingo (price history, 20 calls a day each on the trial), brand.dev (official logos, redrawn by Gemini because the logo CDN is blocked here), Google Maps (local businesses), X search (what's going viral).
+Ideas not built yet: dotted US map of where boomer-owned businesses are (needs a Census API key), EBITDA multiples by industry table (needs a licensed source such as BizBuySell or DealStats), "PE-backed platforms by industry" quadrant.
