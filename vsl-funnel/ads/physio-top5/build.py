@@ -1,6 +1,8 @@
 """Build the Top 5 physio videos with voiceover, vertical (1080x1920) and YouTube (1920x1080).
 python3 build.py [list ...]     lists: williamstown melton melbourne australia (default all)
-Voice: Gemini TTS through treg.to (credential injected by the environment proxy)."""
+Voice: Kokoro-82M (open source, Apache-2.0, runs locally) by default. Model files from
+github.com/thewh1teagle/kokoro-onnx releases (kokoro-v1.0.onnx, voices-v1.0.bin) in $KOKORO_DIR.
+TTS=gemini uses Gemini TTS through treg.to instead (paid, credential injected by the environment proxy)."""
 import base64, json, os, subprocess, sys, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -10,8 +12,21 @@ WORK = os.path.join(OUT, '_work'); os.makedirs(WORK, exist_ok=True)
 FPS, GAP, VOICE, STYLE = 30, 0.45, 'Charon', 'warm, confident, upbeat presenter, natural pace'
 scripts = json.load(open(os.path.join(HERE, 'scripts.json')))
 
+TTS = os.environ.get('TTS', 'kokoro')
+KVOICE = os.environ.get('KOKORO_VOICE', 'af_heart')
+_kokoro = None
+
 def tts(text, path):
     if os.path.exists(path): return
+    if TTS == 'kokoro':
+        global _kokoro
+        from kokoro_onnx import Kokoro
+        import soundfile as sf
+        if _kokoro is None:
+            d = os.environ.get('KOKORO_DIR', os.path.join(HERE, 'kokoro'))
+            _kokoro = Kokoro(os.path.join(d, 'kokoro-v1.0.onnx'), os.path.join(d, 'voices-v1.0.bin'))
+        audio, sr = _kokoro.create(text, voice=KVOICE, speed=1.0, lang='en-us')
+        sf.write(path, audio, sr, subtype='PCM_16'); return
     body = {'contents': [{'parts': [{'text': text, 'speechMetadata': {'style': STYLE}}]}],
             'generationConfig': {'responseModalities': ['AUDIO'],
                                  'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': VOICE}}}}}
