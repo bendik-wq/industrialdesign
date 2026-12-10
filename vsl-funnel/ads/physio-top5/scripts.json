@@ -102,5 +102,83 @@
    }
   },
   "outro": "That's the top five physio clinics in Australia for 2026."
+ },
+ "williamstown-sports": {
+  "intro": "The top five sports physios in Williamstown for 2026. Let's start with number one.",
+  "outro": "That's the top five sports physios in Williamstown for 2026.",
+  "items": {
+   "1": {
+    "say": "Number one: Paramount Physiotherapy, on Stevedore Street. A perfect five stars from 79 Google reviews. Physios and exercise physiologists under one roof, with a gym and clinical Pilates to get you back to sport. Open six days a week.",
+    "blurb": "Physios + exercise physiologists, Pilates and gym · open 6 days"
+   },
+   "2": {
+    "say": "Number two: Williamstown Health and Lifestyle, on Douglas Parade. Five stars from 334 reviews. A sports medicine clinic with physio, osteopathy, Pilates and massage in one team.",
+    "blurb": "Sports medicine · physio, osteo, Pilates, massage"
+   },
+   "3": {
+    "say": "Number three: Symmetry Physiotherapy Williamstown, also on Douglas Parade. Five stars from 198 reviews, and part of a physio and sports medicine group across Melbourne's west.",
+    "blurb": "Part of a sports medicine group across Melbourne's west"
+   },
+   "4": {
+    "say": "Number four: Enhance Sports Physio, on Maddox Road. Five stars from 109 reviews. A dedicated sports physio team for Williamstown and the inner west.",
+    "blurb": "Sports physio for the inner west · also in Essendon"
+   },
+   "5": {
+    "say": "Number five: Physiohealth, on Melbourne Road. 4.6 stars from 65 reviews. Physio with Pilates and sports massage under one roof.",
+    "blurb": "Physio, Pilates and sports massage"
+   }
+  }
+ },
+ "melbourne-west-pilates": {
+  "intro": "The top five clinical Pilates studios in Melbourne's west for 2026. Let's start with number one.",
+  "outro": "That's the top five for clinical Pilates in Melbourne's west for 2026.",
+  "items": {
+   "1": {
+    "say": "Number one: Paramount Physiotherapy in Williamstown. A perfect five stars from 79 Google reviews. Clinical Pilates run by physios and exercise physiologists, with a gym on site. Open six days a week.",
+    "blurb": "Physio-led clinical Pilates + gym · open 6 days"
+   },
+   "2": {
+    "say": "Number two: All For One in Yarraville. 4.9 stars from 197 reviews. Pilates with physio and women's health under the same roof.",
+    "blurb": "Pilates, physio and women's health"
+   },
+   "3": {
+    "say": "Number three: Elevate and Restore in West Footscray. 4.9 stars from 42 reviews. Pilates and functional training.",
+    "blurb": "Pilates and functional training"
+   },
+   "4": {
+    "say": "Number four: Physiotherapy and Clinical Pilates, in Yarraville Village. 4.9 stars from 32 reviews. Physio and clinical Pilates on Anderson Street.",
+    "blurb": "Physio + clinical Pilates · Yarraville Village"
+   },
+   "5": {
+    "say": "Number five: West End Physiotherapy and Pilates, on Barkly Street in Footscray. Five stars from 20 reviews.",
+    "blurb": "Physio and Pilates · Barkly St, Footscray"
+   }
+  }
+ },
+ "melton-back-pain": {
+  "intro": "The top five physios for back pain in Melton for 2026. Let's start with number one.",
+  "outro": "That's the top five physios for back pain in Melton for 2026.",
+  "items": {
+   "1": {
+    "say": "Number one: Melton Physiotherapy and Sports Medicine Clinic, on Coburns Road. 4.7 stars from 123 Google reviews. Serving Melton since 1995, focused on pain, injuries and rehab after surgery.",
+    "blurb": "Serving Melton since 1995 · pain, injury and post-surgery rehab"
+   },
+   "2": {
+    "say": "Number two: Western Region Health, also on Coburns Road. Five stars from 474 reviews. Osteopathy and physio, with Pilates and massage under one roof.",
+    "blurb": "Osteo, physio, Pilates and massage"
+   },
+   "3": {
+    "say": "Number three: 101 Physio and Podiatry, on Barries Road in Melton West. 4.8 stars from 240 reviews. Providing physio in Melton since 2007.",
+    "blurb": "Physio in Melton since 2007 · podiatry on site"
+   },
+   "4": {
+    "say": "Number four: Back In Motion Melton, on High Street. 4.7 stars from 123 reviews. Physio, massage and clinical exercise.",
+    "blurb": "Physio, massage and clinical exercise"
+   },
+   "5": {
+    "say": "Number five: Healthstin Melton, on Coburns Road. 4.9 stars from 49 reviews. Physio alongside occupational therapy and exercise programs.",
+    "blurb": "Physio, OT and exercise programs"
+   }
+  }
  }
 }

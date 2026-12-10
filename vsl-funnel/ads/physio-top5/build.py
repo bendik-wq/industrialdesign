@@ -59,12 +59,12 @@ for key in (sys.argv[1:] or ['williamstown', 'melton', 'melbourne', 'australia']
     fmts = (('TopFive', 'vertical'), ('TopFiveWide', 'youtube'))
     if os.environ.get('WIDE_FIRST'): fmts = fmts[::-1]
     for comp, tag in fmts:
-        final = os.path.join(OUT, f'top-5-physio-clinics-{key}-2026-{tag}.mp4')
+        final = os.path.join(OUT, f"{props.get('slug', f'top-5-physio-clinics-{key}-2026')}-{tag}.mp4")
         if os.path.exists(final): continue
         silent = os.path.join(WORK, f'{key}_{tag}_silent.mp4')
         subprocess.run(['npx', 'remotion', 'render', 'src/index.ts', comp, silent, f'--props={pp}', '--concurrency=4',
                         '--crf=18', '--log=error'], cwd=REM, check=True)
-        final = os.path.join(OUT, f'top-5-physio-clinics-{key}-2026-{tag}.mp4')
+        final = os.path.join(OUT, f"{props.get('slug', f'top-5-physio-clinics-{key}-2026')}-{tag}.mp4")
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', silent, '-i', vo, '-i', bed, '-filter_complex',
                         '[1:a]loudnorm=I=-15:TP=-1.5,asplit[v1][sc];[2:a]volume=0.35[b];'
                         '[b][sc]sidechaincompress=threshold=0.03:ratio=8:attack=15:release=350[bd];'
