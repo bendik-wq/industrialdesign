@@ -127,7 +127,7 @@ export function fakeGoogle(o: { scope?: string; files?: Record<string, unknown>[
 }
 
 /** The editor container: analyse and render finish on the first poll; the render "uploads" its outputs into R2. */
-export function fakeEditor(r2: FakeR2, o: { probe?: Record<string, unknown>; chunks?: number; failRender?: string; loseJobs?: boolean } = {}) {
+export function fakeEditor(r2: FakeR2, o: { probe?: Record<string, unknown>; chunks?: number; failRender?: string; loseJobs?: boolean; failClips?: number[]; clipsCrash?: string } = {}) {
   const jobs = new Map<string, { kind: string; body: Record<string, unknown>; polls: number }>();
   const seen: { path: string; method: string; body?: Record<string, unknown> }[] = [];
   const probe = { duration: 60, width: 3840, height: 2160, fps: 30, rFps: 30, hasAudio: true, vcodec: 'h264', ...o.probe };
@@ -146,6 +146,19 @@ export function fakeEditor(r2: FakeR2, o: { probe?: Record<string, unknown>; chu
       if (job.kind === 'analyze') {
         const n = o.chunks ?? 2;
         return j({ kind: 'analyze', state: 'done', progress: 1, detail: 'Done', result: { probe, silences: [{ start: 40, end: 50 }], chunks: Array.from({ length: n }, (_, i) => ({ n: i, file: `000${i}.mp3`, start: i * 30, end: (i + 1) * 30 })), thumb: true } });
+      }
+      if (job.kind === 'clips') {
+        // Viral clips: each clip "renders" into R2 (mp4 + cover) unless listed in failClips.
+        if (o.clipsCrash) return j({ kind: 'clips', state: 'failed', progress: 0.1, detail: 'x', error: o.clipsCrash, started: Date.now() });
+        const clips = job.body.clips as { n: number; durationS: number }[];
+        const out = [];
+        for (const c of clips) {
+          if (o.failClips?.includes(c.n)) { out.push({ n: c.n, ok: false, error: 'ffmpeg exited 1: bad input' }); continue; }
+          await r2.put(`clips/${m[1]}-${c.n}.mp4`, new Uint8Array(900 + c.n));
+          await r2.put(`clips/${m[1]}-${c.n}.jpg`, new Uint8Array(50));
+          out.push({ n: c.n, ok: true, size: 900 + c.n, duration: c.durationS, width: 1080, height: 1920, cover: true, mode: 'local', ms: 1200 });
+        }
+        return j({ kind: 'clips', state: 'done', progress: 1, detail: 'Clips rendered', started: Date.now(), result: { clips: out } });
       }
       if (o.failRender) return j({ kind: 'render', state: 'failed', progress: 0.2, detail: 'x', error: o.failRender });
       const uploads = job.body.uploads as { file: string; kind: string }[];

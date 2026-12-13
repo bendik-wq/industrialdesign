@@ -31,8 +31,8 @@ export const WHISPER_MODEL = '@cf/openai/whisper-large-v3-turbo';
 export const LLAMA_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 export const MAX_TRIES = 5;
 const LEASE_MS = 15 * 60_000;
-const LINK_TTL = 36 * 3600_000;
-const POLL_MS = 20_000;
+export const LINK_TTL = 36 * 3600_000;
+export const POLL_MS = 20_000;
 
 export type Advance = { waitMs: number; done: boolean; status?: Status };
 const DONE = (status?: Status): Advance => ({ waitMs: 0, done: true, status });
@@ -100,7 +100,7 @@ export async function runFor(rt: Runtime, id: string, budgetMs: number): Promise
   return r;
 }
 
-const plain = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ').slice(0, 400);
+export const plain = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ').slice(0, 400);
 
 async function onError(rt: Runtime, v: VideoRow, e: unknown): Promise<Advance> {
   const msg = plain(e);
@@ -206,9 +206,9 @@ async function stepQueued(rt: Runtime, v: VideoRow): Promise<Advance> {
   return later(0, 'transcribing');
 }
 
-interface Analysis { probe: Probe & { size?: number }; silences: Silence[]; chunks: { n: number; file: string; start: number; end: number }[]; thumb: boolean }
+export interface Analysis { probe: Probe & { size?: number }; silences: Silence[]; chunks: { n: number; file: string; start: number; end: number }[]; thumb: boolean }
 
-async function startAnalyze(rt: Runtime, v: VideoRow) {
+export async function startAnalyze(rt: Runtime, v: VideoRow) {
   const body = {
     id: v.id, kind: 'analyze', rawSize: v.raw_size, chunkSeconds: 30, silenceDb: -35, silenceMin: 0.6,
     rawUrl: await blobUrl(rt, v.id, 'raw', LINK_TTL), progressUrl: await blobUrl(rt, v.id, 'progress', LINK_TTL), thumbUrl: await blobUrl(rt, v.id, 'thumb', LINK_TTL),
@@ -218,14 +218,23 @@ async function startAnalyze(rt: Runtime, v: VideoRow) {
   await setState(rt.env, `tx:${v.id}:job`, String(Date.now()));
 }
 
-async function stepTranscribing(rt: Runtime, v: VideoRow): Promise<Advance> {
+/** Where transcription reports to: the video's own stage (the automatic edit) or a viral-clips run. */
+export interface TxHooks { progress(p: number, detail: string): Promise<unknown>; event(message: string): Promise<unknown> }
+export type TxStep = { done: false; waitMs: number } | { done: true; transcriptKey: string; words: number };
+
+/**
+ * One bounded piece of transcription (shared by the automatic edit and viral clips): analyse in the container
+ * (probe, silences, 16 kHz chunks, thumbnail), then Whisper chunk by chunk, keeping the partial transcript in R2 so
+ * a restart carries on. Sets the video's analysis/probe/transcript columns; never changes its status.
+ */
+export async function transcribeWork(rt: Runtime, v: VideoRow, h: TxHooks): Promise<TxStep> {
   if (!rt.env.STUDIO || !rt.env.AI) throw new Error('Studio storage or Workers AI is not connected here.');
   // 1. Analyse in the container.
   if (!v.analysis_key) {
-    if (!(await getState(rt.env, `tx:${v.id}:job`))) { await startAnalyze(rt, v); return later(5000); }
+    if (!(await getState(rt.env, `tx:${v.id}:job`))) { await startAnalyze(rt, v); return { done: false, waitMs: 5000 }; }
     const j = await editorJson<EditorJob<Analysis>>(rt.env, v.id, `/jobs/${v.id}`);
-    if (j.status === 404 || !j.body) { await startAnalyze(rt, v); await addEvent(rt.env, v.id, 'transcribing', 'The editor restarted; reading the recording again'); return later(5000); }
-    if (j.body.state === 'running' || j.body.kind !== 'analyze') { await patchVideo(rt.env, v.id, { progress: (j.body.progress || 0) * 0.5, stage_detail: j.body.detail || 'Reading the recording' }); return later(POLL_MS); }
+    if (j.status === 404 || !j.body) { await startAnalyze(rt, v); await h.event('The editor restarted; reading the recording again'); return { done: false, waitMs: 5000 }; }
+    if (j.body.state === 'running' || j.body.kind !== 'analyze') { await h.progress((j.body.progress || 0) * 0.5, j.body.detail || 'Reading the recording'); return { done: false, waitMs: POLL_MS }; }
     if (j.body.state === 'failed') { await delState(rt.env, `tx:${v.id}:job`); throw new Error(`The editor could not read the recording: ${j.body.error ?? 'unknown error'}`); }
     const a = j.body.result!;
     const key = `analysis/${v.id}.json`;
@@ -233,15 +242,17 @@ async function stepTranscribing(rt: Runtime, v: VideoRow): Promise<Advance> {
     const p = a.probe;
     await patchVideo(rt.env, v.id, {
       analysis_key: key, probe_json: JSON.stringify(p), duration_s: p.duration || v.duration_s, width: p.width || v.width, height: p.height || v.height,
-      thumb_key: a.thumb ? `thumbs/${v.id}.jpg` : null, progress: 0.5, stage_detail: a.chunks.length ? 'Transcribing' : 'No sound to transcribe',
+      thumb_key: a.thumb ? `thumbs/${v.id}.jpg` : null,
     });
+    v.analysis_key = key; v.probe_json = JSON.stringify(p);
+    await h.progress(0.5, a.chunks.length ? 'Transcribing' : 'No sound to transcribe');
     const silent = a.silences.filter((s) => s.end - s.start >= 0.6).reduce((t, s) => t + s.end - s.start, 0);
-    await addEvent(rt.env, v.id, 'transcribing', `Read the recording: ${p.width}x${p.height}, ${Math.round(p.fps)} fps, ${fmtDuration(p.duration)}${silent >= 1 ? `, ${fmtDuration(silent)} of silence` : ''}`);
-    return later(0);
+    await h.event(`Read the recording: ${p.width}x${p.height}, ${Math.round(p.fps)} fps, ${fmtDuration(p.duration)}${silent >= 1 ? `, ${fmtDuration(silent)} of silence` : ''}`);
+    return { done: false, waitMs: 0 };
   }
   // 2. Whisper, chunk by chunk (the partial transcript is kept in R2 so a restart carries on).
   const a = parseJson<Analysis | null>(await (await rt.env.STUDIO.get(v.analysis_key))?.text(), null);
-  if (!a) { await patchVideo(rt.env, v.id, { analysis_key: null }); await delState(rt.env, `tx:${v.id}:job`); return later(0); }
+  if (!a) { await patchVideo(rt.env, v.id, { analysis_key: null }); v.analysis_key = null; await delState(rt.env, `tx:${v.id}:job`); return { done: false, waitMs: 0 }; }
   const partialKey = `transcripts/${v.id}.partial.json`;
   let next = Number((await getState(rt.env, `tx:${v.id}:next`)) ?? 0);
   const tr: Transcript = next ? parseJson<Transcript>(await (await rt.env.STUDIO.get(partialKey))?.text(), { words: [], segments: [] }) : { words: [], segments: [] };
@@ -252,8 +263,9 @@ async function stepTranscribing(rt: Runtime, v: VideoRow): Promise<Advance> {
     if (r.status === 404) {
       // The container lost its disk (restarted): read the recording again.
       await patchVideo(rt.env, v.id, { analysis_key: null });
+      v.analysis_key = null;
       await delStatePrefix(rt.env, `tx:${v.id}`);
-      return later(0);
+      return { done: false, waitMs: 0 };
     }
     if (!r.ok) throw new Error(`The editor did not hand over audio chunk ${next + 1}`);
     const audio = new Uint8Array(await r.arrayBuffer());
@@ -265,15 +277,26 @@ async function stepTranscribing(rt: Runtime, v: VideoRow): Promise<Advance> {
     next++;
     await rt.env.STUDIO.put(partialKey, JSON.stringify(tr));
     await setState(rt.env, `tx:${v.id}:next`, String(next));
-    await patchVideo(rt.env, v.id, { progress: 0.5 + 0.5 * (next / a.chunks.length), stage_detail: `Transcribing, ${next} of ${a.chunks.length} pieces` });
+    await h.progress(0.5 + 0.5 * (next / a.chunks.length), `Transcribing, ${next} of ${a.chunks.length} pieces`);
   }
-  if (next < a.chunks.length) return later(0);
+  if (next < a.chunks.length) return { done: false, waitMs: 0 };
   const key = `transcripts/${v.id}.json`;
   await rt.env.STUDIO.put(key, JSON.stringify(tr), { httpMetadata: { contentType: 'application/json' } });
   await rt.env.STUDIO.delete(partialKey).catch(() => {});
   await delStatePrefix(rt.env, `tx:${v.id}`);
-  await moveTo(rt.env, v, 'planning', { transcript_key: key, stage_detail: 'Planning the edit' });
-  await addEvent(rt.env, v.id, 'planning', tr.words.length ? `Transcribed ${tr.words.length} words` : 'No speech found; editing on silences and markers');
+  await patchVideo(rt.env, v.id, { transcript_key: key });
+  v.transcript_key = key;
+  return { done: true, transcriptKey: key, words: tr.words.length };
+}
+
+async function stepTranscribing(rt: Runtime, v: VideoRow): Promise<Advance> {
+  const r = await transcribeWork(rt, v, {
+    progress: (p, detail) => patchVideo(rt.env, v.id, { progress: p, stage_detail: detail }),
+    event: (m) => addEvent(rt.env, v.id, 'transcribing', m),
+  });
+  if (!r.done) return later(r.waitMs);
+  await moveTo(rt.env, v, 'planning', { transcript_key: r.transcriptKey, stage_detail: 'Planning the edit' });
+  await addEvent(rt.env, v.id, 'planning', r.words ? `Transcribed ${r.words} words` : 'No speech found; editing on silences and markers');
   return later(0, 'planning');
 }
 
@@ -281,7 +304,7 @@ const b64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.lengt
 
 // ───────────── planning ─────────────
 
-async function claudePlan(rt: Runtime, system: string, user: string, model: string): Promise<string | null> {
+export async function claudePlan(rt: Runtime, system: string, user: string, model: string): Promise<string | null> {
   if (planBrain) return planBrain(rt, { system, user, model });
   const key = rt.settings.ANTHROPIC_API_KEY;
   if (!key) return null;
@@ -529,7 +552,7 @@ export async function scanDue(rt: Pick<Runtime, 'env'>, now = Date.now()) {
 
 /** The 5-minute cron: the Drive scan when due, then any video that isn't moving. */
 export async function studioTick(rt: Runtime, now = Date.now()) {
-  const out = { scanned: false, scan: null as ScanResult | null, advanced: 0 };
+  const out = { scanned: false, scan: null as ScanResult | null, advanced: 0, clips: 0 };
   if (!rt.env.STUDIO) return out;
   if (await scanDue(rt, now)) { out.scanned = true; out.scan = await scanDrive(rt, now); }
   const { results } = await rt.env.DB.prepare(
@@ -543,5 +566,8 @@ export async function studioTick(rt: Runtime, now = Date.now()) {
     await runFor(rt, r.id, 30_000);
     out.advanced++;
   }
+  // Viral clips runs that are not moving (src/studio/clips.ts).
+  const left = Math.max(0, 140_000 - (Date.now() - started));
+  if (left > 20_000) out.clips = await import('./clips').then((m) => m.clipsTick(rt, (f) => flowRunning(rt, f), Date.now(), left)).catch((e) => { console.error('studio clips tick', plain(e)); return 0; });
   return out;
 }

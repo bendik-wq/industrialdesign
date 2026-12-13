@@ -5,11 +5,12 @@
 //   - downloads the raw recording from a short-lived signed link (Range requests, resumes after a cut), to local disk;
 //   - analyses it: ffprobe, silencedetect, 16 kHz mono audio chunks for Whisper, a thumbnail;
 //   - renders: runs the ffmpeg steps it is given (two-pass loudnorm: the measure step's numbers fill {loudnorm}),
-//     reports progress, and uploads each output back through signed links (R2 multipart on the Worker side).
+//     reports progress, and uploads each output back through signed links (R2 multipart on the Worker side);
+//   - clips: short 9:16 viral clips, each read straight from its part of the recording (see clipsJob).
 //
 // Endpoints (all JSON):
 //   GET  /health                 ffmpeg version, encoders, CPUs, free disk
-//   POST /jobs                   { id, kind: 'analyze' | 'render', ... }  starts a job (one per video at a time)
+//   POST /jobs                   { id, kind: 'analyze' | 'render' | 'clips', ... }  starts a job (one per video at a time)
 //   GET  /jobs/:id               { state: 'running' | 'done' | 'failed', kind, progress, detail, result?, error? }
 //   GET  /files/:id/:name        a file from the video's work folder (audio chunks, thumb)
 //   DELETE /work/:id             frees the video's disk
@@ -42,12 +43,19 @@ const log = (...a) => console.log(new Date().toISOString(), ...a);
  * Runs a command. onLine gets every stdout/stderr line (ffmpeg writes -progress to stdout and logs to stderr).
  * Resolves with the tail of stderr; rejects with a short message on a non-zero exit.
  */
-function run(cmd, args, { onLine, keep = 400 } = {}) {
+function run(cmd, args, { onLine, keep = 400, timeoutMs = 0, stallMs = 0 } = {}) {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     const tail = [];
     let all = '';
+    let killed = '';
+    let lastOut = Date.now();
+    const kill = (why) => { if (killed) return; killed = why; try { p.kill('SIGKILL'); } catch { /* gone */ } };
+    const timers = [];
+    if (timeoutMs) timers.push(setTimeout(() => kill(`took longer than ${Math.round(timeoutMs / 1000)} s`), timeoutMs));
+    if (stallMs) timers.push(setInterval(() => { if (Date.now() - lastOut > stallMs) kill(`made no progress for ${Math.round(stallMs / 1000)} s`); }, Math.min(5000, stallMs)));
     const feed = (buf) => {
+      lastOut = Date.now();
       const text = buf.toString();
       all = (all + text).slice(-200_000);
       for (const line of text.split(/\r?\n/)) {
@@ -59,10 +67,12 @@ function run(cmd, args, { onLine, keep = 400 } = {}) {
     };
     p.stdout.on('data', feed);
     p.stderr.on('data', feed);
-    p.on('error', reject);
+    p.on('error', (e) => { timers.forEach(clearTimeout); timers.forEach(clearInterval); reject(e); });
     p.on('close', (code) => {
-      if (code === 0) resolve({ tail, all });
-      else reject(new Error(`${cmd} exited ${code}: ${tail.slice(-6).join(' | ').slice(0, 900)}`));
+      timers.forEach(clearTimeout); timers.forEach(clearInterval);
+      if (killed) reject(new Error(`${cmd} stopped: it ${killed}`));
+      else if (code === 0) resolve({ tail, all });
+      else reject(new Error(`${cmd} exited ${code}: ${tail.filter((l) => !/^[a-z_]+=/.test(l)).slice(-6).join(' | ').slice(0, 900)}`));
     });
   });
 }
@@ -344,6 +354,80 @@ async function render(id, job, input) {
   return { outputs, timings };
 }
 
+// ───────────── viral clips ─────────────
+//
+// input: { rawUrl, rawSize, progressUrl, clips: [{ n, args, files, durationS, width, height, uploadUrl, coverUrl }] }
+// Each clip is rendered on its own (one failing clip never sinks the others). The source is the raw on this
+// machine's disk when it is complete (left there by an analyse job), else the signed link itself: ffmpeg seeks with
+// -ss before -i and reads only the clip's part over HTTP Range. A clip that fails while streaming is tried once more
+// from a full local copy. Every ffmpeg run has a hard time limit and a stall watchdog. Results per clip.
+
+const STREAM_OPTS = ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_on_network_error', '1', '-reconnect_delay_max', '5', '-rw_timeout', '30000000'];
+
+export async function clipsJob(id, job, input) {
+  const dir = dirFor(id);
+  mkdirSync(dir, { recursive: true });
+  const raw = join(dir, 'raw');
+  const rawSize = Number(input.rawSize) || 0;
+  const report = makeReporter(job, input.progressUrl);
+  const clips = Array.isArray(input.clips) ? input.clips : [];
+  const localOk = () => existsSync(raw) && (!rawSize || statSync(raw).size === rawSize) && !(existsSync(`${raw}.expect`) && readFileSync(`${raw}.expect`, 'utf8') !== String(rawSize || ''));
+  const results = [];
+  const per = 1 / Math.max(1, clips.length);
+  for (let i = 0; i < clips.length; i++) {
+    const c = clips[i];
+    const n = Number(c.n);
+    const base = i * per;
+    const label = `Rendering clip ${i + 1} of ${clips.length}`;
+    const t0 = Date.now();
+    try {
+      if (!Number.isInteger(n) || n < 1 || n > 9) throw new Error('bad clip number');
+      for (const name of Object.keys(c.files || {})) if (!NAME_RE.test(name)) throw new Error(`bad file name ${name}`);
+      const out = join(dir, `clip-${n}.mp4`);
+      const dur = Number(c.durationS) || 30;
+      const attempt = async (src, streaming) => {
+        const fill = (a) => String(a).replace(/\{(src|dir)\}/g, (_, k) => (k === 'src' ? src : dir));
+        for (const [name, text] of Object.entries(c.files || {})) writeFileSync(join(dir, name), fill(text));
+        if (existsSync(out)) rmSync(out);
+        const args = (c.args || []).map(fill);
+        report(base, `${label}${streaming ? ' (reading only its part of the recording)' : ''}`, true);
+        await run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-progress', 'pipe:1', ...(streaming ? STREAM_OPTS : []), ...args], {
+          timeoutMs: Math.max(180_000, dur * 12_000), stallMs: 120_000, keep: 60,
+          onLine: (l) => { const m = /^out_time_us=(\d+)/.exec(l); if (m) report(base + per * 0.9 * Math.min(1, Number(m[1]) / 1e6 / dur), label); },
+        });
+        const p = await ffprobe(out);
+        if (p.width !== Number(c.width || p.width) || p.height !== Number(c.height || p.height)) throw new Error(`came out at ${p.width}x${p.height}`);
+        if (!(p.duration >= dur * 0.8)) throw new Error(`came out ${p.duration.toFixed(1)} s long, expected ${dur.toFixed(1)} s`);
+        return p;
+      };
+      let probe, mode;
+      if (localOk()) { mode = 'local'; probe = await withRetry(`clip ${n}`, () => attempt(raw, false), 2); }
+      else {
+        try { mode = 'stream'; probe = await attempt(input.rawUrl, true); }
+        catch (e) {
+          log(`clip ${n} from the link failed (${e.message}); fetching the recording`);
+          report(base, 'Fetching the recording', true);
+          await download(input.rawUrl, raw, rawSize, (got) => report(base, `Fetching the recording (${Math.round((100 * got) / (rawSize || got || 1))}%)`));
+          mode = 'local'; probe = await attempt(raw, false);
+        }
+      }
+      const cover = join(dir, `clip-${n}.jpg`);
+      await run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-ss', String(Math.min(1.2, probe.duration / 2)), '-i', out, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', cover], { timeoutMs: 60_000 }).catch((e) => log('cover failed', e.message));
+      report(base + per * 0.92, `Saving clip ${i + 1}`, true);
+      if (c.uploadUrl) await upload(c.uploadUrl, out, 'video/mp4');
+      const hasCover = existsSync(cover);
+      if (hasCover && c.coverUrl) await upload(c.coverUrl, cover, 'image/jpeg').catch((e) => log('cover upload failed', e.message));
+      results.push({ n, ok: true, size: statSync(out).size, duration: probe.duration, width: probe.width, height: probe.height, cover: hasCover, mode, ms: Date.now() - t0 });
+    } catch (e) {
+      const msg = String(e?.message || e).replace(/\s+/g, ' ').slice(0, 600);
+      log(`clip ${n} failed: ${msg}`);
+      results.push({ n, ok: false, error: msg, ms: Date.now() - t0 });
+    }
+  }
+  report(1, 'Clips rendered', true);
+  return { clips: results };
+}
+
 function startJob(id, body) {
   const cur = jobs.get(id);
   if (cur && cur.state === 'running') {
@@ -352,7 +436,7 @@ function startJob(id, body) {
   }
   const job = { kind: body.kind, state: 'running', progress: 0, detail: 'Starting', started: Date.now(), updated: Date.now() };
   jobs.set(id, job);
-  const fn = body.kind === 'analyze' ? analyze : body.kind === 'render' ? render : null;
+  const fn = body.kind === 'analyze' ? analyze : body.kind === 'render' ? render : body.kind === 'clips' ? clipsJob : null;
   if (!fn) { jobs.delete(id); throw Object.assign(new Error('unknown job kind'), { status: 400 }); }
   log(`job ${id} ${body.kind} started`);
   fn(id, job, body).then(

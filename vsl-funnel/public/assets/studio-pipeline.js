@@ -2,7 +2,7 @@
 // A calm live view of the editing loop: Recorded → In Drive → Queued → Transcribing → Planning → Rendering → Delivered.
 // Reads GET /admin/api/studio/videos every 4 s while the board is on screen (paused when the tab or view is hidden),
 // highlights a video when the recorder fires `studio:uploaded`, and opens a sheet per video with the before/after
-// players, the edit plan as a strip, chapters, packaging, shorts, Drive links, the event timeline and the actions.
+// players, the edit plan as a strip, chapters, packaging, shorts, viral clips, Drive links, the event timeline and the actions.
 // Guests (read-only Funnel HQ links) see everything but no buttons that change anything.
 
 const API = '/admin/api/studio';
@@ -19,6 +19,7 @@ const STAGES = [
 const STATUS_LABEL = {
   recording: 'Recording', uploaded: 'Uploaded', in_drive: 'In Drive', queued: 'Queued', transcribing: 'Transcribing',
   planning: 'Planning the edit', rendering: 'Rendering', delivering: 'Delivering to Drive', done: 'Delivered', failed: 'Failed', skipped: 'Raw file',
+  clips: 'Viral clips',
 };
 const BRAIN = { claude: 'Claude', 'workers-ai': 'Workers AI' };
 const REASONS = { silence: 'Silence', filler: 'Filler words', retake: 'Retakes', other: 'Other cuts' };
@@ -178,7 +179,8 @@ function updateRow(el, v) {
   el.classList.toggle('is-skipped', skipped);
   el.querySelector('.sb-title').textContent = v.title || 'Untitled recording';
   const res = v.height ? `${v.height >= 2160 ? '4K' : v.height + 'p'}` : '';
-  el.querySelector('.sb-meta').textContent = [v.source === 'drive' ? 'From Drive' : 'Recorded here', res, ago(v.created_at)].filter(Boolean).join(' · ');
+  const vc = v.clips ? (v.clips.status === 'failed' ? 'Clips stopped' : ['transcribing', 'picking', 'rendering'].includes(v.clips.status) ? 'Making clips' : v.clips.ready ? `${v.clips.ready} viral clip${v.clips.ready === 1 ? '' : 's'}` : '') : '';
+  el.querySelector('.sb-meta').textContent = [v.source === 'drive' ? 'From Drive' : 'Recorded here', res, ago(v.created_at), vc].filter(Boolean).join(' · ');
   el.querySelector('.sb-dur').textContent = v.duration_s ? clock(v.duration_s) : '';
   el.querySelector('.sb-dur').hidden = !v.duration_s;
   const p = Math.max(0, Math.min(1, Number(v.progress) || 0));
@@ -341,6 +343,7 @@ function rawSheetHtml(v, events) {
     <div class="sb-sheet-body">
       <section><div class="sb-player"><div class="sb-player-k"><span>The recording</span><span>${esc([clock(total), res, size].filter(Boolean).join(' · '))}</span></div>
         ${ready ? `<video controls preload="metadata" playsinline src="${API}/videos/${id}/raw" poster="${API}/videos/${id}/thumb" data-raw></video>` : '<div class="sb-ph">The recording appears here once it is uploaded.</div>'}</div></section>
+      ${clipsSlot(v)}
       <section class="sb-two">
         <div><p class="sb-sec-k"><span>Get the file</span></p><ul class="sb-lines">
           <li><span style="flex:1">Download the raw file</span>${ready ? `<a class="sb-link" href="${API}/videos/${id}/raw?download=1">Download</a>` : '<span class="sb-muted">Still uploading</span>'}</li>
@@ -383,6 +386,7 @@ function sheetHtml(v, events, plan) {
         <div class="sb-player"><div class="sb-player-k"><span>After</span><span>${esc(res(v.edited_width, v.edited_height))}</span></div>
           ${hasEdited ? (v.stream && v.stream.ready && v.stream.iframe ? `<iframe src="${esc(v.stream.iframe)}" style="border:0;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Edited video"></iframe>` : `<video controls preload="metadata" playsinline src="${API}/videos/${id}/preview"></video>${v.stream && !v.stream.ready && v.stream.state !== "error" ? '<p class="sb-muted" style="margin:6px 0 0">Preparing smooth playback in Cloudflare Stream.</p>' : ""}`) + `<a class="sb-link" style="display:inline-block;margin-top:6px" href="${API}/videos/${id}/edited?download=1">Download full quality</a>` : '<div class="sb-ph">The edited version appears here when it is rendered.</div>'}</div>
       </div></section>
+      ${clipsSlot(v)}
       <section><p class="sb-sec-k"><span>The edit plan</span></p>${stripHtml(segs, chapters, total)}</section>
       <section class="sb-two">
         <div><p class="sb-sec-k"><span>Title</span>${copyBtn(title)}</p><div class="sb-copyable big">${esc(title || 'Written with the plan.')}</div>
@@ -405,10 +409,89 @@ function sheetHtml(v, events, plan) {
     </div>`;
 }
 
+// ───────────── viral clips (GET/POST /videos/:id/clips, PATCH /videos/:id/clips/:n) ─────────────
+// One button makes 3 to 5 vertical clips of the strongest moments, each with a hook caption above the video. Works
+// with automatic editing off. While a run is working the section refreshes every 4 s (only while the sheet is open).
+const SCORE_LABEL = { hook: 'Hook', curiosity: 'Curiosity', specificity: 'Specific', payoff: 'Payoff', clarity: 'Clarity' };
+const VC_STAGE = { transcribing: 'Transcribing', picking: 'Finding the strongest moments', rendering: 'Rendering', done: 'Ready', failed: 'Stopped' };
+const clipsState = { vid: null, timer: null, data: null, editing: null };
+function clipsSlot(v) { return v.raw_key && v.status !== 'recording' ? `<section class="sb-vc" data-vc-root="${esc(v.id)}"><p class="sb-sec-k"><span>Viral clips</span></p><p class="sb-muted" style="margin:0">Loading…</p></section>` : ''; }
+const hookHtml = (h) => esc(String(h || '').replace(/\s+/g, ' ')).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+function clipCardHtml(c, busy) {
+  const scores = c.scores && typeof c.scores === 'object' ? Object.entries(SCORE_LABEL).map(([k, label]) => `<span title="${esc(label)} ${esc(c.scores[k])}/10"><i style="width:${Math.max(0, Math.min(10, Number(c.scores[k]) || 0)) * 10}%"></i>${esc(label)}</span>`).join('') : '';
+  const player = c.status === 'ready' && c.url
+    ? `<video controls preload="none" playsinline src="${esc(c.url)}"${c.cover_url ? ` poster="${esc(c.cover_url)}"` : ''}></video>`
+    : `<div class="sb-vc-ph ${c.status === 'failed' ? 'bad' : ''}">${c.status === 'failed' ? esc(c.error || 'This clip failed.') : c.status === 'rendering' ? 'Rendering…' : 'Waiting to render'}</div>`;
+  const editing = clipsState.editing === c.n;
+  return `<article class="sb-vc-card" data-n="${c.n}">
+    <div class="sb-vc-media">${player}</div>
+    <div class="sb-vc-info">
+      <div class="sb-vc-top"><span class="sb-vc-score" title="Viral score">${c.score != null ? esc(c.score) : '–'}<small>/100</small></span><span class="sb-muted">${esc(clock(c.start_s))}–${esc(clock(c.end_s))}${c.duration_s ? ` · ${esc(dur(c.duration_s))}` : ''}</span></div>
+      ${editing ? `<div class="sb-vc-edit"><input type="text" maxlength="80" value="${esc(c.hook)}" aria-label="Hook caption"><p class="sb-muted">Wrap a word in *stars* for the yellow accent. Up to 8 words reads best.</p><div class="sb-actions"><button class="sb-btn sb-btn-primary sb-btn-sm" data-vc="save" data-n="${c.n}">Save and render</button><button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="cancel">Cancel</button></div></div>`
+        : `<p class="sb-vc-hook">${hookHtml(c.hook)}</p>`}
+      ${c.reason ? `<p class="sb-vc-why">${esc(c.reason)}</p>` : ''}
+      ${scores ? `<div class="sb-vc-bars" aria-label="Scores">${scores}</div>` : ''}
+      <div class="sb-actions">
+        ${c.download_url && c.status === 'ready' ? `<a class="sb-btn sb-btn-quiet sb-btn-sm" href="${esc(c.download_url)}">Download</a>` : ''}
+        ${state.guest || editing ? '' : `<button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="edit" data-n="${c.n}" ${busy ? 'disabled title="Wait until the clips are done"' : ''}>Edit hook</button>`}
+      </div>
+    </div>
+  </article>`;
+}
+function clipsHtml(d) {
+  const run = d.run;
+  const clips = d.clips || [];
+  const busy = Boolean(run && run.active);
+  const p = Math.max(0, Math.min(1, Number(run?.progress) || 0));
+  let status = '';
+  if (busy) status = `<div class="sb-vc-run"><div class="sb-vc-prog"><i style="width:${(p * 100).toFixed(1)}%"></i></div><span><strong>${esc(VC_STAGE[run.status] || run.status)}</strong> ${esc(run.detail || '')}</span></div>`;
+  else if (run?.status === 'failed') status = `<div class="sb-note bad"><span>${esc(run.error || 'Making the clips stopped.')}</span>${state.guest ? '' : '<button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="retry">Try again</button>'}</div>`;
+  const by = run?.brain ? `Picked by ${run.brain === 'claude' ? 'Claude' : 'the rules scorer'}` : '';
+  const make = state.guest ? '' : `<button class="sb-btn ${clips.length ? 'sb-btn-quiet' : 'sb-btn-primary'} sb-btn-sm" data-vc="make" ${!d.canMake ? `disabled title="${esc(d.reason || '')}"` : ''}>${clips.length ? 'Pick new moments' : 'Make viral clips'}</button>`;
+  const intro = !clips.length && !busy ? `<p class="sb-muted" style="margin:0 0 12px">Finds the 3 to 5 strongest 20 to 59 second moments, writes a hook caption above each from what is actually said, and renders them 9:16 for Reels, Shorts and TikTok.${!d.canMake && d.reason ? ` <strong>${esc(d.reason)}</strong>` : ''}</p>` : '';
+  return `<p class="sb-sec-k"><span>Viral clips${by ? ` · ${esc(by)}` : ''}</span>${make}</p>${intro}${status}${clips.length ? `<div class="sb-vc-grid">${clips.map((c) => clipCardHtml(c, busy)).join('')}</div>` : ''}`;
+}
+async function loadClips(vid, quiet) {
+  clearTimeout(clipsState.timer);
+  if (!sheetWrap || state.open !== vid) return;
+  const box = sheetWrap.querySelector(`[data-vc-root="${CSS.escape(vid)}"]`);
+  if (!box) return;
+  try {
+    const d = await api(`/videos/${encodeURIComponent(vid)}/clips`);
+    if (!sheetWrap || state.open !== vid) return;
+    const was = clipsState.data;
+    clipsState.vid = vid; clipsState.data = d;
+    // Keep players that are playing: only redraw when something changed.
+    const sig = JSON.stringify([d.run && [d.run.status, Math.round((d.run.progress || 0) * 50), d.run.detail], d.clips.map((c) => [c.status, c.version, c.hook]), d.canMake, clipsState.editing]);
+    if (!quiet || !was || box.dataset.sig !== sig) { box.innerHTML = clipsHtml(d); box.dataset.sig = sig; }
+    if (d.run && d.run.active) clipsState.timer = setTimeout(() => loadClips(vid, true), POLL_MS);
+  } catch (e) {
+    box.innerHTML = `<p class="sb-sec-k"><span>Viral clips</span></p><p class="sb-muted" style="margin:0">${esc(e.message)}</p>`;
+  }
+}
+async function onClipsClick(b) {
+  const vid = state.open;
+  const act = b.dataset.vc;
+  if (act === 'edit') { clipsState.editing = Number(b.dataset.n); const box = sheetWrap.querySelector('[data-vc-root]'); if (box && clipsState.data) { box.innerHTML = clipsHtml(clipsState.data); box.querySelector('.sb-vc-edit input')?.focus(); } return; }
+  if (act === 'cancel') { clipsState.editing = null; return loadClips(vid); }
+  b.disabled = true;
+  try {
+    if (act === 'make' || act === 'retry') { await api(`/videos/${encodeURIComponent(vid)}/clips`, { method: 'POST', body: JSON.stringify({ mode: act === 'retry' ? 'retry' : 'new' }) }); toast(act === 'retry' ? 'Trying again' : 'Making viral clips'); }
+    if (act === 'save') {
+      const input = b.closest('.sb-vc-edit')?.querySelector('input');
+      await api(`/videos/${encodeURIComponent(vid)}/clips/${encodeURIComponent(b.dataset.n)}`, { method: 'PATCH', body: JSON.stringify({ hook: input ? input.value : '' }) });
+      clipsState.editing = null;
+      toast('Rendering with the new hook');
+    }
+    loadClips(vid);
+  } catch (err) { toast(err.message); b.disabled = false; }
+}
+
 let sheetWrap = null, lastFocus = null;
 function closeSheet() {
   if (!sheetWrap) return;
   const w = sheetWrap; sheetWrap = null; state.open = null;
+  clearTimeout(clipsState.timer); clipsState.editing = null; clipsState.data = null;
   w.querySelectorAll('video').forEach((x) => { try { x.pause(); } catch { /* ignore */ } });
   w.classList.remove('on');
   setTimeout(() => w.remove(), 280);
@@ -436,6 +519,7 @@ async function openSheet(vid) {
     if (!sheetWrap || state.open !== vid) return;
     sheetWrap.firstElementChild.innerHTML = sheetHtml(v, events, plan);
     sheetWrap.firstElementChild.querySelector('.sb-x')?.focus();
+    loadClips(vid);
   } catch (e) {
     if (sheetWrap) sheetWrap.firstElementChild.innerHTML = `<div class="sb-sheet-bar"><h2 class="sb-h2" id="sb-sheet-title">Could not open this video</h2><button class="sb-x" data-sheet="close" aria-label="Close">×</button></div><div class="sb-sheet-body"><p class="sb-muted">${esc(e.message)}</p></div>`;
   }
@@ -444,6 +528,8 @@ async function onSheetClick(e) {
   if (e.target === sheetWrap) return closeSheet();
   const seek = e.target.closest('[data-seek]');
   if (seek) { const raw = sheetWrap.querySelector('video[data-raw]'); if (raw) { raw.currentTime = Number(seek.dataset.seek) || 0; raw.play?.().catch(() => {}); } return; }
+  const vc = e.target.closest('[data-vc]');
+  if (vc) return onClipsClick(vc);
   const cp = e.target.closest('[data-copy]');
   if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Copied'); } catch { toast('Copy did not work in this browser'); } return; }
   const b = e.target.closest('[data-sheet]');

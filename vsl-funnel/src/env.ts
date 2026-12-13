@@ -24,7 +24,7 @@ export interface Env {
   /** G&L Studio: the editor container's Durable Object namespace (class StudioEditor, Cloudflare Containers). Optional. */
   STUDIO_EDITOR?: DurableObjectNamespace;
   /** G&L Studio: the pipeline Workflow gl-studio-pipeline (one instance per video run). Optional; the 5-minute cron advances videos without it. */
-  STUDIO_FLOW?: Workflow<{ id: string }>;
+  STUDIO_FLOW?: Workflow<{ id: string; mode?: 'clips' }>;
   /** Radar v2: the analysis pipeline Workflow gl-radar-pipeline (src/radar/pipeline-flow.ts). Without it the pipeline runs inline and the cron resumes it. */
   RADAR_FLOW?: Workflow<{ runId: string }>;
 

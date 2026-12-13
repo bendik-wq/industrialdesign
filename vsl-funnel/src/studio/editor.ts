@@ -10,13 +10,13 @@ import { getSecret } from '../lib/secret';
  * One container instance per video (named by the video id), so a video's raw file stays on that instance's disk
  * between analysing and rendering. The container reaches the Worker over HTTPS at the Public URL:
  *   GET  /studio/blob/<id>/raw?e&s           the raw recording (Range supported; resumable)
- *   PUT  /studio/blob/<id>/<out>?op=put|part  outputs (edited, short-1..3, thumb), R2 multipart behind it
+ *   PUT  /studio/blob/<id>/<out>?op=put|part  outputs (edited, short-1..3, thumb, viral clip-1..5 and their cover-1..5), R2 multipart behind it
  *   POST /studio/blob/<id>/progress?e&s       live progress while it works
  * Each link names one video and one purpose, carries an expiry and an HMAC (SESSION_SECRET); nothing else is reachable.
  */
 
 export const BLOB_PATH = '/studio/blob/';
-export const BLOB_KINDS = /^(raw|progress|thumb|edited|preview|short-[1-3])$/;
+export const BLOB_KINDS = /^(raw|progress|thumb|edited|preview|short-[1-3]|clip-[1-5]|cover-[1-5])$/;
 export const ID_RE = /^[a-z0-9][a-z0-9-]{7,63}$/;
 
 async function sig(env: Env, id: string, kind: string, exp: number) {
@@ -39,6 +39,8 @@ export function outputKey(id: string, kind: string): string | null {
   if (kind === 'edited') return `edited/${id}.mp4`;
   if (kind === 'preview') return `previews/${id}.mp4`;
   if (kind === 'thumb') return `thumbs/${id}.jpg`;
+  const c = /^(clip|cover)-([1-5])$/.exec(kind);
+  if (c) return `clips/${id}-${c[2]}.${c[1] === 'clip' ? 'mp4' : 'jpg'}`;
   const m = /^short-([1-3])$/.exec(kind);
   return m ? `shorts/${id}-${m[1]}.mp4` : null;
 }

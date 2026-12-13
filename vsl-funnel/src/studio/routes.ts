@@ -5,6 +5,8 @@ import { driveStatus } from './drive';
 import { copyUrlToStream, iframeSrc, refreshStream, streamConfig, type StreamRow } from '../infra/cf-stream';
 import { blobUrl } from './editor';
 import { brainName, kick, scanDrive, studioFlags } from './pipeline';
+import { type ClipRow, type ClipRun, RUN_ACTIVE, cannotStart, getClips, getRun, patchRun, publicClip, publicRun, rehook, startClips } from './clips';
+import { hookFromStored, hookProblems, hookToStored, pickAccent } from './viral';
 import { type EditPlan, cleanMarkers, fmtDuration } from './plan';
 import { type EventRow, type VideoRow, addEvent, delState, getState, getVideo, isActive, iso, moveTo, parseJson, patchVideo, retryTarget, setState } from './store';
 
@@ -21,6 +23,10 @@ import { type EventRow, type VideoRow, addEvent, delState, getState, getVideo, i
  *   GET    /videos/:id/raw|edited|thumb  R2 stream with Range;  /videos/:id/shorts/:n too
  *   POST   /videos/:id/retry | /reedit {notes?};  DELETE /videos/:id (soft)
  *   POST   /scan                         check the Drive folder now
+ *   GET    /videos/:id/clips             viral clips: the run and each clip (src/studio/clips.ts)
+ *   POST   /videos/:id/clips             {mode: 'new' | 'retry'} make them (works with automatic editing off)
+ *   PATCH  /videos/:id/clips/:n          {hook} the owner's hook (*accent* words), that clip re-renders
+ *   GET    /videos/:id/clips/:n/video|cover   R2 stream with Range (?download=1 for the file)
  * And outside admin: /studio/blob/:id/:kind (the editor container's signed links, src/studio/editor.ts).
  */
 
@@ -221,6 +227,16 @@ export async function sendEditToStream(rt: import('../app').Runtime, v: VideoRow
   return copyUrlToStream(rt, `studio:${v.id}`, url, `${v.title || 'Studio edit'} (edited)`, { force });
 }
 
+/** Per video: the clips run's status and how many clips are ready (for the board's rows). */
+async function clipSummaries(c: Context<AppEnv>, ids: string[]) {
+  const m = new Map<string, { status: string; ready: number; total: number; detail: string | null; progress: number }>();
+  if (!ids.length) return m;
+  const marks = ids.map(() => '?').join(',');
+  const { results } = await c.env.DB.prepare(`SELECT r.video_id, r.status, r.detail, r.progress, (SELECT COUNT(*) FROM studio_clips k WHERE k.video_id = r.video_id AND k.status = 'ready') AS ready, (SELECT COUNT(*) FROM studio_clips k WHERE k.video_id = r.video_id) AS total FROM studio_clip_runs r WHERE r.video_id IN (${marks})`).bind(...ids).all<{ video_id: string; status: string; detail: string | null; progress: number; ready: number; total: number }>();
+  for (const r of results) m.set(r.video_id, { status: r.status, ready: Number(r.ready), total: Number(r.total), detail: r.detail, progress: r.progress });
+  return m;
+}
+
 studioAdmin.get('/videos', async (c) => {
   const rt = runtimeFrom(c);
   const { results } = await c.env.DB.prepare('SELECT * FROM studio_videos WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 100').all<VideoRow>();
@@ -235,10 +251,11 @@ studioAdmin.get('/videos', async (c) => {
   const [last, next, scanError, drive] = await Promise.all([getState(c.env, 'scan_last'), getState(c.env, 'scan_next'), getState(c.env, 'scan_error'), driveStatus(rt)]);
   const flags = studioFlags(rt);
   const streams = await streamRows(c, ids).catch(() => new Map());
+  const clipRuns = await clipSummaries(c, ids).catch(() => new Map());
   return c.json({
     ok: true,
     stream: { on: streamConfig(rt.settings).on },
-    videos: results.map((v) => ({ ...publicRow(v, false, streams.get(v.id) ?? null), events: events.get(v.id) ?? [] })),
+    videos: results.map((v) => ({ ...publicRow(v, false, streams.get(v.id) ?? null), events: events.get(v.id) ?? [], clips: clipRuns.get(v.id) ?? null })),
     scan: { last, next, error: scanError, everyHours: flags.scanHours },
     drive: { connected: drive.connected, folderId: drive.folderId, folderLink: drive.folderLink, scopeOk: drive.scopeOk, connectUrl: '/admin/api/google/connect?to=studio', configured: Boolean(rt.settings.GOOGLE_CLIENT_ID && rt.settings.GOOGLE_CLIENT_SECRET), redirectUri: `${(rt.settings.PUBLIC_URL || rt.origin).replace(/\/+$/, '')}/oauth/google/callback` },
     brain: brainName(rt),
@@ -298,9 +315,13 @@ studioAdmin.get('/videos/:id/shorts/:n{[1-3]}', async (c) => {
   return streamObject(c, c.env.STUDIO, s.key, 'video/mp4');
 });
 
+const CLIPS_BUSY = 'Viral clips are being made for this video. Edit it when they are done.';
+async function clipsBusy(c: Context<AppEnv>, id: string) { const r = await getRun(c.env, id); return Boolean(r && (RUN_ACTIVE as string[]).includes(r.status)); }
+
 studioAdmin.post('/videos/:id/retry', async (c) => {
   const v = await recording(c);
   if (!v) return bad(c, STUDIO_COPY.notFound, 404);
+  if (await clipsBusy(c, v.id)) return bad(c, CLIPS_BUSY, 409);
   const to = retryTarget(v);
   if (!to) return bad(c, STUDIO_COPY.noRetry, 409);
   await setState(c.env, `go:${v.id}`, '1');
@@ -316,6 +337,7 @@ studioAdmin.post('/videos/:id/reedit', async (c) => {
   const v = await recording(c);
   if (!v) return bad(c, STUDIO_COPY.notFound, 404);
   if (!v.transcript_key) return bad(c, STUDIO_COPY.noTranscript, 409);
+  if (await clipsBusy(c, v.id)) return bad(c, CLIPS_BUSY, 409);
   if (isActive(v.status) && v.status !== 'planning') return bad(c, 'This video is still being worked on. Wait until it is done, then edit it again.', 409);
   const b = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const notes = String(b.notes ?? '').replace(/\s+/g, ' ').trim().slice(0, 1500) || null;
@@ -334,6 +356,55 @@ studioAdmin.delete('/videos/:id', async (c) => {
   await patchVideo(c.env, v.id, { deleted_at: iso(), stage_detail: 'Removed from Studio' });
   await addEvent(c.env, v.id, v.status, 'Removed from Studio (Drive files are kept)');
   return c.json({ ok: true });
+});
+
+// ───────────── viral clips (src/studio/clips.ts) ─────────────
+
+async function clipsPayload(c: Context<AppEnv>, v: VideoRow) {
+  const [run, clips] = await Promise.all([getRun(c.env, v.id), getClips(c.env, v.id)]);
+  const why = cannotStart(runtimeFrom(c), v, run as ClipRun | null);
+  return { ok: true, run: publicRun(run as ClipRun | null), clips: (clips as ClipRow[]).map(publicClip), canMake: !why, reason: why };
+}
+studioAdmin.get('/videos/:id/clips', async (c) => {
+  const v = await recording(c);
+  if (!v) return bad(c, STUDIO_COPY.notFound, 404);
+  return c.json(await clipsPayload(c, v));
+});
+studioAdmin.post('/videos/:id/clips', async (c) => {
+  const v = await recording(c);
+  if (!v) return bad(c, STUDIO_COPY.notFound, 404);
+  const b = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  const r = await startClips(runtimeFrom(c), v, b.mode === 'retry' ? 'retry' : 'new');
+  if (!r.ok) return bad(c, r.error, r.status);
+  const fresh = (await getVideo(c.env, v.id)) ?? v;
+  return c.json({ ...(await clipsPayload(c, fresh)), status: r.status });
+});
+studioAdmin.patch('/videos/:id/clips/:n{[1-5]}', async (c) => {
+  const v = await recording(c);
+  if (!v) return bad(c, STUDIO_COPY.notFound, 404);
+  const n = Number(c.req.param('n'));
+  const clip = (await getClips(c.env, v.id)).find((x) => x.n === n);
+  if (!clip) return bad(c, 'That clip was not found.', 404);
+  const b = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  const raw = String(b.hook ?? '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw) return bad(c, 'Write a hook first.');
+  // Accent words: *marked* by the owner, else picked (a number, else the longest word).
+  const hook = /\*[^*]+\*/.test(raw) ? hookFromStored(raw) : { text: raw, accent: pickAccent(raw, null) };
+  const problems = hookProblems(hook, clip.quote ?? '', { owner: true });
+  if (problems.length) return bad(c, problems[0]);
+  const r = await rehook(runtimeFrom(c), v, n, hookToStored(hook));
+  if (!r.ok) return bad(c, r.error, r.status);
+  return c.json(await clipsPayload(c, v));
+});
+studioAdmin.get('/videos/:id/clips/:n{[1-5]}/:what{video|cover}', async (c) => {
+  const v = await recording(c);
+  const n = Number(c.req.param('n'));
+  const clip = v ? (await getClips(c.env, v.id)).find((x) => x.n === n) : null;
+  const cover = c.req.param('what') === 'cover';
+  const key = cover ? clip?.cover_key : clip?.r2_key;
+  if (!v || !clip || !key || !c.env.STUDIO) return bad(c, 'That clip was not found.', 404);
+  const name = `${(v.title || 'clip').slice(0, 60)} - clip ${n}.mp4`;
+  return streamObject(c, c.env.STUDIO, key, cover ? 'image/jpeg' : 'video/mp4', !cover && c.req.query('download') ? name : undefined);
 });
 
 studioAdmin.post('/scan', async (c) => {
@@ -364,13 +435,17 @@ export function mountStudioBlob(app: Hono<AppEnv>) {
       const p = Math.max(0, Math.min(1, Number(b.progress) || 0));
       if (v.status === 'rendering' && b.kind === 'render') await patchVideo(c.env, id, { progress: p, stage_detail: String(b.detail ?? 'Rendering').slice(0, 120) });
       else if (v.status === 'transcribing' && b.kind === 'analyze') await patchVideo(c.env, id, { progress: p * 0.5, stage_detail: String(b.detail ?? 'Reading the recording').slice(0, 120) });
+      else if (b.kind === 'clips' || b.kind === 'analyze') {
+        const run = await getRun(c.env, id);
+        if (run && ((run.status === 'rendering' && b.kind === 'clips') || (run.status === 'transcribing' && b.kind === 'analyze'))) await patchRun(c.env, id, { progress: b.kind === 'analyze' ? p * 0.5 : p, detail: String(b.detail ?? 'Working').slice(0, 120) });
+      }
       return c.json({ ok: true });
     }
-    // Outputs: thumb, edited, short-1..3.
+    // Outputs: thumb, edited, short-1..3, clip-1..5 and cover-1..5.
     const key = outputKey(id, kind);
     if (!key) return c.json({ error: 'not found' }, 404);
     const op = c.req.query('op');
-    const ct = kind === 'thumb' ? 'image/jpeg' : 'video/mp4';
+    const ct = kind === 'thumb' || kind.startsWith('cover-') ? 'image/jpeg' : 'video/mp4';
     // Reading a finished output (Cloudflare Stream copies the edit from this signed link).
     if (!op && (m === 'GET' || m === 'HEAD') && (kind === 'edited' || kind === 'preview')) {
       if (!(await bucket.head(key))) return c.json({ error: 'not found' }, 404);
