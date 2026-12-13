@@ -47,9 +47,9 @@ describe('output size, bitrate and container', () => {
 describe('layouts', () => {
   const W = 1920, H = 1080;
   const inside = (r: { x: number; y: number; w: number; h: number }, w = W, h = H) => r.x >= -0.01 && r.y >= -0.01 && r.x + r.w <= w + 0.01 && r.y + r.h <= h + 0.01;
-  it('the six fixed ids, keys 1 to 6', () => {
-    expect(C.IDS).toEqual(['orbit', 'split', 'spotlight', 'stage', 'vertical', 'cinema']);
-    expect(C.LAYOUTS.map((l: { key: string }) => l.key)).toEqual(['1', '2', '3', '4', '5', '6']);
+  it('the twelve fixed ids, keys 1 to 9 and 0, the two extra 9:16 layouts without a key', () => {
+    expect(C.IDS).toEqual(['orbit', 'split', 'spotlight', 'stage', 'vertical', 'cinema', 'float', 'focus', 'solo', 'screen', 'reel', 'bubble']);
+    expect(C.LAYOUTS.map((l: { key: string }) => l.key)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '', '']);
   });
   it('orbit: a circular bubble in the chosen corner, S < M < L, the screen full bleed', () => {
     const sizes = ['s', 'm', 'l'].map((size) => C.layoutGeometry('orbit', W, H, { size, corner: 'br' }).face.w);
@@ -103,6 +103,23 @@ describe('layouts', () => {
     expect(1920 - (g.face.y + g.face.h)).toBeGreaterThan(1920 * 0.2); // room for a caption
     expect(g.vtitle.op).toBe(0);
     expect(C.verticalCropAspect()).toBeCloseTo(g.screen.w / g.screen.h);
+  });
+  it('the new layouts: float, focus, solo, screen (16:9) and reel, bubble (9:16)', () => {
+    expect(C.isPortrait('vertical')).toBe(true); expect(C.isPortrait('reel')).toBe(true); expect(C.isPortrait('bubble')).toBe(true);
+    expect(C.isPortrait('float')).toBe(false); expect(C.isPortrait('orbit')).toBe(false);
+    expect(C.outputSize('reel', 1920, 1080)).toEqual({ w: 1080, h: 1920 });
+    const f = C.layoutGeometry('float', W, H, { srcAspect: 16 / 9 });
+    expect(inside(f.screen)).toBe(true); expect(inside(f.face)).toBe(true);
+    expect(f.face.x).toBeLessThan(f.screen.x); expect(f.face.y + f.face.h).toBeGreaterThan(f.screen.y + f.screen.h * 0.8);
+    const fo = C.layoutGeometry('focus', W, H, { srcAspect: 16 / 9 });
+    expect(fo.face).toMatchObject({ x: 0, y: 0, w: W, h: H }); expect(fo.screen.x).toBeGreaterThan(W / 2); expect(inside(fo.screen)).toBe(true);
+    expect(C.layoutGeometry('solo', W, H, {}).screen.op).toBe(0);
+    expect(C.layoutGeometry('screen', W, H, {}).face.op).toBe(0);
+    const r = C.layoutGeometry('reel', 1080, 1920, {});
+    expect(r.face).toMatchObject({ x: 0, y: 0, w: 1080, h: 1920 }); expect(inside(r.screen, 1080, 1920)).toBe(true); expect(r.faceTop).toBe(false);
+    const b = C.layoutGeometry('bubble', 1080, 1920, {});
+    expect(b.screen).toMatchObject({ x: 0, y: 0, w: 1080, h: 1920 }); expect(inside(b.face, 1080, 1920)).toBe(true);
+    expect(C.layoutForBeat({ layout: 'reel' }, 'vertical')).toBe('reel'); expect(C.layoutForBeat({ layout: 'reel' }, 'orbit')).toBe('orbit');
   });
   it('the morph interpolates every number and lands exactly on the target', () => {
     const a = C.layoutGeometry('orbit', W, H, { corner: 'br' }), b = C.layoutGeometry('split', W, H, { srcAspect: 16 / 9 });

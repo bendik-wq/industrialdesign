@@ -54,14 +54,20 @@ const LAYOUT_ICONS: Record<string, string> = {
   stage: ICON('<rect x="2" y="4" width="16" height="12" rx="2"/><rect x="3.6" y="11.2" width="5.6" height="3.4" rx="1" class="f"/>'),
   vertical: ICON('<rect x="6" y="2" width="8" height="16" rx="1.8"/><rect x="6" y="2" width="8" height="7.6" rx="1.8" class="f"/>'),
   cinema: ICON('<rect x="2" y="4" width="16" height="12" rx="2"/><path d="M2 6.6h16M2 13.4h16"/><rect x="13" y="10" width="3.4" height="2.4" rx=".6" class="f"/>'),
+  float: ICON('<rect x="4" y="3.5" width="14" height="10" rx="2"/><circle cx="4.8" cy="13.6" r="2.6" class="f"/>'),
+  focus: ICON('<rect x="2" y="4" width="16" height="12" rx="2" class="f2"/><rect x="11" y="5.6" width="5.4" height="3.6" rx="1"/>'),
+  solo: ICON('<rect x="2" y="4" width="16" height="12" rx="2"/><circle cx="10" cy="8.8" r="2.2" class="f"/><path d="M6.4 16c.6-2.4 2-3.6 3.6-3.6s3 1.2 3.6 3.6" class="f"/>'),
+  screen: ICON('<rect x="2" y="4" width="16" height="12" rx="2"/><path d="M5 8h6M5 10.5h9M5 13h4"/>'),
+  reel: ICON('<rect x="6" y="2" width="8" height="16" rx="1.8" class="f2"/><rect x="7" y="3.6" width="6" height="3.8" rx=".8"/>'),
+  bubble: ICON('<rect x="6" y="2" width="8" height="16" rx="1.8"/><circle cx="11.6" cy="13.2" r="1.9" class="f"/>'),
 };
 const LAYOUTS: [string, string, string][] = [
-  ['orbit', 'Orbit', '1'], ['split', 'Split', '2'], ['spotlight', 'Spotlight', '3'], ['stage', 'Stage', '4'], ['vertical', 'Vertical', '5'], ['cinema', 'Cinema', '6'],
+  ['orbit', 'Orbit', '1'], ['split', 'Split', '2'], ['spotlight', 'Spotlight', '3'], ['stage', 'Stage', '4'], ['vertical', 'Vertical', '5'], ['cinema', 'Cinema', '6'], ['float', 'Float', '7'], ['focus', 'Focus', '8'], ['solo', 'Solo', '9'], ['screen', 'Screen', '0'], ['reel', 'Reel', ''], ['bubble', 'Bubble', ''],
 ];
 
 export function studioPage(opts: { guest: boolean }) {
   const layoutButtons = LAYOUTS.map(([id, label, key]) =>
-    `<button type="button" class="st-lay" data-layout="${id}" aria-pressed="false" aria-keyshortcuts="${key}" title="${label} (${key})">${LAYOUT_ICONS[id]}<span>${label}</span><kbd>${key}</kbd></button>`).join('');
+    `<button type="button" class="st-lay" data-layout="${id}" aria-pressed="false"${key ? ` aria-keyshortcuts="${key}"` : ''} title="${key ? `${label} (${key})` : label}">${LAYOUT_ICONS[id]}<span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Studio · Funnel HQ</title><meta name="robots" content="noindex"><meta name="color-scheme" content="light">
 <link rel="icon" href="/assets/favicon.svg">

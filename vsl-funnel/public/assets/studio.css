@@ -124,8 +124,9 @@ body.paused .st-recpill i { background: #ff9f0a; animation: none; }
 
 /* ── dock ── */
 .st-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 22px; }
-.st-lays { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(118, 118, 128, .1); }
-.st-lay { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 66px; padding: 7px 8px 6px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font-size: 11.5px; font-weight: 500; transition: background var(--g-fast) var(--g-ease), color var(--g-fast) var(--g-ease), transform var(--g-fast) var(--g-spring); }
+.st-lays { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(118, 118, 128, .1); overflow-x: auto; max-width: min(100%, 640px); scrollbar-width: none; scroll-snap-type: x proximity; }
+.st-lays::-webkit-scrollbar { display: none; }
+.st-lay { position: relative; flex: none; scroll-snap-align: start; display: grid; justify-items: center; gap: 2px; min-width: 62px; padding: 7px 8px 6px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font-size: 11.5px; font-weight: 500; transition: background var(--g-fast) var(--g-ease), color var(--g-fast) var(--g-ease), transform var(--g-fast) var(--g-spring); }
 .st-lay svg { width: 22px; height: 22px; stroke-width: 1.4; }
 .st-lay kbd { position: absolute; top: 4px; right: 5px; padding: 2px 4px; font-size: 9px; background: none; opacity: 0; transition: opacity var(--g-fast); }
 .st-lay:hover kbd, .st-lay:focus-visible kbd { opacity: 1; }

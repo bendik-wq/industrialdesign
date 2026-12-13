@@ -13,7 +13,16 @@
     { id: 'stage', key: '4', label: 'Stage', hint: 'Screen full size, presenter card bottom left' },
     { id: 'vertical', key: '5', label: 'Vertical', hint: '9:16 for Reels: screen on top, face below, room for a caption' },
     { id: 'cinema', key: '6', label: 'Cinema', hint: 'Letterboxed 2.39:1' },
+    { id: 'float', key: '7', label: 'Float', hint: 'Screen as a floating glass card, your bubble on its corner' },
+    { id: 'focus', key: '8', label: 'Focus', hint: 'You fill the frame, the screen floats top right' },
+    { id: 'solo', key: '9', label: 'Solo', hint: 'Just you, full frame' },
+    { id: 'screen', key: '0', label: 'Screen', hint: 'Just the screen, full frame' },
+    { id: 'reel', key: '', label: 'Reel', hint: '9:16: you full frame, the screen as a glass card up top', portrait: true },
+    { id: 'bubble', key: '', label: 'Bubble', hint: '9:16: the screen full frame, your bubble low right', portrait: true },
   ];
+  LAYOUTS[4].portrait = true;
+  /** 9:16 layouts (recorded at 1080x1920); the rest are landscape. Portrait and landscape never mix in one take. */
+  function isPortrait(id) { for (var i = 0; i < LAYOUTS.length; i++) if (LAYOUTS[i].id === id) return !!LAYOUTS[i].portrait; return false; }
   var IDS = LAYOUTS.map(function (l) { return l.id; });
   var MAX_W = 3840, MAX_H = 2160;
   var MORPH_MS = 360;
@@ -26,7 +35,7 @@
   /** The canvas size: the source's own resolution (up to 3840x2160, never upscaled); 9:16 for vertical. */
   function outputSize(layout, srcW, srcH) {
     srcW = srcW || 1920; srcH = srcH || 1080;
-    if (layout === 'vertical') return srcH >= 2160 && srcW >= 3840 ? { w: 2160, h: 3840 } : { w: 1080, h: 1920 };
+    if (layout === 'vertical' || isPortrait(layout)) return srcH >= 2160 && srcW >= 3840 ? { w: 2160, h: 3840 } : { w: 1080, h: 1920 };
     var s = Math.min(1, MAX_W / srcW, MAX_H / srcH);
     return { w: even(srcW * s), h: even(srcH * s) };
   }
@@ -115,6 +124,23 @@
       g.bgDark = 1;
       return g;
     }
+    if (id === 'reel') {
+      // you fill the 9:16 frame; the screen floats as a glass card in the top third
+      u = W / 1080; m = 48 * u;
+      g.face = { x: 0, y: 0, w: W, h: H, r: 0, op: 1, ring: 0, shadow: 0, rim: 0, glass: 0 };
+      var rw = W - 2 * m;
+      g.screen = { x: m, y: 150 * u, w: rw, h: rw / 1.6, r: 30 * u, tilt: 0, op: 1, glass: 1, shadow: 1 };
+      g.faceTop = false;
+      return g;
+    }
+    if (id === 'bubble') {
+      // the screen fills the 9:16 frame; your bubble sits low right, above the caption zone
+      u = W / 1080; m = 56 * u;
+      var bd = 400 * u;
+      g.screen = { x: 0, y: 0, w: W, h: H, r: 0, tilt: 0, op: 1, glass: 0, shadow: 0 };
+      g.face = { x: W - m - bd, y: H * 0.76 - bd, w: bd, h: bd, r: bd / 2, op: 1, ring: 1, shadow: 1, rim: 0, glass: 0 };
+      return g;
+    }
     u = Math.min(W / 1920, H / 1080);
     if (id === 'orbit') {
       var d = (ORBIT_D[o.size] || ORBIT_D.m) * u; m = 44 * u;
@@ -149,6 +175,29 @@
       g.screen = { x: 0, y: by, w: W, h: bh, r: 0, tilt: 0, op: 1, glass: 0, shadow: 0 };
       var iw = 300 * u, ih = iw * 3 / 4;
       g.face = { x: W - m - iw, y: by + bh - m - ih, w: iw, h: ih, r: 18 * u, op: 1, ring: 0, shadow: 1, rim: 0, glass: 1 };
+    } else if (id === 'float') {
+      // the screen as a big glass card, nudged right; your bubble hangs over its lower left corner
+      var fc = fit(src, W * 0.8, H * 0.78);
+      var fx0 = (W - fc.w) / 2 + 40 * u, fy0 = (H - fc.h) / 2 - 10 * u;
+      g.screen = { x: fx0, y: fy0, w: fc.w, h: fc.h, r: 26 * u, tilt: 0, op: 1, glass: 1, shadow: 1 };
+      var fd = 270 * u;
+      g.face = { x: Math.max(28 * u, fx0 - fd * 0.42), y: Math.min(H - 28 * u - fd, fy0 + fc.h - fd * 0.62), w: fd, h: fd, r: fd / 2, op: 1, ring: 0, shadow: 1, rim: 0, glass: 1 };
+    } else if (id === 'focus') {
+      // you fill the frame; the screen floats as a glass card, top right
+      m = 52 * u;
+      g.face = { x: 0, y: 0, w: W, h: H, r: 0, op: 1, ring: 0, shadow: 0, rim: 0, glass: 0 };
+      var pc = fit(src, W * 0.4, H * 0.42);
+      g.screen = { x: W - m - pc.w, y: m, w: pc.w, h: pc.h, r: 22 * u, tilt: 0, op: 1, glass: 1, shadow: 1 };
+      g.faceTop = false;
+    } else if (id === 'solo') {
+      g.face = { x: 0, y: 0, w: W, h: H, r: 0, op: 1, ring: 0, shadow: 0, rim: 0, glass: 0 };
+      var sc = fit(src, W * 0.4, H * 0.42);
+      g.screen = { x: W - 52 * u - sc.w, y: 52 * u, w: sc.w, h: sc.h, r: 22 * u, tilt: 0, op: 0, glass: 1, shadow: 0 };
+      g.faceTop = false;
+    } else if (id === 'screen') {
+      g.screen = { x: 0, y: 0, w: W, h: H, r: 0, tilt: 0, op: 1, glass: 0, shadow: 0 };
+      var sd = 280 * u;
+      g.face = { x: W - 44 * u - sd, y: H - 44 * u - sd, w: sd, h: sd, r: sd / 2, op: 0, ring: 0, shadow: 0, rim: 0, glass: 0 };
     }
     return g;
   }
@@ -257,7 +306,7 @@
   /** Which layout to show for a beat while recording in a given output (vertical never mixes with landscape). */
   function layoutForBeat(beat, current) {
     if (!beat || IDS.indexOf(beat.layout) < 0) return current;
-    if ((beat.layout === 'vertical') !== (current === 'vertical')) return current;
+    if (isPortrait(beat.layout) !== isPortrait(current)) return current;
     return beat.layout;
   }
 
@@ -393,7 +442,7 @@
   Uploader.prototype.retry = function (duration, markers) { this.failed = null; return this.stopped ? this.finish(duration, markers) : this.start().then(this.pump.bind(this)); };
 
   var api = {
-    LAYOUTS: LAYOUTS, IDS: IDS, MORPH_MS: MORPH_MS, MAX_W: MAX_W, MAX_H: MAX_H, MARKER_LABEL: MARKER_LABEL,
+    LAYOUTS: LAYOUTS, IDS: IDS, isPortrait: isPortrait, MORPH_MS: MORPH_MS, MAX_W: MAX_W, MAX_H: MAX_H, MARKER_LABEL: MARKER_LABEL,
     outputSize: outputSize, bitrateFor: bitrateFor, mimeCandidates: mimeCandidates, pickMime: pickMime, extFor: extFor,
     spring: spring, ease: ease, lerp: lerp, lerpGeom: lerpGeom, clamp: clamp, fit: fit,
     layoutGeometry: layoutGeometry, nearestCorner: nearestCorner, verticalCropAspect: verticalCropAspect,

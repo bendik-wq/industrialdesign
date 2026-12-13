@@ -134,7 +134,7 @@
   function screenImg() {
     var v = S.screen && S.screen.video;
     if (v && v.videoWidth) return { img: v, w: v.videoWidth, h: v.videoHeight };
-    var aw = 1600, ah = Math.round(1600 / (S.layout === 'vertical' ? 16 / 9 : canvas.width / canvas.height));
+    var aw = 1600, ah = Math.round(1600 / (C.isPortrait(S.layout) ? 16 / 9 : canvas.width / canvas.height));
     if (!phScreen || phScreen.width !== aw || phScreen.height !== ah) phScreen = placeholderScreen(aw, ah);
     return { img: phScreen, w: aw, h: ah };
   }
@@ -290,7 +290,7 @@
     // the mic level (ring + meter)
     if (S.analyser) { S.analyser.getFloatTimeDomainData(S.abuf); S.level = C.smoothLevel(S.level, C.levelFromSamples(S.abuf)); }
     var zt = S.zoomOn ? 1 : 0; S.zoomT += C.clamp(zt - S.zoomT, -dt / 0.42, dt / 0.42);
-    var W = canvas.width, H = canvas.height, u = S.layout === 'vertical' ? W / 1080 : Math.min(W / 1920, H / 1080);
+    var W = canvas.width, H = canvas.height, u = C.isPortrait(S.layout) ? W / 1080 : Math.min(W / 1920, H / 1080);
     var g = currentGeom(now);
     S.lastGeom = g;
     drawBg(W, H);
@@ -313,7 +313,7 @@
   // ───────────── canvas size ─────────────
   function sizeCanvas() {
     var v = S.screen && S.screen.video, out;
-    if (S.layout === 'vertical') out = C.outputSize('vertical', v ? v.videoWidth : 1920, v ? v.videoHeight : 1080);
+    if (C.isPortrait(S.layout)) out = C.outputSize('vertical', v ? v.videoWidth : 1920, v ? v.videoHeight : 1080);
     else out = v && v.videoWidth ? C.outputSize('landscape', v.videoWidth, v.videoHeight) : { w: 1920, h: 1080 };
     if (canvas.width !== out.w || canvas.height !== out.h) { canvas.width = out.w; canvas.height = out.h; S.lastGeom = null; S.morphFrom = null; }
     stage.style.setProperty('--ar', out.w + ' / ' + out.h);
@@ -324,11 +324,11 @@
   function setLayout(id, why) {
     if (C.IDS.indexOf(id) < 0 || id === S.layout) return;
     var recording = S.phase === 'recording' || S.phase === 'countdown';
-    if (recording && (id === 'vertical') !== (S.layout === 'vertical')) {
-      if (why !== 'auto') toast(id === 'vertical' ? 'Vertical is a 9:16 recording: choose it before you press Record' : 'This recording is vertical: other layouts are for 16:9 recordings');
+    if (recording && C.isPortrait(id) !== C.isPortrait(S.layout)) {
+      if (why !== 'auto') toast(C.isPortrait(id) ? 'This is a 9:16 layout: choose it before you press Record' : 'This recording is vertical: other layouts are for 16:9 recordings');
       return;
     }
-    var aspectChange = (id === 'vertical') !== (S.layout === 'vertical');
+    var aspectChange = C.isPortrait(id) !== C.isPortrait(S.layout);
     if (!aspectChange) startMorph();
     S.layout = id;
     if (aspectChange) { sizeCanvas(); syncMap(); }
@@ -338,7 +338,7 @@
   }
   function syncLayoutLocks() {
     var rec = S.phase === 'recording' || S.phase === 'countdown';
-    $$('[data-layout]').forEach(function (b) { var v = b.getAttribute('data-layout') === 'vertical'; b.disabled = rec && v !== (S.layout === 'vertical'); });
+    $$('[data-layout]').forEach(function (b) { var v = C.isPortrait(b.getAttribute('data-layout')); b.disabled = rec && v !== C.isPortrait(S.layout); });
   }
   $$('[data-layout]').forEach(function (b) { b.addEventListener('click', function () { setLayout(b.getAttribute('data-layout')); }); });
 
@@ -526,7 +526,7 @@
     var el = $('[data-screen-info]'), btn = $('[data-pick-screen] span');
     if (!S.screen || !S.screen.video.videoWidth) { el.textContent = 'Screen, window or tab. System audio comes along when the browser offers it.'; btn.textContent = 'Choose screen'; return; }
     var v = S.screen.video, kind = { monitor: 'Entire screen', window: 'Window', browser: 'Tab' }[S.screen.surface] || 'Screen';
-    var out = C.outputSize(S.layout === 'vertical' ? 'vertical' : 'landscape', v.videoWidth, v.videoHeight);
+    var out = C.outputSize(C.isPortrait(S.layout) ? 'vertical' : 'landscape', v.videoWidth, v.videoHeight);
     el.textContent = kind + ' · ' + v.videoWidth + ' x ' + v.videoHeight + ' · records at ' + out.w + ' x ' + out.h + ', ' + S.fps + ' fps · ' + (S.screen.stream.getAudioTracks().length ? 'system audio on' : 'no system audio');
     btn.textContent = 'Change screen';
   }
@@ -997,7 +997,7 @@
     if (e.key === 'Escape') { if (S.phase === 'recording' || S.phase === 'countdown') { e.preventDefault(); stopRecording(); } return; }
     if (typing(e.target)) return;
     var k = e.key.toLowerCase();
-    if (/^[1-6]$/.test(k)) { setLayout(C.LAYOUTS[Number(k) - 1].id); e.preventDefault(); return; }
+    if (/^[0-9]$/.test(k)) { var lk = C.LAYOUTS.filter(function (l) { return l.key === k; })[0]; if (lk) { setLayout(lk.id); e.preventDefault(); } return; }
     if (k === ' ') { if (S.phase === 'recording') { togglePause(); e.preventDefault(); } return; }
     if (k === 'm') mark('chapter');
     else if (k === 'r') mark('retake');

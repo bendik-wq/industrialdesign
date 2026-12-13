@@ -33,7 +33,7 @@ import { type EventRow, type VideoRow, addEvent, delState, getState, getVideo, i
 export const PART_SIZE = 10 * 1024 * 1024;
 export const MAX_BYTES = 20 * 1024 ** 3;
 export const MAX_PARTS = Math.ceil(MAX_BYTES / PART_SIZE); // 2048
-export const LAYOUTS = ['orbit', 'split', 'spotlight', 'stage', 'vertical', 'cinema'] as const;
+export const LAYOUTS = ['orbit', 'split', 'spotlight', 'stage', 'vertical', 'cinema', 'float', 'focus', 'solo', 'screen', 'reel', 'bubble'] as const;
 const MIME_RE = /^video\/(webm|mp4|quicktime|x-matroska)(;[\w=,.\s"-]*)?$/i;
 
 export const STUDIO_COPY = {
