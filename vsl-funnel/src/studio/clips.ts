@@ -121,7 +121,7 @@ export async function startClips(rt: Runtime, v: VideoRow, mode: 'new' | 'retry'
   await rt.env.DB.prepare(
     `INSERT INTO studio_clip_runs (video_id, status, progress, detail, error, failed_stage, tries, restarts, job_started, lease_until, next_at, created_at, updated_at)
      VALUES (?, ?, 0, ?, NULL, NULL, 0, 0, NULL, NULL, NULL, ?, ?)
-     ON CONFLICT(video_id) DO UPDATE SET status = excluded.status, progress = 0, detail = excluded.detail, error = NULL, failed_stage = NULL, tries = 0, restarts = 0, job_started = NULL, lease_until = NULL, next_at = NULL, updated_at = excluded.updated_at`,
+     ON CONFLICT(video_id) DO UPDATE SET status = excluded.status, created_at = excluded.created_at, progress = 0, detail = excluded.detail, error = NULL, failed_stage = NULL, tries = 0, restarts = 0, job_started = NULL, lease_until = NULL, next_at = NULL, updated_at = excluded.updated_at`,
   ).bind(v.id, status, status === 'transcribing' ? 'Transcribing' : status === 'picking' ? 'Finding the strongest moments' : 'Rendering', now, now).run();
   await kickClips(rt, v.id);
   return { ok: true, status };
@@ -274,7 +274,13 @@ async function stepPick(rt: Runtime, v: VideoRow): Promise<Advance> {
 
 interface ClipsResult { clips: { n: number; ok: boolean; size?: number; duration?: number; error?: string; cover?: boolean; mode?: string; ms?: number }[] }
 
-async function startClipJob(rt: Runtime, v: VideoRow, clips: ClipRow[], restarts: number) {
+/**
+ * The container instance for one clips run: its own name per run, so every run starts a fresh instance on the
+ * current image (an instance made before a deploy keeps the old image, which does not know the clips job).
+ */
+export const clipInstance = (v: Pick<VideoRow, 'id'>, run: Pick<ClipRun, 'created_at'>) => `clips:${v.id}:${run.created_at}`;
+
+async function startClipJob(rt: Runtime, v: VideoRow, run: ClipRun, clips: ClipRow[], restarts: number) {
   const tr = await loadTranscript(rt, v);
   const probe = parseJson<Probe | null>(v.probe_json, null);
   const analysis = v.analysis_key && rt.env.STUDIO ? parseJson<Analysis | null>(await (await rt.env.STUDIO.get(v.analysis_key))?.text(), null) : null;
@@ -285,7 +291,7 @@ async function startClipJob(rt: Runtime, v: VideoRow, clips: ClipRow[], restarts
     return { n: c.n, args: r.args, files: r.files, durationS: r.durationS, width: r.width, height: r.height, uploadUrl: await blobUrl(rt, v.id, `clip-${c.n}`, LINK_TTL), coverUrl: await blobUrl(rt, v.id, `cover-${c.n}`, LINK_TTL) };
   }));
   const body = { id: v.id, kind: 'clips', rawSize: v.raw_size, rawUrl: await blobUrl(rt, v.id, 'raw', LINK_TTL), progressUrl: await blobUrl(rt, v.id, 'progress', LINK_TTL), clips: jobs };
-  const r = await editorJson<{ error?: string }>(rt.env, v.id, '/jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await editorJson<{ error?: string }>(rt.env, clipInstance(v, run), '/jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (r.status === 409) throw new Error(`The editor is busy with this video: ${r.body?.error ?? 'another job is running'}`);
   if (r.status >= 300) throw new Error(`The editor refused the clips: ${r.body?.error ?? r.status}`);
   await rt.env.DB.prepare(`UPDATE studio_clips SET status = 'rendering', error = NULL, updated_at = ? WHERE video_id = ? AND n IN (${clips.map(() => '?').join(',')})`).bind(iso(), v.id, ...clips.map((c) => c.n)).run();
@@ -298,13 +304,13 @@ async function stepRender(rt: Runtime, v: VideoRow, run: ClipRun): Promise<Advan
   const all = await getClips(rt.env, v.id);
   const todo = all.filter((c) => c.status === 'queued' || c.status === 'rendering');
   if (!todo.length) return finishRun(rt, v, all);
-  if (!run.job_started) { await startClipJob(rt, v, todo, 0); return later(POLL_MS); }
-  const j = await editorJson<EditorJob<ClipsResult>>(rt.env, v.id, `/jobs/${v.id}`);
+  if (!run.job_started) { await startClipJob(rt, v, run, todo, 0); return later(POLL_MS); }
+  const j = await editorJson<EditorJob<ClipsResult>>(rt.env, clipInstance(v, run), `/jobs/${v.id}`);
   const lost = j.status === 404 || !j.body || (j.body.kind !== 'clips' && j.body.state !== 'running') || (j.body.kind === 'clips' && j.body.started < run.job_started - 60_000);
   if (lost || (j.body?.state === 'running' && Date.now() - run.job_started > JOB_STALE_MS)) {
     if (run.restarts >= 2) throw new Error('The editor stopped three times while rendering the clips.');
     await event(rt, v.id, lost ? 'The editor restarted; rendering the clips again' : 'The clips took too long; starting them again');
-    await startClipJob(rt, v, todo, run.restarts + 1);
+    await startClipJob(rt, v, run, todo, run.restarts + 1);
     return later(POLL_MS);
   }
   const body = j.body!;
