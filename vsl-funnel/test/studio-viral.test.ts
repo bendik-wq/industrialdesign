@@ -197,3 +197,12 @@ describe('the clip render (ffmpeg)', () => {
     expect(capLines[0]).toMatch(/\{\\c&H3DC8FF&\}Most\{\\c&HFFFFFF&\} people think$/);
   });
 });
+
+describe('hook swearing', () => {
+  it('the quote fallback drops swear words and the checker flags them', async () => {
+    const V = await import('../src/studio/viral');
+    const h = V.quoteHook("This new thing we're pushing fuck solves the problem.");
+    expect(h.text.toLowerCase()).not.toMatch(/fuck/);
+    expect(V.hookProblems({ text: 'This shit works', accent: [] }, 'this shit works')).toContain('No swearing in the hook.');
+  });
+});

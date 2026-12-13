@@ -180,6 +180,7 @@ export function hookProblems(h: Hook, said: string, o: { owner?: boolean } = {})
   const saidL = said.toLowerCase();
   if (/\bfree\b/i.test(text) && (/\b(call|session|consult|strategy|chat|meeting)\b/i.test(text) || !/\bfree\b/.test(saidL))) p.push('The call is never called "free".');
   if (/\b(i'?m|i am|this is|it'?s)\s+josh\b|\bjosh here\b/i.test(text) || (/\bjosh\b/i.test(text) && !/\bjosh\b/.test(saidL))) p.push('The hook must not speak as Josh or name him when the clip does not.');
+  if (!o.owner && new RegExp(PROFANE.source, 'i').test(text)) p.push('No swearing in the hook.');
   if (URGENCY.test(text) && !URGENCY.test(saidL)) p.push('No made-up urgency.');
   if (RESULTS.test(text) && !RESULTS.test(saidL)) p.push('No guarantees or promised results.');
   for (const i of auditCopy(text)) if (/free|guarantee|emoji|exclamation/.test(i.rule)) p.push(`House rule: ${i.rule.replace(/^house rule: /, '')}.`);
@@ -215,11 +216,12 @@ export function pickAccent(text: string, wanted: unknown): string[] {
   return out;
 }
 
+const PROFANE = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|dick\w*|bullshit|damn|crap)\b/gi;
 const LEAD_IN = /^((so|and|but|look|okay|ok|well|now|right|yeah|um|uh|like|you know|i mean|honestly|basically)[,.]?\s+)+/i;
 /** The honest fallback: the clip's opening line, quoted, trimmed to a natural break of 8 words or fewer. */
 export function quoteHook(said: string): Hook {
   const firstLine = (said.match(/^.*?[.?!](\s|$)/)?.[0] ?? said).trim();
-  let line = firstLine.replace(LEAD_IN, '').replace(/^["'“]+|["'”]+$/g, '').trim();
+  let line = firstLine.replace(PROFANE, '').replace(/\s{2,}/g, ' ').replace(LEAD_IN, '').replace(/^["'“]+|["'”]+$/g, '').trim();
   line = line.charAt(0).toUpperCase() + line.slice(1);
   let words = line.split(/\s+/).filter(Boolean);
   if (words.length > HOOK_MAX_WORDS) {
