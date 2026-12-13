@@ -81,7 +81,7 @@
   var titleIn = $('[data-title]');
   var SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif';
   var SERIF = '"New York", "Iowan Old Style", Georgia, "Times New Roman", serif';
-  var NAVY = '#0f2c5c', GOLD = 'rgba(245, 184, 46, .92)';
+  var BG = '#000000';
 
   var supported = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
 
@@ -110,8 +110,7 @@
   function placeholderScreen(w, h) {
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var x = c.getContext('2d'), u = h / 900;
-    var g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#eef2fb'); g.addColorStop(1, '#f7f5f0');
-    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#f4f5f7'; x.fillRect(0, 0, w, h);
     // a quiet suggestion of a desktop: a window with a sidebar and a few lines
     x.fillStyle = 'rgba(255,255,255,.9)'; rr(x, w * 0.12, h * 0.14, w * 0.76, h * 0.68, 22 * u); x.fill();
     x.strokeStyle = 'rgba(15,44,92,.08)'; x.lineWidth = 2 * u; x.stroke();
@@ -127,12 +126,8 @@
   function placeholderFace() {
     var c = document.createElement('canvas'); c.width = 960; c.height = 720;
     var x = c.getContext('2d');
-    var g = x.createRadialGradient(480, 260, 40, 480, 360, 620); g.addColorStop(0, '#24467f'); g.addColorStop(1, '#0a1f45');
-    x.fillStyle = g; x.fillRect(0, 0, 960, 720);
-    var ini = (S.name || 'G L').split(/\s+/).map(function (p) { return p[0] || ''; }).join('').slice(0, 2).toUpperCase();
-    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '600 150px ' + SANS; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(ini, 480, 330);
-    x.fillStyle = 'rgba(255,255,255,.5)'; x.font = '500 30px ' + SANS; x.fillText('Camera off', 480, 470);
+    x.fillStyle = '#161618'; x.fillRect(0, 0, 960, 720);
+    x.fillStyle = 'rgba(255,255,255,.5)'; x.font = '500 30px ' + SANS; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Camera off', 480, 360);
     return c;
   }
   var phScreen = null, phFace = null;
@@ -170,20 +165,25 @@
     }
     x.closePath();
   }
-  var bgCache = null;
-  function drawBg(W, H, dark) {
-    if (!bgCache || bgCache.w !== W || bgCache.h !== H) {
-      var c = document.createElement('canvas'); c.width = W; c.height = H;
-      var x = c.getContext('2d');
-      var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#143670'); g.addColorStop(0.55, '#0f2c5c'); g.addColorStop(1, '#091d40');
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      var r = x.createRadialGradient(W * 0.18, H * 0.05, 0, W * 0.18, H * 0.05, Math.max(W, H) * 0.7);
-      r.addColorStop(0, 'rgba(255,255,255,.10)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-      x.fillStyle = r; x.fillRect(0, 0, W, H);
-      bgCache = { w: W, h: H, c: c };
-    }
-    ctx.drawImage(bgCache.c, 0, 0);
-    if (dark > 0.01) { ctx.fillStyle = 'rgba(4,6,11,' + Math.min(1, dark).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  // A plain black canvas: no gradients, so the glass cards are the only design.
+  function drawBg(W, H) { ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H); }
+  /**
+   * Liquid glass: a thin frosted bezel around a card (flat translucent white, a light hairline rim) and a crisp inner
+   * edge. Flat fills only, no gradients.
+   */
+  function glassFrame(x, y, w, h, r, u, k) {
+    var p = 10 * u;
+    ctx.save(); ctx.globalAlpha *= k;
+    rr(ctx, x - p, y - p, w + 2 * p, h + 2 * p, r + p);
+    ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
+    ctx.lineWidth = 1.25 * u; ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.stroke();
+    ctx.restore();
+  }
+  function glassEdge(x, y, w, h, r, u, k) {
+    ctx.save(); ctx.globalAlpha *= k;
+    rr(ctx, x + 0.5 * u, y + 0.5 * u, w - u, h - u, Math.max(0, r - 0.5 * u));
+    ctx.lineWidth = 1 * u; ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.stroke();
+    ctx.restore();
   }
   function screenRegion() {
     var full = { x: 0, y: 0, w: 1, h: 1 };
@@ -206,8 +206,9 @@
     if (s.shadow > 0.01) {
       ctx.save(); path();
       ctx.shadowColor = 'rgba(2,8,22,' + (0.5 * s.shadow).toFixed(3) + ')'; ctx.shadowBlur = 70 * u; ctx.shadowOffsetY = 30 * u;
-      ctx.fillStyle = '#0a1f45'; ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
     }
+    if (s.glass > 0.01 && !T) glassFrame(s.x, s.y, s.w, s.h, s.r, u, s.glass);
     ctx.save(); path(); ctx.clip();
     if (T) {
       for (var i = 0; i < T.strips.length; i++) {
@@ -215,17 +216,10 @@
         ctx.drawImage(src.img, sr.x + p.u0 * sr.w, sr.y, (p.u1 - p.u0) * sr.w, sr.h, p.x, p.y, p.w + 0.75, p.h);
       }
     } else ctx.drawImage(src.img, sr.x, sr.y, sr.w, sr.h, s.x, s.y, s.w, s.h);
-    if (s.glass > 0.01) {
-      // the glass: a soft top light and a faint reflection across the card
-      var y0 = T ? Math.min(T.quad[0].y, T.quad[1].y) : s.y, y1 = T ? Math.max(T.quad[2].y, T.quad[3].y) : s.y + s.h;
-      var x0 = T ? T.quad[0].x : s.x, x1 = T ? T.quad[1].x : s.x + s.w;
-      var lg = ctx.createLinearGradient(x0, y0, x0 + (x1 - x0) * 0.6, y1);
-      lg.addColorStop(0, 'rgba(255,255,255,' + (0.16 * s.glass).toFixed(3) + ')'); lg.addColorStop(0.35, 'rgba(255,255,255,0)');
-      ctx.fillStyle = lg; ctx.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0);
-    }
     ctx.restore();
     if (s.glass > 0.01) {
-      path(); ctx.lineWidth = 2 * u; ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 * s.glass).toFixed(3) + ')'; ctx.stroke();
+      if (T) { path(); ctx.lineWidth = 1.25 * u; ctx.strokeStyle = 'rgba(255,255,255,' + (0.34 * s.glass).toFixed(3) + ')'; ctx.stroke(); }
+      else glassEdge(s.x, s.y, s.w, s.h, s.r, u, s.glass);
     }
     ctx.restore();
   }
@@ -241,18 +235,19 @@
       var L = S.level, cx = f.x + f.w / 2, cy = f.y + f.h / 2, R = Math.min(f.w, f.h) / 2, band = (7 + 4 * L) * u;
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, R + band / 2), 0, Math.PI * 2);
-      ctx.shadowColor = 'rgba(64,120,230,' + ((0.25 + 0.55 * L) * f.ring).toFixed(3) + ')'; ctx.shadowBlur = (16 + 56 * L) * u;
+      ctx.shadowColor = 'rgba(255,255,255,' + ((0.12 + 0.3 * L) * f.ring).toFixed(3) + ')'; ctx.shadowBlur = (16 + 56 * L) * u;
       ctx.lineWidth = band; ctx.strokeStyle = 'rgba(255,255,255,' + ((0.42 + 0.3 * L) * f.ring).toFixed(3) + ')'; ctx.stroke();
       ctx.shadowColor = 'transparent';
       ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, R + band + 0.5 * u), 0, Math.PI * 2);
-      ctx.lineWidth = 1 * u; ctx.strokeStyle = 'rgba(15,44,92,' + (0.22 * f.ring).toFixed(3) + ')'; ctx.stroke();
+      ctx.lineWidth = 1 * u; ctx.strokeStyle = 'rgba(0,0,0,' + (0.22 * f.ring).toFixed(3) + ')'; ctx.stroke();
       ctx.restore();
     }
     if (f.shadow > 0.01) {
       ctx.save(); rr(ctx, f.x, f.y, f.w, f.h, r);
       ctx.shadowColor = 'rgba(2,8,22,' + (0.42 * f.shadow).toFixed(3) + ')'; ctx.shadowBlur = 44 * u; ctx.shadowOffsetY = 16 * u;
-      ctx.fillStyle = NAVY; ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
     }
+    if (f.glass > 0.01) glassFrame(f.x, f.y, f.w, f.h, r, u, f.glass);
     ctx.save(); rr(ctx, f.x, f.y, f.w, f.h, r); ctx.clip();
     if (g.grade > 0.01 && 'filter' in ctx) ctx.filter = 'saturate(' + (1 + 0.06 * g.grade) + ') contrast(' + (1 + 0.05 * g.grade) + ')';
     ctx.drawImage(src.img, sr.x, sr.y, sr.w, sr.h, f.x, f.y, f.w, f.h);
@@ -262,108 +257,13 @@
       var cx2 = f.x + f.w / 2, cy2 = f.y + f.h / 2, R2 = Math.min(f.w, f.h) / 2;
       ctx.beginPath(); ctx.arc(cx2, cy2, Math.max(0, R2 - 1.5 * u), 0, Math.PI * 2);
       ctx.lineWidth = 3.5 * u; ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * f.ring).toFixed(3) + ')'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx2, cy2, Math.max(0, R2 - 5 * u), 0, Math.PI * 2);
-      ctx.lineWidth = 1.25 * u; ctx.strokeStyle = GOLD; ctx.globalAlpha = f.op * f.ring * 0.9; ctx.stroke(); ctx.globalAlpha = f.op;
     }
+    if (f.glass > 0.01) glassEdge(f.x, f.y, f.w, f.h, r, u, f.glass);
     if (f.rim > 0.01) {
       rr(ctx, f.x + 0.75 * u, f.y + 0.75 * u, f.w - 1.5 * u, f.h - 1.5 * u, Math.max(0, r - 0.75 * u));
       ctx.lineWidth = 1.5 * u; ctx.strokeStyle = 'rgba(255,255,255,' + (0.42 * f.rim).toFixed(3) + ')'; ctx.stroke();
     }
     ctx.restore();
-  }
-  function drawGrade(g, W, H) {
-    if (g.grade <= 0.01) return;
-    ctx.save(); ctx.globalAlpha = g.grade;
-    var lg = ctx.createLinearGradient(0, 0, W, 0);
-    lg.addColorStop(0.30, 'rgba(9,26,58,0)'); lg.addColorStop(0.62, 'rgba(9,26,58,.72)'); lg.addColorStop(0.92, 'rgba(8,22,50,.97)'); lg.addColorStop(1, 'rgba(8,22,50,.97)');
-    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
-    var rg = ctx.createRadialGradient(W * 0.36, H * 0.42, W * 0.18, W * 0.36, H * 0.42, W * 0.85);
-    rg.addColorStop(0, 'rgba(3,9,22,0)'); rg.addColorStop(1, 'rgba(3,9,22,.55)');
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-    ctx.restore();
-  }
-  function drawSeam(g, W, H) {
-    if (g.seam <= 0.01) return;
-    ctx.save(); ctx.globalAlpha = g.seam;
-    var lg = ctx.createLinearGradient(0, H * 0.34, 0, H * 0.5);
-    lg.addColorStop(0, 'rgba(11,33,73,0)'); lg.addColorStop(1, 'rgba(12,36,78,1)');
-    ctx.fillStyle = lg; ctx.fillRect(0, H * 0.34, W, H * 0.17);
-    var tg = ctx.createLinearGradient(0, 0, 0, H * 0.08);
-    tg.addColorStop(0, 'rgba(4,10,24,.35)'); tg.addColorStop(1, 'rgba(4,10,24,0)');
-    ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H * 0.08);
-    ctx.restore();
-  }
-  function text(str, x, y, font, color, align, maxW) {
-    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
-    if (maxW && ctx.measureText(str).width > maxW) { while (str.length > 1 && ctx.measureText(str + '…').width > maxW) str = str.slice(0, -1); str += '…'; }
-    ctx.fillText(str, x, y);
-  }
-  function wrap(str, font, maxW, maxLines) {
-    ctx.font = font; var words = String(str).split(/\s+/), lines = [], cur = '';
-    words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
-    if (cur) lines.push(cur);
-    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '…'; }
-    return lines;
-  }
-  function drawOverlays(g, W, H, u) {
-    var f = g.face, name = S.name || '', role = S.role || '', title = titleIn.value.trim();
-    if (g.lt.op > 0.01 && f.w > 40 * u && (name || role)) {
-      ctx.save(); ctx.globalAlpha = g.lt.op;
-      rr(ctx, f.x, f.y, f.w, f.h, Math.min(f.r, f.w / 2)); ctx.clip();
-      var lg = ctx.createLinearGradient(0, f.y + f.h * 0.58, 0, f.y + f.h);
-      lg.addColorStop(0, 'rgba(8,22,48,0)'); lg.addColorStop(1, 'rgba(8,22,48,.82)');
-      ctx.fillStyle = lg; ctx.fillRect(f.x, f.y + f.h * 0.58, f.w, f.h * 0.42);
-      var px = f.x + 30 * u, by = f.y + f.h - 36 * u;
-      ctx.fillStyle = GOLD; ctx.fillRect(px, by - 86 * u, 40 * u, 2 * u);
-      text(name, px, by - 40 * u, '600 ' + 34 * u + 'px ' + SANS, '#fff', 'left', f.w - 60 * u);
-      text(role, px, by, '400 ' + 21 * u + 'px ' + SANS, 'rgba(255,255,255,.78)', 'left', f.w - 60 * u);
-      ctx.restore();
-    }
-    if (g.tag.op > 0.01 && name) {
-      // the presenter's name as a dark glass pill inside the card, bottom left
-      ctx.save(); ctx.globalAlpha = g.tag.op;
-      rr(ctx, f.x, f.y, f.w, f.h, Math.min(f.r, f.w / 2)); ctx.clip();
-      var tf = '600 ' + 18 * u + 'px ' + SANS, rf = '400 ' + 16 * u + 'px ' + SANS;
-      ctx.font = tf; var nw = ctx.measureText(name).width; ctx.font = rf; var rw = role ? ctx.measureText(role).width : 0;
-      var th = 36 * u, tw = Math.min(f.w - 28 * u, 46 * u + nw + (role ? 12 * u + rw : 0)), tx = f.x + 14 * u, ty = f.y + f.h - 14 * u - th;
-      rr(ctx, tx, ty, tw, th, th / 2);
-      ctx.fillStyle = 'rgba(9,24,54,.66)'; ctx.fill();
-      ctx.lineWidth = 1 * u; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(tx + 18 * u, ty + th / 2, 3.5 * u, 0, Math.PI * 2); ctx.fillStyle = GOLD; ctx.fill();
-      var bl = ty + th / 2 + 6 * u;
-      text(name, tx + 30 * u, bl, tf, '#fff', 'left', tw - 44 * u);
-      if (role && 42 * u + nw + 40 * u < tw) text(role, tx + 42 * u + nw, bl, rf, 'rgba(255,255,255,.72)', 'left', tw - nw - 56 * u);
-      ctx.restore();
-    }
-    if (g.title.op > 0.01 && title) {
-      ctx.save(); ctx.globalAlpha = g.title.op;
-      ctx.fillStyle = GOLD; ctx.fillRect(g.title.x, g.title.y - 46 * u, 32 * u, 2 * u);
-      text(title, g.title.x, g.title.y - 6 * u, '600 ' + 30 * u + 'px ' + SANS, 'rgba(255,255,255,.94)', 'left', g.screen.w);
-      ctx.restore();
-    }
-    if (g.band.op > 0.01) {
-      ctx.save(); ctx.globalAlpha = g.band.op;
-      var m = 56 * u, base = g.band.y + Math.min(g.band.h * 0.62, 84 * u);
-      ctx.fillStyle = GOLD; ctx.fillRect(m, base - 50 * u, 36 * u, 1.5 * u);
-      text(title || 'Untitled recording', m, base, '400 ' + 36 * u + 'px ' + SERIF, '#fff', 'left', W * 0.6);
-      var ch = S.markers.filter(function (x) { return x.kind === 'chapter'; }).pop();
-      if (ch && g.screen.y > 60 * u) {
-        if ('letterSpacing' in ctx) ctx.letterSpacing = (2.5 * u).toFixed(1) + 'px';
-        text(String(ch.label).toUpperCase(), m, g.screen.y / 2 + 6 * u, '600 ' + 14 * u + 'px ' + SANS, 'rgba(255,255,255,.55)', 'left', W * 0.5);
-        if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-      }
-      if (name) text(name + (role ? '  ·  ' + role : ''), W - m, base, '500 ' + 19 * u + 'px ' + SANS, 'rgba(255,255,255,.62)', 'right', W * 0.3);
-      ctx.restore();
-    }
-    if (g.vtitle.op > 0.01) {
-      ctx.save(); ctx.globalAlpha = g.vtitle.op;
-      var lines = wrap(title || 'Untitled recording', '700 ' + 50 * u + 'px ' + SANS, W - 140 * u, 2), y = g.vtitle.y;
-      lines.forEach(function (l, i) { text(l, W / 2, y + i * 60 * u, '700 ' + 50 * u + 'px ' + SANS, '#fff', 'center'); });
-      y += (lines.length - 1) * 60 * u;
-      ctx.fillStyle = GOLD; ctx.fillRect(W / 2 - 18 * u, y + 30 * u, 36 * u, 2 * u);
-      if (name) text(name + (role ? '  ·  ' + role : ''), W / 2, y + 80 * u, '500 ' + 26 * u + 'px ' + SANS, 'rgba(255,255,255,.72)', 'center', W - 140 * u);
-      ctx.restore();
-    }
   }
   function geomFor(layout) {
     var W = canvas.width, H = canvas.height, sc = screenImg(), fc = faceImg();
@@ -393,10 +293,9 @@
     var W = canvas.width, H = canvas.height, u = S.layout === 'vertical' ? W / 1080 : Math.min(W / 1920, H / 1080);
     var g = currentGeom(now);
     S.lastGeom = g;
-    drawBg(W, H, g.bgDark);
+    drawBg(W, H);
     if (g.faceTop) { drawScreen(g, u); drawFace(g, u); }
-    else { drawFace(g, u); drawGrade(g, W, H); drawSeam(g, W, H); drawScreen(g, u); }
-    drawOverlays(g, W, H, u);
+    else { drawFace(g, u); drawScreen(g, u); }
     prompterTick(dt);
     uiTick(dt);
   }

@@ -148,7 +148,7 @@ export function studioPage(opts: { guest: boolean }) {
       </section>
       <section class="st-panel">
         <h2>Look</h2>
-        <div class="st-two">
+        <div class="st-two" style="display:none">
           <label class="st-field"><span>Name</span><input type="text" data-name maxlength="60" autocomplete="off"></label>
           <label class="st-field"><span>Role</span><input type="text" data-role maxlength="80" autocomplete="off"></label>
         </div>

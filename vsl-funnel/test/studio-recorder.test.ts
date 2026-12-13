@@ -73,7 +73,7 @@ describe('layouts', () => {
     expect(g.face.x).toBeGreaterThan(W * 0.68);
     expect(g.face.h).toBeGreaterThan(g.face.w * 1.5);
     expect(g.screen.w / g.screen.h).toBeCloseTo(16 / 9);
-    expect(g.lt.op).toBe(1);
+    expect(g.lt.op).toBe(0); // no name or role text on the video
   });
   it('spotlight: the face fills the frame left of centre, the screen is a tilted glass card on the right', () => {
     const g = C.layoutGeometry('spotlight', W, H, { srcAspect: 16 / 9, camAspect: 16 / 9 });
@@ -81,24 +81,27 @@ describe('layouts', () => {
     expect(g.face.x + g.face.w / 2).toBeLessThan(W / 2); // the face sits left, the card right
     expect(g.face.x + g.face.w).toBeGreaterThanOrEqual(W * 0.95); // any sliver left is under the grade's darkest part expect(g.face.y + g.face.h).toBeGreaterThanOrEqual(H);
     expect(g.screen.tilt).not.toBe(0); expect(g.screen.x).toBeGreaterThan(W / 2 - 50); expect(inside(g.screen)).toBe(true);
-    expect(g.faceTop).toBe(false); expect(g.grade).toBe(1);
+    expect(g.faceTop).toBe(false); expect(g.grade).toBe(0);
   });
   it('stage: screen full bleed, a wide presenter card bottom left', () => {
     const g = C.layoutGeometry('stage', W, H, {});
     expect(g.face.w / g.face.h).toBeCloseTo(16 / 9);
     expect(g.face.x).toBeLessThan(W * 0.1); expect(g.face.y + g.face.h).toBeGreaterThan(H * 0.9); expect(inside(g.face)).toBe(true);
   });
-  it('cinema: a 2.39:1 picture between bars, a small face inset inside it, a title band below', () => {
+  it('cinema: a 2.39:1 picture between bars, a small face inset inside it, no text', () => {
     const g = C.layoutGeometry('cinema', W, H, {});
     expect(g.screen.w / g.screen.h).toBeCloseTo(2.39, 2);
     expect(g.face.y + g.face.h).toBeLessThanOrEqual(g.screen.y + g.screen.h);
     expect(g.face.w).toBeLessThan(W * 0.2);
-    expect(g.band.y).toBeCloseTo(g.screen.y + g.screen.h); expect(g.band.op).toBe(1); expect(g.bgDark).toBe(1);
+    expect(g.band.op).toBe(0); expect(g.bgDark).toBe(1);
   });
-  it('vertical: face in the top half, the cropped screen card below', () => {
+  it('vertical: the screen glass card on top, the face glass card below, black caption space at the bottom', () => {
     const g = C.layoutGeometry('vertical', 1080, 1920, {});
-    expect(g.face).toMatchObject({ x: 0, y: 0, w: 1080, h: 960 });
-    expect(g.screen.y).toBeGreaterThan(900); expect(inside(g.screen, 1080, 1920)).toBe(true);
+    expect(inside(g.screen, 1080, 1920)).toBe(true); expect(inside(g.face, 1080, 1920)).toBe(true);
+    expect(g.screen.glass).toBe(1); expect(g.face.glass).toBe(1);
+    expect(g.screen.y + g.screen.h).toBeLessThan(g.face.y);
+    expect(1920 - (g.face.y + g.face.h)).toBeGreaterThan(1920 * 0.2); // room for a caption
+    expect(g.vtitle.op).toBe(0);
     expect(C.verticalCropAspect()).toBeCloseTo(g.screen.w / g.screen.h);
   });
   it('the morph interpolates every number and lands exactly on the target', () => {

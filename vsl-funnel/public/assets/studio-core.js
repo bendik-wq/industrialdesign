@@ -11,8 +11,8 @@
     { id: 'split', key: '2', label: 'Split', hint: 'Screen left, portrait face card right' },
     { id: 'spotlight', key: '3', label: 'Spotlight', hint: 'You fill the frame, the screen floats beside you' },
     { id: 'stage', key: '4', label: 'Stage', hint: 'Screen full size, presenter card bottom left' },
-    { id: 'vertical', key: '5', label: 'Vertical', hint: '9:16 for Shorts and Reels' },
-    { id: 'cinema', key: '6', label: 'Cinema', hint: 'Letterboxed 2.39:1 with a title band' },
+    { id: 'vertical', key: '5', label: 'Vertical', hint: '9:16 for Reels: screen on top, face below, room for a caption' },
+    { id: 'cinema', key: '6', label: 'Cinema', hint: 'Letterboxed 2.39:1' },
   ];
   var IDS = LAYOUTS.map(function (l) { return l.id; });
   var MAX_W = 3840, MAX_H = 2160;
@@ -89,7 +89,7 @@
     return {
       bgDark: 0,
       screen: { x: 0, y: 0, w: 0, h: 0, r: 0, tilt: 0, op: 1, glass: 0, shadow: 0 },
-      face: { x: 0, y: 0, w: 0, h: 0, r: 0, op: 1, ring: 0, shadow: 0, rim: 0 },
+      face: { x: 0, y: 0, w: 0, h: 0, r: 0, op: 1, ring: 0, shadow: 0, rim: 0, glass: 0 },
       faceTop: true, grade: 0, seam: 0,
       lt: { op: 0 }, tag: { op: 0 }, band: { op: 0, y: 0, h: 0 }, title: { op: 0, x: 0, y: 0 }, vtitle: { op: 0, y: 0 },
     };
@@ -104,12 +104,15 @@
     var src = o.srcAspect || W / H, cam = o.camAspect || 16 / 9;
     var g = base(), u, m;
     if (id === 'vertical') {
+      // Reels: the screen as a liquid-glass card on top, the face cam as a glass card below, and plain black at the
+      // bottom for a caption added in the edit. No text is drawn on the canvas.
       u = W / 1080; m = 40 * u;
-      g.face = { x: 0, y: 0, w: W, h: H * 0.5, r: 0, op: 1, ring: 0, shadow: 0, rim: 0 };
-      var ch = H * 0.38;
-      g.screen = { x: m, y: H * 0.5 - 36 * u, w: W - 2 * m, h: ch, r: 30 * u, tilt: 0, op: 1, glass: 1, shadow: 1 };
-      g.faceTop = false; g.seam = 1;
-      g.vtitle = { op: 1, y: g.screen.y + ch + 92 * u };
+      var cw = W - 2 * m, top = 72 * u, gapV = 40 * u, capH = H * 0.22;
+      var sh = cw / 1.5;
+      g.screen = { x: m, y: top, w: cw, h: sh, r: 34 * u, tilt: 0, op: 1, glass: 1, shadow: 1 };
+      var fy = top + sh + gapV;
+      g.face = { x: m, y: fy, w: cw, h: H - capH - fy, r: 34 * u, op: 1, ring: 0, shadow: 1, rim: 0, glass: 1 };
+      g.bgDark = 1;
       return g;
     }
     u = Math.min(W / 1920, H / 1080);
@@ -125,9 +128,7 @@
       var sy = Math.max(top, (H - s.h) / 2 + 24 * u);
       g.screen = { x: m + (boxW - s.w) / 2, y: sy, w: s.w, h: s.h, r: 22 * u, tilt: 0, op: 1, glass: 1, shadow: 1 };
       var fx = W * 0.68 + gap / 2;
-      g.face = { x: fx, y: m, w: W - m - fx, h: H - 2 * m, r: 28 * u, op: 1, ring: 0, shadow: 1, rim: 1 };
-      g.lt = { op: 1 };
-      g.title = { op: 1, x: g.screen.x, y: sy - 30 * u };
+      g.face = { x: fx, y: m, w: W - m - fx, h: H - 2 * m, r: 28 * u, op: 1, ring: 0, shadow: 1, rim: 0, glass: 1 };
     } else if (id === 'spotlight') {
       // a gentle push-in so the face can sit left of centre; any sliver the camera does not reach on the right is
       // under the darkest part of the grade, where the card floats
@@ -136,20 +137,18 @@
       g.face = { x: x0, y: (H - fh) / 2 - 0.04 * H, w: fw, h: fh, r: 0, op: 1, ring: 0, shadow: 0, rim: 0 };
       var c = fit(src, 0.45 * W, 0.62 * H);
       g.screen = { x: 0.715 * W - c.w / 2, y: 0.5 * H - c.h / 2, w: c.w, h: c.h, r: 18 * u, tilt: -17, op: 1, glass: 1, shadow: 1 };
-      g.faceTop = false; g.grade = 1;
+      g.faceTop = false;
     } else if (id === 'stage') {
       m = 48 * u; var pw = 500 * u, ph = pw * 9 / 16;
       g.screen = { x: 0, y: 0, w: W, h: H, r: 0, tilt: 0, op: 1, glass: 0, shadow: 0 };
-      g.face = { x: m, y: H - m - ph, w: pw, h: ph, r: 26 * u, op: 1, ring: 0, shadow: 1, rim: 1 };
-      g.tag = { op: 1 };
+      g.face = { x: m, y: H - m - ph, w: pw, h: ph, r: 26 * u, op: 1, ring: 0, shadow: 1, rim: 0, glass: 1 };
     } else if (id === 'cinema') {
       var bh = Math.min(H, W / CINEMA), by = (H - bh) / 2;
       m = 40 * u;
       g.bgDark = 1;
       g.screen = { x: 0, y: by, w: W, h: bh, r: 0, tilt: 0, op: 1, glass: 0, shadow: 0 };
       var iw = 300 * u, ih = iw * 3 / 4;
-      g.face = { x: W - m - iw, y: by + bh - m - ih, w: iw, h: ih, r: 18 * u, op: 1, ring: 0, shadow: 1, rim: 1 };
-      g.band = { op: 1, y: by + bh, h: H - by - bh };
+      g.face = { x: W - m - iw, y: by + bh - m - ih, w: iw, h: ih, r: 18 * u, op: 1, ring: 0, shadow: 1, rim: 0, glass: 1 };
     }
     return g;
   }
