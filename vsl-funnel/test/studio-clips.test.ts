@@ -101,9 +101,9 @@ async function driveClips(id: string, max = 80) {
 const run = (id: string) => sdb.prepare('SELECT * FROM studio_clip_runs WHERE video_id = ?').get(id) as Record<string, unknown>;
 const clipRows = (id: string) => sdb.prepare('SELECT * FROM studio_clips WHERE video_id = ? ORDER BY n').all(id) as Record<string, unknown>[];
 const BRAIN_PICKS = JSON.stringify({ clips: [
-  { start_sentence: 4, end_sentence: 7, scores: { hook: 9, curiosity: 8, specificity: 6, payoff: 8, clarity: 9 }, reason: 'Opens cold and lands the point.', hook: { text: 'This is the deal', accent: ['deal'] } },
-  { start_sentence: 0, end_sentence: 3, scores: { hook: 7, curiosity: 7, specificity: 5, payoff: 6, clarity: 8 }, reason: 'A clean greeting into the deal.', hook: { text: 'Book a free call: the deal', accent: ['free'] } },
-  { start_sentence: 8, end_sentence: 11, scores: { hook: 6, curiosity: 6, specificity: 5, payoff: 6, clarity: 7 }, reason: 'Repeats it.', hook: { text: 'Hello there, this is the deal', accent: ['deal'] } },
+  { start_sentence: 4, end_sentence: 7, scores: { hook: 9, curiosity: 8, specificity: 6, payoff: 8, clarity: 9 }, reason: 'Opens cold and lands the point.', hook: { text: 'This is the deal' } },
+  { start_sentence: 0, end_sentence: 3, scores: { hook: 7, curiosity: 7, specificity: 5, payoff: 6, clarity: 8 }, reason: 'A clean greeting into the deal.', hook: { text: 'Book a free call: the deal' } },
+  { start_sentence: 8, end_sentence: 11, scores: { hook: 6, curiosity: 6, specificity: 5, payoff: 6, clarity: 7 }, reason: 'Repeats it.', hook: { text: 'Hello there, this is the deal' } },
 ] });
 
 async function rawRecording() {
@@ -138,7 +138,7 @@ describe('viral clips', () => {
     expect(ask.user).toMatch(/^\[0\] 1\.0-2\.0 Hello there\./m);
     const clips = clipRows(id);
     expect(clips.map((c) => c.status)).toEqual(['ready', 'ready', 'ready']);
-    expect(clips[0]).toMatchObject({ n: 1, hook: 'This is the *deal*', score: 81, r2_key: `clips/${id}-1.mp4`, cover_key: `clips/${id}-1.jpg`, version: 1, reason: 'Opens cold and lands the point.' });
+    expect(clips[0]).toMatchObject({ n: 1, hook: 'This is the deal', score: 81, r2_key: `clips/${id}-1.mp4`, cover_key: `clips/${id}-1.jpg`, version: 1, reason: 'Opens cold and lands the point.' });
     // Claude's "free call" hook broke the house rules: replaced by a quote from the clip
     expect(String(clips[1].hook)).not.toMatch(/free/i);
     expect(String(run(id).issues)).toMatch(/clip 2: hook replaced with a quote/);
@@ -151,7 +151,8 @@ describe('viral clips', () => {
     expect(jc[0].args.slice(0, 6)).toEqual(['-ss', String(clips[0].start_s), '-t', expect.any(String), '-i', '{src}']);
     expect(jc[0].uploadUrl).toMatch(new RegExp(`/studio/blob/${id}/clip-1\\?e=`));
     expect(jc[0].coverUrl).toMatch(new RegExp(`/studio/blob/${id}/cover-1\\?e=`));
-    expect(Object.keys(jc[0].files).sort()).toEqual(['clip-1.ass', 'clip-1.txt']);
+    expect(Object.keys(jc[0].files).sort()).toEqual(['clip-1.ass', 'clip-1.txt']); // no music library: no music
+    expect(jc[0]).not.toHaveProperty('music');
     // The API: list summary, the clips, the video and the download
     const list = await (await api('/videos')).json() as { videos: { id: string; clips: unknown }[] };
     expect(list.videos.find((v) => v.id === id)!.clips).toMatchObject({ status: 'done', ready: 3, total: 3 });
@@ -186,10 +187,11 @@ describe('viral clips', () => {
     await driveClips(id);
     const clips = clipRows(id);
     expect(clips.map((c) => [c.n, c.version, c.status])).toEqual([[1, 1, 'ready'], [2, 2, 'ready'], [3, 1, 'ready']]);
-    expect(clips[1].hook).toBe('Say hello to the *deal*');
+    expect(clips[1].hook).toBe('Say hello to the deal'); // the old *accent* stars are dropped: plain white type
     const jobs = editor.seen.filter((s) => s.path === '/jobs' && s.body!.kind === 'clips').map((s) => (s.body!.clips as { n: number; files: Record<string, string> }[]));
     expect(jobs.map((j) => j.map((c) => c.n))).toEqual([[1, 2, 3], [2]]);
-    expect(jobs[1][0].files['clip-2.ass']).toMatch(/,Hook,.*Say hello.*\{\\c&H3DC8FF&\}deal\{\\c&HFFFFFF&\}/);
+    expect(jobs[1][0].files['clip-2.ass']).toMatch(/,Hook,,0,0,0,,\{[^}]*\}Say hello to the deal$/m);
+    expect(jobs[1][0].files['clip-2.ass']).not.toMatch(/\\c&H|\*/);
   });
 
   it('one clip fails: the others are ready and the failed one says why; a crashed render retries, then stops with a plain error', async () => {
@@ -217,6 +219,74 @@ describe('viral clips', () => {
     expect(await (await api(`/videos/${id}/clips`, { method: 'POST', body: JSON.stringify({ mode: 'retry' }) })).json()).toMatchObject({ status: 'rendering' });
     expect((await driveClips(id)).status).toBe('done');
     expect(clipRows(id).every((c) => c.status === 'ready')).toBe(true);
+  });
+
+  it('music: a ready track goes to the editor as a signed link with a no-music fallback; the owner can turn it off', async () => {
+    editor = fakeEditor(r2, { chunks: 6, probe: { duration: 180 } });
+    ai = fakeAi();
+    await setSettings({ ELEVENLABS_API_KEY: 'sk_test_music' });
+    await r2.put('studio/music/track-2.mp3', new Uint8Array(80_000));
+    await r2.put('studio/music/track-4.mp3', new Uint8Array(80_000));
+    const id = await rawRecording();
+    const g = await (await api(`/videos/${id}/clips`)).json() as { music: unknown };
+    expect(g.music).toEqual({ on: true, ready: 2, total: 4, configured: true });
+    await api(`/videos/${id}/clips`, { method: 'POST', body: '{}' });
+    expect((await driveClips(id)).status).toBe('done');
+    const jobsOf = () => editor!.seen.filter((s) => s.path === '/jobs' && s.body!.kind === 'clips').map((s) => s.body!.clips as { n: number; args: string[]; files: Record<string, string>; music?: { url: string }; fallback?: { args: string[]; files: Record<string, string> } }[]);
+    const jc = jobsOf()[0];
+    const tracks = jc.map((c) => /\/music-(\d)\?/.exec(c.music!.url)![1]);
+    expect(new Set(tracks)).toEqual(new Set(['2', '4'])); // rotated across the clips
+    for (const c of jc) {
+      expect(c.music!.url).toMatch(new RegExp(`^${ORIGIN}/studio/blob/${id}/music-[24]\\?e=\\d+&s=[0-9a-f]{40}$`));
+      expect(c.args).toEqual(expect.arrayContaining(['-stream_loop', '-1', '{musicStart}', '{music}']));
+      expect(c.files[`clip-${c.n}-m.txt`]).toContain('sidechaincompress');
+      expect(c.fallback!.args).not.toContain('{music}');
+      expect(Object.keys(c.fallback!.files).sort()).toEqual([`clip-${c.n}.ass`, `clip-${c.n}.txt`]);
+    }
+    // the editor reads the track through its signed link (read only)
+    const link = new URL(jc[0].music!.url);
+    const got = await call(link.pathname + link.search);
+    expect(got.status).toBe(200);
+    expect(got.headers.get('content-type')).toBe('audio/mpeg');
+    expect((await call(link.pathname + link.search, { method: 'PUT', body: 'x' })).status).toBe(405);
+    expect((await call(link.pathname.replace(/music-\d/, 'music-1') + link.search)).status).toBe(404); // the signature is per track
+    // off: the next render has no music
+    const off = await (await api(`/videos/${id}/clips/music`, { method: 'PUT', body: JSON.stringify({ on: false }) })).json() as { music: { on: boolean } };
+    expect(off.music.on).toBe(false);
+    await api(`/videos/${id}/clips/1`, { method: 'PATCH', body: JSON.stringify({ hook: 'This is the deal' }) });
+    expect((await driveClips(id)).status).toBe('done');
+    const again = jobsOf()[1];
+    expect(again.map((c) => c.n)).toEqual([1]);
+    expect(again[0]).not.toHaveProperty('music');
+    expect(events(id)).toEqual(expect.arrayContaining(['Rendering 3 clips at 1080x1920 with music', 'Clips: music off (from the next render)']));
+  });
+
+  it('the music library: one missing track per request from ElevenLabs into Studio storage', async () => {
+    await setSettings({ ELEVENLABS_API_KEY: 'sk_test_music' });
+    const seen: { url: string; body: Record<string, unknown>; key: string | null }[] = [];
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (!url.startsWith('https://api.elevenlabs.io/v1/music')) return new Response('{"error":"offline"}', { status: 503 });
+      seen.push({ url, body: JSON.parse(String(init?.body)), key: new Headers(init?.headers).get('xi-api-key') });
+      return new Response(new Uint8Array(120_000), { headers: { 'content-type': 'audio/mpeg' } });
+    });
+    try {
+      const before = await (await api('/music')).json() as { library: { ready: boolean }[]; configured: boolean };
+      expect(before.configured).toBe(true);
+      expect(before.library.every((t) => !t.ready)).toBe(true);
+      const r = await (await api('/music', { method: 'POST', body: '{}' })).json() as { made: string; missing: number };
+      expect(r).toMatchObject({ made: 'track-1', missing: 3 });
+      expect(seen[0]).toMatchObject({ url: 'https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192', key: 'sk_test_music', body: { music_length_ms: 90000, model_id: 'music_v1', force_instrumental: true } });
+      expect(r2.objs.has('studio/music/track-1.mp3')).toBe(true);
+      // a refused prompt or key: a plain error, nothing stored
+      vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ detail: { status: 'bad_prompt', message: 'The prompt names an artist.' } }), { status: 400 }));
+      const bad = await api('/music', { method: 'POST', body: '{}' });
+      expect(bad.status).toBe(409);
+      expect(((await bad.json()) as { error: string }).error).toBe('ElevenLabs music failed (400): The prompt names an artist.');
+      expect(r2.objs.has('studio/music/track-2.mp3')).toBe(false);
+    } finally {
+      vi.mocked(fetch).mockImplementation(async () => new Response('{"error":"offline"}', { status: 503 }));
+    }
   });
 
   it('refused while recording, without the editor, and while the automatic edit works on it', async () => {

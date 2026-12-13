@@ -416,7 +416,8 @@ const SCORE_LABEL = { hook: 'Hook', curiosity: 'Curiosity', specificity: 'Specif
 const VC_STAGE = { transcribing: 'Transcribing', picking: 'Finding the strongest moments', rendering: 'Rendering', done: 'Ready', failed: 'Stopped' };
 const clipsState = { vid: null, timer: null, data: null, editing: null };
 function clipsSlot(v) { return v.raw_key && v.status !== 'recording' ? `<section class="sb-vc" data-vc-root="${esc(v.id)}"><p class="sb-sec-k"><span>Viral clips</span></p><p class="sb-muted" style="margin:0">Loading…</p></section>` : ''; }
-const hookHtml = (h) => esc(String(h || '').replace(/\s+/g, ' ')).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+const plainHook = (h) => String(h || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+const hookHtml = (h) => esc(plainHook(h));
 function clipCardHtml(c, busy) {
   const scores = c.scores && typeof c.scores === 'object' ? Object.entries(SCORE_LABEL).map(([k, label]) => `<span title="${esc(label)} ${esc(c.scores[k])}/10"><i style="width:${Math.max(0, Math.min(10, Number(c.scores[k]) || 0)) * 10}%"></i>${esc(label)}</span>`).join('') : '';
   const player = c.status === 'ready' && c.url
@@ -427,7 +428,7 @@ function clipCardHtml(c, busy) {
     <div class="sb-vc-media">${player}</div>
     <div class="sb-vc-info">
       <div class="sb-vc-top"><span class="sb-vc-score" title="Viral score">${c.score != null ? esc(c.score) : '–'}<small>/100</small></span><span class="sb-muted">${esc(clock(c.start_s))}–${esc(clock(c.end_s))}${c.duration_s ? ` · ${esc(dur(c.duration_s))}` : ''}</span></div>
-      ${editing ? `<div class="sb-vc-edit"><input type="text" maxlength="80" value="${esc(c.hook)}" aria-label="Hook caption"><p class="sb-muted">Wrap a word in *stars* for the yellow accent. Up to 8 words reads best.</p><div class="sb-actions"><button class="sb-btn sb-btn-primary sb-btn-sm" data-vc="save" data-n="${c.n}">Save and render</button><button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="cancel">Cancel</button></div></div>`
+      ${editing ? `<div class="sb-vc-edit"><input type="text" maxlength="80" value="${esc(plainHook(c.hook))}" aria-label="Hook caption"><p class="sb-muted">Plain words, set in white. Up to 8 words reads best.</p><div class="sb-actions"><button class="sb-btn sb-btn-primary sb-btn-sm" data-vc="save" data-n="${c.n}">Save and render</button><button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="cancel">Cancel</button></div></div>`
         : `<p class="sb-vc-hook">${hookHtml(c.hook)}</p>`}
       ${c.reason ? `<p class="sb-vc-why">${esc(c.reason)}</p>` : ''}
       ${scores ? `<div class="sb-vc-bars" aria-label="Scores">${scores}</div>` : ''}
@@ -448,8 +449,12 @@ function clipsHtml(d) {
   else if (run?.status === 'failed') status = `<div class="sb-note bad"><span>${esc(run.error || 'Making the clips stopped.')}</span>${state.guest ? '' : '<button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="retry">Try again</button>'}</div>`;
   const by = run?.brain ? `Picked by ${run.brain === 'claude' ? 'Claude' : 'the rules scorer'}` : '';
   const make = state.guest ? '' : `<button class="sb-btn ${clips.length ? 'sb-btn-quiet' : 'sb-btn-primary'} sb-btn-sm" data-vc="make" ${!d.canMake ? `disabled title="${esc(d.reason || '')}"` : ''}>${clips.length ? 'Pick new moments' : 'Make viral clips'}</button>`;
+  // Music under the clips (default on): the toggle applies from the next render; the library is made once with ElevenLabs.
+  const m = d.music || null;
+  const musicNote = !m ? '' : !m.configured ? 'Add the ElevenLabs key under Integrations → Voice for music.' : m.ready ? `${m.ready} of ${m.total} tracks ready` : 'No tracks yet';
+  const music = m ? `<div class="sb-vc-music"><label><input type="checkbox" data-vc="music" ${m.on ? 'checked' : ''} ${state.guest ? 'disabled' : ''}> Music</label><span class="sb-muted">${esc(musicNote)}</span>${!state.guest && m.configured && m.ready < m.total ? `<button class="sb-btn sb-btn-quiet sb-btn-sm" data-vc="library">${m.ready ? 'Make the other tracks' : 'Make the music'}</button>` : ''}</div>` : '';
   const intro = !clips.length && !busy ? `<p class="sb-muted" style="margin:0 0 12px">Finds the 3 to 5 strongest 20 to 59 second moments, writes a hook caption above each from what is actually said, and renders them 9:16 for Reels, Shorts and TikTok.${!d.canMake && d.reason ? ` <strong>${esc(d.reason)}</strong>` : ''}</p>` : '';
-  return `<p class="sb-sec-k"><span>Viral clips${by ? ` · ${esc(by)}` : ''}</span>${make}</p>${intro}${status}${clips.length ? `<div class="sb-vc-grid">${clips.map((c) => clipCardHtml(c, busy)).join('')}</div>` : ''}`;
+  return `<p class="sb-sec-k"><span>Viral clips${by ? ` · ${esc(by)}` : ''}</span>${make}</p>${intro}${music}${status}${clips.length ? `<div class="sb-vc-grid">${clips.map((c) => clipCardHtml(c, busy)).join('')}</div>` : ''}`;
 }
 async function loadClips(vid, quiet) {
   clearTimeout(clipsState.timer);
@@ -462,7 +467,7 @@ async function loadClips(vid, quiet) {
     const was = clipsState.data;
     clipsState.vid = vid; clipsState.data = d;
     // Keep players that are playing: only redraw when something changed.
-    const sig = JSON.stringify([d.run && [d.run.status, Math.round((d.run.progress || 0) * 50), d.run.detail], d.clips.map((c) => [c.status, c.version, c.hook]), d.canMake, clipsState.editing]);
+    const sig = JSON.stringify([d.run && [d.run.status, Math.round((d.run.progress || 0) * 50), d.run.detail], d.clips.map((c) => [c.status, c.version, c.hook]), d.canMake, clipsState.editing, d.music]);
     if (!quiet || !was || box.dataset.sig !== sig) { box.innerHTML = clipsHtml(d); box.dataset.sig = sig; }
     if (d.run && d.run.active) clipsState.timer = setTimeout(() => loadClips(vid, true), POLL_MS);
   } catch (e) {
@@ -476,6 +481,19 @@ async function onClipsClick(b) {
   if (act === 'cancel') { clipsState.editing = null; return loadClips(vid); }
   b.disabled = true;
   try {
+    if (act === 'music') {
+      await api(`/videos/${encodeURIComponent(vid)}/clips/music`, { method: 'PUT', body: JSON.stringify({ on: b.checked }) });
+      toast(b.checked ? 'Music on from the next render' : 'Music off from the next render');
+    }
+    if (act === 'library') {
+      // one track a request (each takes up to a minute), until none is missing
+      for (let i = 0; i < 4; i++) {
+        toast('Making music (about a minute a track)');
+        const r = await api('/music', { method: 'POST', body: '{}' });
+        if (!r.missing) break;
+      }
+      toast('Music ready');
+    }
     if (act === 'make' || act === 'retry') { await api(`/videos/${encodeURIComponent(vid)}/clips`, { method: 'POST', body: JSON.stringify({ mode: act === 'retry' ? 'retry' : 'new' }) }); toast(act === 'retry' ? 'Trying again' : 'Making viral clips'); }
     if (act === 'save') {
       const input = b.closest('.sb-vc-edit')?.querySelector('input');

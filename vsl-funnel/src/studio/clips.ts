@@ -5,6 +5,7 @@ import { type EditorJob, blobUrl, editorJson, engineStatus } from './editor';
 import type { Probe } from './ffmpeg';
 import { type Analysis, LINK_TTL, POLL_MS, type TxHooks, claudePlan, plain, studioFlags, transcribeWork } from './pipeline';
 import type { Transcript } from './plan';
+import { makeNextTrack, musicLibrary, musicOn, pickTrack } from './music';
 import { type VideoRow, addEvent, delStatePrefix, getVideo, isActive, iso, parseJson, patchVideo } from './store';
 import { type Hook, type ViralPick, VIRAL_MIN_S, buildClipRender, clipTarget, hookFromStored, hookToStored, sentencesOf, validateMoments, viralPrompt } from './viral';
 
@@ -272,7 +273,7 @@ async function stepPick(rt: Runtime, v: VideoRow): Promise<Advance> {
 
 // ───────────── rendering ─────────────
 
-interface ClipsResult { clips: { n: number; ok: boolean; size?: number; duration?: number; error?: string; cover?: boolean; mode?: string; ms?: number }[] }
+interface ClipsResult { clips: { n: number; ok: boolean; size?: number; duration?: number; error?: string; cover?: boolean; mode?: string; music?: boolean; ms?: number }[] }
 
 /**
  * The container instance for one clips run: its own name per run, so every run starts a fresh instance on the
@@ -285,10 +286,17 @@ async function startClipJob(rt: Runtime, v: VideoRow, run: ClipRun, clips: ClipR
   const probe = parseJson<Probe | null>(v.probe_json, null);
   const analysis = v.analysis_key && rt.env.STUDIO ? parseJson<Analysis | null>(await (await rt.env.STUDIO.get(v.analysis_key))?.text(), null) : null;
   const p = { width: probe?.width || v.width || 1920, height: probe?.height || v.height || 1080, hasAudio: probe ? probe.hasAudio : true };
+  // Music under the voice (src/studio/music.ts): a ready track per clip, unless the owner turned it off for this video.
+  const ready = (await musicOn(rt.env, v.id)) ? (await musicLibrary(rt.env)).filter((t) => t.ready).map((t) => t.n) : [];
   const jobs = await Promise.all(clips.map(async (c) => {
     const hook: Hook = hookFromStored(c.hook);
-    const r = buildClipRender({ n: c.n, in: c.start_s, out: c.end_s, hook, probe: p, layout: v.layout, words: tr.words, silences: analysis?.silences ?? [] });
-    return { n: c.n, args: r.args, files: r.files, durationS: r.durationS, width: r.width, height: r.height, uploadUrl: await blobUrl(rt, v.id, `clip-${c.n}`, LINK_TTL), coverUrl: await blobUrl(rt, v.id, `cover-${c.n}`, LINK_TTL) };
+    const track = pickTrack(ready, v.id, c.n);
+    const r = buildClipRender({ n: c.n, in: c.start_s, out: c.end_s, hook, probe: p, layout: v.layout, words: tr.words, silences: analysis?.silences ?? [], music: track !== null });
+    return {
+      n: c.n, args: r.args, files: r.files, durationS: r.durationS, width: r.width, height: r.height,
+      ...(track !== null && r.fallback ? { music: { url: await blobUrl(rt, v.id, `music-${track}`, LINK_TTL) }, fallback: r.fallback } : {}),
+      uploadUrl: await blobUrl(rt, v.id, `clip-${c.n}`, LINK_TTL), coverUrl: await blobUrl(rt, v.id, `cover-${c.n}`, LINK_TTL),
+    };
   }));
   const body = { id: v.id, kind: 'clips', rawSize: v.raw_size, rawUrl: await blobUrl(rt, v.id, 'raw', LINK_TTL), progressUrl: await blobUrl(rt, v.id, 'progress', LINK_TTL), clips: jobs };
   const r = await editorJson<{ error?: string }>(rt.env, clipInstance(v, run), '/jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -296,7 +304,7 @@ async function startClipJob(rt: Runtime, v: VideoRow, run: ClipRun, clips: ClipR
   if (r.status >= 300) throw new Error(`The editor refused the clips: ${r.body?.error ?? r.status}`);
   await rt.env.DB.prepare(`UPDATE studio_clips SET status = 'rendering', error = NULL, updated_at = ? WHERE video_id = ? AND n IN (${clips.map(() => '?').join(',')})`).bind(iso(), v.id, ...clips.map((c) => c.n)).run();
   await patchRun(rt.env, v.id, { job_started: Date.now(), restarts, detail: `Rendering ${clips.length} clip${clips.length === 1 ? '' : 's'}` });
-  if (!restarts) await event(rt, v.id, `Rendering ${clips.length} clip${clips.length === 1 ? '' : 's'} at 1080x1920`);
+  if (!restarts) await event(rt, v.id, `Rendering ${clips.length} clip${clips.length === 1 ? '' : 's'} at 1080x1920${ready.length ? ' with music' : ''}`);
 }
 
 async function stepRender(rt: Runtime, v: VideoRow, run: ClipRun): Promise<Advance> {
@@ -384,6 +392,8 @@ export async function clipsTick(rt: Runtime, flowRunning: (id: string | null) =>
     await runClipsFor(rt, r.video_id, 30_000);
     advanced++;
   }
+  // The music library: one missing track a tick once the ElevenLabs key is in (an hour's pause after a failure).
+  if (rt.settings.ELEVENLABS_API_KEY && rt.env.STUDIO) await makeNextTrack(rt, { cron: true }).catch((e) => console.error('studio music tick', plain(e)));
   return advanced;
 }
 

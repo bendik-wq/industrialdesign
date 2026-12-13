@@ -16,7 +16,7 @@ import { getSecret } from '../lib/secret';
  */
 
 export const BLOB_PATH = '/studio/blob/';
-export const BLOB_KINDS = /^(raw|progress|thumb|edited|preview|short-[1-3]|clip-[1-5]|cover-[1-5])$/;
+export const BLOB_KINDS = /^(raw|progress|thumb|edited|preview|short-[1-3]|clip-[1-5]|cover-[1-5]|music-[1-4])$/;
 export const ID_RE = /^[a-z0-9][a-z0-9-]{7,63}$/;
 
 async function sig(env: Env, id: string, kind: string, exp: number) {

@@ -6,7 +6,8 @@
 //   - analyses it: ffprobe, silencedetect, 16 kHz mono audio chunks for Whisper, a thumbnail;
 //   - renders: runs the ffmpeg steps it is given (two-pass loudnorm: the measure step's numbers fill {loudnorm}),
 //     reports progress, and uploads each output back through signed links (R2 multipart on the Worker side);
-//   - clips: short 9:16 viral clips, each read straight from its part of the recording (see clipsJob).
+//   - clips: short 9:16 viral clips, each read straight from its part of the recording, with optional music under
+//     the voice (see clipsJob).
 //
 // Endpoints (all JSON):
 //   GET  /health                 ffmpeg version, encoders, CPUs, free disk
@@ -356,13 +357,64 @@ async function render(id, job, input) {
 
 // ───────────── viral clips ─────────────
 //
-// input: { rawUrl, rawSize, progressUrl, clips: [{ n, args, files, durationS, width, height, uploadUrl, coverUrl }] }
+// input: { rawUrl, rawSize, progressUrl, clips: [{ n, args, files, durationS, width, height, uploadUrl, coverUrl,
+//          music?: { url }, fallback?: { args, files } }] }
 // Each clip is rendered on its own (one failing clip never sinks the others). The source is the raw on this
 // machine's disk when it is complete (left there by an analyse job), else the signed link itself: ffmpeg seeks with
 // -ss before -i and reads only the clip's part over HTTP Range. A clip that fails while streaming is tried once more
 // from a full local copy. Every ffmpeg run has a hard time limit and a stall watchdog. Results per clip.
+// Music: the track is fetched once per job from its signed link, its first strong phrase found (ebur128), and the
+// clip's args get {music} and {musicStart}. A track that cannot be fetched, or a render with music that fails, falls
+// back to the same clip without music (`fallback`): music never sinks a clip.
 
 const STREAM_OPTS = ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_on_network_error', '1', '-reconnect_delay_max', '5', '-rw_timeout', '30000000'];
+
+/**
+ * Where a track's first strong phrase starts, from ffmpeg's ebur128 frame log (framelog=info, a line every 0.1 s):
+ * the first moment the momentary loudness comes within 1.5 LU of the track's integrated loudness and stays loud
+ * (the next 2 s average within 2 LU), less the 0.4 s window so the phrase is not clipped. 0 when none is found.
+ */
+export function musicOnset(log) {
+  const frames = [];
+  let integrated = null;
+  for (const line of String(log).split(/\r?\n/)) {
+    const f = /\bt:\s*([\d.]+)\s.*?\bM:\s*(-?[\d.]+|-inf)/.exec(line);
+    if (f) { frames.push({ t: Number(f[1]), m: f[2] === '-inf' ? -120 : Number(f[2]) }); continue; }
+    const i = /^\s*I:\s*(-?[\d.]+)\s*LUFS/.exec(line);
+    if (i) integrated = Number(i[1]);
+  }
+  if (!frames.length) return 0;
+  if (integrated === null || !Number.isFinite(integrated)) integrated = Math.max(...frames.map((x) => x.m)) - 6;
+  for (let k = 0; k < frames.length; k++) {
+    const x = frames[k];
+    if (x.t < 0.4 || x.m < integrated - 1.5) continue;
+    const next = frames.filter((y) => y.t > x.t && y.t <= x.t + 2);
+    const avg = next.length ? next.reduce((a, y) => a + y.m, 0) / next.length : x.m;
+    if (avg >= integrated - 2) return Math.max(0, Math.round((x.t - 0.4) * 100) / 100);
+  }
+  return 0;
+}
+
+const musicCache = new Map(); // url (without its signature) -> { file, start }
+async function prepareMusic(dir, url) {
+  const key = String(url).split('?')[0];
+  const hit = musicCache.get(key);
+  if (hit && existsSync(hit.file)) return hit;
+  const name = `music-${key.split('/').pop().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'track'}.mp3`;
+  const file = join(dir, name);
+  await withRetry('music download', async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 10_000) throw new Error(`the track is only ${buf.length} bytes`);
+    writeFileSync(file, buf);
+  }, 2);
+  const { all } = await run('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=framelog=info', '-f', 'null', '-'], { timeoutMs: 120_000, keep: 20 });
+  const out = { file, start: musicOnset(all) };
+  musicCache.set(key, out);
+  log(`music ${name}: first strong phrase at ${out.start} s`);
+  return out;
+}
 
 export async function clipsJob(id, job, input) {
   const dir = dirFor(id);
@@ -382,14 +434,21 @@ export async function clipsJob(id, job, input) {
     const t0 = Date.now();
     try {
       if (!Number.isInteger(n) || n < 1 || n > 9) throw new Error('bad clip number');
-      for (const name of Object.keys(c.files || {})) if (!NAME_RE.test(name)) throw new Error(`bad file name ${name}`);
+      const specs = [c, c.fallback].filter(Boolean);
+      for (const sp of specs) for (const name of Object.keys(sp.files || {})) if (!NAME_RE.test(name)) throw new Error(`bad file name ${name}`);
       const out = join(dir, `clip-${n}.mp4`);
       const dur = Number(c.durationS) || 30;
-      const attempt = async (src, streaming) => {
-        const fill = (a) => String(a).replace(/\{(src|dir)\}/g, (_, k) => (k === 'src' ? src : dir));
-        for (const [name, text] of Object.entries(c.files || {})) writeFileSync(join(dir, name), fill(text));
+      let music = null;
+      if (c.music?.url && c.fallback) {
+        report(base, `${label}: fetching the music`, true);
+        music = await prepareMusic(dir, c.music.url).catch((e) => { log(`clip ${n}: no music (${e.message})`); return null; });
+      }
+      const attempt = async (spec, src, streaming) => {
+        const vars = { src, dir, music: music?.file ?? '', musicStart: String(music?.start ?? 0) };
+        const fill = (a) => String(a).replace(/\{(src|dir|music|musicStart)\}/g, (_, k) => vars[k]);
+        for (const [name, text] of Object.entries(spec.files || {})) writeFileSync(join(dir, name), fill(text));
         if (existsSync(out)) rmSync(out);
-        const args = (c.args || []).map(fill);
+        const args = (spec.args || []).map(fill);
         report(base, `${label}${streaming ? ' (reading only its part of the recording)' : ''}`, true);
         await run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-progress', 'pipe:1', ...(streaming ? STREAM_OPTS : []), ...args], {
           timeoutMs: Math.max(180_000, dur * 12_000), stallMs: 120_000, keep: 60,
@@ -400,24 +459,29 @@ export async function clipsJob(id, job, input) {
         if (!(p.duration >= dur * 0.8)) throw new Error(`came out ${p.duration.toFixed(1)} s long, expected ${dur.toFixed(1)} s`);
         return p;
       };
-      let probe, mode;
-      if (localOk()) { mode = 'local'; probe = await withRetry(`clip ${n}`, () => attempt(raw, false), 2); }
-      else {
-        try { mode = 'stream'; probe = await attempt(input.rawUrl, true); }
+      const renderWith = async (spec) => {
+        if (localOk()) return { mode: 'local', probe: await withRetry(`clip ${n}`, () => attempt(spec, raw, false), 2) };
+        try { return { mode: 'stream', probe: await attempt(spec, input.rawUrl, true) }; }
         catch (e) {
           log(`clip ${n} from the link failed (${e.message}); fetching the recording`);
           report(base, 'Fetching the recording', true);
           await download(input.rawUrl, raw, rawSize, (got) => report(base, `Fetching the recording (${Math.round((100 * got) / (rawSize || got || 1))}%)`));
-          mode = 'local'; probe = await attempt(raw, false);
+          return { mode: 'local', probe: await attempt(spec, raw, false) };
         }
-      }
+      };
+      let r;
+      if (music) {
+        try { r = await renderWith(c); }
+        catch (e) { log(`clip ${n} with music failed (${e.message}); rendering it without`); music = null; r = await renderWith(c.fallback); }
+      } else r = await renderWith(c.fallback || c);
+      const { probe, mode } = r;
       const cover = join(dir, `clip-${n}.jpg`);
       await run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-ss', String(Math.min(1.2, probe.duration / 2)), '-i', out, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', cover], { timeoutMs: 60_000 }).catch((e) => log('cover failed', e.message));
       report(base + per * 0.92, `Saving clip ${i + 1}`, true);
       if (c.uploadUrl) await upload(c.uploadUrl, out, 'video/mp4');
       const hasCover = existsSync(cover);
       if (hasCover && c.coverUrl) await upload(c.coverUrl, cover, 'image/jpeg').catch((e) => log('cover upload failed', e.message));
-      results.push({ n, ok: true, size: statSync(out).size, duration: probe.duration, width: probe.width, height: probe.height, cover: hasCover, mode, ms: Date.now() - t0 });
+      results.push({ n, ok: true, size: statSync(out).size, duration: probe.duration, width: probe.width, height: probe.height, cover: hasCover, mode, music: Boolean(music), ms: Date.now() - t0 });
     } catch (e) {
       const msg = String(e?.message || e).replace(/\s+/g, ' ').slice(0, 600);
       log(`clip ${n} failed: ${msg}`);

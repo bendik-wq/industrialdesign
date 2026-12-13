@@ -251,8 +251,9 @@
 .sb-vc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; }
 .sb-vc-score { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--sb-ink); }
 .sb-vc-score small { font-size: 13px; font-weight: 600; color: var(--sb-faint); margin-left: 2px; }
-.sb-vc-hook { margin: 0; padding: 14px 16px; border-radius: 14px; background: #000; color: #fff; font-weight: 800; font-size: 20px; line-height: 1.2; letter-spacing: -.01em; text-align: center; }
-.sb-vc-hook em { font-style: normal; color: #ffc83d; }
+.sb-vc-hook { margin: 0; padding: 16px 18px; border-radius: 14px; background: #000; color: #fff; font-family: "Instrument Serif", "Times New Roman", Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.15; text-align: center; }
+.sb-vc-music { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; margin: 0 0 14px; }
+.sb-vc-music label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--sb-ink); cursor: pointer; }
 .sb-vc-why { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sb-sub); }
 .sb-vc-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .sb-vc-bars span { font-size: 11px; color: var(--sb-faint); display: grid; gap: 4px; }

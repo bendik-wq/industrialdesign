@@ -6,7 +6,8 @@ import { copyUrlToStream, iframeSrc, refreshStream, streamConfig, type StreamRow
 import { blobUrl } from './editor';
 import { brainName, kick, scanDrive, studioFlags } from './pipeline';
 import { type ClipRow, type ClipRun, RUN_ACTIVE, cannotStart, getClips, getRun, patchRun, publicClip, publicRun, rehook, startClips } from './clips';
-import { hookFromStored, hookProblems, hookToStored, pickAccent } from './viral';
+import { hookFromStored, hookProblems, hookToStored } from './viral';
+import { MUSIC_ERROR, makeNextTrack, musicKey, musicLibrary, musicOn, setMusicOn, trackByN } from './music';
 import { type EditPlan, cleanMarkers, fmtDuration } from './plan';
 import { type EventRow, type VideoRow, addEvent, delState, getState, getVideo, isActive, iso, moveTo, parseJson, patchVideo, retryTarget, setState } from './store';
 
@@ -25,8 +26,11 @@ import { type EventRow, type VideoRow, addEvent, delState, getState, getVideo, i
  *   POST   /scan                         check the Drive folder now
  *   GET    /videos/:id/clips             viral clips: the run and each clip (src/studio/clips.ts)
  *   POST   /videos/:id/clips             {mode: 'new' | 'retry'} make them (works with automatic editing off)
- *   PATCH  /videos/:id/clips/:n          {hook} the owner's hook (*accent* words), that clip re-renders
+ *   PATCH  /videos/:id/clips/:n          {hook} the owner's hook (plain words), that clip re-renders
  *   GET    /videos/:id/clips/:n/video|cover   R2 stream with Range (?download=1 for the file)
+ *   PUT    /videos/:id/clips/music      {on} music under this video's clips (default on; applies to the next render)
+ *   GET    /music                        the clips' music library (src/studio/music.ts)
+ *   POST   /music                        {track?} makes the next missing track (or remakes track n) with ElevenLabs
  * And outside admin: /studio/blob/:id/:kind (the editor container's signed links, src/studio/editor.ts).
  */
 
@@ -363,7 +367,9 @@ studioAdmin.delete('/videos/:id', async (c) => {
 async function clipsPayload(c: Context<AppEnv>, v: VideoRow) {
   const [run, clips] = await Promise.all([getRun(c.env, v.id), getClips(c.env, v.id)]);
   const why = cannotStart(runtimeFrom(c), v, run as ClipRun | null);
-  return { ok: true, run: publicRun(run as ClipRun | null), clips: (clips as ClipRow[]).map(publicClip), canMake: !why, reason: why };
+  const [on, library] = await Promise.all([musicOn(c.env, v.id), musicLibrary(c.env)]);
+  const music = { on, ready: library.filter((t) => t.ready).length, total: library.length, configured: Boolean(c.get('settings').ELEVENLABS_API_KEY) };
+  return { ok: true, run: publicRun(run as ClipRun | null), clips: (clips as ClipRow[]).map(publicClip), canMake: !why, reason: why, music };
 }
 studioAdmin.get('/videos/:id/clips', async (c) => {
   const v = await recording(c);
@@ -388,13 +394,34 @@ studioAdmin.patch('/videos/:id/clips/:n{[1-5]}', async (c) => {
   const b = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const raw = String(b.hook ?? '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!raw) return bad(c, 'Write a hook first.');
-  // Accent words: *marked* by the owner, else picked (a number, else the longest word).
-  const hook = /\*[^*]+\*/.test(raw) ? hookFromStored(raw) : { text: raw, accent: pickAccent(raw, null) };
+  // Plain white words: *stars* (the old accent marks) are dropped.
+  const hook = hookFromStored(raw);
+  if (!hook.text) return bad(c, 'Write a hook first.');
   const problems = hookProblems(hook, clip.quote ?? '', { owner: true });
   if (problems.length) return bad(c, problems[0]);
   const r = await rehook(runtimeFrom(c), v, n, hookToStored(hook));
   if (!r.ok) return bad(c, r.error, r.status);
   return c.json(await clipsPayload(c, v));
+});
+studioAdmin.put('/videos/:id/clips/music', async (c) => {
+  const v = await recording(c);
+  if (!v) return bad(c, STUDIO_COPY.notFound, 404);
+  const b = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  await setMusicOn(c.env, v.id, b.on !== false);
+  await addEvent(c.env, v.id, 'clips', b.on !== false ? 'Clips: music on (from the next render)' : 'Clips: music off (from the next render)');
+  return c.json(await clipsPayload(c, v));
+});
+studioAdmin.get('/music', async (c) => {
+  const [library, error] = await Promise.all([musicLibrary(c.env), getState(c.env, MUSIC_ERROR)]);
+  return c.json({ ok: true, configured: Boolean(c.get('settings').ELEVENLABS_API_KEY), library, error });
+});
+studioAdmin.post('/music', async (c) => {
+  const b = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  const force = Number(b.track);
+  if (b.track !== undefined && !trackByN(force)) return bad(c, 'That track was not found.', 404);
+  const r = await makeNextTrack(runtimeFrom(c), { force: b.track !== undefined ? force : undefined });
+  if (r.error) return c.json({ ok: false, error: r.error, library: r.library }, 409);
+  return c.json({ ok: true, made: r.made, library: r.library, missing: r.library.filter((t) => !t.ready).length });
 });
 studioAdmin.get('/videos/:id/clips/:n{[1-5]}/:what{video|cover}', async (c) => {
   const v = await recording(c);
@@ -440,6 +467,13 @@ export function mountStudioBlob(app: Hono<AppEnv>) {
         if (run && ((run.status === 'rendering' && b.kind === 'clips') || (run.status === 'transcribing' && b.kind === 'analyze'))) await patchRun(c.env, id, { progress: b.kind === 'analyze' ? p * 0.5 : p, detail: String(b.detail ?? 'Working').slice(0, 120) });
       }
       return c.json({ ok: true });
+    }
+    // The clips' music: read only (the editor fetches the track it was given).
+    if (kind.startsWith('music-')) {
+      if (m !== 'GET' && m !== 'HEAD') return c.json({ error: 'method' }, 405);
+      const t = trackByN(Number(kind.slice(6)));
+      if (!t || !(await bucket.head(musicKey(t)))) return c.json({ error: 'not found' }, 404);
+      return streamObject(c, bucket, musicKey(t), 'audio/mpeg');
     }
     // Outputs: thumb, edited, short-1..3, clip-1..5 and cover-1..5.
     const key = outputKey(id, kind);
