@@ -277,9 +277,10 @@ interface ClipsResult { clips: { n: number; ok: boolean; size?: number; duration
 
 /**
  * The container instance for one clips run: its own name per run, so every run starts a fresh instance on the
- * current image (an instance made before a deploy keeps the old image, which does not know the clips job).
+ * current image (an instance made before a deploy keeps the old image, which does not know the clips job). Each
+ * automatic retry gets a fresh one too, so a run that started during a deploy recovers once the rollout lands.
  */
-export const clipInstance = (v: Pick<VideoRow, 'id'>, run: Pick<ClipRun, 'created_at'>) => `clips:${v.id}:${run.created_at}`;
+export const clipInstance = (v: Pick<VideoRow, 'id'>, run: Pick<ClipRun, 'created_at' | 'tries'>) => `clips:${v.id}:${run.created_at}:${run.tries ?? 0}`;
 
 async function startClipJob(rt: Runtime, v: VideoRow, run: ClipRun, clips: ClipRow[], restarts: number) {
   const tr = await loadTranscript(rt, v);
