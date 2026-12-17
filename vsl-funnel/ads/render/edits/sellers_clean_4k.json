@@ -1,0 +1,119 @@
+{
+ "src": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/sellers/source_4k.mp4",
+ "audio": "/tmp/claude-0/s/215722619794/scratchpad/edit_sellers/a.wav",
+ "transcript": "/tmp/claude-0/s/215722619794/scratchpad/edit_sellers/t.json",
+ "work": "/tmp/claude-0/s/215722619794/scratchpad/edit_sellers/work_clean",
+ "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/sellers/sellers_clean_4k.mp4",
+ "zoom": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "zoom2": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "drop": [
+  [
+   430.7,
+   432.0
+  ]
+ ],
+ "fix": [
+  [
+   "Josh Lee",
+   "Josh Li"
+  ],
+  [
+   "Ebidar",
+   "EBITDA"
+  ],
+  [
+   "EBIT DA",
+   "EBITDA"
+  ],
+  [
+   "EBID",
+   "EBITDA"
+  ],
+  [
+   "Dan Pena",
+   "Dan Peña"
+  ],
+  [
+   "your claw",
+   "your Claude"
+  ],
+  [
+   "indiced",
+   "indicated"
+  ],
+  [
+   "the more the marrier",
+   "the more the merrier"
+  ]
+ ],
+ "censor": {
+  "cunt": "c*nt",
+  "retard": "r*tard",
+  "retarded": "r*tarded"
+ },
+ "lift": [],
+ "lift_y": 1380,
+ "captions": "none",
+ "crf": 20,
+ "chapters": [
+  [
+   0,
+   "Contact & negotiate"
+  ],
+  [
+   51.34,
+   "Find the motivated seller"
+  ],
+  [
+   117.5,
+   "The free way"
+  ],
+  [
+   311.76,
+   "With a budget"
+  ],
+  [
+   434.08,
+   "Volume and quality"
+  ],
+  [
+   631.88,
+   "Keep following up"
+  ],
+  [
+   708.94,
+   "How to negotiate"
+  ],
+  [
+   857.26,
+   "Don't convince"
+  ],
+  [
+   926.14,
+   "Be direct"
+  ],
+  [
+   1133.28,
+   "What to offer"
+  ],
+  [
+   1412.14,
+   "The vendor finance pitch"
+  ],
+  [
+   1636.5,
+   "There are thousands"
+  ]
+ ],
+ "callouts": []
+}

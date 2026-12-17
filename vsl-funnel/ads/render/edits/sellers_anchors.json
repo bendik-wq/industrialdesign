@@ -1,0 +1,193 @@
+{
+ "src": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/sellers/source_4k.mp4",
+ "audio": "/tmp/claude-0/s/215722619794/scratchpad/edit_sellers/a.wav",
+ "transcript": "/tmp/claude-0/s/215722619794/scratchpad/edit_sellers/t.json",
+ "work": "/tmp/claude-0/s/215722619794/scratchpad/edit_sellers/work",
+ "out": "/home/user/industrialdesign/vsl-funnel/ads/out/longform/sellers/sellers_edit.mp4",
+ "zoom": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "zoom2": {
+  "w": 3429,
+  "h": 1929,
+  "x": 110,
+  "y": 60
+ },
+ "drop": [],
+ "_drop_suggest": "Consider cutting the line 'Use spam and harass' (repeated unsolicited calls can breach Australian telemarketing and Spam Act rules; it also reads badly to sellers). Fill its [start,end] into drop once timed.",
+ "fix": [
+  [
+   "Josh Lee",
+   "Josh Li"
+  ],
+  [
+   "Ebidar",
+   "EBITDA"
+  ],
+  [
+   "EBIT DA",
+   "EBITDA"
+  ],
+  [
+   "EBID",
+   "EBITDA"
+  ],
+  [
+   "Dan Pena",
+   "Dan Peña"
+  ],
+  [
+   "your claw",
+   "your Claude"
+  ],
+  [
+   "indiced",
+   "indicated"
+  ],
+  [
+   "the more the marrier",
+   "the more the merrier"
+  ]
+ ],
+ "censor": {
+  "cunt": "c*nt",
+  "retard": "r*tard",
+  "retarded": "r*tarded"
+ },
+ "_timing": "Chapters and callouts carry 'say' anchors. After Whisper, set each 'at' to the source time the anchor is spoken (callout 'to' = at + its length), then drop the 'say' keys.",
+ "chapters": [
+  {
+   "say": "how to contact and negotiate with sellers",
+   "t": "Contact & negotiate"
+  },
+  {
+   "say": "how do you actually find these sellers",
+   "t": "Find the motivated seller"
+  },
+  {
+   "say": "free options right literally google and linkedin",
+   "t": "The free way"
+  },
+  {
+   "say": "let's say you've got a little bit of money",
+   "t": "With a budget"
+  },
+  {
+   "say": "the squeaky wheel gets the grease",
+   "t": "Volume and quality"
+  },
+  {
+   "say": "seven to 17 times",
+   "t": "Keep following up"
+  },
+  {
+   "say": "now how do you negotiate",
+   "t": "How to negotiate"
+  },
+  {
+   "say": "first thing is don't convince",
+   "t": "Don't convince"
+  },
+  {
+   "say": "be upfront and be direct",
+   "t": "Be direct"
+  },
+  {
+   "say": "how much do you want for your business",
+   "t": "What to offer"
+  },
+  {
+   "say": "no one's going to pay the price you're after",
+   "t": "The vendor finance pitch"
+  },
+  {
+   "say": "over 23,000 clinics in australia",
+   "t": "There are thousands"
+  }
+ ],
+ "callouts": [
+  {
+   "say": "a motivated seller is the only moving target",
+   "len": 9,
+   "k": "Focus",
+   "h": "The *motivated seller* is the only moving target."
+  },
+  {
+   "say": "literally google and linkedin",
+   "len": 14,
+   "k": "The free way",
+   "rows": [
+    "• Google Maps: find the clinics",
+    "• Google + LinkedIn: find the owner",
+    "• Call and ask for the owner"
+   ]
+  },
+  {
+   "say": "apollo my number one",
+   "len": 10,
+   "k": "With a budget",
+   "rows": [
+    "• Lead tool: owner's email",
+    "• Apollo: owner's mobile"
+   ]
+  },
+  {
+   "say": "i made like 10 calls",
+   "len": 12,
+   "k": "Why it's 'not working'",
+   "rows": [
+    "- 10 calls, then quit",
+    "+ Hundreds of calls, for months"
+   ]
+  },
+  {
+   "say": "seven to 17 times",
+   "len": 10,
+   "k": "Repetition",
+   "h": "It takes *7 to 17* touches."
+  },
+  {
+   "say": "have you ever thought about selling your business",
+   "len": 10,
+   "k": "The opener",
+   "h": "“Have you ever thought about *selling*?”"
+  },
+  {
+   "say": "first thing is don't convince",
+   "len": 14,
+   "k": "Two rules",
+   "rows": [
+    "• Don't convince",
+    "• Be upfront and direct"
+   ]
+  },
+  {
+   "say": "the average price being 3 to five times",
+   "len": 12,
+   "k": "What I offer",
+   "h": "3 to 5x EBITDA. Higher with *creative terms*."
+  },
+  {
+   "say": "here's 10 million for over 10 years",
+   "len": 16,
+   "k": "Same business, two offers",
+   "rows": [
+    "- Market: ~$4.5–6M, 40–60% upfront",
+    "+ Me: $10M over 10 years"
+   ]
+  },
+  {
+   "say": "there are over 23,000 clinics",
+   "len": 10,
+   "k": "The maths",
+   "h": "23,000 clinics. I only need *150*."
+  }
+ ],
+ "lift": [],
+ "lift_y": 1380,
+ "captions": "none",
+ "crf": 20
+}
