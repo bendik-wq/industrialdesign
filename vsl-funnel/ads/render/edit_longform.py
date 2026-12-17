@@ -31,7 +31,7 @@ def sh(cmd):
 # ---------------------------------------------------------------- 1. keep-intervals (source time)
 tr = json.load(open(spec['transcript']))
 RD = float(sh(f'ffprobe -v error -show_entries format=duration -of csv=p=0 "{SRC}"').strip())
-log = sh(f'ffmpeg -i "{spec["audio"]}" -af silencedetect=noise=-40dB:d=0.14 -f null -')
+log = sh(f'ffmpeg -i "{spec["audio"]}" -af silencedetect=noise={spec.get("silence_db", -40)}dB:d=0.14 -f null -')
 ss = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', log)]
 se = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)] + [RD]
 keep, t = [], 0.0
