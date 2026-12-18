@@ -1,3 +1,14 @@
+# v17: 'Contact and negotiate with sellers' (marker-doodle style, as v16)
+
+Three concepts on real frames from `sellers_clean_4k.mp4` (no burnt-in captions, so no clean pass needed):
+- `price` (frame 96s, finger up): "SAME BUSINESS. / MY OFFER WINS", shopfront with a crossed-out grey $6M tag (THE MARKET) and a green $10M tag with a tick (ME).
+- `no` (frame 523.5s): "THEY SAID NO. / I KEPT CALLING", phone with red NO./NOPE./NO. bubbles, a green YES!! bubble from Josh, tally marks and "7-17 CALLS".
+- `clinics` (frame 516s): "23,000 CLINICS / I ONLY NEED 150", grid of clinic doodles with five circled in yellow.
+
+Run `THUMB_D=<work dir> python3 render/thumbs/sellers_doodle.py [price no clinics]`. The work dir needs `{clean,mask}_<t>.png` (rembg isnet-general-use on the 1920 px downscale) and `fonts/CaveatBrush-Regular.ttf`. Outputs are `out/thumbs/v17_sellers_*`.
+
+---
+
 # Format v7 (current): v6 + pattern-interrupt drawings
 
 The drawings now interact with Josh and the scene instead of sitting beside the text:

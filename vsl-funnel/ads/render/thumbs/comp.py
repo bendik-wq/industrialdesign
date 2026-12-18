@@ -4,7 +4,8 @@ import sys, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
-D = '/tmp/claude-0/-home-user-industrialdesign/e0d95f09-8bea-5c75-baeb-9fbcc1b56ec1/scratchpad/thumbs/'
+import os
+D = os.environ.get('THUMB_D', '/tmp/claude-0/s/215722619794/scratchpad/thumbs/')
 F = D + 'fonts/'
 W, H = 3840, 2160
 NAVY = np.array([8, 16, 36], float)
