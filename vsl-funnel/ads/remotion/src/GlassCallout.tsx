@@ -44,13 +44,22 @@ const Rich: React.FC<{t: string; style?: React.CSSProperties; lit?: number}> = (
 
 const plain = (t: string) => t.replace(/\*/g, '');
 const lineCount = (t: string, size: number, width: number) => {
+  // an *accent* phrase renders as one inline-block, so it wraps as a single unit
+  const toks = t.split(/(\*[^*]+\*)/).flatMap((q) => (q.startsWith('*') ? [q.slice(1, -1)] : q.split(' '))).filter(Boolean);
   let lines = 1, cur = 0;
   const sp = measureText({text: ' ', fontFamily: DISPLAY_FONT, fontSize: size, fontWeight: '700'}).width;
-  for (const w of plain(t).split(' ')) {
-    const ww = measureText({text: w, fontFamily: DISPLAY_FONT, fontSize: size, fontWeight: '700', letterSpacing: '-0.02em'}).width;
+  for (const w of toks) {
+    const ww = measureText({text: w, fontFamily: DISPLAY_FONT, fontSize: size, fontWeight: '700', letterSpacing: '-0.02em'}).width * 1.03;
     if (cur && cur + sp + ww > width) { lines++; cur = ww; } else cur += (cur ? sp : 0) + ww;
   }
   return lines;
+};
+// largest font size (<= size) at which every row fits on one line in `width`
+const fitRows = (rows: string[], size: number, width: number) => {
+  let s = size;
+  const widest = (z: number) => Math.max(...rows.map((r) => measureText({text: plain(r.slice(1).trim()), fontFamily: DISPLAY_FONT, fontSize: z, fontWeight: '700', letterSpacing: '-0.02em'}).width * 1.03));
+  while (s > 28 && widest(s) > width) s -= 1;
+  return s;
 };
 
 const TXT: React.CSSProperties = {fontFamily: DISPLAY_FONT, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em', textShadow: '0 2px 14px rgba(0,0,0,0.35)'};
@@ -131,7 +140,8 @@ export const GlassCallout: React.FC<GlassCalloutProps> = (p) => {
 
   if (ready && (p.variant === 'slide' || p.variant === 'stack') && p.rows) {
     const rows = p.rows;
-    const size = Math.round(50 * k), rowH = Math.round(92 * k), w = Math.min(740, AV);
+    const rowH = Math.round(92 * k), w = Math.min(740, AV);
+    const size = fitRows(rows, Math.round(50 * k), p.variant === 'slide' ? w - 160 : AV - 110);
     const icon = (r: string) => (r[0] === '+' ? ['✓', GOOD] : r[0] === '-' ? ['✕', BAD] : ['•', '#fff']);
     if (p.variant === 'slide') { // panel grows a row at a time as each one is said
       const s = sp(0, {damping: 16, stiffness: 140, mass: 0.9});
