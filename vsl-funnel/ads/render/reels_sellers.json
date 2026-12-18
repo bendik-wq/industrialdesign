@@ -1,0 +1,99 @@
+{
+ "one_question": {
+  "src": "sellers",
+  "near": 740,
+  "from": "You need to get a yes to your first question",
+  "to": "Get the yes commitment first",
+  "hl": ["yes", "selling", "secret", "trick"],
+  "fix": [["Dan Pena", "Dan Peña"], ["QLA", "QLA"]],
+  "card": {
+   "kicker": "COLD CALL",
+   "title": "The one question that gets owners to say yes",
+   "rows": [
+    {"label": "The question", "value": "Ever thought about selling?", "say": "thought about selling your business"},
+    {"label": "Why it works", "value": "Every owner has", "say": "what business owner hasn't"},
+    {"label": "Most owners say", "value": "Yes", "tone": "good", "say": "Most business owners say yes"},
+    {"label": "Step one", "value": "Get the yes first", "tone": "good", "say": "Get the yes commitment"}
+   ]
+  }
+ },
+ "ten_calls": {
+  "src": "sellers",
+  "near": 440,
+  "cuts": [
+   ["How many calls did you make", "you literally just made 10 calls"],
+   ["You've got to make the", "more, more, more"]
+  ],
+  "hl": ["10", "three", "calls", "volume", "more"],
+  "card": {
+   "kicker": "DEAL FLOW",
+   "title": "Why you can't find a business to buy",
+   "rows": [
+    {"label": "What they did", "value": "10 calls", "tone": "bad", "say": "I made like 10 calls"},
+    {"label": "Owners reached", "value": "3. All said go away", "tone": "bad", "say": "three owners all told me"},
+    {"label": "Their verdict", "value": "Acquisitions don't work", "tone": "bad", "say": "acquisitions is"},
+    {"label": "The fix", "value": "Calls, emails, texts. More.", "tone": "good", "say": "Make the calls, send the emails"}
+   ]
+  }
+ },
+ "ghosted": {
+  "src": "sellers",
+  "near": 600,
+  "cuts": [
+   ["It takes seven to 17 times for someone", "to understand something"],
+   ["Most of the clinic owners that I'm engaged with", "what is this all about"]
+  ],
+  "hl": ["seven", "17", "ghosted", "three", "months", "persistent", "resilient"],
+  "card": {
+   "kicker": "PERSISTENCE",
+   "title": "Ghosted for 3 months. Then they picked up.",
+   "rows": [
+    {"label": "It takes", "value": "7 to 17 touches", "say": "It takes seven to 17"},
+    {"label": "My deals", "value": "Never off one call", "say": "wasn't off one phone call"},
+    {"label": "Ghosted for", "value": "3 months", "tone": "bad", "say": "ghosted for three months"},
+    {"label": "Then", "value": "They answered", "tone": "good", "say": "I might as well just answer"}
+   ]
+  }
+ },
+ "ten_vs_six": {
+  "src": "sellers",
+  "near": 1500,
+  "cuts": [
+   ["you're not gonna get your dream price", "That's a huge multiple"],
+   ["Market value, a business like this", "paid over time"]
+  ],
+  "hl": ["ten", "million", "10", "years", "multiple", "six", "seven", "upfront"],
+  "card": {
+   "kicker": "DEAL BREAKDOWN",
+   "title": "Why sellers take my offer over the market",
+   "rows": [
+    {"label": "My offer", "value": "$10M over 10 years", "tone": "good", "say": "million dollars for over ten years"},
+    {"label": "Business profit", "value": "$1.5M a year", "say": "one and a half million profit"},
+    {"label": "Market value", "value": "3-4x profit = $6-7M", "tone": "bad", "say": "what's three times one and a half"},
+    {"label": "Market terms", "value": "40-60% upfront, rest later", "tone": "bad", "say": "40 to 60 percent"}
+   ],
+   "footnote": "Illustrative example"
+  }
+ },
+ "cold_open": {
+  "src": "sellers",
+  "near": 840,
+  "cuts": [
+   ["First thing is don't convince", "sell you their business"],
+   ["Just ask", "oh tell me more"]
+  ],
+  "hl": ["convince", "selling", "no", "yes", "acquiring"],
+  "fix": [["Josh Lee", "Josh Li"], ["cash filing", "cash flowing"]],
+  "card": {
+   "kicker": "COLD CALL SCRIPT",
+   "title": "How I open every call to a business owner",
+   "rows": [
+    {"label": "Rule one", "value": "Don't convince", "say": "don't convince"},
+    {"label": "What I do", "value": "Buy profitable clinics", "say": "acquiring profitable"},
+    {"label": "The question", "value": "Ever thought about selling?", "say": "Have you ever thought about selling"},
+    {"label": "If it's a no", "value": "See you later", "tone": "bad", "say": "If it's a no"},
+    {"label": "If it's a yes", "value": "Tell me more", "tone": "good", "say": "If it's a yes"}
+   ]
+  }
+ }
+}

@@ -22,7 +22,10 @@ CROPS = {
     '30oct': (1350, 360, 1260, 1423),    # Pilates studio, full frame
     '27oct': (1570, 300, 1260, 1423),    # outdoors, full frame
 }
-PRESET = {'21oct': 'card', '22oct': 'card', '23oct': 'card', '26oct': 'card', '30oct': '30oct', '27oct': '27oct'}
+# tight framing (head near the top of frame): drop the picture 180px into the panel and fill above with a blur
+CROPS['sellers'] = (944, 0, 1912, 1841)
+DROP = {'sellers': 180}
+PRESET = {'sellers': 'sellers', '21oct': 'card', '22oct': 'card', '23oct': 'card', '26oct': 'card', '30oct': '30oct', '27oct': '27oct'}
 
 
 def words(src, t0, t1, hl=(), fixes=()):
@@ -89,6 +92,16 @@ def resolve(spec):
     return ranges
 
 
+def vf_for(spec):
+    key = spec.get('crop', PRESET[spec['src']])
+    x, y, w, h = CROPS[key]
+    if key not in DROP:
+        return f'crop={w}:{h}:{x}:{y},scale=1080:1220:flags=lanczos'
+    d = DROP[key]
+    return (f'crop={w}:{h}:{x}:{y},split[a][b];[a]scale=1080:1220,boxblur=40:2,eq=brightness=-0.08[bg];'
+            f'[b]scale=1080:{1220 - d}:flags=lanczos[fg];[bg][fg]overlay=0:{d}')
+
+
 def build(name, spec):
     if 'from' in spec or 'cuts' in spec:
         ranges = resolve(spec)
@@ -101,7 +114,7 @@ def build(name, spec):
     x, y, w, h = CROPS[spec.get('crop', PRESET[src])]
     clip = os.path.join(REM, 'public', f'reel_{name}.mp4')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t0), '-to', str(t1), '-i', os.path.join(SRC, f'{src}.mp4'),
-                    '-vf', f'crop={w}:{h}:{x}:{y},scale=1080:1220:flags=lanczos',
+                    '-vf', vf_for(spec),
                     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium',
                     '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', clip], check=True)
     card = json.loads(json.dumps(spec['card']))
@@ -122,7 +135,7 @@ def build_multi(name, spec, ranges):
     for k, (a, b) in enumerate(ranges):
         pp = os.path.join(REM, 'public', f'_part{k}.mp4')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(a), '-to', str(b), '-i', os.path.join(SRC, f'{src}.mp4'),
-                        '-vf', f'crop={w}:{h}:{x}:{y},scale=1080:1220:flags=lanczos,fps=30', '-c:v', 'libx264', '-crf', '14',
+                        '-vf', vf_for(spec) + ',fps=30', '-c:v', 'libx264', '-crf', '14',
                         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ar', '48000', '-b:a', '256k', pp], check=True)
         parts.append(pp)
     lst = os.path.join(REM, 'public', '_parts.txt')
