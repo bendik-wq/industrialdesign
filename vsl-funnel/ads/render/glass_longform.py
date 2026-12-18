@@ -132,7 +132,7 @@ for i, c in enumerate(plan['callouts']):
     if os.path.exists(seg): continue
     json.dump(props, open(f'{work}/seg_{i:02d}.json', 'w'))
     if os.environ.get('DRY'): continue
-    sh(f'cd {REM} && npx remotion render {BUNDLE or ""} GlassCallout {seg} --props={work}/seg_{i:02d}.json --concurrency=4 --crf={16 if SCALE == 1 else 19} --scale={SCALE} --log=error')
+    sh(f'cd {REM} && npx remotion render {BUNDLE or ""} GlassCallout {seg} --props={work}/seg_{i:02d}.json --concurrency={os.environ.get("GLASS_CONCURRENCY", "4")} --timeout=240000 --crf={16 if SCALE == 1 else 19} --scale={SCALE} --log=error')
 if os.environ.get('DRY'): raise SystemExit('dry run')
 
 ins = ''.join(f' -i "{s}"' for s, _, _ in segs)
