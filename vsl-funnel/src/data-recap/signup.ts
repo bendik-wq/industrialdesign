@@ -1,7 +1,7 @@
 import type { Runtime } from '../app';
 import type { VisitorCtx } from '../lib/identity';
 import { newId, newRefCode } from '../lib/ids';
-import { cleanName, getLead, getLeadByEmail, linkVisitor, validateEmail } from '../funnel/leads';
+import { type Lead, cleanName, getLead, getLeadByEmail, linkVisitor, validateEmail } from '../funnel/leads';
 import { ApplicationError, attributionFor } from '../funnel/application';
 import { identityFromLead, identityFromVisitor, track } from '../tracking/track';
 
@@ -51,5 +51,28 @@ export async function dataRecapSignup(rt: Runtime, v: VisitorCtx, body: Record<s
 
   const id = newLead ? identityFromVisitor(v, null, lead.id) : await identityFromLead(rt.env, lead.id);
   await track(rt, id, { name: 'data_recap_signup', source: 'server', path: PATH, props: { new_lead: newLead } });
+  if (!lead.unsubscribed_at) rt.waitUntil(sendConfirmation(rt, lead).then(() => undefined).catch((e) => console.error('data-recap email failed', e)));
   return { ok: true };
+}
+
+/** The "you're on the list" email: at most once per lead, ever (sendOnce keys on lead, sequence and step). */
+export async function sendConfirmation(rt: Runtime, lead: Lead) {
+  const { sendOnce } = await import('../live/mail');
+  const { safeFirstName } = await import('../lib/text');
+  return sendOnce(rt, lead, 'data-recap', 1, 'data_recap_confirm', confirmationEmail(safeFirstName(lead.first_name) ?? 'there', `${rt.origin}${PATH}`), { unsubscribe: true });
+}
+
+export function confirmationEmail(name: string, href: string) {
+  return {
+    subject: "You're on the list: The Data Dividend with Josh Li",
+    preheader: "We'll email you the date of the first session and your link.",
+    heading: "You're on the list",
+    paras: [
+      `Hi ${name},`,
+      "Thanks for signing up for The Data Dividend, a free live training with Josh Li on getting paid to license the data your business already owns, and on buying competitors with seller finance.",
+      "The first session isn't scheduled yet. When it is, we'll email you the date and your link to join. It's free, about 60 minutes, with live Q&A at the end.",
+      "If you didn't sign up, ignore this email and you won't hear from us about it again.",
+    ],
+    button: { label: 'See what it covers', href },
+  };
 }

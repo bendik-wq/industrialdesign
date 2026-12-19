@@ -77,6 +77,13 @@ beforeEach(async () => {
 });
 
 describe('data-recap: page and interest list', () => {
+  it('confirmation email passes the copy rules', async () => {
+    const { auditEmail } = await import('../src/content/copy-rules');
+    const { confirmationEmail } = await import('../src/data-recap/signup');
+    const m = confirmationEmail('Dana', 'https://apply.test/data-recap');
+    expect(auditEmail({ subject: m.subject, preheader: m.preheader, body: m.paras })).toEqual([]);
+  });
+
   it('serves the page', async () => {
     expect((await browser().call('/data-recap')).status).toBe(200);
   });
@@ -92,6 +99,11 @@ describe('data-recap: page and interest list', () => {
     expect(leads[0]).toMatchObject({ first_name: 'Dana', email: 'dana@example.com', phone: null });
     expect(q("SELECT tag, source FROM lead_tags WHERE lead_id = ?", leads[0].id)).toEqual([{ tag: 'data-recap:interest', source: 'data-recap' }]);
     expect(q("SELECT lead_id FROM events WHERE name = 'data_recap_signup'")).toEqual([{ lead_id: leads[0].id }]);
+    // One confirmation email (simulated without an email key), never a second for the same lead.
+    expect(q("SELECT template, to_email, status FROM emails WHERE sequence = 'data-recap'")).toEqual([{ template: 'data_recap_confirm', to_email: 'dana@example.com', status: 'simulated' }]);
+    await b.post('/api/data-recap', { first_name: 'Dana', email: 'dana@example.com' });
+    await settle();
+    expect(q("SELECT COUNT(*) AS n FROM emails WHERE sequence = 'data-recap'")).toEqual([{ n: 1 }]);
 
     // Someone else typing the same address: no second lead, no change to the first, no duplicate tag.
     const other = browser('198.51.100.9');
