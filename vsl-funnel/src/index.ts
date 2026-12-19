@@ -273,6 +273,7 @@ app.get('/book', withVisitor, bookPage);
 app.get('/breakout', withVisitor, breakoutPage);
 app.get('/resources', withVisitor, resourcesPage);
 app.get('/privacy', withVisitor, staticPage('/privacy.html', 'Privacy policy'));
+app.get('/data-recap', withVisitor, (c) => c.env.ASSETS.fetch(new Request(new URL('/data-recap.html', c.req.url)))); // The Data Dividend training page (interest list: POST /api/data-recap)
 
 // ── Public APIs, tracked links, webhooks ──
 app.route('/sign', sign);

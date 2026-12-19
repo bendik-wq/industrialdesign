@@ -23,6 +23,7 @@ import { createSprintCheckout, unlockSprint } from '../webinar/sprint';
 import { mountLiveApi } from '../live/funnel-routes';
 import { challengeApi } from '../challenge/routes';
 import { mountQuizApi } from '../quiz/routes';
+import { dataRecapSignup } from '../data-recap/signup';
 
 export const api = new Hono<AppEnv>();
 
@@ -414,3 +415,12 @@ api.post('/voice/start', async (c) => {
 // ── Live webinar funnel and the engagement deposit (src/live/routes.ts) ──
 mountLiveApi(api);
 mountQuizApi(api); // the acquisition readiness quiz: /api/quiz/* (src/quiz)
+// The Data Dividend page's interest list (/data-recap): first name and email, tagged data-recap:interest.
+api.post('/data-recap', async (c) => {
+  try {
+    const body = (await readJson<Record<string, unknown>>(c.req.raw)) ?? {};
+    return c.json(await dataRecapSignup(runtimeFrom(c), c.get('visitor'), body));
+  } catch (err) {
+    return errorResponse(c, err);
+  }
+});

@@ -11,3 +11,6 @@ docs/webinar-refs/
 public/admin/deck-img/
 public/assets/deck/img/
 docs/dealmaker-deck-notes.md
+# The Melton clinic photo comes from Josh's deck (deck-img/jc-clinic.jpg): never committed; the deploy uploads it from disk.
+public/assets/data-recap/melton.jpg
+public/assets/data-recap/josh.jpg

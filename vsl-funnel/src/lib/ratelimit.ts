@@ -128,6 +128,7 @@ export const HANDLER_LIMITS: { method: string; path: string; limit: string; wher
   { method: 'POST', path: '/api/voice/start', limit: 'VOICE_AGENT.webCallsPerDay per lead per day', where: 'src/routes/api.ts' },
   { method: 'POST', path: '/api/webinar/register', limit: '8 sign-ups per IP per hour', where: 'src/webinar/webinar.ts register' },
   { method: 'POST', path: '/api/live/register', limit: '8 sign-ups per IP per hour', where: 'src/live/events.ts registerLive' },
+  { method: 'POST', path: '/api/data-recap', limit: '8 sign-ups per IP per hour', where: 'src/data-recap/signup.ts dataRecapSignup' },
   { method: 'POST', path: '/api/challenge/register', limit: '8 sign-ups per IP per hour', where: 'src/challenge/payments.ts registerChallenge' },
   { method: 'POST', path: '/api/quiz/lead', limit: '8 new quiz leads per IP per hour (plus Turnstile), 3 result emails per lead per hour', where: 'src/quiz/quiz.ts submitQuizLead' },
   { method: 'POST', path: '/api/quiz/register', limit: '8 sign-ups per IP per hour (the masterclass or live registration it calls)', where: 'src/webinar/webinar.ts register, src/live/events.ts registerLive' },

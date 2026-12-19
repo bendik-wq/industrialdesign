@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>The Data Dividend · free live training with Josh Li · G&amp;L M&amp;A Advisory</title>
+<meta name="description" content="Free 60-minute live training with Josh Li: get paid to license the data your business already owns, then roll up competitors with seller finance and use their data to help pay down the debt.">
+<link rel="canonical" href="https://apply.grosfjeld-li.com/data-recap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<style>
+/* Mirrors the main G&L lander (apply.grosfjeld-li.com): centred Newsreader headline with an italic accent, soft blue glow,
+   navy frame with Josh, full-width gradient CTA, grey band with a white card, centred FAQ. */
+:root { --ink:#0d1526; --ink-2:#454e63; --ink-3:#6b7387; --line:#e6e8ee; --band:#f6f7f9; --navy:#12336a; --navy-d:#0e1a45; }
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.6 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px} .narrow{max-width:800px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;letter-spacing:-.015em;text-wrap:balance}
+p{margin:0;color:var(--ink-2)}
+.bar{border-bottom:1px solid var(--line);background:#fff;position:relative;z-index:2}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;height:68px}
+.logo{font:500 21px Newsreader,serif}
+.btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border:0;border-radius:6px;cursor:pointer;text-decoration:none;color:#fff;
+ font:600 15px Inter,sans-serif;background:linear-gradient(#24508f,#12336a 48%,#0b2553);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(13,21,38,.2),0 12px 28px -12px rgba(15,44,92,.6);transition:filter .15s}
+.btn:hover{filter:brightness(1.1)} .btn.sm{height:36px;padding:0 14px;font-size:13.5px}
+.btn.big{width:100%;padding:18px 20px;font-size:clamp(20px,2.4vw,27px);font-weight:600;letter-spacing:-.01em}
+.btn.big small{font-size:13px;font-weight:400;opacity:.8;margin-top:2px;letter-spacing:0}
+
+.hero{position:relative;text-align:center;padding:44px 0 64px}
+.hero::before{content:"";position:absolute;inset:-60px 0 0;z-index:-1;pointer-events:none;
+ background:radial-gradient(520px 340px at 12% 45%,rgba(120,140,230,.16),transparent 70%),radial-gradient(560px 380px at 90% 40%,rgba(120,140,230,.14),transparent 70%),radial-gradient(900px 400px at 50% 0,rgba(80,110,200,.08),transparent 70%)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:18px}
+.kicker i{width:7px;height:7px;border-radius:50%;background:#1f9d55;box-shadow:0 0 0 3px rgba(31,157,85,.15)}
+h1{font-size:clamp(36px,4.6vw,60px);line-height:1.08;max-width:17em;margin:0 auto}
+h1 em{font-style:italic}
+
+/* the navy frame, same as the main lander's VSL frame */
+.frame{position:relative;margin:36px auto 28px;max-width:900px;border-radius:10px;overflow:hidden;text-align:left;color:#fff;
+ background:radial-gradient(700px 380px at 75% 20%,rgba(70,90,190,.55),transparent 70%),linear-gradient(135deg,#101c4d,#0b1438 60%,#0a1230);
+ box-shadow:0 40px 80px -36px rgba(13,26,69,.7);display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);padding:clamp(18px,3vw,32px)}
+.frame .p{border-radius:6px;overflow:hidden;position:relative;background:#eceae6;aspect-ratio:4/5}
+.frame .p img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.frame .p span{position:absolute;left:10px;bottom:10px;right:10px;font-size:12px;line-height:1.35;padding:8px 10px;border-radius:6px;background:rgba(11,20,56,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.frame .p span b{display:block;font-weight:600}
+.frame .lab{font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.02em}
+.frame .big{font:500 clamp(54px,7vw,92px)/1 Newsreader,serif;letter-spacing:-.03em;margin:6px 0 4px}
+.frame .big em{font-size:.45em;font-style:italic;color:rgba(255,255,255,.7);letter-spacing:0}
+.frame .q{font-size:14px;color:rgba(255,255,255,.72);max-width:30em}
+.steps{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.14)}
+.steps li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.steps b{font:italic 500 19px Newsreader,serif;color:rgba(255,255,255,.55)}
+.steps h3{font:600 15.5px Inter,sans-serif;letter-spacing:-.01em} .steps p{font-size:13.5px;color:rgba(255,255,255,.66)}
+.cta{max-width:900px;margin:0 auto}
+.pill{display:inline-flex;align-items:center;gap:12px;margin-top:18px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;box-shadow:0 6px 18px -12px rgba(13,21,38,.3)}
+.pill strong{display:block;font-size:15px} .pill small{font-size:12.5px;color:var(--ink-3)}
+
+.clinics{padding:0 0 88px}
+.clinics .lab{text-align:center;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.clinics h2{text-align:center;margin:8px 0 28px}
+.cl{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;margin:0 auto}
+.cl figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -30px rgba(13,21,38,.35)}
+.cl .ph{aspect-ratio:16/10;background:linear-gradient(135deg,#101c4d,#0b1438);position:relative;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font:italic 500 22px Newsreader,serif}
+.cl .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cl .ph .badge{position:absolute;left:12px;top:12px;font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:5px 8px;border-radius:5px;background:rgba(11,20,56,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:1}
+.cl figcaption{padding:18px 20px}
+.cl h3{font-size:21px} .cl p{font-size:14px;margin-top:4px}
+.cl ul{margin:10px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--ink-2)}
+.cl li{padding:3px 0 3px 18px;position:relative} .cl li::before{content:"✓";position:absolute;left:0;color:#1f9d55;font-weight:700}
+@media (max-width:760px){.cl{grid-template-columns:1fr}}
+.band{background:var(--band);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:80px 0;text-align:center}
+h2{font-size:clamp(30px,3.4vw,42px);line-height:1.1}
+.sub{margin:10px 0 28px;font-size:15px}
+.card{max-width:540px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px;text-align:left;box-shadow:0 18px 40px -28px rgba(13,21,38,.35)}
+.card .when{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.card .when span{color:var(--navy)}
+.card label{display:block;font-size:13.5px;font-weight:500;margin:16px 0 6px}
+.card input{width:100%;height:50px;border:1px solid var(--line);border-radius:6px;padding:0 14px;font:inherit;color:var(--ink);background:#fff}
+.card input:focus{outline:2px solid rgba(36,80,143,.25);border-color:#9fb2d4}
+.card .btn{width:100%;height:54px;margin-top:20px;font-size:16.5px}
+.note{font-size:12.5px;color:var(--ink-3);margin-top:12px} .note a{color:var(--ink-2)}
+.pv{font-size:14px;color:#8a1c1c;margin-top:10px}.pv.ok{color:#14733f;font-weight:500}
+
+.faq{padding:88px 0}
+.faq h2{text-align:center;margin-bottom:28px}
+details{border-top:1px solid var(--line)} details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:18px 0;font-weight:500;font-size:15.5px;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--ink-3);font-size:20px;line-height:1;transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding-bottom:18px;font-size:15px}
+.host{display:flex;gap:16px;align-items:center;margin-top:44px;padding:18px;border:1px solid var(--line);border-radius:10px}
+.host img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:top}
+.host h3{font-size:20px} .host p{font-size:14px}
+footer{background:var(--band);border-top:1px solid var(--line);padding:40px 0 56px;font-size:12px;color:var(--ink-3)}
+footer p{color:var(--ink-3);margin-bottom:8px;line-height:1.6}
+
+@media (max-width:760px){
+ .hero{padding:28px 0 56px}
+ .frame{grid-template-columns:minmax(0,1fr)} .frame .p{aspect-ratio:16/11}
+ .band,.faq{padding:60px 0}
+ .card{padding:20px}
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap"><div class="logo">G&amp;L M&amp;A Advisory</div><a class="btn sm" href="#seat">Save my seat</a></div></header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="kicker"><i></i>Free live training with Josh Li · first date by email</div>
+    <h1>Get paid <em>$500k–$5M for your data.</em> Then roll up competitors and recapitalize them.</h1>
+
+    <div class="frame">
+      <div class="p"><img src="/assets/data-recap/josh.jpg" alt="Josh Li" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><span><b>Josh Li</b>Founder, JC Health Group · Co-founder, G&amp;L</span></div>
+      <div>
+        <div class="lab">Quoted to JC Health Group for its clinic data</div>
+        <div class="big">US$500k+</div>
+        <p class="q">By an AI data buyer. A quote, not a closed deal. In 60 minutes Josh shows how it happened, and how buying competitors with seller finance turns one data set into many.</p>
+        <ul class="steps">
+          <li><b>01</b><div><h3>Price your data</h3><p>What AI buyers pay for: volume, history, structure, rights.</p></div></li>
+          <li><b>02</b><div><h3>Roll up with seller finance</h3><p>Josh's 3C model for buying competitors without years of saving.</p></div></li>
+          <li><b>03</b><div><h3>Recapitalize the deal</h3><p>Use licensing income from the data you buy to help pay down the debt.</p></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cta">
+      <a class="btn big" href="#seat">Save my free seat →<small>Free · live · about 60 minutes</small></a>
+      <div class="pill"><span aria-hidden="true">📈</span><div><strong>Google → Reddit: US$60M a year</strong><small>for licensing its data to train AI (Reuters, Feb 2024)</small></div></div>
+    </div>
+  </div>
+</section>
+
+
+<section class="clinics">
+  <div class="wrap">
+    <div class="lab">Josh's clinics</div>
+    <h2>Two clinics. <em>Both 100% seller financed.</em></h2>
+    <div class="cl">
+      <figure>
+        <div class="ph"><span class="badge">Deal 2 · now 3× the size</span>Paramount Physiotherapy<img src="/assets/data-recap/paramount.jpg" alt="Inside Paramount Physiotherapy's new Williamstown clinic" style="object-position:40% 50%" onerror="this.remove()"></div>
+        <figcaption><h3>Paramount Physiotherapy</h3><p>Williamstown, Melbourne</p>
+          <ul><li>100% seller financed over 36 months</li><li>No personal guarantee, no security</li><li>Now in a facility three times the size</li></ul></figcaption>
+      </figure>
+      <figure>
+        <div class="ph"><span class="badge">Deal 1</span>Melton Physiotherapy<img src="/assets/data-recap/melton.jpg" onerror="this.remove()" alt="Melton Physiotherapy &amp; Sports Medicine Clinic"></div>
+        <figcaption><h3>Melton Physiotherapy</h3><p>Melton, Melbourne</p>
+          <ul><li>100% seller financed, 7 years at 4%</li><li>9 months before the first payment</li><li>No personal guarantee, no security</li></ul></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="seat">
+  <div class="wrap">
+    <h2>Save your seat</h2>
+    <p class="sub">Free. We'll email you the date of the first session and your link.</p>
+    <form class="card" id="dr-form" novalidate>
+      <div class="when">First session · <span>date by email</span></div>
+      <label for="fn">First name</label><input id="fn" name="first_name" type="text" autocomplete="given-name" required>
+      <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required>
+      <button class="btn" type="submit" id="dr-btn">Save my seat</button>
+      <p class="note">We'll only email you about this training. Unsubscribe any time. <a href="/privacy">Privacy</a></p>
+      <p class="pv" id="dr-msg" role="status" hidden></p>
+    </form>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap narrow">
+    <h2>Before you register</h2>
+    <details><summary>Will my data get $500k–$5M?</summary><p>Maybe not, and maybe nothing. The range is a goal, not a promise: the only quote behind it is JC Health Group's US$500k+. That quote reflects one group's volume, history and rights, and many data sets aren't licensable at all. The training shows how to judge yours.</p></details>
+    <details><summary>Is licensing customer or patient data legal?</summary><p>Personal information can't simply be sold. Licensing means de-identified data used within privacy law (Australia's Privacy Act, HIPAA in the US, GDPR in the EU and Norway) and the consents you hold. Data you buy with a business comes with the seller's consents only. Get your own legal advice before any deal.</p></details>
+    <details><summary>What does "recapitalize" mean here?</summary><p>Using licensing income from an acquired business's data to help pay down the debt used to buy it, where that data can lawfully be licensed. It doesn't remove the deal's risk.</p></details>
+    <details><summary>Will you sell something?</summary><p>At the end Josh explains how to work with G&amp;L if it's a fit. No obligation, and the training stands on its own.</p></details>
+    <div class="host"><img src="/assets/data-recap/josh.jpg" alt="" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><div><h3>Josh Li</h3><p>Founder of JC Health Group. Josh has bought two businesses with 100% seller finance, and works with owners to do the same.</p></div></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Education only, not financial, legal, tax or privacy advice. We don't promise your data will attract an offer, that you'll buy a business, or that you'll earn any amount. The US$500,000+ figure is a quote JC Health Group received for its own data: not typical, not a guarantee, not a closed sale. The US$5M upper end of the headline is not based on a quote we have received. Licensing customer or patient data may need de-identification, consent and legal review. Buying a business involves debt, costs, sometimes personal guarantees, and the risk of losing money.</p>
+    <p>© 2026 G&amp;L M&amp;A Advisory · <a href="/privacy" style="color:inherit">Privacy</a></p>
+  </div>
+</footer>
+
+<script>
+// Interest list: POST /api/data-recap (first name + email). No session is scheduled yet, so no date is shown.
+(function () {
+  const f = document.getElementById('dr-form'), b = document.getElementById('dr-btn'), m = document.getElementById('dr-msg');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { first_name: f.first_name.value, email: f.email.value };
+    b.disabled = true; m.hidden = true; m.className = 'pv';
+    try {
+      const r = await fetch('/api/data-recap', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) { f.querySelectorAll('input,button').forEach((el) => { el.disabled = true; }); m.className = 'pv ok'; m.textContent = "You're on the list. We'll email you the date of the first session and your link."; }
+      else { m.textContent = j.error || 'Something went wrong — please try again.'; b.disabled = false; }
+    } catch { m.textContent = 'Something went wrong — please check your connection and try again.'; b.disabled = false; }
+    m.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
