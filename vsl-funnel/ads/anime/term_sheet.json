@@ -1,0 +1,22 @@
+{
+ "title": "THE TERM SHEET",
+ "logline": "One night, one boardroom, one retiring owner. A fund offers cash. A 25-year-old with no money offers more, and wins on structure.",
+ "style": "2D anime, hand-drawn cel shading, 90s theatrical anime film look, bold ink lines, dramatic rim lighting, high contrast, film grain, cinematic camera, sakuga-quality motion, 16:9",
+ "characters": {
+  "kai": "Kai, a lean young dealmaker in his mid twenties, black t-shirt, messy black hair swept back, calm sharp eyes, a single folded sheet of paper in his hand",
+  "seller": "Mr. Hara, a silver-haired clinic owner in his late sixties, tired kind face, cardigan over a shirt, sitting at the head of a long table",
+  "fund": "three private equity bankers in dark tailored suits, slicked hair, cold smiles, a silver briefcase"
+ },
+ "shots": [
+  {"id": "01_city", "dur": 5, "prompt": "Establishing shot. Rain-soaked neon city at night, a single glass skyscraper with its top-floor boardroom lit gold, camera slowly pushes in through falling rain, lightning flashes behind the tower, ominous and grand."},
+  {"id": "02_arrival", "dur": 5, "prompt": "{kai} walks through heavy rain toward the tower entrance, low angle tracking shot, puddles reflecting neon, his phone screen glows in his hand, wind pulls at his shirt, determined expression."},
+  {"id": "03_boardroom", "dur": 5, "prompt": "Wide shot of a dark boardroom at night. {seller} sits at the head of a long table. On one side {fund}, on the other side {kai} alone. Rain streaks the floor-to-ceiling window behind them. Tense silence, slow dolly in."},
+  {"id": "04_fund_offer", "dur": 5, "prompt": "Close-up: one of {fund} slams the silver briefcase onto the table, it snaps open with a burst of red light and glowing holographic red numbers '$6M' rising from it, speed lines, aggressive smirk, papers fly."},
+  {"id": "05_seller_doubt", "dur": 5, "prompt": "Extreme close-up of {seller}'s eyes, reflecting the red numbers, sweat drop, he looks down at his hands, quiet hesitation, soft rain sound mood, shallow depth of field."},
+  {"id": "06_kai_move", "dur": 5, "prompt": "{kai} calmly slides a single sheet of paper across the long table, camera follows the paper in slow motion, golden light trails behind it, the table reflections ripple like water, anime power-up moment."},
+  {"id": "07_reveal", "dur": 5, "prompt": "The sheet stops in front of {seller}. Glowing gold text rises from it: '$10M / 10 YEARS'. A shockwave of golden wind blows through the room, the bankers' ties and papers whip back, {seller}'s eyes widen in classic anime shock."},
+  {"id": "08_handshake", "dur": 5, "prompt": "Dramatic close-up handshake between {kai} and {seller} over the table, a burst of golden light and lightning crackles outward, the red holographic numbers shatter like glass in the background, slow motion."},
+  {"id": "09_dawn", "dur": 5, "prompt": "{kai} walks out of the tower into sunrise, the rain has stopped, golden light breaks through clouds over the city, camera cranes up, triumphant, wind and birds, final heroic shot."}
+ ],
+ "notes": "Original characters and story, no existing anime IP. Figures are the illustrative $10M-over-10-years vs $6M example from Josh's sellers video. Add music and a title card in post."
+}
