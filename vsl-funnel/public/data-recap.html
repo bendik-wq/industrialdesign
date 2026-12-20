@@ -28,18 +28,16 @@ p{margin:0;color:var(--ink-2)}
 .btn.big small{font-size:13px;font-weight:400;opacity:.8;margin-top:2px;letter-spacing:0}
 
 .hero{position:relative;text-align:center;padding:44px 0 64px}
-.hero::before{content:"";position:absolute;inset:-60px 0 0;z-index:-1;pointer-events:none;
- background:radial-gradient(520px 340px at 12% 45%,rgba(120,140,230,.16),transparent 70%),radial-gradient(560px 380px at 90% 40%,rgba(120,140,230,.14),transparent 70%),radial-gradient(900px 400px at 50% 0,rgba(80,110,200,.08),transparent 70%)}
 .kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:18px}
 .kicker i{width:7px;height:7px;border-radius:50%;background:#1f9d55;box-shadow:0 0 0 3px rgba(31,157,85,.15)}
 h1{font-size:clamp(36px,4.6vw,60px);line-height:1.08;max-width:17em;margin:0 auto}
 h1 em{font-style:italic}
-.lede{max-width:40em;margin:18px auto 0;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:var(--ink-2)}
+.lede{max-width:40em;margin:18px auto 0;text-wrap:balance;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:var(--ink-2)}
 
 
 /* the navy frame, same as the main lander's VSL frame */
 .frame{position:relative;margin:32px auto 28px;max-width:900px;border-radius:10px;overflow:hidden;text-align:left;color:#fff;
- background:radial-gradient(700px 380px at 75% 20%,rgba(70,90,190,.55),transparent 70%),linear-gradient(135deg,#101c4d,#0b1438 60%,#0a1230);
+ background:#0e1a45;
  box-shadow:0 40px 80px -36px rgba(13,26,69,.7);display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);padding:clamp(18px,3vw,32px)}
 .frame .p{border-radius:6px;overflow:hidden;position:relative;background:#eceae6;aspect-ratio:4/5}
 .frame .p img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
@@ -112,8 +110,8 @@ footer p{color:var(--ink-3);margin-bottom:8px;line-height:1.6}
 <section class="hero">
   <div class="wrap">
     <div class="kicker"><i></i>Free live training with Josh Li · first date by email</div>
-    <h1>The data your business already has could be worth <em>$500k–$5M</em> to AI companies.</h1>
-    <p class="lede">Josh Li's clinic group was quoted over US$500,000 for its data. In this free 60&#8209;minute training he shows you how to price yours, then how to buy your competitors with seller finance and let their data help pay for the deal.</p>
+    <h1>AI companies are buying business data. <em>Yours could be worth $500k–$5M.</em></h1>
+    <p class="lede">Josh Li's clinic group was quoted US$500k+ for its data. In 60 minutes, he'll show you how to price yours.</p>
 
     <div class="frame">
       <div class="p"><img src="/assets/data-recap/josh.jpg" alt="Josh Li" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><span><b>Josh Li</b>Founder, JC Health Group · Co-founder, G&amp;L</span></div>
