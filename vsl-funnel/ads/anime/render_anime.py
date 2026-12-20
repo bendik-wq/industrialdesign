@@ -14,8 +14,10 @@ for s in spec['shots']:
     if args and s['id'] not in args: continue
     p = s['prompt'].format(**spec['characters']) + ' Style: ' + spec['style']
     # kling-4.5-preview schema: prompt, duration (int 4-45), aspect_ratio, resolution (1080p|480p), generate_audio
+    sfx = os.environ.get('SFX', '1') == '1' and s.get('sfx')
+    if sfx: p += f" Sound: only these sound effects: {s['sfx']}. No music, no speech, no voices."
     inp = {'prompt': p, 'duration': int(s['dur']), 'aspect_ratio': '16:9',
-           'resolution': os.environ.get('RES', '1080p'), 'generate_audio': False}
+           'resolution': os.environ.get('RES', '1080p'), 'generate_audio': bool(sfx)}
     if '--quote' in sys.argv:
         print(s['id'], json.dumps(vidlab.quote(model, inp))); continue
     f = os.path.join(out, s['id'] + '.mp4')
