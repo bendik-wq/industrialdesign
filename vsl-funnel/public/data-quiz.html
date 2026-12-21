@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>Data Value Score · What would AI companies pay for your data? · G&amp;L M&amp;A Advisory</title>
+<meta name="description" content="A 60-second quiz for business owners: get your Data Value Score, the two gaps holding it back, and how to use your data to roll up competitors with no money down.">
+<link rel="canonical" href="https://apply.grosfjeld-li.com/data-quiz">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<style>
+/* Same look as /data-recap (main G&L lander): Newsreader + Inter, navy, flat colours, no gradients behind content. */
+:root{--ink:#0d1526;--ink-2:#454e63;--ink-3:#6b7387;--line:#e6e8ee;--band:#f6f7f9;--navy:#12336a;--navy-d:#0e1a45;--ok:#1f9d55}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.6 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;letter-spacing:-.015em;text-wrap:balance}
+p{margin:0;color:var(--ink-2)} em{font-style:italic}
+.bar{border-bottom:1px solid var(--line)}
+.bar .in{max-width:1080px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;justify-content:space-between}
+.logo{font:500 20px Newsreader,serif;color:var(--ink);text-decoration:none}
+.count{font-size:13px;color:var(--ink-3)}
+.prog{height:3px;background:var(--line)} .prog i{display:block;height:100%;width:0;background:var(--navy);transition:width .35s ease}
+main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
+.screen{display:none;animation:in .35s ease both} .screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen{animation:none}.prog i{transition:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:6px;cursor:pointer;text-decoration:none;color:#fff;
+ font:600 16px Inter,sans-serif;background:var(--navy);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px -12px rgba(15,44,92,.6);height:54px;padding:0 26px;transition:filter .15s}
+.btn:hover{filter:brightness(1.15)} .btn:disabled{opacity:.6;cursor:default}
+.btn.full{width:100%}
+
+/* intro */
+.intro{text-align:center}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:16px}
+.kick i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.intro h1{font-size:clamp(36px,5.6vw,58px);line-height:1.06}
+.intro .sub{font-size:clamp(16px,2vw,19px);margin:18px auto 30px;max-width:30em;text-wrap:balance}
+.intro .btn{min-width:260px;font-size:18px;height:60px}
+.meta{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--ink-3)}
+.meta span::before{content:"✓ ";color:var(--ok);font-weight:700}
+.proof{display:flex;align-items:center;gap:14px;max-width:460px;margin:40px auto 0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;text-align:left}
+.proof img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:top;flex:none;background:#eceae6}
+.proof p{font-size:14px} .proof b{color:var(--ink)}
+
+/* question */
+.qn{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.q h2{font-size:clamp(28px,4.2vw,38px);line-height:1.12;margin:8px 0 10px}
+.why{font-size:14.5px;margin-bottom:22px;padding-left:12px;border-left:2px solid var(--navy)}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;
+ font:500 16px Inter,sans-serif;color:var(--ink);text-align:left;transition:border-color .12s,background .12s,transform .12s}
+@media (hover:hover){.opt:hover{border-color:#9fb2d4;background:#fafbfd}}
+.opt:active{transform:scale(.99)}
+.opt.sel{border-color:var(--navy);background:#eef2f9}
+.opt kbd{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;font:600 12px Inter,sans-serif;color:var(--ink-3);background:#fff}
+.opt.sel kbd{background:var(--navy);border-color:var(--navy);color:#fff}
+.back{margin-top:22px;background:none;border:0;padding:0;font:500 14px Inter,sans-serif;color:var(--ink-3);cursor:pointer}
+.back:hover{color:var(--ink)}
+
+/* scoring */
+.calc{text-align:center;padding-top:30px}
+.calc h2{font-size:32px;margin-bottom:24px}
+.steps{list-style:none;padding:0;margin:0 auto;max-width:340px;text-align:left;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:center;color:var(--ink-3);transition:color .2s}
+.steps li b{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;color:#fff;transition:all .2s}
+.steps li.done{color:var(--ink)} .steps li.done b{background:var(--ok);border-color:var(--ok)}
+
+/* gate */
+.gate{text-align:center}
+.lock{width:120px;height:120px;margin:0 auto 20px;border-radius:50%;border:10px solid var(--band);display:grid;place-items:center;font:500 40px Newsreader,serif;color:var(--line);position:relative}
+.lock::after{content:"🔒";position:absolute;right:-4px;bottom:-4px;font-size:26px}
+.gate h2{font-size:clamp(30px,4.4vw,40px);line-height:1.1}
+.gate .sub{margin:10px auto 24px;max-width:28em}
+.card{max-width:440px;margin:0 auto;text-align:left}
+.card label{display:block;font-size:13.5px;font-weight:500;margin:14px 0 6px}
+.card input{width:100%;height:52px;border:1px solid var(--line);border-radius:6px;padding:0 14px;font:inherit;color:var(--ink)}
+.card input:focus{outline:2px solid rgba(36,80,143,.25);border-color:#9fb2d4}
+.card .btn{margin-top:18px}
+.note{font-size:12.5px;color:var(--ink-3);margin-top:12px;text-align:center} .note a{color:var(--ink-2)}
+.err{font-size:14px;color:#8a1c1c;margin-top:10px;text-align:center}
+
+/* result */
+.res{text-align:center}
+.ring{width:200px;height:200px;margin:4px auto 18px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}
+.ring .bg{stroke:var(--band)} .ring .fg{stroke:var(--navy);stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;align-content:center}
+.ring .num b{font:500 64px/1 Newsreader,serif;letter-spacing:-.03em}
+.ring .num small{font-size:13px;color:var(--ink-3)}
+.tier{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);background:#eef2f9;padding:6px 10px;border-radius:5px}
+.res h1{font-size:clamp(32px,5vw,46px);line-height:1.08;margin:12px 0 10px}
+.res .line{font-size:17px;max-width:32em;margin:0 auto}
+.sec{margin-top:40px;text-align:left}
+.sec h3{font-size:26px;margin-bottom:14px}
+.gap{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:10px}
+.gap b{display:block;font-size:15.5px;margin-bottom:2px}
+.gap p{font-size:14.5px}
+.play{background:var(--navy-d);color:#fff;border-radius:10px;padding:24px}
+.play h3{color:#fff}
+.play ol{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.14)}
+.play li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.play li > b{font:italic 500 19px Newsreader,serif;color:rgba(255,255,255,.55)}
+.play li strong{display:block;font-size:15.5px} .play li span{font-size:14px;color:rgba(255,255,255,.7)}
+.play .you{margin-top:14px;font-size:14.5px;color:rgba(255,255,255,.85)}
+.cta{margin-top:28px;text-align:center}
+.cta .btn{height:60px;font-size:18px}
+.cta p{font-size:13.5px;margin-top:12px}
+.small{font-size:12px;color:var(--ink-3);margin-top:34px;line-height:1.6;text-align:left}
+footer{border-top:1px solid var(--line);background:var(--band);padding:24px 20px;font-size:12px;color:var(--ink-3);text-align:center}
+footer a{color:inherit}
+@media (max-width:560px){ main{padding-top:30px} .opt{min-height:54px;font-size:15.5px} .proof{margin-top:30px} }
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><a class="logo" href="/data-quiz">G&amp;L M&amp;A Advisory</a><span class="count" id="count" aria-live="polite"></span></div><div class="prog"><i id="prog"></i></div></header>
+
+<main>
+  <section class="screen intro on" id="s-intro">
+    <div class="kick"><i></i>60-second quiz for business owners</div>
+    <h1>What would AI companies pay for <em>your business's data?</em></h1>
+    <p class="sub">7 quick questions. Get your Data Value Score, the two gaps holding it back, and how to use your data to roll up competitors with no money down.</p>
+    <button class="btn" id="start" type="button">Get my score →</button>
+    <div class="meta"><span>Takes 60 seconds</span><span>No phone number</span><span>Instant result</span></div>
+    <div class="proof"><img src="/assets/data-recap/josh.jpg" alt="" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><p><b>Josh Li's clinic group was quoted US$500k+ for its data</b> by an AI data buyer. A quote, not a closed deal. This quiz checks what buyers like that look for.</p></div>
+  </section>
+
+  <section class="screen q" id="s-q">
+    <div class="qn" id="qn"></div>
+    <h2 id="qt"></h2>
+    <p class="why" id="qw"></p>
+    <div class="opts" id="qo" role="radiogroup"></div>
+    <button class="back" id="back" type="button">← Back</button>
+  </section>
+
+  <section class="screen calc" id="s-calc">
+    <h2>Scoring your answers…</h2>
+    <ul class="steps" id="steps">
+      <li><b>✓</b>Industry and volume</li>
+      <li><b>✓</b>History and structure</li>
+      <li><b>✓</b>Rights and consents</li>
+      <li><b>✓</b>Your roll-up potential</li>
+    </ul>
+  </section>
+
+  <section class="screen gate" id="s-gate">
+    <div class="lock">?</div>
+    <h2>Your Data Value Score is ready.</h2>
+    <p class="sub">Where should we send it? You'll see it on the next screen, with the two gaps holding it back.</p>
+    <form class="card" id="gate" novalidate>
+      <label for="fn">First name</label><input id="fn" name="first_name" autocomplete="given-name" required>
+      <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required>
+      <button class="btn full" id="go" type="submit">Show my score →</button>
+      <p class="err" id="err" role="alert" hidden></p>
+      <p class="note">We'll email your score and add you to the list for Josh's free training, The Data Dividend. Unsubscribe any time. <a href="/privacy">Privacy</a></p>
+    </form>
+  </section>
+
+  <section class="screen res" id="s-res">
+    <div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="arc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+      <div class="num"><b id="score">0</b><small>out of 100</small></div></div>
+    <span class="tier" id="tier"></span>
+    <h1 id="rh"></h1>
+    <p class="line" id="rl"></p>
+
+    <div class="sec" id="gaps-sec"><h3>What's holding your score back</h3><div id="gaps"></div></div>
+
+    <div class="sec play">
+      <h3>The play for a business like yours</h3>
+      <ol>
+        <li><b>01</b><div><strong>License the data you already hold</strong><span>De-identified, within privacy law and your consents, to AI buyers who pay for records they can't scrape.</span></div></li>
+        <li><b>02</b><div><strong>Roll up competitors with no money down</strong><span>Debt, seller finance and seller rollover: the structures Josh used to buy two clinics without putting in his own money.</span></div></li>
+        <li><b>03</b><div><strong>Recapitalize each deal with its data</strong><span>Every business you buy adds records. Licensing them helps pay down the debt that bought it.</span></div></li>
+      </ol>
+      <p class="you" id="you"></p>
+    </div>
+
+    <div class="cta">
+      <a class="btn" href="/apply">Talk to Josh's team about your numbers →</a>
+      <p>You're also on the list for The Data Dividend, Josh's free live training. We'll email the date.</p>
+    </div>
+
+    <p class="small">Your Data Value Score is an indicator of how licensable your data looks from your answers. It isn't a valuation, an offer or a promise that anyone will buy your data. Licensing customer or patient data may need de-identification, consent and legal review. Buying a business involves debt, costs, sometimes personal guarantees, and the risk of losing money. Education only, not financial, legal, tax or privacy advice.</p>
+  </section>
+</main>
+
+<footer>© 2026 G&amp;L M&amp;A Advisory · <a href="/privacy">Privacy</a></footer>
+
+<!-- Questions: the ids must match src/data-recap/quiz.ts QUESTIONS (test/data-quiz.test.ts checks). -->
+<script type="application/json" id="qz-data">
+[
+  {"id":"industry","t":"What kind of business do you run?","w":"AI labs pay most for data they can't scrape off the internet: health records, appointments, outcomes, transactions.",
+   "o":[["health","Medical, allied health or physio clinics"],["dental_vet","Dental or veterinary"],["professional","Professional services (accounting, legal, finance)"],["trades","Trades or home services"],["retail","Retail, hospitality or fitness"],["other","Something else"]]},
+  {"id":"sites","t":"How many sites or locations do you run?","w":"Every site adds records. Buyers want volume, and multi-site owners have it.",
+   "o":[["1","1 site"],["2_3","2–3 sites"],["4_10","4–10 sites"],["11","11 or more"]]},
+  {"id":"years","t":"How many years of customer records do you have?","w":"History is what buyers pay a premium for: it shows how people change over time.",
+   "o":[["lt2","Under 2 years"],["2_5","2–5 years"],["5_10","5–10 years"],["10","More than 10 years"]]},
+  {"id":"volume","t":"How many customers or patients are on file, across every site?","w":"Licences are priced on volume. More records, bigger cheque.",
+   "o":[["lt5k","Under 5,000"],["5_25k","5,000–25,000"],["25_100k","25,000–100,000"],["100k","More than 100,000"]]},
+  {"id":"structure","t":"How are those records kept?","w":"Clean, structured data can be licensed. Scattered data needs work first.",
+   "o":[["paper","Mostly paper or spreadsheets"],["mixed","A mix of systems"],["one","One software system per site"],["unified","One system across every site"]]},
+  {"id":"rights","t":"Do your terms or consents allow de-identified data to be shared with third parties?","w":"This decides what you can legally license. Most owners have never checked.",
+   "o":[["unsure","I'm not sure"],["no","No"],["some","Partly, for some records"],["yes","Yes, and a lawyer has checked"]]},
+  {"id":"goal","t":"If your data paid you out tomorrow, what would you do first?","w":"Last one. It tells us which part of the play matters most to you.",
+   "o":[["buy","Buy competitors"],["open","Open new sites"],["debt","Pay down debt"],["cash","Take money off the table"]]}
+]
+</script>
+<script>
+(function () {
+  const Q = JSON.parse(document.getElementById('qz-data').textContent);
+  const $ = (id) => document.getElementById(id);
+  const answers = {}; let i = 0;
+  const show = (id) => { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); };
+  const progress = (n) => { $('prog').style.width = `${Math.round((n / (Q.length + 1)) * 100)}%`; };
+  const track = (name, props) => { try { window.dataLayer && window.dataLayer.push({ event: name, ...props }); } catch (e) {} };
+
+  function render() {
+    const q = Q[i];
+    $('qn').textContent = `Question ${i + 1} of ${Q.length}`;
+    $('count').textContent = `${i + 1} / ${Q.length}`;
+    $('qt').textContent = q.t; $('qw').textContent = q.w;
+    $('qo').innerHTML = '';
+    q.o.forEach(([id, label], k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt' + (answers[q.id] === id ? ' sel' : ''); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', answers[q.id] === id ? 'true' : 'false');
+      b.innerHTML = `<kbd>${String.fromCharCode(65 + k)}</kbd><span></span>`; b.querySelector('span').textContent = label;
+      b.onclick = () => pick(id, b);
+      $('qo').appendChild(b);
+    });
+    $('back').style.visibility = 'visible';
+    progress(i);
+    show('s-q');
+  }
+  function pick(id, el) {
+    answers[Q[i].id] = id;
+    document.querySelectorAll('#qo .opt').forEach((o) => { o.classList.remove('sel'); o.setAttribute('aria-checked', 'false'); });
+    el.classList.add('sel'); el.setAttribute('aria-checked', 'true');
+    track('data_quiz_answer', { question: Q[i].id, step: i + 1 });
+    setTimeout(() => { if (i < Q.length - 1) { i++; render(); } else calc(); }, 220);
+  }
+  function calc() {
+    $('count').textContent = ''; progress(Q.length); show('s-calc');
+    const li = document.querySelectorAll('#steps li');
+    li.forEach((l, k) => setTimeout(() => l.classList.add('done'), 350 + k * 350));
+    setTimeout(() => { show('s-gate'); $('fn').focus(); }, 350 + li.length * 350 + 300);
+  }
+  $('start').onclick = () => { track('data_quiz_start', {}); i = 0; render(); };
+  $('back').onclick = () => { if (i > 0) { i--; render(); } else { show('s-intro'); $('count').textContent = ''; progress(0); } };
+  document.addEventListener('keydown', (e) => {
+    if (!$('s-q').classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toUpperCase().charCodeAt(0) - 65; const opts = document.querySelectorAll('#qo .opt');
+    if (e.key.length === 1 && k >= 0 && k < opts.length) opts[k].click();
+  });
+
+  $('gate').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target; $('go').disabled = true; $('err').hidden = true;
+    try {
+      const r = await fetch('/api/data-quiz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ first_name: f.first_name.value, email: f.email.value, answers }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { $('err').textContent = j.error || 'Something went wrong — please try again.'; $('err').hidden = false; $('go').disabled = false; return; }
+      result(j, f.first_name.value.trim());
+    } catch (err) { $('err').textContent = 'Something went wrong — please check your connection and try again.'; $('err').hidden = false; $('go').disabled = false; }
+  });
+
+  function result(r, name) {
+    $('prog').style.width = '100%';
+    $('tier').textContent = r.tier.name;
+    $('rh').textContent = `${name ? name + ', your' : 'Your'} data scores ${r.score} out of 100.`;
+    $('rl').textContent = r.tier.line;
+    $('gaps').innerHTML = '';
+    r.gaps.forEach((g) => { const d = document.createElement('div'); d.className = 'gap'; d.innerHTML = '<b></b><p></p>'; d.querySelector('b').textContent = g.title; d.querySelector('p').textContent = g.fix; $('gaps').appendChild(d); });
+    $('gaps-sec').hidden = !r.gaps.length;
+    const goal = { buy: 'You said you’d buy competitors first, so step 02 is where Josh will spend most of your time.', open: 'You said you’d open new sites. Buying a competitor gets you a site that’s already trading, with its data.', debt: 'You said you’d pay down debt. Step 03 is built for that: data income against deal debt.', cash: 'You said you’d take money off the table. Licensing first, then rolling up, keeps more of it in your pocket.' }[r.goal] || '';
+    $('you').textContent = (r.multiSite ? 'With more than one site you already have the volume buyers look for, and every acquisition multiplies it. ' : 'With one site, the fastest way to raise your score is to buy the competitors around you. ') + goal;
+    show('s-res');
+    const n = Math.max(0, Math.min(100, r.score)); let c = 0; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => { $('arc').style.strokeDashoffset = String(326.7 * (1 - n / 100)); });
+    if (reduce) $('score').textContent = n; else { const t = setInterval(() => { c = Math.min(n, c + 2); $('score').textContent = c; if (c >= n) clearInterval(t); }, 18); }
+    track('data_quiz_result', { score: r.score, tier: r.tier.id });
+  }
+})();
+</script>
+</body>
+</html>

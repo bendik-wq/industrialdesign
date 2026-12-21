@@ -24,6 +24,7 @@ import { mountLiveApi } from '../live/funnel-routes';
 import { challengeApi } from '../challenge/routes';
 import { mountQuizApi } from '../quiz/routes';
 import { dataRecapSignup } from '../data-recap/signup';
+import { submitDataQuiz } from '../data-recap/quiz';
 
 export const api = new Hono<AppEnv>();
 
@@ -420,6 +421,15 @@ api.post('/data-recap', async (c) => {
   try {
     const body = (await readJson<Record<string, unknown>>(c.req.raw)) ?? {};
     return c.json(await dataRecapSignup(runtimeFrom(c), c.get('visitor'), body));
+  } catch (err) {
+    return errorResponse(c, err);
+  }
+});
+// The Data Value Score quiz (/data-quiz): answers, first name and email in; score, tier and gaps out.
+api.post('/data-quiz', async (c) => {
+  try {
+    const body = (await readJson<Record<string, unknown>>(c.req.raw)) ?? {};
+    return c.json(await submitDataQuiz(runtimeFrom(c), c.get('visitor'), body));
   } catch (err) {
     return errorResponse(c, err);
   }
