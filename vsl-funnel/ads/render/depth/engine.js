@@ -39,7 +39,7 @@ const SKETCH = `float sh(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*4375
     float a=lm(m,u,1.4,.3),b=lm(m,u,5.5,1.7),t=lm(m,u,9.,2.6);float hi=smoothstep(.05,.13,(a-b)/(.16+b)),dk=smoothstep(.07,.17,(b-a)/(.09+b));
     float x=(u.x*1.778*.42+u.y)*118.+t*5.5;float f=clamp((t-.2)*1.32,0.,.86)*gain;float d=abs(fract(x)-.5)*2.;float aa=fwidth(x)*1.6;float st=smoothstep(1.-f-aa,1.-f+aa,d)*smoothstep(.02,.07,f);
     return clamp(max(st*(1.-dk),hi*.85*gain),0.,1.);}
-  float fillEdge(vec2 u,float k,float seed){float n=sn(u*vec2(30.,17.)+seed)*.10+sn(u*vec2(5.,140.)+seed*3.)*.07;return smoothstep(-.015,.015,k*1.22-.02-n);}`;
+  float fillEdge(vec2 u,float k,float seed){float n=sn(u*vec2(30.,17.)+seed)*.10+sn(u*vec2(5.,140.)+seed*3.)*.07;return smoothstep(-.015,.015,k*1.22-.02-n-u.x);}`;
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 export class Stage {
   constructor(scale = 1) {
@@ -75,7 +75,7 @@ export class Stage {
         float b=textureLod(map,vUv+dir*px*16.,4.).a,b2=textureLod(map,vUv+dir*px*50.,5.5).a;
         float e=(1.-smoothstep(.15,.95,b))*.9+(1.-smoothstep(.1,1.,b2))*.45;float l=dot(c.rgb,vec3(.3,.59,.11));
         vec3 k=c.rgb*gain;k+=rimC*rim*e*(.06+l*.6);float A=c.a;
-        if(sk>.001){float g=dot(vUv-.5,skDir)+.5;float drawn=1.-fillEdge(vec2(g,dot(vUv,vec2(-skDir.y,skDir.x))),1.-sk,seed);float w=ink(map,vUv,seed,1.);vec2 px2=px*3.4;float ed=1.;for(int i=0;i<8;i++){float a=float(i)*.7854;ed=min(ed,texture2D(map,vUv+vec2(cos(a),sin(a))*px2).a);}w=max(w,smoothstep(.75,.35,ed)*smoothstep(.25,.6,c.a)*.95);k=mix(k,mix(vec3(.035,.038,.046),vec3(.985,.985,.965),w),drawn);}
+        if(sk>.001){float g=dot(vUv-.5,skDir)/(abs(skDir.x)+abs(skDir.y))+.5;float drawn=1.-fillEdge(vec2(g,dot(vUv,vec2(-skDir.y,skDir.x))),1.-sk,seed);float w=ink(map,vUv,seed,1.);vec2 px2=px*3.4;float ed=1.;for(int i=0;i<8;i++){float a=float(i)*.7854;ed=min(ed,texture2D(map,vUv+vec2(cos(a),sin(a))*px2).a);}w=max(w,smoothstep(.75,.35,ed)*smoothstep(.25,.6,c.a)*.95);k=mix(k,mix(vec3(.035,.038,.046),vec3(.985,.985,.965),w),drawn);}
         if(ct>.001){float o=textureLod(map,vUv+(vec2(sn(vUv*60.+seed),sn(vUv*60.+seed+9.))-.5)*px*7.,3.6).a;float band=smoothstep(.10,.17,o)*smoothstep(.34,.27,o);float an=fract(atan(vUv.x-.5,-(vUv.y-.42))/6.2832+.5);float on=step(an,ct)*step(ce,an);k=mix(k,vec3(.99),band*on*(1.-c.a));A=max(A,band*on);}
         gl_FragColor=vec4(k,A*op);}`});
     const g = new THREE.PlaneGeometry(W, H), p = new THREE.Mesh(g, m); p.renderOrder = 5;

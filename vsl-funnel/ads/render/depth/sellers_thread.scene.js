@@ -47,7 +47,7 @@ export async function build(base, scale) {
   const smooth = P => new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p))).getSpacedPoints(400).map(p => p.toArray()), au = smooth([...AU, AU[0]].map(p => [...XY(...p), 6])), vv = new THREE.Vector3();
   const TAG = (x, y, w, h) => [[x + 48, y], [x + w, y], [x + w, y + h], [x + 48, y + h], [x, y + h / 2], [x + 48, y]];
   const line = S.thread([on(I.tag, meta.price, TAG(20, 70, 490, 175)), smooth(orb), on(I.ten, meta.tenfill, TAG(13, 24, 574, 217)).map(p => [p[0], p[1], p[2] + 3]), () => au.map(p => vv.set(...p).applyMatrix4(map.matrixWorld).toArray()),
-    on(I.contact, meta.contact2, [[56, 206], [56, 50], [144, 50], [144, 206], [56, 206]]), smooth(on(I.negotiate, meta.negotiate2, [[18, 168], [250, 158], [470, 168], [486, 178], [462, 187], [240, 180], [70, 190]]))], {swirl: 46, bow: [[60, -70, -620], [230, -70, 120], [0, 0, 0], [-60, 60, 0], [-40, -150, 120]]});
+    on(I.contact, meta.contact2, [[56, 206], [56, 50], [144, 50], [144, 206], [56, 206]]), smooth(on(I.negotiate, meta.negotiate2, [[18, 168], [250, 158], [470, 168], [486, 178], [462, 187], [240, 180], [70, 190]]))], {swirl: 46, bow: [[60, -70, -620], [230, -110, -420], [0, 0, 0], [-60, 60, 0], [-40, -150, 120]]});
   const thr = track([[0, 0], [4.6, 0], [6.05, 1, E.lin], [8.5, 1], [9.7, 2, E.lin], [11.88, 2], [13.25, 3, E.lin], [19.7, 3], [21.15, 4, E.lin], [22.3, 4], [23.2, 5, E.lin], [25, 5]]);
   const burst = S.burst(), HITS = [2.12, 9.99], imp = t => HITS.some(h => t >= h - .001 && t < h + 2 / FPS); // drawn impact frames: two each, never more
   const KICK = [[1.93, .45], [2.12, 1], [9.99, 1.25], [14.68, .6], [18.1, .45], [18.9, .4]];
@@ -91,8 +91,8 @@ export async function build(base, scale) {
       tas.set(seg(t, 13.2, 13.5), seg(t, 19.6, 19.9), t);
     }
     line.setThread(t, thr(t), seg(t, .74, 1.55, E.soft), seg(t, 23.75, 24.3, E.soft));
-    const val = 23000 * seg(t, 12.75, 14.7, E.out), str = t > 14.65 ? '23,000' : (Math.floor(val / 1000) + ',' + String(Math.floor(val % 1000)).padStart(3, '0')).padStart(6, ' ');
-    slots.forEach((L, i) => { for (const d in L) L[d].set(d === str[i] && t > 12.75 ? 1 : 0, seg(t, 15.85 + i * .05, 16.1 + i * .05), Math.floor(t * 12) / 8); });
+    const val = 23000 * seg(T, 12.75, 14.7, E.out), str = t > 14.65 ? '23,000' : (Math.floor(val / 1000) + ',' + String(Math.floor(val % 1000)).padStart(3, '0')).padStart(6, ' ');
+    slots.forEach((L, i) => { for (const d in L) L[d].set(d === str[i] && t > 12.75 ? 1 : 0, seg(t, 15.85 + i * .05, 16.1 + i * .05), Math.floor(T * 12) / 8); });
     wr(I.clinics, t, 14.35, 15.35, 15.8, 16.2);
     // 5. "I only need 100 or 150 or so of these clinics"
     for (const s of shops) { v.copy(s.p).applyMatrix4(map.matrixWorld); const up = 118; for (const [g, a, b] of [[s.c, s.t, s.t + .5], [s.o, s.t + .75, s.t + 1.15]]) if (g) { wr(g, t, a, b, 19.75, 20.15); g.position.set(v.x, v.y + up - (g === s.o ? 14 : 0), v.z + (g === s.o ? 4 : 0)); g.quaternion.copy(S.cam.quaternion); } }
