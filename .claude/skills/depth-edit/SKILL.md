@@ -1,13 +1,13 @@
 ---
 name: depth-edit
-description: Edit Josh's talking-head videos in the premium 3D depth style - type, rings, data worlds and light that pass behind and in front of his head, with one continuous camera move, motion blur and an original sound-designed score. Use for a new intro / cold open, a hero moment inside a long-form, or any request for "3D", "layered", "behind the head", "insane editing", "best intro" or "make it premium" on Josh's footage.
+description: Edit Josh's talking-head videos in the signature depth style - crisp hand-drawn marker lettering and doodles (the thumbnail style) that draw themselves in 3D behind and in front of his head, with one continuous camera move, motion blur and an original sound-designed score. Use for a new intro / cold open, a hero moment inside a long-form, or any request for "3D", "layered", "behind the head", "insane editing", "best intro" or "make it premium" on Josh's footage.
 ---
 
 # Depth edit
 
-The shot is rebuilt as a small 3D set: Josh is cut out (z = 0), the real empty room is reconstructed behind him (z = -900), and type, light and data live between, behind and in front. A virtual camera flies through it. Occlusion, parallax, shadow and motion blur are real, which is why it reads as expensive.
+The shot is rebuilt as a small 3D set: Josh is cut out (z = 0), the real empty room is reconstructed behind him (z = -900), and drawings, lettering and data live between, behind and in front. A virtual camera flies through it. Occlusion, parallax, shadow and motion blur are real, which is why it reads as expensive.
 
-Code: `vsl-funnel/ads/render/depth/`. Worked example: `sellers_intro.*` (24.6 s cold open). Sources behind the rules: `references.md` next to this file.
+Code: `vsl-funnel/ads/render/depth/`. Worked example: `sellers_doodle.*` (24.6 s cold open). Sources behind the rules: `references.md` next to this file.
 
 ## 1. Write the cold open before touching a tool
 - **Use Josh's strongest real lines from later in the video**, then hand off to the start. Never synthesise his voice, and never cut a line so its meaning changes.
@@ -16,26 +16,25 @@ Code: `vsl-funnel/ads/render/depth/`. Worked example: `sellers_intro.*` (24.6 s 
 - Pay off the thumbnail inside 15 s. Leave one question open going into the video.
 - Get cut points from word timings, then **check the waveform**: Whisper stretches a word across a pause. Cut inside silence; a camera move covers the jump.
 
-## 2. The look
-- **One accent per video.** Default: champagne `#FFCB8A` metal + pearl white, on charcoal. White carries the sentence, the accent carries the word that matters.
-- Inter Tight 700, sentence case, tight tracking, thin extrusion (0.13). Inter 500 for the small second line. All caps, 900 weight or fat extrusion looks like a template.
-- Metal needs something to reflect: keep the softbox studio environment. No flat yellow.
-- Room behind: desaturated, about 35% brightness, soft focus. It returns to natural light as the intro ends, so the hand-off is invisible.
-- **One light source per film.** A warm lamp glows behind him (`lamp` track) and swells on the biggest number. No second colour of light.
-- Air: `S.dust()` puts motes behind him and a few soft ones near the lens. Never sharp specks over his face.
-- Leave space. Launch films hold small, calm type on a mostly empty dark frame; go big only when he makes the claim.
-- Bloom on highlights only, light vignette, fine grain (`finish.txt`). Blend glow in RGB (`format=gbrp`); blending in YUV turns the picture purple.
+## 2. The look: marker on the room (matches the thumbnails, see `vsl-funnel/ads/THUMBNAILS.md`)
+- **Everything is drawn by hand and draws itself.** Caveat Brush capitals and simple doodles (price tag, shop, clinic, phone, tally marks, arrows). `ink.py` finds the pen path inside each letter, so words are written stroke by stroke, never wiped or faded in.
+- **Crisp and small.** Cap height about 60-90 px at 1080p, up to about 130 for one number. Lots of empty room. No extruded, chunky or bevelled type.
+- White ink. Colour only when it means something: **red = no, green = yes / the deal, blue = underline.** One coloured thing at a time.
+- **Rejected by Bendik (Dec 2026): gold or metallic type ("looks cheap") and big bloated 3D letters.** Never bring them back. `sellers_intro.*` is that version, kept only as engine reference.
+- Lines breathe: redrawn 8 times a second with a 1-2 px wobble. More than that looks nervous.
+- Drawings live in the scene's depth: most sit behind his shoulders, one or two pass in front of his shirt.
+- Room behind: neutral, dark, softly out of focus, returning to natural light at the end. No bloom, no coloured lamps. Skin stays natural.
 
 ## 3. Moves (use 4-6 per intro, never the same twice in a row)
 | Move | How | For |
 |---|---|---|
-| Split headline | two words either side of the head, inner letters tucked behind it | the hook |
-| Orbit ring | `S.ring()`: high behind the head, low across the neck; the spoken word is front-centre as he says it | a phrase he explains |
-| Rise | `pop()`: letters swing up from the floor, 0.42 s, 28 ms apart | every headline |
+| Write | `wr(item, t, start, end, eraseStart, eraseEnd)`: writing finishes as he finishes the phrase | every line |
+| Strike / un-strike | red X slashed over a tag, then erased when he changes his mind | a claim, then the twist |
+| Wrap line | `S.line3()`: one marker line loops behind his head, across his chest, and lands as an arrow on the key word | the idea he explains |
 | Fly past the shoulder | camera passes z = 0 at x of about 560, beside him, with roll | leave the room |
 | Data world | real count of real things (23,000 dots = 23,000 clinics) | scale |
 | Pull back out | reverse of the fly, Josh re-enters in front of the world | return |
-| Skyline | instanced beams rise behind him on the number | the answer |
+| Populate | small clinic doodles stand up on the map, a few get a green circle | the answer |
 | Settle | camera returns exactly to [0,0,D0], grade to 0 | hand-off |
 
 Rules:
@@ -44,10 +43,11 @@ Rules:
 - Something new every 1.5-3 s, but one focal thing at a time.
 - A word lands on the frame he says it (up to 2 frames early, never late).
 - Hold a headline at least 0.7 s after it settles.
+- The wrap line crosses at the neck or chest, never the face.
 - Every number on screen is one he says. Label illustrations as examples.
 
 ## 4. Sound (`sound.py`, all original)
-Voice first, then hits, then music. Whooshes **peak on** the cut. Hits land on the word. Cut the music for about 0.3 s before the biggest hit: that silence is what makes it big. Ticks climb in pitch when things count up. Master around -14 LUFS.
+Voice first, then hits, then music. Whooshes **peak on** the cut. Hits land on the word. Cut the music for about 0.3 s before the biggest hit: that silence is what makes it big. Marker scribble (`pen` cues) under every write, matched to its start and end. Go easy on booms: one big hit per intro. Master around -14 LUFS.
 
 ## 5. Build it
 ```
@@ -55,12 +55,14 @@ cd vsl-funnel/ads/render/depth && npm i --prefix $WORK/eng three@0.170.0
 export DEPTH_MODULES=$WORK/eng RVM=$MODELS/rvm_r50.onnx     # github.com/PeterL1n/RobustVideoMatting, release v1.0.0
 python3 prep.py SPEC.json frames && python3 prep.py SPEC.json plate
 THREADS=1 python3 prep.py SPEC.json matte clipA clipB &     # one process per core; about 6-15 s a frame, so start it first
+./hi.sh SPEC.json                                          # 4K colour for a 4K render
+python3 ink.py $WORK/ink                                   # lettering and doodles; add new ones in items()
 ./sheet.sh X.scene.js $WORK look.jpg 0,0.5,1.1,...          # stills at any output time; works while mattes are still running
 python3 sound.py X.cues.json $WORK/mix.wav
-./render_all.sh X.scene.js $WORK $WORK/f1 NFRAMES 1 8 4     # resumable; scale 2 = 4K
+./render_all.sh X.scene.js $WORK $WORK/f1 NFRAMES 1 8 4     # resumable; about 3 s a frame at 1080p, 20 s at 4K
 ./assemble.sh $WORK/f1 $WORK/mix.wav HANDOFF_FRAMES_DIR FIRST_FRAME OUT.mp4
 ```
-- Copy `sellers_intro.{json,scene.js,cues.json}` and change the lines, words and `track()` keys.
+- Copy `sellers_intro.json` and `sellers_doodle.{scene.js,cues.json}` and change the lines, words and `track()` keys.
 - `plate` needs a locked-off camera and 20+ moments where he sits in different places. If the camera moves, use a blurred frame as the plate and keep moves under about 5% of frame.
 - Only cut out clips where he is on screen.
 - Render in separate browser processes. Parallel tabs in one browser flicker.

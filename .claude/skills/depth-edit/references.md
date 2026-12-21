@@ -27,3 +27,7 @@ Pages were read through search summaries; the sandbox could not open them or wat
 - StudyTipt highlight reel (x.com/vfxdinal/status/1778579789361623203, 41 s, 15 hard cuts): talking-head edit; repeated type with an object passing in front, one lime accent throughout.
 
 Takeaways used here: one light, few cuts, calm type, constant slow drift, one accent. View counts say nothing about which of these caused the views.
+
+**Drawing over footage**
+- VideoDoodles, SIGGRAPH 2023 (em-yu.github.io/research/videodoodles): hand-drawn animation sits right when each drawing is a flat canvas placed in the scene's real depth, with correct occlusion. That is how `S.ink()` works.
+- Third-party skill packs (Cinetic, video-motion-craft, cinematic-skills and others on GitHub) were found but not installed.
