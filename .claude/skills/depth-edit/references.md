@@ -31,3 +31,8 @@ Takeaways used here: one light, few cuts, calm type, constant slow drift, one ac
 **Drawing over footage**
 - VideoDoodles, SIGGRAPH 2023 (em-yu.github.io/research/videodoodles): hand-drawn animation sits right when each drawing is a flat canvas placed in the scene's real depth, with correct occlusion. That is how `S.ink()` works.
 - Third-party skill packs (Cinetic, video-motion-craft, cinematic-skills and others on GitHub) were found but not installed.
+
+**Transitions and drawn effects (v2)**
+- School of Motion on match cuts (schoolofmotion.com/tutorials/match-cuts): carry the movement across the cut (leave on frame 6, arrive on frame 7), match shapes, and keep one constant thing to watch. The thread is that constant.
+- Spider-Verse look (cartoonbrew.com/feature-film/if-its-not-broke-break-it-sony-imageworks-renegade-approach-to-spider-man-into-the-spider-verse-167321.html; WIRED interview): characters mostly on twos, camera often on ones, graphic lines in place of blur. Used here for ink against camera.
+- The two-frame limit on impact frames is our own working rule; no source found states it.

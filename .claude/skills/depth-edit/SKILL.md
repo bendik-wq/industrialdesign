@@ -7,7 +7,7 @@ description: Edit Josh's talking-head videos in the signature depth style - cris
 
 The shot is rebuilt as a small 3D set: Josh is cut out (z = 0), the real empty room is reconstructed behind him (z = -900), and drawings, lettering and data live between, behind and in front. A virtual camera flies through it. Occlusion, parallax, shadow and motion blur are real, which is why it reads as expensive.
 
-Code: `vsl-funnel/ads/render/depth/`. Worked example: `sellers_doodle.*` (24.6 s cold open). Sources behind the rules: `references.md` next to this file.
+Code: `vsl-funnel/ads/render/depth/`. Worked examples: `sellers_thread.*` (v2, the current standard) and `sellers_doodle.*` (v1, simpler and faster to render). Sources behind the rules: `references.md` next to this file.
 
 ## 1. Write the cold open before touching a tool
 - **Use Josh's strongest real lines from later in the video**, then hand off to the start. Never synthesise his voice, and never cut a line so its meaning changes.
@@ -37,6 +37,14 @@ Code: `vsl-funnel/ads/render/depth/`. Worked example: `sellers_doodle.*` (24.6 s
 | Populate | small clinic doodles stand up on the map, a few get a green circle | the answer |
 | Settle | camera returns exactly to [0,0,D0], grade to 0 | hand-off |
 
+**The v2 layer: what separates it from a normal motion-graphics intro**
+- **The thread.** One marker line lives through the whole film and becomes each next thing: price tag -> loop round Josh -> $10M tag -> coastline -> phone -> underline. `S.thread(shapes, {swirl, bow})` with one `thr` track. Its head leaves first and the tail follows; corners melt while it travels and snap back on arrival. `bow` ([x, y, z] per transition; z grows towards the tail) steers it round his face: check every morph as stills, because the straight path usually crosses his eyes or mouth. It arrives before the word that needs it.
+- **Banknote mode.** Josh or the room turns into a money engraving (`josh.u.sk`, `pu.sk`: line weight follows the light). Edge-detection "sketch" looks like an X-ray, so never use it on a face. Use it for the first 0.6 s, the way into the data world, and the way back. Room lines stay under half strength, or the lettering dies.
+- **Impact frames.** On the one or two hardest words, exactly two frames of engraving plus `S.burst()` speed lines, then a shake that decays in 0.4 s. Three frames already reads as a glitch. At most two hits per intro.
+- **Trace.** A line runs round his outline (`ct`, `ce`) as he turns real.
+- **Camera every frame, ink on held drawings.** The camera moves on every frame with real blur, while the ink changes 8 to 12 times a second.
+- **Velocity carries over.** A new move starts at the speed the last one ended with; whatever moves out of a scene is what brings in the next.
+
 Rules:
 - One camera path for the whole intro. It never stops dead and never cuts to black.
 - 2-4 words on screen. **Nothing ever crosses his eyes or mouth.** Whole words stay readable; at most one or two letters tuck behind him.
@@ -62,15 +70,16 @@ python3 sound.py X.cues.json $WORK/mix.wav
 ./render_all.sh X.scene.js $WORK $WORK/f1 NFRAMES 1 8 4     # resumable; about 3 s a frame at 1080p, 20 s at 4K
 ./assemble.sh $WORK/f1 $WORK/mix.wav HANDOFF_FRAMES_DIR FIRST_FRAME OUT.mp4
 ```
-- Copy `sellers_intro.json` and `sellers_doodle.{scene.js,cues.json}` and change the lines, words and `track()` keys.
+- Copy `sellers_intro.json` and `sellers_thread.{scene.js,cues.json}` and change the lines, words and `track()` keys.
 - `plate` needs a locked-off camera and 20+ moments where he sits in different places. If the camera moves, use a blurred frame as the plate and keep moves under about 5% of frame.
+- The travelling line needs blur 20 (`extra` in the scene asks for it only on fast frames). With 8 you see separate copies of the line.
 - Only cut out clips where he is on screen.
 - Render in separate browser processes. Parallel tabs in one browser flicker.
 
 ## 6. Check before anyone sees it
 0. Never `git pull --rebase` or switch branch while a render is running: it deletes the folder under the browser.
 1. Stills every 0.5 s: no cropped words, nothing on his face, hair edges clean, no typos.
-2. Difference between neighbouring frames: no single-frame spikes (flicker) away from planned moves.
+2. Difference between neighbouring frames: no single-frame spikes (flicker) away from planned moves and impact frames.
 3. Watch each transition as a strip of consecutive frames.
 4. Last intro frame against the raw footage, as a number: mean difference under about 3 (this one: 1.6). Blacks near 10, not 24.
 5. Loudness, and that every word of his is audible over the music.

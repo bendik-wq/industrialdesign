@@ -95,6 +95,7 @@ def tag(k, x, y, w, h, fill=None):
 def items():
     k = Ink(560, 210); k.text(12, 140, 'NO ONE PAYS', 104); yield 'noone', k
     k = Ink(540, 330); tag(k, 20, 70, 490, 175); k.text(92, 187, 'YOUR PRICE', 86); yield 'tag', k
+    k = Ink(540, 330); k.line(arc(62, 157, 9, 9), WH, 4); k.text(92, 187, 'YOUR PRICE', 86); yield 'price', k
     k = Ink(520, 330); cross(k, 262, 158, 170, 13); yield 'cross', k
     k = Ink(580, 230); k.text(12, 130, 'I MIGHT BUY IT', 92); k.line([(20, 166), (250, 160), (540, 168)], GRN, 9); yield 'might', k
     k = Ink(560, 330); k.text(12, 110, 'CHANGE THE', 86); k.text(12, 222, 'STRUCTURE', 118); k.line([(16, 262), (230, 250), (478, 264)], BLU, 10); k.line([(470, 280), (260, 270), (60, 284)], BLU, 8); yield 'structure', k
@@ -102,6 +103,7 @@ def items():
     k = Ink(420, 300); shop(k, 40, 30); yield 'shop', k
     k = Ink(620, 270); tag(k, 20, 30, 560, 205, GRN); yield 'ten', k
     k = Ink(620, 270); k.text(138, 184, '$10M', 172); yield 'tennum', k
+    k = Ink(620, 270); k.hatch([(20, 132), (68, 30), (580, 30), (580, 235), (68, 235)], GRN, -28, 15, 9); yield 'tenfill', k
     k = Ink(620, 300); k.text(18, 80, 'OVER 10 YEARS', 78)
     for g in range(2):
         x = 34 + g * 255
@@ -117,6 +119,10 @@ def items():
     k = Ink(560, 260); k.text(196, 158, 'CONTACT', 104); k.line(rect(56, 50, 88, 156), WH, 7, close=True); k.line(rect(69, 74, 62, 100), WH, 4, close=True); k.line([(88, 190), (112, 190)], WH, 5)
     for a in (-1, 1): k.line([(100 + a * 60, 88), (100 + a * 80, 70)], GRN, 7); k.line([(100 + a * 62, 116), (100 + a * 86, 113)], GRN, 7)
     yield 'contact', k
+    k = Ink(620, 260); k.text(196, 158, 'CONTACT', 104); k.line(rect(69, 74, 62, 100), WH, 4, close=True); k.line([(88, 190), (112, 190)], WH, 5)
+    for a in (-1, 1): k.line([(100 + a * 60, 88), (100 + a * 80, 70)], GRN, 7); k.line([(100 + a * 62, 116), (100 + a * 86, 113)], GRN, 7)
+    yield 'contact2', k
+    k = Ink(640, 240); k.text(14, 128, 'NEGOTIATE', 116); yield 'negotiate2', k
     k = Ink(640, 240); k.text(14, 128, 'NEGOTIATE', 116); k.line([(18, 168), (250, 158), (470, 170)], BLU, 10); k.line([(462, 186), (240, 178), (70, 190)], BLU, 8); yield 'negotiate', k
     k = Ink(260, 200); k.line([(30, 40), (90, 60), (150, 110), (196, 160)], WH, 8); k.line([(140, 164), (198, 162), (200, 104)], WH, 8); yield 'arrow', k
 
