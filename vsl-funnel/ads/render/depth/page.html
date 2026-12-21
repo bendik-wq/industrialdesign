@@ -1,0 +1,8 @@
+<!doctype html><style>*{margin:0}</style><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+const q=new URLSearchParams(location.search),sc=await import('./'+q.get('scene')),{shoot,samples}=await import('./engine.js');
+const st=await sc.build(q.get('base'),+q.get('scale')||1);
+window.draft=q.has('draft');
+window.frame=async(i,n,port)=>{const t=i*1001/24000;await st.prep(t);const px=shoot(st.S,st.draw,t,n>1?samples(st,t,n):1);await fetch(`/out?i=${i}`,{method:'POST',body:px});return 1};
+window.ready=true;window.info={dur:sc.DUR};
+</script>

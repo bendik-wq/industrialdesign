@@ -1,0 +1,1 @@
+format=gbrp,split[a][b];[b]scale=iw/4:-2,colorlevels=rimin=.62:gimin=.62:bimin=.62,gblur=sigma=9,scale=W:H:flags=bicubic,colorchannelmixer=rr=1:gg=.92:bb=.78[g];[a][g]blend=all_mode=screen:all_opacity=.55,vignette=PI/5.4,noise=alls=4:allf=t+u,format=yuv444p

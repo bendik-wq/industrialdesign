@@ -1,0 +1,137 @@
+// Depth engine: a talking-head shot rebuilt as a 3D set. Units are 1080p pixels; z=0 is the speaker's plane.
+import * as THREE from 'three';
+import {TTFLoader} from 'three/addons/loaders/TTFLoader.js';
+import {Font} from 'three/addons/loaders/FontLoader.js';
+import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
+export {THREE};
+export const FPS = 24000 / 1001, W = 1920, H = 1080, FOV = 30, D0 = H / 2 / Math.tan(FOV * Math.PI / 360);
+export const C = {white: 0xffffff, gold: 0xffcb8a, navy: 0x07080b};
+
+// ---- time helpers
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
+export const E = {
+  lin: t => t, out: t => 1 - (1 - t) ** 4, expo: t => t >= 1 ? 1 : 1 - 2 ** (-10 * t), in: t => t ** 4, inOut: t => t < .5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2,
+  soft: t => t * t * (3 - 2 * t), back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2,
+};
+export const seg = (t, a, b, e = E.soft) => e(clamp((t - a) / (b - a)));
+/** track([[time, value(number|array), ease into this key]...]) -> f(t) */
+export const track = keys => t => {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    const [t0, a] = keys[i - 1], [t1, b, e = E.soft] = keys[i], k = e((t - t0) / (t1 - t0));
+    return Array.isArray(a) ? a.map((v, j) => mix(v, b[j], k)) : mix(a, b, k);
+  }
+  return keys.at(-1)[1];
+};
+
+/** vertical light falloff in object space: bright shoulders, darker feet. This is what stops big type looking like flat stickers. */
+const grad = m => { m.onBeforeCompile = s => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH,vX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=position.y/73.;vX=(modelMatrix*vec4(position,1.)).x;').replace('void main() {', 'void main() {');
+  s.uniforms.uS = SWEEP; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH,vX;uniform float uS;').replace('#include <opaque_fragment>', 'outgoingLight*=mix(.42,1.05,smoothstep(-.25,1.,vH));float sw=(vX+vH*90.-uS)/150.;outgoingLight*=1.+.75*exp(-sw*sw);\n#include <opaque_fragment>'); }; return m; };
+const studio = () => { const s = new THREE.Scene(); s.background = new THREE.Color(.018, .02, .026);
+  const box = (x, y, z, w, h, i, c = 0xffffff) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(i), side: 2})); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  box(0, 9, 5, 13, 5, 6); box(-10, 1.5, 6, 1.6, 11, 7); box(10, 2, 4, 1.2, 11, 5, 0xffe2b5); box(0, 2.5, 13, 16, 4, 1.7); box(3, -8, 5, 12, 3, .5, 0xffd9a0); return s; };
+const SWEEP = {value: -9999};
+const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+export class Stage {
+  constructor(scale = 1) {
+    this.r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: false});
+    this.r.setPixelRatio(1); this.r.setSize(W * scale, H * scale); this.r.toneMapping = THREE.NoToneMapping; document.body.append(this.r.domElement);
+    this.s = new THREE.Scene(); this.s.background = new THREE.Color(C.navy);
+    this.cam = new THREE.PerspectiveCamera(FOV, W / H, 5, 60000); this.cam.position.z = D0;
+    this.s.environment = new THREE.PMREMGenerator(this.r).fromScene(studio(), .025).texture; this.s.environmentIntensity = 1;
+    const key = new THREE.DirectionalLight(0xfff6ea, 1.15); key.position.set(-900, 1300, 1100); this.s.add(key, new THREE.AmbientLight(0xdfe6ff, .16));
+    this.sweep = SWEEP;
+  }
+  async font(url, light = './Inter-500.ttf') { this.f = new Font(await new TTFLoader().loadAsync(url)); this.fl = new Font(await new TTFLoader().loadAsync(light)); }
+  /** plate: the clean room behind, pushed back to z but scaled so it lines up exactly at rest */
+  plate(tex, z = -900) {
+    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; const k = (D0 - z) / D0, M = 1.7;
+    const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: {map: {value: tex}, lod: {value: 0}, dark: {value: 0}, op: {value: 1}, glow: {value: new THREE.Vector4(.5, .5, 0, 0)}}, transparent: true, depthWrite: false,
+      fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float lod,dark,op;uniform vec4 glow;
+      void main(){vec2 u=(vUv-.5)*${M.toFixed(1)}+.5;vec3 c=vec3(0.);float R=exp2(lod)*.9;float n=0.;
+        for(int i=0;i<13;i++){float a=float(i)*2.399,r=sqrt(float(i)/13.)*R;c+=textureLod(map,u+vec2(cos(a),sin(a))*r/vec2(1920.,1080.),max(0.,lod-1.)).rgb;n+=1.;}c/=n;
+        float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(c,vec3(l),.62)*vec3(.86,.93,1.);g=g*g*.5+g*.055;
+        c=mix(c,g,dark);vec2 q=(u-glow.xy)*vec2(1.78,1.);c+=vec3(1.,.62,.28)*glow.z*(exp(-dot(q,q)*5.)+.45*exp(-dot(q,q)*1.3));
+        gl_FragColor=vec4(c,op);}`});
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(W * k * M, H * k * M), m); p.position.z = z; p.renderOrder = -10; this.s.add(p); return p;
+  }
+  /** speaker cutout + the soft shadow he throws on whatever is behind him + a rim light in the scene's colour */
+  subject() {
+    const u = {map: {value: null}, op: {value: 1}, rim: {value: 0}, rimC: {value: new THREE.Color(C.gold)}, dir: {value: new THREE.Vector2(.6, .8)}, gain: {value: 1}};
+    const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: u, transparent: true, depthWrite: false,
+      fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float op,rim,gain;uniform vec3 rimC;uniform vec2 dir;
+      void main(){vec4 c=texture2D(map,vUv);vec2 px=vec2(1./1920.,1./1080.);
+        float b=textureLod(map,vUv+dir*px*16.,4.).a,b2=textureLod(map,vUv+dir*px*50.,5.5).a;
+        float e=(1.-smoothstep(.15,.95,b))*.9+(1.-smoothstep(.1,1.,b2))*.45;float l=dot(c.rgb,vec3(.3,.59,.11));
+        vec3 k=c.rgb*gain;k+=rimC*rim*e*(.06+l*.6);gl_FragColor=vec4(k,c.a*op);}`});
+    const g = new THREE.PlaneGeometry(W, H), p = new THREE.Mesh(g, m); p.renderOrder = 5;
+    const sm = new THREE.ShaderMaterial({vertexShader: VS, uniforms: {map: u.map, op: {value: .55}}, transparent: true, depthWrite: false,
+      fragmentShader: 'varying vec2 vUv;uniform sampler2D map;uniform float op;void main(){vec2 q=vUv+vec2(-.008,.018);float a=0.;for(int i=0;i<9;i++){float t=float(i)*2.399;a+=textureLod(map,q+vec2(cos(t),sin(t)*1.78)*.012*sqrt(float(i)/9.),5.).a;}gl_FragColor=vec4(0.,.01,.04,smoothstep(.05,1.,a/9.)*op);}'});
+    const sh = new THREE.Mesh(g, sm); sh.position.z = -24; sh.renderOrder = 4; sh.scale.setScalar(1.012);
+    const G = new THREE.Group(); G.add(p, sh); G.u = u; G.sh = sm.uniforms.op; this.s.add(G); return G;
+  }
+  mat(color, o = {}) { return grad(new THREE.MeshPhysicalMaterial({color, ...(color === C.gold ? {metalness: 1, roughness: .26, emissive: 0xffa94d, emissiveIntensity: .2} : {metalness: .0, roughness: .42, clearcoat: 1, clearcoatRoughness: .12, emissive: 0xffffff, emissiveIntensity: .1}), ...o})); }
+  /** extruded word as a group of letters (so letters can be choreographed). fit: cap height px, or {w} to fit a width. */
+  word(str, {cap = 200, w, color = C.white, depth = .13, track: tr = -.028, mat, align = 'c', font} = {}) {
+    const F = font === 'light' ? this.fl : this.f, G = new THREE.Group(), S = 100, m = mat || this.mat(color); let x = 0; const L = [];
+    for (const ch of str) {
+      const gl = F.data.glyphs[ch] || F.data.glyphs['?'], adv = gl.ha * S / F.data.resolution;
+      if (ch !== ' ') {
+        const g = new TextGeometry(ch, {font: F, size: S, depth: S * depth, curveSegments: 10, bevelEnabled: true, ...(font === 'light' ? {bevelThickness: 1.2, bevelSize: .5, bevelOffset: 0, bevelSegments: 2} : {bevelThickness: 2.4, bevelSize: 1.7, bevelOffset: -1.3, bevelSegments: 5})});
+        g.translate(-adv / 2, 0, -S * depth / 2); const l = new THREE.Mesh(g, m); l.position.x = x + adv / 2; l.home = l.position.clone(); G.add(l); L.push(l);
+      }
+      x += adv + S * tr;
+    }
+    const width = x - S * tr, k = w ? w / width : cap / (S * .727);
+    L.forEach(l => { l.position.x -= align === 'c' ? width / 2 : align === 'r' ? width : 0; l.home.copy(l.position); });
+    G.scale.setScalar(k); G.letters = L; G.k = k; G.width = width * k; G.capH = S * .727 * k; this.s.add(G); return G;
+  }
+  /** words wrapped on a horizontal ring that passes behind AND in front of the head */
+  ring(str, {R = 470, cap = 74, color = C.white, mat} = {}) {
+    const G = new THREE.Group(), S = 100, k = cap / 72.7, m = mat || this.mat(color, {emissiveIntensity: .26}); let x = 0; const it = [];
+    for (const ch of str) { const adv = this.f.data.glyphs[ch].ha * S / this.f.data.resolution * k + cap * .03; it.push([ch, x + adv / 2, adv]); x += adv; }
+    const rad = Math.max(R, x / (Math.PI * 2)), sp = Math.PI * 2 / x; G.letters = [];
+    for (const [ch, p, adv] of it) if (ch !== ' ') {
+      const g = new TextGeometry(ch, {font: this.f, size: S, depth: 9, curveSegments: 5, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.5, bevelOffset: -1.1, bevelSegments: 2});
+      g.scale(k, k, k); g.translate(-adv / 2, -cap / 2, 0); const h = new THREE.Group(), l = new THREE.Mesh(g, m); l.position.z = rad; h.add(l); h.rotation.y = p * sp; G.add(h); G.letters.push(h);
+    }
+    G.rad = rad; this.s.add(G); return G;
+  }
+  /** drifting dust lit by the set: small sharp motes mid-depth, a few huge soft ones close to the lens. Cheap, and it sells real air between the layers. */
+  dust(n = 170, tint = [1, .84, .62]) {
+    const p = new Float32Array(n * 3), a = new Float32Array(n * 2); let q = 11; const R = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < n; i++) { const near = i % 12 === 0; p.set([(R() - .5) * (near ? 1500 : 3000), (R() - .5) * (near ? 850 : 1700), near ? 500 + R() * 650 : -860 + R() * 800], i * 3); a.set([near ? 34 + R() * 46 : 2.5 + R() * 5, R()], i * 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('a', new THREE.BufferAttribute(a, 2));
+    const m = new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: {t: {value: 0}, sc: {value: this.r.domElement.width / 1920}, op: {value: 1}, c: {value: new THREE.Vector3(...tint)}},
+      vertexShader: `attribute vec2 a;uniform float t,sc,op;varying float v;void main(){vec3 p=position;float s=a.y*6.283;p.x+=sin(t*.31+s)*46.+t*(6.+a.y*10.);p.y+=sin(t*.23+s*2.)*38.+t*7.;p.z+=cos(t*.19+s)*40.;vec4 w=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*w;gl_PointSize=min(a.x*2015./max(1.,-w.z),150.)*sc;
+        float near=step(30.,a.x);v=op*mix(.5,.075,near)*(.55+.45*sin(t*1.3+s*3.))*smoothstep(60.,400.,-w.z);}`,
+      fragmentShader: 'varying float v;uniform vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*v*smoothstep(1.,.35,d),1.);}'});
+    const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 8; this.s.add(o); return o;
+  }
+  look(p, t, roll = 0) { this.cam.position.set(...p); this.cam.up.set(Math.sin(roll), Math.cos(roll), 0); this.cam.lookAt(...t); }
+}
+
+// ---- texture cache for per-frame cutouts
+const cache = new Map();
+export async function frameTex(url) {
+  if (cache.has(url)) return cache.get(url);
+  const b = await createImageBitmap(await fetch(url).then(r => { if (!r.ok) throw new Error('missing ' + url); return r.blob(); }), {premultiplyAlpha: 'none', imageOrientation: 'flipY', colorSpaceConversion: 'none'});
+  const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace;
+  cache.set(url, t); if (cache.size > 6) { const k = cache.keys().next().value; cache.get(k).dispose(); cache.delete(k); } return t;
+}
+const probes = [[0, 0, 0], [500, 200, 200], [-500, -200, -300], [0, 0, -900], [300, 0, -3000]].map(p => new THREE.Vector3(...p));
+/** sub-frame count from real on-screen speed: still shots stay cheap, whips get up to max samples */
+export function samples(st, t, max) {
+  const at = q => { st.draw(q); st.S.cam.updateMatrixWorld(); return probes.map(p => { const c = p.clone().applyMatrix4(st.S.cam.matrixWorldInverse); return c.z > -120 ? null : p.clone().project(st.S.cam); }); };
+  const a = at(t - .25 / FPS), b = at(t + .25 / FPS); let v = 0; a.forEach((p, i) => { if (p && b[i] && Math.abs(p.x) < 1.6) v = Math.max(v, Math.hypot((p.x - b[i].x) * 960, (p.y - b[i].y) * 540)); });
+  return Math.round(clamp(Math.max(v, (st.extra?.(t) || 0) / 2) / 3.2, 1, max));
+}
+/** average n sub-frames over a 180° shutter: true motion blur on everything, including the camera */
+export function shoot(stage, draw, t, n) {
+  const gl = stage.r.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+  if (n <= 1) { draw(t); stage.r.render(stage.s, stage.cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; }
+  const acc = new Uint16Array(w * h * 4);
+  for (let i = 0; i < n; i++) { draw(t + (i / n - .5) * .5 / FPS); stage.r.render(stage.s, stage.cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let j = 0; j < px.length; j++) acc[j] += px[j]; }
+  for (let j = 0; j < px.length; j++) px[j] = (acc[j] + n / 2) / n; return px;
+}
