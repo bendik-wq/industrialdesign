@@ -48,5 +48,5 @@ for a, b, at in C['voice']['edl']:
     w.setpos(int(a * sr)); x = np.frombuffer(w.readframes(int((b - a) * sr)), '<i2').astype(float) / 32768; f = int(.012 * sr); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); i = int(at * SR); v[i:i + len(x)] += x
 v = hp(v, 85); v += bp(v, 2500, 6000) * .35; lev = np.sqrt(lp(v ** 2, 8, 1).clip(1e-9)); v *= (0.12 / np.maximum(lev, .03)) ** .45; v *= .2 / np.sqrt((v[np.abs(v) > .02] ** 2).mean())
 duck = 1 - .55 * np.clip(np.sqrt(lp(v ** 2, 4, 1).clip(0)) / .08, 0, 1)
-mix = np.tanh((v[:, None] * 1.25 + mu * duck[:, None] * .95 + fx * (.6 + .4 * duck[:, None])) * 1.05); mix /= np.abs(mix).max() / .92
+mix = np.tanh((v[:, None] * 1.4 + mu * duck[:, None] * .85 + fx * (.2 + .8 * duck[:, None])) * 1.05); mix /= np.abs(mix).max() / .92
 o = wave.open(sys.argv[2], 'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(SR); o.writeframes((mix[:int(C['dur'] * SR)] * 32767).astype('<i2').tobytes()); o.close()
