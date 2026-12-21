@@ -68,9 +68,10 @@ python3 sound.py X.cues.json $WORK/mix.wav
 - Render in separate browser processes. Parallel tabs in one browser flicker.
 
 ## 6. Check before anyone sees it
+0. Never `git pull --rebase` or switch branch while a render is running: it deletes the folder under the browser.
 1. Stills every 0.5 s: no cropped words, nothing on his face, hair edges clean, no typos.
 2. Difference between neighbouring frames: no single-frame spikes (flicker) away from planned moves.
 3. Watch each transition as a strip of consecutive frames.
-4. Last intro frame against the first frame of the video: same framing and light.
+4. Last intro frame against the raw footage, as a number: mean difference under about 3 (this one: 1.6). Blacks near 10, not 24.
 5. Loudness, and that every word of his is audible over the music.
 6. After publishing, compare the 0:30 retention against his last three videos. That number, not taste, decides what stays in this file.

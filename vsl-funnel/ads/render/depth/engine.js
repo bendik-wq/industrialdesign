@@ -118,19 +118,19 @@ export class Stage {
         float on=smoothstep(p+.004,p-.004,o)*smoothstep(e-.004,e+.004,o);float a=c.a*on;float s=textureLod(map,uv+px*vec2(-3.,6.),4.).a*smoothstep(p+.02,p-.02,o)*smoothstep(e-.02,e+.02,o)*.5;
         float A=a+s*(1.-a);gl_FragColor=vec4(c.rgb*a/max(A,.001),A*op);}`});
     const g = new THREE.Mesh(new THREE.PlaneGeometry(meta.w, meta.h), m); g.scale.setScalar(scale); g.position.z = z; g.renderOrder = z > 0 ? 7 : 2; g.visible = false; this.s.add(g);
-    g.set = (p, e = 0, t = 0) => { g.visible = p > .001 && e < .999; u.p.value = p >= 1 ? 1.1 : p; u.e.value = e <= 0 ? -.1 : e; u.seed.value = Math.floor(t * 8) % 5; }; g.u = u; return g;
+    g.set = (p, e = 0, t = 0) => { g.visible = p > .001 && e < .999; u.p.value = p >= 1 ? 1.1 : p; u.e.value = e <= 0 ? -.1 : e; u.seed.value = Math.floor((this.ft ?? t) * 8) % 5; }; g.u = u; return g;
   }
   /** a marker line in real 3D: it can wrap round his head, passing behind it and back out in front. pts: world points */
   line3(pts, {w = 9, color = 0xfcfcf8, n = 420} = {}) {
     const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), P = [], T = [], U = [], I = [];
     for (let i = 0; i <= n; i++) { const a = c.getPointAt(i / n), d = c.getTangentAt(i / n); for (const s of [-1, 1]) { P.push(a.x, a.y, a.z); T.push(d.x, d.y, d.z); U.push(i / n, s); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('tan', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('us', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    const u = {p: {value: 0}, e: {value: 0}, seed: {value: 0}, w: {value: w}, c: {value: new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace)}};
-    const m = new THREE.ShaderMaterial({side: 2, uniforms: u, vertexShader: `attribute vec3 tan;attribute vec2 us;uniform float w,p,e,seed;varying float o;void main(){o=us.x;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(position+tan,1.);vec2 d=normalize(b.xy/-b.z-a.xy/-a.z+1e-7);
-        float pr=1.+.16*sin(us.x*61.+seed*2.)+.08*sin(us.x*143.+seed);float tip=smoothstep(p,p-.02,us.x)*smoothstep(e,e+.02,us.x);a.xy+=vec2(-d.y,d.x)*us.y*w*.5*pr*mix(.35,1.,tip);a.xy+=vec2(sin(us.x*47.+seed*3.),cos(us.x*39.+seed*5.))*1.5;gl_Position=projectionMatrix*a;}`,
+    const u = {p: {value: 0}, e: {value: 0}, seed: {value: 0}, w: {value: w}, L: {value: c.getLength() / 2800}, c: {value: new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace)}};
+    const m = new THREE.ShaderMaterial({side: 2, uniforms: u, vertexShader: `attribute vec3 tan;attribute vec2 us;uniform float w,p,e,seed,L;varying float o;void main(){o=us.x;float q=us.x*L;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(position+tan,1.);vec2 d=normalize(b.xy/-b.z-a.xy/-a.z+1e-7);
+        float pr=1.+.16*sin(q*61.+seed*2.)+.08*sin(q*143.+seed);float tip=smoothstep(p,p-.02,us.x)*smoothstep(e,e+.02,us.x);a.xy+=vec2(-d.y,d.x)*us.y*w*.5*pr*mix(.35,1.,tip);a.xy+=vec2(sin(q*47.+seed*3.),cos(q*39.+seed*5.))*1.5;gl_Position=projectionMatrix*a;}`,
       fragmentShader: 'varying float o;uniform float p,e;uniform vec3 c;void main(){if(o>p||o<e)discard;gl_FragColor=vec4(c,1.);}'});
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; this.s.add(o); o.curve = c;
-    o.set = (p, e = 0, t = 0) => { o.visible = p > .001 && e < .999; u.p.value = p; u.e.value = e; u.seed.value = Math.floor(t * 8) % 5; }; return o;
+    o.set = (p, e = 0, t = 0) => { o.visible = p > .001 && e < .999; u.p.value = p; u.e.value = e; u.seed.value = Math.floor((this.ft ?? t) * 8) % 5; }; return o;
   }
   look(p, t, roll = 0) { this.cam.position.set(...p); this.cam.up.set(Math.sin(roll), Math.cos(roll), 0); this.cam.lookAt(...t); }
 }
@@ -150,10 +150,11 @@ const probes = [[0, 0, 0], [500, 200, 200], [-500, -200, -300], [0, 0, -900], [3
 export function samples(st, t, max) {
   const at = q => { st.draw(q); st.S.cam.updateMatrixWorld(); return probes.map(p => { const c = p.clone().applyMatrix4(st.S.cam.matrixWorldInverse); return c.z > -120 ? null : p.clone().project(st.S.cam); }); };
   const a = at(t - .25 / FPS), b = at(t + .25 / FPS); let v = 0; a.forEach((p, i) => { if (p && b[i] && Math.abs(p.x) < 1.6) v = Math.max(v, Math.hypot((p.x - b[i].x) * 960, (p.y - b[i].y) * 540)); });
-  return Math.round(clamp(Math.max(v, (st.extra?.(t) || 0) / 2) / 3.2, 1, max));
+  return Math.round(clamp(Math.max(v, (st.extra?.(t) || 0) / 2) / 2.4, 1, max));
 }
 /** average n sub-frames over a 180° shutter: true motion blur on everything, including the camera */
 export function shoot(stage, draw, t, n) {
+  stage.ft = t; // line wobble is fixed for the whole exposure, or fast moves show double edges
   const gl = stage.r.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
   if (n <= 1) { draw(t); stage.r.render(stage.s, stage.cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; }
   const acc = new Uint16Array(w * h * 4);

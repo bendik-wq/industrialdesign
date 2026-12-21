@@ -1,1 +1,1 @@
-format=gbrp,vignette=PI/6.2,noise=alls=3:allf=t+u,format=yuv444p
+format=gbrp,vignette=PI/11,noise=alls=3:allf=t+u,format=yuv444p
