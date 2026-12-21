@@ -87,8 +87,9 @@ def shop(k, x, y, w=300, h=215):
     aw = [(x - 14, y), (x + w + 14, y), (x + w, y + 54), (x, y + 54)]; k.line(rect(x, y + 54, w, h - 54), WH, 6, close=True); k.line(aw, WH, 6, close=True); k.hatch(aw, BLU, 82, 15, 7)
     k.line(rect(x + 24, y + 88, 130, 74), WH, 5, close=True); k.line([(x + 196, y + h), (x + 196, y + 92), (x + 262, y + 92), (x + 262, y + h)], WH, 5)
 def tag(k, x, y, w, h, fill=None):
-    p = [(x, y + h / 2), (x + 48, y), (x + w, y), (x + w, y + h), (x + 48, y + h)]; k.line(p, WH, 6, close=True); k.line(arc(x + 42, y + h / 2, 9, 9), WH, 4)
-    if fill: k.hatch(p, fill, -28, 15, 9)
+    p = [(x, y + h / 2), (x + 48, y), (x + w, y), (x + w, y + h), (x + 48, y + h)]
+    if fill: k.hatch(p, fill, -28, 15, 9)      # fill first, or the outline shows as dashes until the fill is done
+    k.line(p, WH, 6, close=True); k.line(arc(x + 42, y + h / 2, 9, 9), WH, 4)
 
 
 def items():
