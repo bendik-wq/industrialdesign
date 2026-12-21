@@ -51,17 +51,17 @@ export class Stage {
       fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float lod,dark,op;uniform vec4 glow;
       void main(){vec2 u=(vUv-.5)*${M.toFixed(1)}+.5;vec3 c=vec3(0.);float R=exp2(lod)*.9;float n=0.;
         for(int i=0;i<13;i++){float a=float(i)*2.399,r=sqrt(float(i)/13.)*R;c+=textureLod(map,u+vec2(cos(a),sin(a))*r/vec2(1920.,1080.),max(0.,lod-1.)).rgb;n+=1.;}c/=n;
-        float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(c,vec3(l),.62)*vec3(.86,.93,1.);g=g*g*.5+g*.055;
+        float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(c,vec3(l),.62)*vec3(.93,.965,1.);g=g*g*.36+g*.06;
         c=mix(c,g,dark);vec2 q=(u-glow.xy)*vec2(1.78,1.);c+=vec3(1.,.62,.28)*glow.z*(exp(-dot(q,q)*5.)+.45*exp(-dot(q,q)*1.3));
         gl_FragColor=vec4(c,op);}`});
     const p = new THREE.Mesh(new THREE.PlaneGeometry(W * k * M, H * k * M), m); p.position.z = z; p.renderOrder = -10; this.s.add(p); return p;
   }
   /** speaker cutout + the soft shadow he throws on whatever is behind him + a rim light in the scene's colour */
   subject() {
-    const u = {map: {value: null}, op: {value: 1}, rim: {value: 0}, rimC: {value: new THREE.Color(C.gold)}, dir: {value: new THREE.Vector2(.6, .8)}, gain: {value: 1}};
+    const u = {map: {value: null}, op: {value: 1}, rim: {value: 0}, rimC: {value: new THREE.Color(C.gold)}, dir: {value: new THREE.Vector2(.6, .8)}, gain: {value: 1}, hi: {value: null}, useHi: {value: 0}};
     const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: u, transparent: true, depthWrite: false,
-      fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float op,rim,gain;uniform vec3 rimC;uniform vec2 dir;
-      void main(){vec4 c=texture2D(map,vUv);vec2 px=vec2(1./1920.,1./1080.);
+      fragmentShader: `varying vec2 vUv;uniform sampler2D map,hi;uniform float op,rim,gain,useHi;uniform vec3 rimC;uniform vec2 dir;
+      void main(){vec4 c=texture2D(map,vUv);if(useHi>.5)c.rgb=mix(c.rgb,texture2D(hi,vUv).rgb,smoothstep(.93,.995,c.a));vec2 px=vec2(1./1920.,1./1080.);
         float b=textureLod(map,vUv+dir*px*16.,4.).a,b2=textureLod(map,vUv+dir*px*50.,5.5).a;
         float e=(1.-smoothstep(.15,.95,b))*.9+(1.-smoothstep(.1,1.,b2))*.45;float l=dot(c.rgb,vec3(.3,.59,.11));
         vec3 k=c.rgb*gain;k+=rimC*rim*e*(.06+l*.6);gl_FragColor=vec4(k,c.a*op);}`});
@@ -109,16 +109,41 @@ export class Stage {
       fragmentShader: 'varying float v;uniform vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*v*smoothstep(1.,.35,d),1.);}'});
     const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 8; this.s.add(o); return o;
   }
+  /** marker ink (see ink.py). set(p, e): drawn up to p, erased up to e. Lines are redrawn 8 times a second so they breathe. */
+  async ink(base, name, meta, {scale = 1, z = -240} = {}) {
+    const u = {map: {value: await tex(`${base}/ink/${name}.webp`)}, ord: {value: await tex(`${base}/ink/${name}_o.png`)}, p: {value: 0}, e: {value: 0}, seed: {value: 0}, op: {value: 1}, px: {value: new THREE.Vector2(1 / meta.w, 1 / meta.h)}, bo: {value: 1}};
+    const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: u, transparent: true, depthWrite: false, fragmentShader: `varying vec2 vUv;uniform sampler2D map,ord;uniform float p,e,seed,op,bo;uniform vec2 px;
+      float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      void main(){vec2 q=vUv/px/26.+seed*7.3;vec2 uv=vUv+(vec2(n(q),n(q+19.))-.5)*px*2.4*bo;vec4 c=texture2D(map,uv);float o=texture2D(ord,uv).r;
+        float on=smoothstep(p+.004,p-.004,o)*smoothstep(e-.004,e+.004,o);float a=c.a*on;float s=textureLod(map,uv+px*vec2(-3.,6.),4.).a*smoothstep(p+.02,p-.02,o)*smoothstep(e-.02,e+.02,o)*.5;
+        float A=a+s*(1.-a);gl_FragColor=vec4(c.rgb*a/max(A,.001),A*op);}`});
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(meta.w, meta.h), m); g.scale.setScalar(scale); g.position.z = z; g.renderOrder = z > 0 ? 7 : 2; g.visible = false; this.s.add(g);
+    g.set = (p, e = 0, t = 0) => { g.visible = p > .001 && e < .999; u.p.value = p >= 1 ? 1.1 : p; u.e.value = e <= 0 ? -.1 : e; u.seed.value = Math.floor(t * 8) % 5; }; g.u = u; return g;
+  }
+  /** a marker line in real 3D: it can wrap round his head, passing behind it and back out in front. pts: world points */
+  line3(pts, {w = 9, color = 0xfcfcf8, n = 420} = {}) {
+    const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), P = [], T = [], U = [], I = [];
+    for (let i = 0; i <= n; i++) { const a = c.getPointAt(i / n), d = c.getTangentAt(i / n); for (const s of [-1, 1]) { P.push(a.x, a.y, a.z); T.push(d.x, d.y, d.z); U.push(i / n, s); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('tan', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('us', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    const u = {p: {value: 0}, e: {value: 0}, seed: {value: 0}, w: {value: w}, c: {value: new THREE.Color().setHex(color, THREE.LinearSRGBColorSpace)}};
+    const m = new THREE.ShaderMaterial({side: 2, uniforms: u, vertexShader: `attribute vec3 tan;attribute vec2 us;uniform float w,p,e,seed;varying float o;void main(){o=us.x;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(position+tan,1.);vec2 d=normalize(b.xy/-b.z-a.xy/-a.z+1e-7);
+        float pr=1.+.16*sin(us.x*61.+seed*2.)+.08*sin(us.x*143.+seed);float tip=smoothstep(p,p-.02,us.x)*smoothstep(e,e+.02,us.x);a.xy+=vec2(-d.y,d.x)*us.y*w*.5*pr*mix(.35,1.,tip);a.xy+=vec2(sin(us.x*47.+seed*3.),cos(us.x*39.+seed*5.))*1.5;gl_Position=projectionMatrix*a;}`,
+      fragmentShader: 'varying float o;uniform float p,e;uniform vec3 c;void main(){if(o>p||o<e)discard;gl_FragColor=vec4(c,1.);}'});
+    const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; this.s.add(o); o.curve = c;
+    o.set = (p, e = 0, t = 0) => { o.visible = p > .001 && e < .999; u.p.value = p; u.e.value = e; u.seed.value = Math.floor(t * 8) % 5; }; return o;
+  }
   look(p, t, roll = 0) { this.cam.position.set(...p); this.cam.up.set(Math.sin(roll), Math.cos(roll), 0); this.cam.lookAt(...t); }
 }
 
+const bitmap = async url => createImageBitmap(await fetch(url).then(r => { if (!r.ok) throw new Error('missing ' + url); return r.blob(); }), {premultiplyAlpha: 'none', imageOrientation: 'flipY', colorSpaceConversion: 'none'});
+const tcache = {}, tex = url => tcache[url] ||= bitmap(url).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace; return t; });
 // ---- texture cache for per-frame cutouts
 const cache = new Map();
 export async function frameTex(url) {
   if (cache.has(url)) return cache.get(url);
   const b = await createImageBitmap(await fetch(url).then(r => { if (!r.ok) throw new Error('missing ' + url); return r.blob(); }), {premultiplyAlpha: 'none', imageOrientation: 'flipY', colorSpaceConversion: 'none'});
   const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace;
-  cache.set(url, t); if (cache.size > 6) { const k = cache.keys().next().value; cache.get(k).dispose(); cache.delete(k); } return t;
+  cache.set(url, t); if (cache.size > 8) { const k = cache.keys().next().value; cache.get(k).dispose(); cache.delete(k); } return t;
 }
 const probes = [[0, 0, 0], [500, 200, 200], [-500, -200, -300], [0, 0, -900], [300, 0, -3000]].map(p => new THREE.Vector3(...p));
 /** sub-frame count from real on-screen speed: still shots stay cheap, whips get up to max samples */

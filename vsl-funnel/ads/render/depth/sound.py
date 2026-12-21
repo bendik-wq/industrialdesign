@@ -28,6 +28,10 @@ for a, b in C['riser']:
     put(fx, x * u ** 2.4 * (1 - np.clip((u - .985) / .015, 0, 1)), a, .55)
 for a, m in C['ticks']:
     u = np.arange(int(.5 * SR)) / SR; f = hz(74 + m); put(fx, (np.sin(2 * np.pi * f * u) + .4 * np.sin(2 * np.pi * f * 2.76 * u) * np.exp(-u * 30)) * np.exp(-u * 13) * (1 - np.exp(-u * 900)), a, .1, rng.uniform(-.5, .5))
+def scribble(L, s):  # felt marker on board: filtered noise that surges with every change of direction
+    n = int(L * SR); u = np.arange(n) / SR; ph = np.cumsum(2 * np.pi * (6.5 + 2.2 * np.sin(u * 5.1) + rng.uniform(-.6, .6))) / SR; e = np.abs(np.sin(ph)) ** .7 * (.75 + .25 * np.sin(u * 17)); x = bp(rng.normal(0, 1, n), 1300, 6800) + .55 * bp(rng.normal(0, 1, n), 420, 900)
+    return x * e * np.minimum(1, np.minimum(u / .015, (L - u) / .03)).clip(0) * s
+for a, b, s in C.get('pen', []): put(fx, scribble(b - a, s), a, .34, rng.uniform(-.35, .35))
 # score: D minor, half-time pulse, opens up on the map
 bar = 60 / 96 * 4; prog = [38, 34, 41, 36]
 for k in range(int(C['dur'] / bar) + 2):
@@ -48,5 +52,5 @@ for a, b, at in C['voice']['edl']:
     w.setpos(int(a * sr)); x = np.frombuffer(w.readframes(int((b - a) * sr)), '<i2').astype(float) / 32768; f = int(.012 * sr); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); i = int(at * SR); v[i:i + len(x)] += x
 v = hp(v, 85); v += bp(v, 2500, 6000) * .35; lev = np.sqrt(lp(v ** 2, 8, 1).clip(1e-9)); v *= (0.12 / np.maximum(lev, .03)) ** .45; v *= .2 / np.sqrt((v[np.abs(v) > .02] ** 2).mean())
 duck = 1 - .55 * np.clip(np.sqrt(lp(v ** 2, 4, 1).clip(0)) / .08, 0, 1)
-mix = np.tanh((v[:, None] * 1.4 + mu * duck[:, None] * .85 + fx * (.2 + .8 * duck[:, None])) * 1.05); mix /= np.abs(mix).max() / .92
+mix = np.tanh((v[:, None] * 1.4 + mu * duck[:, None] * C.get('music', .85) + fx * (.2 + .8 * duck[:, None])) * 1.05); mix /= np.abs(mix).max() / .92
 o = wave.open(sys.argv[2], 'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(SR); o.writeframes((mix[:int(C['dur'] * SR)] * 32767).astype('<i2').tobytes()); o.close()
