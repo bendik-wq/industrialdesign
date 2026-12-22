@@ -4,7 +4,7 @@ import sys, subprocess, numpy as np
 F = 24000 / 1001; w, h = 160, 90
 if sys.argv[1] == 'scan':
     f, k, T, Q = sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]; a, b = T * k // 4, T * (k + 1) // 4; r = []
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '1', '-ss', f'{max(0, (a - .5) / F):.5f}', '-i', f, '-frames:v', str(b - a), '-an', '-vf', f'scale={w}:{h}:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '1', '-ss', f'{max(0, (a - .5) / F):.5f}', '-i', f, '-frames:v', str(b - a), '-an', '-fps_mode', 'passthrough', '-vf', f'scale={w}:{h}:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     while len(q := p.stdout.read(w * h * 3)) == w * h * 3: r.append(np.frombuffer(q, np.uint8))
     np.save(f'{Q}/fr{k}.npy', np.array(r)); print(k, len(r), 'of', b - a); sys.exit(len(r) != b - a)
 import cv2
