@@ -21,7 +21,7 @@ elif A[0] == 'time':
         t = (s['t0'] + s['t1']) / 2; f = round(t * F); r = L.reader(f, 2); q = [np.frombuffer(r.stdout.read(W * H * 3), np.uint8).reshape(H, W, 3) for _ in (0, 1)]; one(q[0], f / F, mt); a = time.time(); one(q[1], (f + 1) / F, mt); print(s['name'], round(time.time() - a, 2), 's')
 elif A[0] == 'render':
     w, n = map(int, A[1].split('/')); mt = L.Matte()
-    for i, a, b, r in [c for c in CH if c[3]][w::n]:
+    for i, a, b, r in [c for c in CH if c[3] and not os.path.exists(f"{OUT}/{c[0]:03d}.mp4")][w::n]:
         o = f'{OUT}/{i:03d}.mp4'
         if os.path.exists(o): continue
         rd = L.reader(a, b - a); mt.reset(); c = 0; e = sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-framerate', '24000/1001', '-i', '-', '-vf', f'scale=out_range=tv:out_color_matrix=bt709:flags={L.FL},format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '2', '-x264-params', 'zones=0,99999,b=1.5:chromaloc=0', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', '24000', o + '.tmp.mp4'], stdin=sp.PIPE)
