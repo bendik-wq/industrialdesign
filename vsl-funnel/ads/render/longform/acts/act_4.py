@@ -15,11 +15,11 @@ def half_and_half(c, T):
     e = gone(T, 694.3); s = spring(T - 683.1, .6, 7); pos = np.array((-6.3, 0, 1.3 + 9 * (1 - s) + 8 * into((T - 694.1) / .7))); R = rot(roll=.5 * (1 - s) + .05 * math.sin(T * 1.6), yaw=-.18)
     c.icon('page', pos, 4.6, WH, 12, 1, R, seed=3); L = lambda u, v: pos + R @ np.array((u, -.02, v))
     for i in range(5): c.path([L(-1.25, 1.35 - i * .36), L(.15 + (.75 if i > 1 else 0) - .25 * (i == 4), 1.35 - i * .36)], GRN, 11, out((T - 692.3 - i * .13) / .4), seed=i)
-    n = 260; a = np.linspace(0, 1, n); x = -1.1 + a * 13.6; loop = 1.05 * np.minimum(1, a * 3) * np.sin(a * 46); z = -1.15 + .55 * np.minimum(1, a * 4) * np.cos(a * 46) + a * 2.4 + .35 * np.sin(a * 9); y = 4.5 * np.sin(np.clip(a * 1.15, 0, 1) * math.pi); sc = [pos + (u + l * .5, w, v) for u, l, w, v in zip(x, loop, y, z)]
+    n = 260; a = np.linspace(0, 1, n); x = -1.1 + a * 13.6; loop = 1.05 * np.minimum(1, a * 3) * np.sin(a * 46); z = -1.15 + .55 * np.minimum(1, a * 4) * np.cos(a * 46) + a * .9 + .35 * np.sin(a * 9); y = 4.5 * np.sin(np.clip(a * 1.15, 0, 1) * math.pi); sc = [pos + (u + l * .5, w, v) for u, l, w, v in zip(x, loop, y, z)]
     c.path(sc, WH, 11, ease((T - 685.3) / 5.2), ease((T - 692.0) / 1.5))
-    c.say('Freestyle', (6.6, 0, 3.1), .7, seg(T, 686.1, .7), WH, rot(yaw=.2, roll=-.06), e=gone(T, 693.9)); c.say('Planned', (6.6, 0, 2.0), .7, seg(T, 692.8, .6), GRN, rot(yaw=.2), e=gone(T, 694.2))
+    c.say('Freestyle', (7.1, 0, 3.3), .6, seg(T, 686.1, .7), WH, rot(yaw=.2, roll=-.06), e=gone(T, 693.9)); c.say('Planned', (7.1, 0, 2.3), .6, seg(T, 692.8, .6), GRN, rot(yaw=.2), e=gone(T, 694.2))
 
-@scene(702.6, 713.4)
+@scene(704.6, 713.4)
 def four_fields(c, T):
     """name, number, email, company land one by one, then slide behind him into a sheet"""
     F4 = [('Name', 'person', 705.25), ('Number', 'phone', 706.1), ('Email', 'envelope', 706.9), ('Company', 'shop', 707.7)]; go = 709.5; ex = 9 * into((T - 712.6) / .7)
@@ -59,7 +59,7 @@ def tug(c, T):
 def the_key(c, T):
     """the first question is the key: it is written, turns into a key, and the lock springs open"""
     ex = into((T - 761.6) / .7) * 9
-    for i, (w, on) in enumerate((('Have you ever', 757.4), ('thought about', 758.0), ('selling?', 758.9))): c.say(w, (-8.6, 0, 3.2 - i * 1.05 - ex), .78, seg(T, on - .1, .55), GRN if i == 2 else WH, rot(yaw=-.12), align='l')
+    for i, (w, on) in enumerate((('Have you ever', 757.4), ('thought about', 758.0), ('selling?', 758.9))): c.say(w, (-8.6, 0, 3.1 - i * .95 - ex), .62, seg(T, on - .1, .55), GRN if i == 2 else WH, rot(yaw=-.12), align='l')
     s = spring(T - 751.5, .6, 8); op = spring(T - 760.1, .45, 13); L = np.array((6.5, 0, 1.0 + 8 * (1 - s) - ex)); col = mix(WH, GRN, ease((T - 760.05) / .25)); c.glow(L, 4, GRN, .32 * ease((T - 760.05) / .5) * (1 - ease((T - 761.5) / .6)))
     sh = [L + rot(yaw=op * .5) @ np.array((u, 0, v + .62 * op)) for u, v in [(-.72, .55), (-.72, 1.3), (-.6, 1.75), (-.3, 2.02), (0, 2.1), (.3, 2.02), (.6, 1.75), (.72, 1.3), (.72, .55 + .55 * op)]]; c.path(sh, col, 20); c.cube(L + (0, 0, -.5), (2.7, .8, 2.1), rot(yaw=.2 * math.sin(T * 1.1)), col, 14, tint=.5 * op, seed=4)
     c.path([L + (0, -.5, -.25), L + (0, -.5, -.8)], col, 22)
@@ -121,8 +121,8 @@ def let_go(c, T):
 def only_yes(c, T):
     """yes or no: two coins on a beam; the only answer we want stays, the no slides off"""
     s = spring(T - 843.6, .6, 8); tilt = .0 + .07 * math.sin((T - 844) * 5) * math.exp(-(T - 844) * .8) - .42 * ease((T - 847.9) / .5) + .3 * ease((T - 848.9) / .6); ex = into((T - 849.3) / .6) * 9; o = np.array((0, 3.4, .3 - 8 * (1 - s) - ex)); R = rot(roll=-tilt); pt = lambda x, z=0.: o + R @ np.array((x, 0, z)); c.path([pt(-9.6), pt(9.6)], WH, 17); c.path([o, o - (0, 0, 6)], WH, 15)
-    y = spring(T - 844.75, .55, 9); n = spring(T - 846.0, .55, 9); sl = into((T - 848.05) / .85); c.cube(pt(-7.4, .95 + 7 * (1 - y)), (3.3, 1, 1.75), R, GRN, 15, text='YES', tint=.45 * ease((T - 848.2) / .3), seed=1)
-    if sl < 1: c.cube(pt(7.4 + 7 * sl, .95 + 7 * (1 - n) - 5 * sl ** 3), (3.3, 1, 1.75), R @ rot(roll=sl * 1.6), RED, 15, text='NO', seed=30)
+    y = spring(T - 844.75, .55, 9); n = spring(T - 846.0, .55, 9); sl = into((T - 848.05) / .85); c.cube(pt(-7.4, .95 + 13 * (1 - y)), (3.3, 1, 1.75), R, GRN, 15, text='YES', tint=.45 * ease((T - 848.2) / .3), seed=1)
+    if sl < 1: c.cube(pt(7.4 + 7 * sl, .95 + 13 * (1 - n) - 5 * sl ** 3), (3.3, 1, 1.75), R @ rot(roll=sl * 1.6), RED, 15, text='NO', seed=30)
 
 @scene(851.0, 860.6)
 def off_the_ledge(c, T):

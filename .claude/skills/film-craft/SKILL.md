@@ -98,3 +98,23 @@ Tools: `vsl-funnel/ads/render/longform/`. The intro sets a promise: if the style
 - **Quiet the crowd:** when showing thousands of things, make each a faint plus sign and draw only the few that matter.
 - **Hands at the lens** break the cut-out for a frame or two. `skin()` in the renderer catches it; run `misses.py` on the result anyway.
 - **Assemble** with `film_long.py join` (writes the list) and then `stitch.py`, which copies untouched stretches and stamps exact frame times. Plain concat drifted 2.7 s over 153 pieces. Check: frame count, zero odd gaps, sound shift at seven points, one still per scene, one-frame glitch scan.
+
+## Motion engine (the "insane" level): Blender does the physics, the pen does the drawing
+
+Files in `vsl-funnel/ads/render/longform/`: `motion.py` (engine), `bake.py` (Blender rigid bodies to data), `pv.py` + `review.py` (fast previews and contact sheets on a small footage copy made by `proxy.py`), `acts/act_1..7.py` (115 worked examples, read a few before writing new shots), `film_motion.py` (4K render), `MOTION_BRIEF.md` (the brief for each designer), `DIRECTOR_NOTES.md` (what got cut and why).
+
+**The look that was approved:** marker lines only, but everything has weight and depth. Boxes fall and stack, a rope goes slack, dominoes grow, a thousand phones pour in, a street becomes a city, and all of it passes behind his head.
+
+**How to make one**
+1. Proxy once (`proxy.py 0/4..3/4`, then `proxy.py head 4`): previews then take a blink and drawings know where his head is.
+2. Per beat: find the *verb* in his sentence and animate the verb. Three beats: arrives, changes on the exact word, leaves by causing the next thing.
+3. Anything that falls, topples, swings, pours or scatters comes from a Blender bake (local `bpy`, free, under a second). A collapse baked backwards is an assembly.
+4. `check`, then read every shot as a strip of 8 to 10 frames over the real footage. Look for: empty dark beats before the first object, words touching his hair or the frame edge, objects visible before their cue, neighbours drawn over each other.
+5. Split a long film into acts and give each act to one designer agent with the same brief. Commit every draft: agents can be stopped by usage limits.
+
+**Then review it twice and cut**
+- *Villeneuve lens:* is there one image, is it big, is there silence around it? Cut the weakest tenth so the rest lands.
+- *Nolan lens:* is it clear in one second, does it have weight, does it set up or pay off something? Give the film one object that carries it (here the price tag) and rhyme the others (rope, dominoes, tangle to arrow).
+- Typical cuts: the same trick twice within a minute, five symbols in one picture, puzzles, anything his hands hide.
+
+**Limits that keep it clean:** three colours, at most three labels, capitals only, nothing over his face, daylight between ideas, a rest after every change.

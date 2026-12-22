@@ -9,7 +9,7 @@ import cv2, numpy as np
 import motion as M
 cv2.setNumThreads(1); LF, F = M.LF, M.F; w, h = 960, 540; K = w / 3840; PT = [tuple(map(int, open(f'{LF}/px/part_{i}').read().split())) for i in range(4)]
 def frames(t0, n):
-    f = round(t0 * F); left = n
+    f = min(round(t0 * F), PT[-1][1] - n); left = n
     while left > 0:
         i = next(i for i, (a, b) in enumerate(PT) if a <= f < b); k = min(left, PT[i][1] - f); P = [sp.Popen(['ffmpeg', '-v', 'error', '-threads', '1', '-ss', f'{max(0, (f - PT[i][0]) / F - .004):.4f}', '-i', f'{LF}/px/{c}_{i}.mp4', '-frames:v', str(k), '-vf', 'format=' + pf, '-f', 'rawvideo', '-'], stdout=sp.PIPE) for c, pf in (('rgb', 'bgr24'), ('a', 'gray'))]
         for j in range(k): yield f + j, np.frombuffer(P[0].stdout.read(w * h * 3), np.uint8).reshape(h, w, 3), np.frombuffer(P[1].stdout.read(w * h), np.uint8).reshape(h, w).astype(np.float32) / 255
