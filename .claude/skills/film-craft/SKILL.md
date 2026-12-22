@@ -86,3 +86,15 @@ These are guides. A LOOK can be right if you can say why. No checker can tell wh
 - **Layout (1080x1920):** drawings 230-760, captions on his shirt (about 1420) or, if his face is low, between drawing and head. Captions and drawings never touch his eyes or mouth. Keep 70 px side margins.
 - `stories.py` holds the lines and timings, `ink_items.py` the drawings, `reel.py NAME WORK OUT --still t,t` previews in seconds. The film cut has its own vertical scene: `VERTICAL=1`, `sellers_film_v.scene.js`, then `cap_film.py`.
 - Check captions against his words by hand: automatic ones break numbers ("23 ,000").
+
+## Full-length videos (the whole video in the film style)
+
+Tools: `vsl-funnel/ads/render/longform/`. The intro sets a promise: if the style stops after it, viewers and the owner notice at once. Carry it to the end.
+
+- **Rhythm:** one drawn scene per key idea, about two a minute, 5 to 15 seconds each. Between ideas the room goes back to daylight and he just talks. Do not decorate every sentence.
+- **Storyboard as data:** `scenes_*.py` lists (drawing, side, spoken phrase it lands on). Timings come from the words, never from guessed seconds. `film_long.py plan` prints it; split any scene over about 15 seconds.
+- **Placement is measured:** `subject.py` maps where he is through the whole video, and every drawing is fitted into the clear space beside his head. Never place by eye for a long video.
+- **Big moments get depth, not a new style:** `ink3d.py` moves the same marker drawings through the room and behind him (a price cut into ten, blocks changing sides, 23,000 clinics). Rendered 3D (Blender clay, plastic, extruded type) was tried and rejected by the owner: "I don't want to compromise on the previous style".
+- **Quiet the crowd:** when showing thousands of things, make each a faint plus sign and draw only the few that matter.
+- **Hands at the lens** break the cut-out for a frame or two. `skin()` in the renderer catches it; run `misses.py` on the result anyway.
+- **Assemble** with `film_long.py join` (writes the list) and then `stitch.py`, which copies untouched stretches and stamps exact frame times. Plain concat drifted 2.7 s over 153 pieces. Check: frame count, zero odd gaps, sound shift at seven points, one still per scene, one-frame glitch scan.

@@ -82,10 +82,18 @@ class Matte:
         x = cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float32).transpose(2, 0, 1)[None] / 255
         for _ in range(1 if s.warm else 4): _, a, *s.r = s.s.run([], {'src': x, 'r1i': s.r[0], 'r2i': s.r[1], 'r3i': s.r[2], 'r4i': s.r[3], 'downsample_ratio': np.array([.3], np.float32)})
         s.warm = 1; return cv2.resize(np.clip((a[0, 0] - .04) / .92, 0, 1), (W, H), interpolation=cv2.INTER_LINEAR)
+def skin(im):
+    """a hand thrown at the lens is blurred past what the cut-out model knows, but this office has no skin colour in it: big warm shapes are always him"""
+    y = cv2.cvtColor(cv2.GaussianBlur(cv2.resize(im, (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 1), cv2.COLOR_BGR2YCrCb).astype(np.int16); m = ((y[..., 1] > 141) & (y[..., 2] < 121) & (y[..., 0] > 45)).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); n, lb, st, _ = cv2.connectedComponentsWithStats(m); keep = np.zeros_like(m)
+    for k in range(1, n):
+        if st[k, 4] > 900: keep |= (lb == k).astype(np.uint8)
+    return cv2.morphologyEx(keep, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
 def frame(im, t, mt):
     L = lit(t)
     if L < .004: mt.reset(); return im
-    m = mt(im); sm = cv2.GaussianBlur(cv2.resize(im, (960, 540), interpolation=cv2.INTER_AREA), (0, 0), 1.3); dk = cv2.resize(cv2.LUT(cv2.transform(sm, M), CURVE), (W, H), interpolation=cv2.INTER_CUBIC); bg = dk if L > .996 else cv2.addWeighted(dk, L, im, 1 - L, 0)
+    m = mt(im); sk = skin(im); miss = (sk > 0) & (cv2.resize(m, (480, 270), interpolation=cv2.INTER_AREA) < .6)
+    if cv2.morphologyEx(miss.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).sum() > 250: q = cv2.GaussianBlur(cv2.dilate(sk, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.6); m = np.maximum(m, cv2.resize(q, (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1))
+    sm = cv2.GaussianBlur(cv2.resize(im, (960, 540), interpolation=cv2.INTER_AREA), (0, 0), 1.3); dk = cv2.resize(cv2.LUT(cv2.transform(sm, M), CURVE), (W, H), interpolation=cv2.INTER_CUBIC); bg = dk if L > .996 else cv2.addWeighted(dk, L, im, 1 - L, 0)
     ink3d.draw(bg, t)
     for s in SC:
         if s['a'] - .2 < t < s['b'] + .6:
@@ -121,8 +129,8 @@ elif mode == 'render':
 elif mode == 'join':
     P = []; run = []
     def flush():
-        if run: a, b = run[0][1], run[-1][2]; o = f'{LF}/ch/copy_{run[0][0]:03d}.mp4'; sp.run(['ffmpeg', '-y', '-v', 'error', '-ss', f'{a / F + .004:.4f}', '-i', SRC, '-map', '0:v:0', '-c', 'copy', '-frames:v', str(b - a), '-video_track_timescale', '24000', '-avoid_negative_ts', 'make_zero', o], check=True); P.append(o); run.clear()
+        if run: a, b = run[0][1], run[-1][2]; o = f'{LF}/ch/copy_{run[0][0]:03d}.mp4'; sp.run(['ffmpeg', '-y', '-v', 'error', '-ss', f'{a / F + .004:.4f}', '-i', SRC, '-map', '0:v:0', '-c', 'copy', '-frames:v', str(b - a), '-video_track_timescale', '24000', '-avoid_negative_ts', 'make_zero', o], check=True); P.append((o, b - a)); run.clear()
     for c in CH:
-        if c[3]: flush(); P.append(f'{LF}/ch/{c[0]:03d}.mp4')
+        if c[3]: flush(); P.append((f'{LF}/ch/{c[0]:03d}.mp4', c[2] - max(c[1], START)))
         else: run.append(c)
-    flush(); open(LF + '/list.txt', 'w').write(''.join(f"file '{p}'\n" for p in P)); sp.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', LF + '/list.txt', '-c', 'copy', '-video_track_timescale', '24000', sys.argv[2]], check=True); print(len(P), 'pieces')
+    flush(); P = ([(os.environ['HEAD'], int(os.environ['HEADN']))] if 'HEAD' in os.environ else []) + P; open(LF + '/list.txt', 'w').write(''.join(f"file '{p}'\nduration {n * 1001 / 24000:.9f}\n" for p, n in P)); sp.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', LF + '/list.txt', '-c', 'copy', '-video_track_timescale', '24000', sys.argv[2]], check=True); print(len(P), 'pieces')
