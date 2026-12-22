@@ -118,3 +118,19 @@ Files in `vsl-funnel/ads/render/longform/`: `motion.py` (engine), `bake.py` (Ble
 - Typical cuts: the same trick twice within a minute, five symbols in one picture, puzzles, anything his hands hide.
 
 **Limits that keep it clean:** three colours, at most three labels, capitals only, nothing over his face, daylight between ideas, a rest after every change.
+
+## The 3D set: effects nobody does on a talking head (`longform/room.py`, `motion.py`, `acts/fx_layer.py`, `acts/moves.py`)
+
+**The discovery:** a locked camera plus a person who moves means the video contains the whole empty room. `plate.py` locks every keyframe to one reference (SIFT + similarity) and keeps the median of what he does not cover, on a canvas wider than the shot. `track.py`, `cuts_refine.py` and `refine.py` give the exact framing of every frame. `room.py` cuts the plate into its real flat pieces (pillar, ceiling, glass, desks, floor), each with a plane in 3D. After that the room is a set: it can be seen from a moved camera, lit, crumbled, or taken away, while he stays live in the middle. For a new location: rebuild the plate, redraw the polygons and three distances per piece in `L_`.
+
+What it buys, and when to use it:
+- **Light (always on):** every drawing is a lamp. Distance and wall angle are true, so green ink rakes the pillar and the beams. Keep it low; a room that turns fully green looks cheap.
+- **The room comes apart** (`away`): when the idea is bigger than the room (a thousand calls, a city, 23,000 clinics). Best use in the film: "it's minus", and every piece of the office is subtracted until only he and the plus are left.
+- **The room crumbles to dust and rebuilds** (`crumble`): softer version, for a flight to the horizon.
+- **Bullet time** (`remix(ramp=, orbit=)`): time nearly stops at the most crowded instant and the world swings round him. Three or four per film.
+- **Ink re-forms** (`morph`): the old drawing breaks into strokes that stream behind his head and settle as the next one. Only between ideas that follow from each other.
+- **Shock** and **splat:** a wave runs over floor, wall and ceiling from the exact frame of a Blender impact (`hits()` finds it).
+- **Hand wake:** MediaPipe hands (`hands.py`); drawings and dust are dragged along when his hand sweeps past.
+- **Rays:** only at the moment something succeeds.
+
+**Rules learned:** an effect is the consequence of something in the picture, never decoration. Nothing touches his face. Check room against live picture (under 2 px), no pose steps between cuts, every frame scanned for errors, then one sheet with two frames of every shot before the 4K render. Make a one-minute preview with sound first; it takes five minutes and shows the whole idea.
