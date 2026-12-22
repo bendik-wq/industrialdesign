@@ -78,3 +78,11 @@ These are guides. A LOOK can be right if you can say why. No checker can tell wh
 - **Long-form (10-30 min):** cinema at the opening, at each chapter turn and at the one line people should remember, and a plain, locked shot of Josh in between. Pillow shot between chapters (Ozu): one quiet image, 1-2 s, no text. Each chapter opens a question before it answers the last one.
 - **VSL:** same story lines. The lead object is the buyer's problem. Never fake proof, numbers or scarcity to build tension.
 - **Reels (under 60 s):** one principle, not seven. Face first, one object, one match cut, last frame answers the first so it loops.
+
+## 9. Film-style reels (`vsl-funnel/ads/render/reels_film/`)
+- **Pick by story, not by topic.** Transcribe every solo shoot, choose moments that have an object to draw and a turn in them. Never use client calls or coaching recordings.
+- **White wall behind him: draw on it in black marker, natural light.** It reads as a real whiteboard. Darken the room only when the story does ("his clinic was dark": the drawn windows and the room go out on that word).
+- **Street or handheld footage:** keep him in the lower 45%, fade the top into charcoal, white ink above. No camera moves, because there is no clean background.
+- **Layout (1080x1920):** drawings 230-760, captions on his shirt (about 1420) or, if his face is low, between drawing and head. Captions and drawings never touch his eyes or mouth. Keep 70 px side margins.
+- `stories.py` holds the lines and timings, `ink_items.py` the drawings, `reel.py NAME WORK OUT --still t,t` previews in seconds. The film cut has its own vertical scene: `VERTICAL=1`, `sellers_film_v.scene.js`, then `cap_film.py`.
+- Check captions against his words by hand: automatic ones break numbers ("23 ,000").

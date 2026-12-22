@@ -48,7 +48,7 @@ export async function build(base, scale) {
   const smooth = P => new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p))).getSpacedPoints(400).map(p => p.toArray()), au = smooth([...AU, AU[0]].map(p => [...XY(...p), 6])), vv = new THREE.Vector3();
   const TAG = (x, y, w, h) => [[x + 48, y], [x + w, y], [x + w, y + h], [x + 48, y + h], [x, y + h / 2], [x + 48, y]], tagPts = on(I.tag, meta.price, TAG(20, 70, 490, 175));
   const line = S.thread([tagPts, smooth(ring), () => au.map(p => vv.set(...p).applyMatrix4(map.matrixWorld).toArray()), on(I.contact, meta.contact2, [[56, 206], [56, 50], [144, 50], [144, 206], [56, 206]]), tagPts], {swirl: 34, bow: [[40, -70, -560], [0, 0, 0], [-60, 60, 0], [0, 190, -900]]});
-  const thr = track([[0, 0], [5.75, 0], [7.0, 1, E.lin], [12, 1], [12.01, 2], [19.9, 2], [21.25, 3, E.lin], [22.35, 3], [23.3, 4, E.lin], [25, 4]]);
+  const thr = track([[0, 0], [6.2, 0], [6.201, 1], [12, 1], [12.01, 2], [19.9, 2], [21.25, 3, E.lin], [22.35, 3], [23.3, 4, E.lin], [25, 4]]);
   const digits = {}; for (const c of '0123456789,') digits[c] = 'd' + (c === ',' ? 'c' : c); const slots = []; { let x = 0; const ws = [...'23,000'].map(c => c === ',' ? 58 : 108), tw = ws.reduce((a, b) => a + b); for (const [i, c] of [...'23,000'].entries()) { const L = {}; for (const d of c === ',' ? [','] : '0123456789') { const m = meta[digits[d]]; L[d] = await S.ink(base, digits[d], m, {scale: 1, z: -2750}); L[d].position.set(40 + x - tw / 2 + m.w / 2, 285, -2750); } slots.push(L); x += ws[i]; } }
 
 
@@ -79,7 +79,8 @@ export async function build(base, scale) {
     for (const [i, s] of strips.entries()) {
       if (t > 14) { s.w.visible = s.g.visible = false; continue; }
       const out = seg(t, 6.0 + i * .085, 7.15 + i * .085, E.inOut3), born = seg(t, 5.3 + i * .045, 5.62 + i * .045), end = seg(t, 11.72, 12.1), P = ringAt(s.a), go = seg(T, 9.52 + i * .14, 9.74 + i * .14, E.out);
-      Q.set(...P); const sw = Math.exp(-Math.max(0, t - 7.2 - i * .085) * 1.7); Q.y -= 50; v.lerpVectors(M0[i], Q, out); v.z += Math.sin(out * Math.PI) * -330 * (1 - i / 14); v.y += Math.sin(out * Math.PI) * -70; const k = mix(1.5, .58, out), pop = 1 + .22 * Math.sin(Math.min(1, go) * Math.PI);
+      Q.set(...P); const sw = Math.exp(-Math.max(0, t - 7.2 - i * .085) * 1.7); Q.y -= 50; v.lerpVectors(M0[i], Q, out); v.y = mix(M0[i].y, Q.y, Math.min(1, out * 1.45)); v.x += Math.sin(Math.min(1, out) * Math.PI) ** .8 * (i < 5 ? -1 : 1) * (430 - Math.abs(mix(M0[i].x, Q.x, out)) * .55); // round the side of his head, never across his face
+      v.z += Math.sin(out * Math.PI) * -330 * (1 - i / 14); v.y += Math.sin(out * Math.PI) * -70; const k = mix(1.5, .58, out), pop = 1 + .22 * Math.sin(Math.min(1, go) * Math.PI);
       for (const [g, vis] of [[s.w, go < .5], [s.g, go >= .5]]) { g.set(vis ? born : 0, 0, t); g.position.copy(v); g.scale.setScalar(k * pop * (1 - end * .0)); g.rotation.set(0, mix(-.12, s.a * .55, out), mix(-.05, Math.sin(t * 6 + i * .8) * .16 * sw, out)); g.renderOrder = v.z > 0 ? 7 : 2; g.u.op.value = i === 9 && g === s.g ? 1 : 1 - end; }
     }
     // 3. the deal, then stillness
@@ -95,7 +96,7 @@ export async function build(base, scale) {
       // match cut: the last yearly payment flies ahead of the camera and becomes the door of the first clinic
       if (t < 14) { const d = strips[9].g, m = seg(t, 11.74, 12.5, E.out), k = one.scale.x; Q.set(-4 * k, -29.5 * k, 3).applyQuaternion(S.cam.quaternion).add(one.position); d.set(1, 0, t); d.position.lerp(Q, m); d.quaternion.slerp(S.cam.quaternion, m); d.scale.set(mix(.58, 23 * k / 46, m), mix(.58, 39 * k / 174, m), 1); d.renderOrder = 6; d.u.op.value = one.scale.x > 0 ? seg(sM, .8, 5, E.lin) : 1; d.visible = d.u.op.value > .01; } else strips[9].g.visible = false;
     } else one.visible = false;
-    const k = thr(t), coast = t > 12.005 && t < 19.9; line.setThread(t, k, coast ? seg(t, 13.8, 14.85, E.soft) : seg(t, 1.36, 1.85, E.soft), t <= 12.005 ? seg(t, 11.6, 11.98, E.soft) : 0);
+    const k = thr(t), coast = t > 12.005 && t < 19.9; line.setThread(t, k, coast ? seg(t, 13.8, 14.85, E.soft) : t > 6.2 && t < 12.005 ? seg(t, 6.22, 7.15, E.soft) : seg(t, 1.36, 1.85, E.soft), t <= 6.2 ? seg(t, 5.85, 6.19, E.soft) : t <= 12.005 ? seg(t, 11.6, 11.98, E.soft) : 0);
     const val = 23000 * seg(T, 12.98, 14.7, E.out), str = t > 14.65 ? '23,000' : (Math.floor(val / 1000) + ',' + String(Math.floor(val % 1000)).padStart(3, '0')).padStart(6, ' ');
     slots.forEach((L, i) => { for (const d in L) L[d].set(d === str[i] && t > 12.98 ? 1 : 0, seg(t, 15.85 + i * .05, 16.1 + i * .05), Math.floor(T * 12) / 8); });
     wr(I.clinics, t, 14.35, 15.35, 15.8, 16.2);
