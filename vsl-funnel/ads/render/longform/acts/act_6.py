@@ -31,7 +31,7 @@ SHOP = ICON['shop']
 def rod(c, a, b, col=WH, w=10, p=1., seed=1): c.path([a, b], col, w, p, seed=seed)
 
 # 1 ---- owners play the same game: a question is volleyed back and forth behind his head, then he stops playing and it goes up, turning into money
-@shot(1106.5, 1111.75)
+@shot(1106.5, 1111.5)
 def ping_pong(c, t):
     c.cam((0, 0, 2.6), pitch=-.16)
     HIT = [.55, 1.25, 1.95, 2.65, 3.35, 4.05]; LX, RX = V(-6.1, 0, 1.5), V(6.1, 0, 1.5); g = back(seg(t, .05, .5)); gone = into(seg(t, 4.5, .7))
@@ -147,9 +147,9 @@ def pieces_click(c, t):
 # 8 ---- how do vendors get paid, how do you get paid: coins leave the shop and hop behind him to each of them
 @shot(1173.2, 1179.3)
 def who_gets_paid(c, t):
-    S = V(-6.3, 0, .3); FL = -1.25; A = [(1.45 + .22 * i, 4.6) for i in range(3)] + [(3.6 + .22 * i, 7.6) for i in range(3)]; beat = sum(math.exp(-((t - l + .75) / .09) ** 2) for l, _ in A)
+    S = V(-6.3, 0, .3); FL = -1.25; A = [(1.45 + .22 * i, 5.4) for i in range(3)] + [(3.6 + .22 * i, 8.0) for i in range(3)]; beat = sum(math.exp(-((t - l + .75) / .09) ** 2) for l, _ in A)
     c.icon('shop', S + V(0, 0, 4 * (1 - out(seg(t, 0, .01)))) + V(-5 * (1 - back(seg(t, 0, .55), .8)), 0, 0), 3.2 * (1 + .05 * beat), WH, 14); shadow(c, -6.3, 0, FL + .07, 4, p=out(seg(t, .3, .4)))
-    for x, tx, a in ((4.6, 'SELLER', .35), (7.6, 'YOU', .5)):
+    for x, tx, a in ((5.4, 'SELLER', .35), (8.0, 'YOU', .5)):
         hit = sum(math.exp(-6 * (t - l)) * abs(sin(9 * (t - l))) for l, xx in A if xx == x and t > l); paid = ease(seg(t, min(l for l, xx in A if xx == x), .5)); figure(c, V(x, 0, FL + .13 * hit - 5 * (1 - back(seg(t, a, .5), .8))), 2.9, col=mix(WH, GRN, paid), w=13, seed=int(x)); c.say(tx, V(x, 0, FL - .55), .45, seg(t, a + .4, .3), WH)
     for i, (l, x) in enumerate(A):
         u = seg(t, l - .75, .75); k = i % 3

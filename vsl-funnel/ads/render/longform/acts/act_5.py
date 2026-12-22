@@ -28,8 +28,8 @@ LEG = [[(-.47, .22), (-.5, 1.1)], [(-.17, .27), (-.1, 1.1)]]
 def on_toes(c, T):
     fl = -1.05; a = out((T - 896.7) / .6)
     c.path([(-9.7, 0, fl), (-2.7, 0, fl)], WH, 12, a, p0=ease((T - 900.35) / .5))
-    if T < 900.9:
-        w1, w2 = seg(T, 900.0, .4), seg(T, 900.35, .4); dx = 2.4 * ease(w1) + 2.6 * ease(w2); hz = .5 * (math.sin(math.pi * w1) + math.sin(math.pi * w2)); c.icon(SHOE, (-3.95 + 1.3 * (1 - out((T - 896.75) / .55)) + dx, 0, fl + .78 + hz), 2.6, WH, 14, 1 if T > 896.8 else 0, np.diag([-1., 1, 1]), seed=3)
+    if T < 900.75:
+        w1, w2 = seg(T, 900.0, .4), seg(T, 900.35, .4); dx = 2.2 * ease(w1) + 1.4 * ease(w2); hz = .5 * (math.sin(math.pi * w1) + math.sin(math.pi * w2)); c.icon(SHOE, (-3.95 + 1.3 * (1 - out((T - 896.75) / .55)) + dx, 0, fl + .78 + hz), 2.6, WH, 14, 1 if T > 896.8 else 0, np.diag([-1., 1, 1]), seed=3)
         c.icon(LEG, (-3.95 + 1.3 * (1 - out((T - 896.75) / .55)) + dx, 0, fl + .78 + hz), 2.6, WH, 14, ease((T - 896.9) / .5), np.diag([-1., 1, 1]), paper=False, seed=8)
         # tiptoe hops: (start, x from, x to)
         x = -11.5; hop = 0; tip = 0
@@ -48,21 +48,21 @@ def crumple(c, m, r, k, R, w=15, seed=0):
     """paper -> ball. k 0 flat sheet, 1 ball of radius r (m = middle, frame of size sx sz)"""
     n = 22; per = [(-1 + 2 * i / 6, 1) for i in range(6)] + [(1, 1 - 2 * i / 5) for i in range(5)] + [(1 - 2 * i / 6, -1) for i in range(6)] + [(-1, -1 + 2 * i / 5) for i in range(5)]
     P = []
-    for i, (x, z) in enumerate(per): a = math.atan2(z, x); rr = r * (.86 + .28 * rnd(i, seed)); P.append((lerp(x * 2.3, math.cos(a) * rr, k), 0, lerp(z * 1.5 - (z < -.9) * 1.1, math.sin(a) * rr, k)))
+    for i, (x, z) in enumerate(per): a = math.atan2(z, x); rr = r * (.78 + .36 * rnd(i // 2, seed) + .12 * (i % 2)); P.append((lerp(x * 2.3, math.cos(a) * rr, k), 0, lerp(z * 1.5 - (z < -.9) * 1.1, math.sin(a) * rr, k)))
     P = np.array(P) @ R.T + m; q = c.px(np.r_[P, P[:1]]); c.fill(q); c.pen(q, WH, w, 1, 3)
     if k > .1:                                                                       # creases: facets between the edge and a few inner folds
-        for j in range(5):
-            a, b = 1.26 * j + rnd(j, 4), 1.26 * j + .9; X = np.array([(math.cos(a) * r * .93, 0, math.sin(a) * r * .93), (math.cos(b) * r * .42, 0, math.sin(b) * r * .42), (math.cos(b + 1.1) * r * .5, 0, math.sin(b + 1.1) * r * .5)]) @ R.T + m; c.path(X, WH, w * .7, cl(k * 1.6 - .12 * j), seed=j)
+        for j, Z in enumerate((((-.8, .35), (-.25, .5), (-.4, .05), (.15, .2)), ((.75, .5), (.3, .62), (.45, .1), (.8, -.1)), ((-.65, -.45), (-.1, -.2), (-.2, -.65)), ((.1, -.35), (.55, -.4), (.3, -.75)))): X = np.array([(x * r, 0, z * r) for x, z in Z]) @ R.T + m; c.path(X, WH, w * .7, cl(k * 1.6 - .12 * j), seed=j)
+
 @scene(908.2, 915.3)
 def hope_youve_been_well(c, T):
-    a = out((T - 908.2) / .95, 4); m = np.array(bez((9, 26, 6), (3, 12, 9), (-6, 1.4, 1.3), a)); R = rot(yaw=-2.2 * (1 - a), roll=.5 * (1 - a) + .02 * math.sin(T * 1.6)); f = ease((T - 909.05) / .4); up = back((T - 909.4) / .55, 1.2)
-    go = into((T - 911.75) / .55, 2); m = m + (0, 0, -9 * go); R = R @ rot(roll=-.5 * go); L = lambda *P: np.array([(x, y, z) for x, y, z in P]) @ R.T + m
+    a = out((T - 908.2) / .95, 4); m = np.array(bez((-9, 26, 6), (-3, 12, 9), (6.5, 1.4, 1.3), a)); R = rot(yaw=2.2 * (1 - a), roll=-.5 * (1 - a) + .02 * math.sin(T * 1.6)); f = ease((T - 909.05) / .4); up = back((T - 909.4) / .55, 1.2)
+    go = into((T - 911.75) / .55, 2); m = m + (0, 0, -9 * go); R = R @ rot(roll=.5 * go); L = lambda *P: np.array([(x, y, z) for x, y, z in P]) @ R.T + m
     W2, H2 = 2.6, 1.6; body = L((-W2, 0, H2), (W2, 0, H2), (W2, 0, -H2), (-W2, 0, -H2)); fa = math.pi * f; tip = (0, -.02 - 1.5 * math.sin(fa), H2 - 1.75 * math.cos(fa)); flap = L((-W2, 0, H2), tip, (W2, 0, H2))
     if go < 1: c.fill(c.px(body)); c.pen(c.px(np.r_[body, body[:1]]), WH, 15 * c.scale(m), 1, 1)
     if f > .5 and go < 1: c.fill(c.px(flap)); c.pen(c.px(flap), WH, 14 * c.scale(m), 1, 2)
     k = ease((T - 911.55) / .75)
     if T > 909.35 and T < 912.62:                                                      # the letter
-        z = lerp(.1, 1.95, up) + .35 * k; s0 = np.array((-6, 1.3, 1.3 + z - .9 * k)); r2 = rot(roll=.02 * math.sin(T * 1.6) + 1.2 * k)
+        z = lerp(.1, 1.95, up) + .35 * k; s0 = np.array((6.5, 1.3, 1.3 + z - .9 * k)); r2 = rot(roll=.02 * math.sin(T * 1.6) + 1.2 * k)
         fo = max(-2.6, -.18 - s0[2])
         if k <= .001:
             q = c.px([s0 + (x, 0, zz) for x, zz in ((-2.3, 1.5), (2.3, 1.5), (2.3, fo), (-2.3, fo))]); c.fill(q); c.pen(np.r_[q, q[:1]], WH, 15, 1, 3)
@@ -74,8 +74,8 @@ def hope_youve_been_well(c, T):
         if f > .5: V = L((-W2, -.1, H2), (0, -.1, -.35), (W2, -.1, H2), (W2, -.1, -H2), (-W2, -.1, -H2)); c.fill(c.px(V)); c.pen(c.px(V[:3]), WH, 14, 1, 4); c.pen(c.px(np.r_[V[2:], V[:1]]), WH, 15, 1, 5)
         else: c.pen(c.px(flap), WH, 14 * c.scale(m), 1, 2)
     if T >= 912.62:
-        B = sim('a5_paper'); t = T - 912.62 - .1; hold = ease((T - 912.3) / .4); P, r, _ = B.pose(0, max(0, t)); P0 = np.array((-6, 1.3, 2.65))
-        crumple(c, mix(P0, P, ease((T - 912.62) / .22)), .9, 1, rot(roll=1.2 + 5.5 * max(0, t) * math.exp(-.12 * max(0, t)) * (1 if t < 1.5 else 1)), 14)
+        B = sim('a5_paper'); t = T - 912.62 - .1; hold = ease((T - 912.3) / .4); P, r, _ = B.pose(0, max(0, t)); P = P * (-1, 1, 1); P0 = np.array((6.5, 1.3, 2.65))
+        crumple(c, mix(P0, P, ease((T - 912.62) / .22)), .9, 1, rot(roll=1.2 - 5.5 * max(0, t) * math.exp(-.12 * max(0, t)) ), 14)
 
 # 3 -- small talk piles up on a shelf; "forget it" tips the shelf
 @scene(927.2, 935.4)
@@ -157,8 +157,8 @@ def two_doors(c, T):
         nl = ease((T - 973.0) / .1); door(c, L, 2.9, 5.0, al, RED if s > -.05 else WH, 1)
         if T < 973.12: man(c, L + (-.75, 1.9, 1.75), 3.5, WH, 0) if al > .5 else None
         sw = .9 * math.exp(-max(0, s) * 1.3) * math.sin(max(0, s) * 6.5) if s > 0 else 0                 # sign on the door swings from the slam
-        n = L + (0, -.25, 4.3); R = rot(roll=sw); e = lambda x, z: np.array((x, 0, z)) @ R.T + n
-        if s > -.02 or al < .2: q = c.px([e(-1, -.55), e(1, -.55), e(1, -1.75), e(-1, -1.75), e(-1, -.55)]); c.pen(c.px([e(-.7, -.55), n, e(.7, -.55)]), RED, 9); c.fill(q); c.pen(q, RED, 13); c.say('No', e(0, -1.17), .72, 1, RED, R)
+        n = L + (0, -.25, 4.3); R = rot(roll=sw); kk = back((s + .02) / .2, 1.6); e = lambda x, z: np.array((x * kk, 0, z * kk)) @ R.T + n
+        if kk > .02: q = c.px([e(-1, -.55), e(1, -.55), e(1, -1.75), e(-1, -1.75), e(-1, -.55)]); c.pen(c.px([e(-.7, -.55), n, e(.7, -.55)]), RED, 9); c.fill(q); c.pen(q, RED, 13); c.say('No', e(0, -1.17), .72, 1, RED, R)
     a2 = back((T - 973.75) / .5, 1.); o = back((T - 974.62) / .75, .9) * 1.12; ex = into((T - 978.0) / .6, 2); M = np.array((6.6, 1.2, z0 - 8 * (1 - a2) - 9 * ex))
     if a2 > 0:
         if o > .05: c.glow(M + (0, 0, 2.6), 5., GRN, .42 * min(1, o)); man(c, M + (.35, 1.4, 1.95), 3.8, GRN, 0 if T < 975.0 else back((T - 975.0) / .4) + .18 * math.sin(T * 9) * math.exp(-(T - 975) * .9), smile=1)
@@ -224,19 +224,19 @@ def knock(c, T):
             if 0 < u < 1:
                 for b in (.5, 1.2, 1.9): dr = np.array((math.cos(b), 0, math.sin(b))); c.path([q + dr * (1.4 + .7 * out(u)), q + dr * (1.8 + .9 * out(u))], GRN, 13 * (1 - u ** 3))
     u = seg(T, 1007.75, .55)                                                          # "offer them something": a coin tossed in from his side
-    if 0 < u and T < 1009.6: P = bez((2.4, -.2, -3.4), (3.6, -.2, 3.4), (6.75, 1.4, -.1), 1 - (1 - u) ** 1.6) - (0, 0, 10 * ex); c.coin(P, .5, .08, rot(yaw=(1 - u) * 6), GRN, 13)
+    if 0 < u and T < 1009.6: P = bez((2.4, -.2, -3.4), (3.6, -.2, 3.4), (7.55, 1.3, .8), 1 - (1 - u) ** 1.6) - (0, 0, 10 * ex); c.coin(P, .5, .08, rot(yaw=(1 - u) * 6), GRN, 13)
 
 # 11 -- 50, 60, 70: rocking, waiting; the picture of retirement is still a scribble
 def rocker(c, m, a, s=1., col=WH, w=14, p=1., lean=0.):
     """someone in a rocking chair, side on, rocked by a radians"""
-    g = lambda P: c.path([np.array(m) + np.array((x * s, 0, z * s)) for x, z in turn(P, a, (0, 1.6))], col, w, p); h = lambda P: c.path([np.array(m) + np.array((x * s, -.05, z * s)) for x, z in turn(P, a, (0, 1.6))], col, w, p)
-    g([(1.75 * math.sin(b), 1.6 - 3.3 * math.cos(b) + .0) for b in np.linspace(-.62, .62, 14)]); g([(-.95, -1.45), (-.8, -.1)]); g([(.9, -1.45), (.8, -.1)]); g([(-.95, -.1), (1.0, -.1)]); g([(-.9, -.1), (-1.45, 2.5)]); g([(-1.0, .75), (.75, .75), (.8, -.1)])
-    hd = np.array(turn([(-.85 - lean * .2, 2.55)], a, (0, 1.6))[0]); q = c.px([np.array(m) + np.array((hd[0] * s + .62 * s * math.cos(b), -.05, hd[1] * s + .62 * s * math.sin(b))) for b in np.linspace(0, 6.4, 26)]); c.fill(q); c.pen(q, col, w, p)
+    g = lambda P: c.path([np.array(m) + np.array((x * s, 0, z * s)) for x, z in turn(P, a, (0, 3.))], col, w, p); h = lambda P: c.path([np.array(m) + np.array((x * s, -.05, z * s)) for x, z in turn(P, a, (0, 3.))], col, w, p)
+    g([(4.7 * math.sin(b), 3. - 4.7 * math.cos(b)) for b in np.linspace(-.47, .45, 14)]); g([(-.95, -1.6), (-.8, -.1)]); g([(.9, -1.6), (.8, -.1)]); g([(-.95, -.1), (1.0, -.1)]); g([(-.9, -.1), (-1.45, 2.5)]); g([(-1.0, .75), (.75, .75), (.8, -.1)])
+    hd = np.array(turn([(-.85 - lean * .2, 2.55)], a, (0, 3.))[0]); q = c.px([np.array(m) + np.array((hd[0] * s + .62 * s * math.cos(b), -.05, hd[1] * s + .62 * s * math.sin(b))) for b in np.linspace(0, 6.4, 26)]); c.fill(q); c.pen(q, col, w, p)
     h([(-.95, 1.85), (-.75, .25), (.85, .3), (1.2, -1.3), (1.75, -1.3)]); h([(-.88, 1.45), (.05, .85), (.7, .95)])
 CLOUD = [(math.cos(b) * (2.75 + .22 * abs(math.sin(b * 4))), math.sin(b) * (1.75 + .25 * abs(math.sin(b * 4)))) for b in np.linspace(.2, .2 + 2 * math.pi, 73)]
 @scene(1010.3, 1018.3)
 def waiting_to_retire(c, T):
-    a = back((T - 1010.3) / .6, 1.); ro = .15 * math.sin((T - 1010.3) * 2 * math.pi / 1.25) * (1 - .55 * ease((T - 1014.6) / .8)); m = np.array((-6.2, 1.2, .35 - 8 * (1 - a))); c.path([(-9.6, 1.2, -1.42), (-2.7, 1.2, -1.42)], WH, 11, ease((T - 1010.5) / .5)); rocker(c, m, ro, 1.)
+    a = back((T - 1010.3) / .6, 1.); ro = .1 * math.sin((T - 1010.3) * 2 * math.pi / 1.25) * (1 - .55 * ease((T - 1014.6) / .8)); m = np.array((-6.2, 1.2, .35 - 8 * (1 - a))); c.path([(-9.6, 1.2, -1.42), (-2.7, 1.2, -1.42)], WH, 11, ease((T - 1010.5) / .5)); rocker(c, m + (-4.2 * ro, 0, -.07), ro, 1.)
     N = [(1010.85, '50'), (1011.72, '60'), (1012.2, '70')]; o = np.array((6.3, 1.2, 1.8)); gone = ease((T - 1014.2) / .4)
     for i, (t0, n) in enumerate(N):                                                     # a counter drum rolling up
         t1 = N[i + 1][0] if i < 2 else 1014.2; u = out((T - t0) / .34, 3); v = ease((T - t1) / .3); th = (1 - u) * -1.25 + v * 1.25
@@ -259,7 +259,7 @@ ART = [(WH, 14, [(-2.35, -.35), (-1.2, -.3), (.2, -.36), (2.35, -.3)]), (GRN, 16
 BRUSH = [[(0, 0), (-.1, .22), (-.12, .5), (.12, .5), (.1, .22), (0, 0)], [(-.12, .5), (.12, .5), (.1, .72), (-.1, .72), (-.12, .5)], [(-.08, .72), (-.13, 1.3), (-.05, 2.3), (.05, 2.3), (.13, 1.3), (.08, .72)]]
 @scene(1018.5, 1024.3)
 def paint_the_picture(c, T):
-    t = T - 1018.95; dn = into((T - 1018.5) / .45, 2); nail = np.array((6.4, 1.2, 5.0)); sw = .2 * math.exp(-max(0, t) * 1.7) * math.cos(max(0, t) * 5.6) if t > 0 else .2; sw *= dn; ex = into((T - 1023.75) / .55, 2); R = rot(roll=sw + .35 * ex); o = nail + (0, 0, 7 * (1 - dn) - 10 * ex); f = lambda x, z, y=0: np.array((x, y, z - 3.2)) @ R.T + o
+    t = T - 1018.95; dn = into((T - 1018.5) / .45, 2); nail = np.array((6.95, 1.2, 5.0)); sw = .2 * math.exp(-max(0, t) * 1.7) * math.cos(max(0, t) * 5.6) if t > 0 else .2; sw *= dn; ex = into((T - 1023.75) / .55, 2); R = rot(roll=sw + .35 * ex); o = nail + (0, 0, 7 * (1 - dn) - 10 * ex); f = lambda x, z, y=0: np.array((x, y, z - 3.2)) @ R.T + o
     c.path([f(-1.4, 2.0), o, f(1.4, 2.0)], WH, 10)
     for k, w in ((1., 16), (.88, 10)): q = c.px([f(x * 2.95 * k, z * 2.05 * (k if k == 1 else .84)) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 1))]); c.fill(q); c.pen(q, WH, w)
     c.path([o - (0, .1, .03), o + (0, -.1, .03)], WH, 28)
@@ -297,7 +297,7 @@ PL = np.array([(1.5, 0, 0), (-1.1, .95, .12), (-1.1, .16, .1), (-.95, 0, -.5), (
 def travel(c, T):
     h = c.head(); hx = (h['x'] - W / 2) / Z * .5 + .15
     def pos(t):
-        a = lerp(math.pi * .93, math.pi * -1.32, ease((t - 1035.9) / 3.0) * .55 + .45 * cl((t - 1035.9) / 3.0)); P = np.array((hx + 6.9 * math.cos(a), 1.0 + 5.2 * math.sin(a), .4 + 3.1 * math.sin(a) + .5 * math.cos(a))); P = P + np.array((-9, 0, 1.)) * (1 - out((t - 1035.7) / .7)); u = into((t - 1038.75) / 2.2, 2); return P * (1 - u) + np.array((36., 60, 21.)) * u
+        a = lerp(math.pi * .93, math.pi * -1.32, ease((t - 1035.9) / 3.0) * .55 + .45 * cl((t - 1035.9) / 3.0)); P = np.array((hx + 6.9 * math.cos(a), 1.0 + 5.2 * math.sin(a), .4 + (3.1 if math.sin(a) > 0 else 3.6) * math.sin(a) + .5 * math.cos(a))); P = P + np.array((-9, 0, 1.)) * (1 - out((t - 1035.7) / .7)); u = into((t - 1038.75) / 2.2, 2); return P * (1 - u) + np.array((36., 60, 21.)) * u
     P = pos(T); v = pos(T + .04) - pos(T - .04); v /= np.linalg.norm(v) + 1e-6; s = np.cross((0, 0, 1), v); s /= np.linalg.norm(s) + 1e-6; up = np.cross(v, s); b = .55; s, up = s * math.cos(b) + up * math.sin(b), up * math.cos(b) - s * math.sin(b); V = P + (PL[:, :1] * v + PL[:, 1:2] * s + PL[:, 2:] * up) * 1.15
     for i in range(15):                                                                # dashes left hanging in the air
         a = T - .16 - i * .11
@@ -332,9 +332,9 @@ def not_failing(c, T):
 # 16 -- "I'm done": the shop sign turns over, then lets go of its strings
 @scene(1067.2, 1074.0)
 def im_done(c, T):
-    B = sim('a5_sign'); t = T - 1067.2; P, R, _ = B.pose(0, t); d = 5.6 * (1 - out(t / .5)); y = math.pi * spring(T - 1070.35, .5, 9.) if T > 1070.35 else 0; bk = math.cos(y) < 0; S = R @ rot(yaw=y); f = lambda x, z, e=-.16: np.array((x, e, z)) @ S.T + P + (0, 0, d); col = GRN if bk else WH
-    for i in (1, 2): Q, r, _ = B.pose(i, t); L = 1.72; off = t > (5.45, 6.35)[i - 1]; e = np.array((0, 0, L / 2 + .1)); (not off) and c.path([Q + r @ e + (0, 0, d), Q - r @ e + (0, 0, d)], WH, 11)
-    if t < 6.4: c.path([(6.4 - 2.4, 1, 5.32 + d), (6.4 + 2.4, 1, 5.32 + d)], WH, 14, 1)
+    B = sim('a5_sign'); t = T - 1067.2; P, R, _ = B.pose(0, t); P = P - (12.7, 0, 0); d = 5.6 * (1 - out(t / .5)); y = math.pi * spring(T - 1070.35, .5, 9.) if T > 1070.35 else 0; bk = math.cos(y) < 0; S = R @ rot(yaw=y); f = lambda x, z, e=-.16: np.array((x, e, z)) @ S.T + P + (0, 0, d); col = GRN if bk else WH
+    for i in (1, 2): Q, r, _ = B.pose(i, t); Q = Q - (12.7, 0, 0); L = 1.72; off = t > (5.45, 6.35)[i - 1]; e = np.array((0, 0, L / 2 + .1)); (not off) and c.path([Q + r @ e + (0, 0, d), Q - r @ e + (0, 0, d)], WH, 11)
+    if t < 6.4: c.path([(-6.3 - 2.4, 1, 5.32 + d), (-6.3 + 2.4, 1, 5.32 + d)], WH, 14, 1)
     V = np.array([f(x, z, e) for x in (-2.45, 2.45) for e in (-.15, .15) for z in (-1.15, 1.15)]); c.solid(V, CUBE[1], col, 15)
     if bk: S2 = S @ rot(yaw=math.pi); c.say("I'm done", f(0, 0, .2), .95, 1, col, S2)
     else: c.say('Open', f(0, 0, -.2), 1.15, 1, col, S)
@@ -356,9 +356,9 @@ def price_tennis(c, T):
     if T >= end + .5: c.path([(-2.6, 1, -.75), (-6.9, 1, -.75)], WH, 11, ease((T - end - .45) / .4), p0=ease((T - 1095.6) / .4))
     if P is not None: c.coin(P + (0, 0, -9 * into((T - 1095.7) / .5)), .72, .1, rot(roll=spin), GRN, 14, text='$')
     # what each side says, sat above their bat
-    for tx, t0, t1, x, col in (('How much?', 1085.3, 1087.85, -6.1, GRN), ('What are you offering?', 1092.2, 1095.5, 6.25, WH)):
+    for tx, t0, t1, x, col in (('How much?', 1085.3, 1087.85, -6.1, GRN), ('What are you offering?', 1092.2, 1095.5, 6.15, WH)):
         k = back((T - t0) / .4, 1.3) * (1 - ease((T - t1) / .3))
-        if k > .02: c.say(tx, (x, .9, 4.35 + .0), (.78 if col == GRN else .6) * k, 1, col)
+        if k > .02: c.say(tx, (x, .9, 4.35 + .0), (.78 if col == GRN else .48) * k, 1, col)
 
 # slow pushes on the parts where he just talks, and on two settled pictures
 push(916.4, 926.4, 1.07); push(941, 945.3, 1.05); push(998.5, 1003.2, 1.06); push(1042.2, 1048.0, 1.06); push(1057.4, 1066.4, 1.08); push(1074.9, 1083.6, 1.07)

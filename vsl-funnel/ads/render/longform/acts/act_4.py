@@ -52,7 +52,7 @@ def ai_sorts(c, T):
 def tug(c, T):
     """negotiate: a line between two sides, the knot slides back and forth behind his head"""
     a = out((T - 736.6) / .7); e = into((T - 742.0) / .55); k = keys(T, (736.7, 0.), (737.5, -4.6), (738.6, 5.), (739.8, -5.), (740.9, 5.2), (741.9, 4.4)); z = 1.3
-    A, B = np.array((-8.4, 0, z - 9 * (1 - a) - 9 * e)), np.array((8.4, 0, z - 9 * (1 - a) - 9 * e)); bow = lambda x: np.array((x, 3.2 * (1 - (x / 8.4) ** 2), z + .18 * math.sin(x * 1.4 + T * 9) * (1 - (x / 8.4) ** 2) - 9 * (1 - a) - 9 * e))
+    A, B = np.array((-7.7, 0, z - 9 * (1 - a) - 9 * e)), np.array((7.7, 0, z - 9 * (1 - a) - 9 * e)); bow = lambda x: np.array((x, 3.2 * (1 - (x / 7.7) ** 2), z + .18 * math.sin(x * 1.4 + T * 9) * (1 - (x / 7.7) ** 2) - 9 * (1 - a) - 9 * e))
     c.path([bow(x) for x in np.linspace(-7.4, 7.4, 50)], WH, 13); c.icon('person', A + (-.1 + .25 * max(0, -k / 5), 0, 0), 2.5, GRN, 13, 1, rot(roll=.16 * (k < 0) - .04), seed=1); c.icon('shop', B - (.25 * max(0, k / 5), 0, 0), 2.4, WH, 13, 1, rot(roll=-.12 * (k > 0)), seed=9); p = bow(k); c.path([p + (0, -.05, .55), p - (0, .05, .55)], RED, 22)
 
 @scene(751.4, 762.4)
@@ -132,12 +132,27 @@ def off_the_ledge(c, T):
     b = spring(T - 851.3, .6, 9) * (1 - ease((T - 860) / .4)); b > .02 and (c.icon('bubble', (-6.3, 0, 1.5), 3.6 * b, GRN, 14, seed=5), c.icon('shop', (-6.3, -.1, 1.8), 1.5 * b, GRN, 10, paper=False), T > 851.9 and c.say('?', (-5.0, -.1, 1.85), .8 * b, 1, GRN))
 
 GLASS = [(-1.25, 2), (-1.25, 1.35), (-.27, .08), (-.27, -.08), (-1.25, -1.35), (-1.25, -2), (1.25, -2), (1.25, -1.35), (.27, -.08), (.27, .08), (1.25, 1.35), (1.25, 2), (-1.25, 2)]
+def _pile():
+    P, z = [], -1.86; r = np.random.default_rng(1)
+    while z < -.42: hw = 1.1 if z < -1.4 else 1.08 - (z + 1.4) * .77; n = int(2 * hw / .2) + 1; P += [((k - (n - 1) / 2) * .2 + r.uniform(-.03, .03), z + r.uniform(-.02, .02)) for k in range(n)]; z += .175
+    return np.array(P)
+PILE = _pile()
+def grains(tau, dur):
+    """x, z of every grain: the top empties from the neck, the bottom fills from the floor"""
+    n = len(PILE); out_ = []
+    for k in range(n):
+        a, b = -PILE[n - 1 - k], PILE[k]; u = cl((tau - k * dur / n) / .42)
+        out_.append(a if u <= 0 else b if u >= 1 else a * (1 - u / .35) + np.array((0, .06)) * (u / .35) if u < .35 else np.array((b[0] * ((u - .35) / .65) ** 2, .06 + (b[1] - .06) * ((u - .35) / .65) ** 2)))
+    return np.array(out_)
 @scene(865.4, 874.4)
 def wasted_time(c, T):
-    """your time runs out grain by grain, and when they turn around it starts all over again"""
-    B = sim('a4_sand'); t = T - 865.6; u = cl((t - 3.3) / .8); g = math.pi * u * u * (3 - 2 * u); s = spring(T - 865.4, .6, 8); o = np.array((6.4, 0, 1.0 + 9 * (1 - s) - 9 * into((T - 873.8) / .55))); R = rot(roll=g); k = 1.25; c.fill(c.px([o + R @ np.array((x * k, 0.02, z * k)) for x, z in GLASS]))
-    c.marks([o + B.pose(i, t)[0] * k for i in range(B.n)], .085, RED, .95, 'dot'); c.path([o + R @ np.array((x * k, 0, z * k)) for x, z in GLASS], WH, 15); [c.path([o + R @ np.array((x * k, 0, zz * k)) for x in (-1.55, 1.55)], WH, 22) for zz in (-2.08, 2.08)]
-    c.say('Your time', (-6.4, 0, 1.4), .95, seg(T, 869.4, .7), RED, e=gone(T, 873.8))
+    """your time runs out grain by grain, and when they turn around it all starts over"""
+    u = cl((T - 868.95) / .75); g = math.pi * (spring(T - 868.95, .75, 8) if T > 868.95 else 0); s = spring(T - 865.4, .6, 8); o = np.array((6.6, 0, 1.0 + 9 * (1 - s) - 9 * into((T - 873.8) / .55))); R = rot(roll=g); k = 1.25; on = lambda x, z: o + R @ np.array((x * k, 0, z * k)); c.fill(c.px([on(x, z) for x, z in GLASS]))
+    if T < 868.95: P = [on(x, z) for x, z in grains(T - 865.7, 2.7)]
+    elif T < 869.6: P = [on(x, z) for x, z in PILE]
+    else: P = [on(-x, -z) for x, z in grains(T - 869.75, 3.9)]
+    c.marks(np.array(P), .1, RED, .95, 'dot'); c.path([on(x, z) for x, z in GLASS], WH, 15); [c.path([on(-1.55, z), on(1.55, z)], WH, 22) for z in (-2.08, 2.08)]
+    c.say('Your time', (-6.4, 0, 1.4), .95, seg(T, 869.5, .7), RED, e=gone(T, 873.8))
 
 @scene(883.5, 887.6)
 def the_sieve(c, T):

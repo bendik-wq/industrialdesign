@@ -88,7 +88,7 @@ def old_system(c, t):
 push(1376.0, 1381.0, 1.05)
 
 # ---------------------------------------------------------------- 1381  THE STRUCTURE: $10M, cut in ten, round behind his head, paid one by one
-SX, SY = [-8.45, -7.05, -5.75, -4.6, -3.55, 4.05, 5.05, 6.15, 7.35, 8.6], [0, 1.7, 3.6, 5.8, 8.4, 8.4, 5.8, 3.6, 1.7, 0]; CUT, PAY, GAP = 1385.2, 1389.0, .33
+SX, SY = [-7.85, -6.6, -5.45, -4.4, -3.5, 3.9, 4.8, 5.8, 6.9, 8.05], [0, 1.7, 3.6, 5.8, 8.4, 8.4, 5.8, 3.6, 1.7, 0]; CUT, PAY, GAP = 1385.2, 1389.0, .33
 def cub(p0, p1, p2, p3, u): v = 1 - u; return v ** 3 * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u ** 3 * p3
 @shot(1381.6, 1394.6)
 def ten_slabs(c, t):
@@ -109,7 +109,6 @@ def ten_slabs(c, t):
         if -.26 < pay < .1: v = into((pay + .26) / .3, 2); c.coin(p + (0, -.1, top + 2.6 * (1 - v) - .1), .3, .08, rot(yaw=6 * (1 - v)), w=11)
         if pay > .08: c.say(str(i + 1), p + (0, 0, top + .52 * k), .62 * k * max(.05, spring(pay - .08, .5, 13)), 1., GRN)
     c.sort([(b[0], lambda b=b: one(*b)) for b in B])
-push(1384.8, 1392.6, 1.05)
 
 # ---------------------------------------------------------------- 1405  everyone sits on the market line, his business goes above it
 @shot(1405.7, 1413.0)
@@ -247,17 +246,16 @@ def the_sum(c, t):
         if r > 0:                                                             # rows two and three leave, top one first
             j = (2 - r) * 5 + (4 - k); t0 = FLY + .1 * j; u = ease(seg(T, t0, 1.35)); m = (2 - r)
             if u > 0:
-                q = np.array((4.05 + k * 1.06, 0, -1.08 + m * .97)); lift = bump(T - t0, .5, .0); p1 = cub(p, p + (1.5, 5., 3.6), np.array((q[0] - 1.5, 9.5, 3.8)), q, u); p = p1; R = R @ rot(yaw=-TAU * u, roll=TAU * u * (1 if k % 2 else -1) * .5 * 0 + .5 * math.sin(u * math.pi)) if u < 1 else rot(roll=(R[0, 2]) * 0); land = T - t0 - 1.35; p = p + (0, 0, bump(land, .22, .1)); g = ease(seg(T, t0 + .75, .45))
+                q = np.array((3.95 + k * 1.04, 0, -1.08 + m * .97)); lift = bump(T - t0, .5, .0); p1 = cub(p, p + (1.5, 5., 3.6), np.array((q[0] - 1.5, 9.5, 3.8)), q, u); p = p1; R = R @ rot(yaw=-TAU * u, roll=TAU * u * (1 if k % 2 else -1) * .5 * 0 + .5 * math.sin(u * math.pi)) if u < 1 else rot(roll=(R[0, 2]) * 0); land = T - t0 - 1.35; p = p + (0, 0, bump(land, .22, .1)); g = ease(seg(T, t0 + .75, .45))
         else: gr = T - 1501.45 - .06 * k; p = p + (0, 0, bump(gr, .42, .42))
         p = p + (0, 0, -8 * e); O.append((p - (0, 0, 0), i, R, g))
     ez = lambda k: 0
     def one(p, i, R, g): c.cube(p, S, R, mix(WH, GRN, g), 13, text='$100K', seed=i * 60, tint=.28 * g)
-    O.sort(key=lambda o: (-o[0][1], o[0][2])) if FLY < T < FLY + 2.4 else None
+    O.sort(key=lambda o: (-round(o[0][1] * 2), -abs(round(o[0][0] * 2)), o[0][2]))
     [one(*o) for o in O if o[0][2] < 7]
     x = lambda a, b: ease(seg(T, a, b)); c.say('EXAMPLE', (-8.75, 0, 4.55), .42, x(1491.7, .5), e=e, align='l')
     c.say('$1.5M profit', (-5.95, 0, 2.45), .8, x(1492.9, .7), e=x(FLY - .05, .4)); c.say('$500K left', (-5.95, 0, .55), .85, x(1501.4, .55), e=e)
     c.say('$1M a year', (6.2, 0, 2.05), .85, x(1497.4, .6), GRN, e=e); c.say('to the seller', (6.2, 0, 1.1), .55, x(1498.3, .6), GRN, e=e)
-push(1495.2, 1503.4, 1.05)
 
 # ---------------------------------------------------------------- 1509  market value: the hammer drives it up to six, seven. It never rings the ten
 HIT = [(1511.25, 4.5), (1512.55, 6.0), (1515.62, 6.5), (1520.95, 7.4)]
@@ -368,7 +366,7 @@ def clinics(c, t):
             if not (-200 < q[0][0] < W + 200 and -100 < q[0][1] < H + 300): continue
             g1 = max(.04, spring(s, .55, 9)) * (1 - e); sz = 1.18; dy = yy[0]; c.icon('clinic', o + (0, 0, .45 * sz * g1), sz * g1, GRN, 13 if dy < 20 else 15, seed=i % 50)
     c.cam(); w = lambda a, b: ease(seg(T, a, b))
-    c.say('23,000 clinics', (-6.05, 0, 3.3), .92, w(1577.0, 1.1), e=w(1581.6, .5)); c.say('$100M', (-5.9, 0, 3.35), 1.35, w(1583.2, .7), e=w(1585.3, .4)); c.say('only 150', (-6., 0, 3.3), 1.2, w(1586.7, .7), GRN, e=w(1592.7, .5))
+    c.say('23,000 clinics', (-6.4, 0, 3.3), .72, w(1577.0, 1.1), e=w(1581.6, .5)); c.say('$100M', (-5.9, 0, 3.35), 1.35, w(1583.2, .7), e=w(1585.3, .4)); c.say('only 150', (-6.4, 0, 3.3), .95, w(1586.7, .7), GRN, e=w(1592.7, .5))
 
 # ---------------------------------------------------------------- 1597  contact, then negotiate
 @shot(1597.7, 1601.3)

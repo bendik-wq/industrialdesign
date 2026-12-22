@@ -268,7 +268,7 @@ def boom(c, t):
     if pop > 0:
         for s, lab, tl in ((-1, 'personal', 8.5), (1, 'work', 9.4)):
             if s > 0 and sp <= 0: continue
-            P = np.array((-5.5 + s * 2.55 * sp, -.4, 1.4 - 2.0 * e)); r = s * .1 * sn(pi * sp); c.icon('envelope', P, lerp(1.1, lerp(2.5, 1.95, sp), cl(e)), GRN if t > tl else WH, 15, R=rot(roll=r), seed=70 + s * 6); t > tl and c.say(lab, P + (0, 0, -1.12), .58, ease((t - tl) / .35), GRN)
+            P = np.array((-5.6 + s * 2.1 * sp, -.4, 1.4 - 2.0 * e)); r = s * .1 * sn(pi * sp); c.icon('envelope', P, lerp(1.1, lerp(2.5, 1.95, sp), cl(e)), GRN if t > tl else WH, 15, R=rot(roll=r), seed=70 + s * 6); t > tl and c.say(lab, P + (0, 0, -1.12), .48, ease((t - tl) / .35), GRN)
     if t > 11.98: e = spring(t - 12., .42, 8); c.icon('phone', (-5.5, -1.2, 1.2 - 1.75 * e), .7 + 1.5 * e, GRN, 15, R=rot(roll=.16 * sn((t - 12) * 34) * math.exp(-max(0, t - 12.2) * 1.6)), seed=90)
 
 # 15 --------------------------------------------------------------- it does not matter which way: three tracks, one cup

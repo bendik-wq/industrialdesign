@@ -204,7 +204,7 @@ def scale_two(c, t):
             c.path(rim, WH, 10); f = seg(t, 1.95, .67); z = lerp(8.5, 1.45, f * f) + .22 * abs(damp(t, 2.62, 1.6, 5))
             if f > 0: P = C + (0, 0, z); c.icon('star', P, 2.9, col, 16, R=rot(yaw=.35 * math.sin(t * 1.1)), seed=7)
         front = [C + A((2.05 * math.cos(v), -1.3 * math.sin(v) * .9, -.55 * math.sin(v))) for v in np.linspace(0, math.pi, 16)]; c.fill(c.px(front + [C + A((2.05 * math.cos(v), -1.3 * math.sin(v), 0)) for v in np.linspace(math.pi, 0, 16)])); c.path(front, WH, 13); c.path([C + A((2.05 * math.cos(v), -1.3 * math.sin(v), 0)) for v in np.linspace(0, math.pi, 16)], WH, 11)
-    c.say('VOLUME', (L[0] , y - 1.4, L[2] - 5.35), .6, seg(t, 1.3, .4), col=mix(WH, GRN, ok)); c.say('QUALITY', (Rr[0], y - 1.4, Rr[2] - 5.35), .6, seg(t, 2.2, .4), col=mix(WH, GRN, ok))
+    c.say('VOLUME', (L[0], y - .4, L[2] + .85), .7, seg(t, 1.3, .4), col=mix(WH, GRN, ok)); c.say('QUALITY', (Rr[0], y - .4, Rr[2] + .85), .7, seg(t, 2.2, .4), col=mix(WH, GRN, ok))
 push(525.0, 533.8, 1.07)
 
 # ---- 8  "make the calls, send the emails, do the text ... more, more, more" --------------------------------------------------

@@ -127,6 +127,7 @@ class Canvas:
         """a box (size number or (w,d,h)); text is written on the face that looks at the lens"""
         R = np.eye(3) if R is None else R; V = (CUBE[0] * np.asarray(size, float)) @ R.T + np.asarray(pos, float); vis = s.solid(V, CUBE[1], col, w, p, seed=seed, tint=tint)
         if text and CUBE[1][0] in vis: q = s.px(V[list(CUBE[1][0])]); m = q.mean(0); s.words(text, [m + (z - m) * .8 for z in q], cl(p * 2.2 - 1.1), tcol or col, fit=True)
+        return vis
     def coin(s, pos, r=.4, th=.1, R=None, col=GRN, w=11, p=1., text='$', seed=0):
         """a drawn coin, facing the lens when R is None"""
         R = np.eye(3) if R is None else R; n = 26; a = np.linspace(0, 2 * math.pi, n, endpoint=False); ring = np.stack([np.cos(a) * r, np.zeros(n), np.sin(a) * r], 1); f, b = ((ring + (0, d, 0)) @ R.T + np.asarray(pos, float) for d in (-th / 2, th / 2)); nrm = R @ np.array((0, -1, 0)); vis = nrm @ (np.asarray(pos, float) - s.cp) < 0; hull = cv2.convexHull(np.float32(s.px(np.r_[f, b])))[:, 0]; k = s.scale(pos)
@@ -142,7 +143,7 @@ class Canvas:
     def words(s, text, quad, p=1., col=WH, fit=False, e=0., z=150):
         """writing laid on four frame-pixel corners (tl tr br bl). p writes it, e rubs it out the same way. fit=True keeps the lettering's own proportions inside the quad"""
         if p <= 0 or e >= 1 or not text: return
-        a, o = lettering(text, z); h, w = a.shape; q = np.float32(quad)
+        text = text.upper(); a, o = lettering(text, z); h, w = a.shape; q = np.float32(quad)
         if fit:
             qw, qh = np.hypot(*(q[1] - q[0])) + 1e-3, np.hypot(*(q[3] - q[0])) + 1e-3; r = (w / h) / (qw / qh); fx, fy = (1, 1 / r) if r > 1 else (r, 1); m = q.mean(0); ux, uy = (q[1] - q[0]) / 2, (q[3] - q[0]) / 2; q = np.float32([m - ux * fx - uy * fy, m + ux * fx - uy * fy, m + ux * fx + uy * fy, m - ux * fx + uy * fy])
         def f(im, q):
@@ -154,10 +155,10 @@ class Canvas:
         s._do(f, q)
     def say(s, text, pos, size=.6, p=1., col=WH, R=None, e=0., align='c', z=150):
         """a line of writing standing in the room. size = cap height in units (0.5 small label, 0.8 normal, 1.6 huge). align l/c/r about pos. returns its width in units"""
-        a, _ = lettering(text, z); hh = size * a.shape[0] / (z * 1.36); ww = hh * a.shape[1] / a.shape[0]; R = np.eye(3) if R is None else R; o = {'c': 0, 'l': ww / 2, 'r': -ww / 2}[align]; P = np.array([(x * ww / 2 + o, 0, y * hh / 2) for x, y in ((-1, 1), (1, 1), (1, -1), (-1, -1))]) @ R.T + np.asarray(pos, float); s.words(text, s.px(P), p, col, e=e, z=z); return ww
+        text = text.upper(); a, _ = lettering(text, z); hh = size * a.shape[0] / (z * 1.36); ww = hh * a.shape[1] / a.shape[0]; R = np.eye(3) if R is None else R; o = {'c': 0, 'l': ww / 2, 'r': -ww / 2}[align]; P = np.array([(x * ww / 2 + o, 0, y * hh / 2) for x, y in ((-1, 1), (1, 1), (1, -1), (-1, -1))]) @ R.T + np.asarray(pos, float); s.words(text, s.px(P), p, col, e=e, z=z); return ww
     def letters(s, text, pos, size=.6, col=WH, fn=None, align='c', z=150):
         """each letter its own object: fn(i, n) -> dict(d=(dx,dy,dz), R=rot(...), p=.., e=.., k=scale) for letters that fall, scatter, assemble"""
-        from PIL import ImageFont; ft = ImageFont.truetype(FONT, 300); u = size / (ft.getbbox('H', anchor='ls')[1] * -1); wd = ft.getlength(text) * u; x = {'c': -wd / 2, 'l': 0, 'r': -wd}[align]; pos = np.asarray(pos, float)
+        text = text.upper(); from PIL import ImageFont; ft = ImageFont.truetype(FONT, 300); u = size / (ft.getbbox('H', anchor='ls')[1] * -1); wd = ft.getlength(text) * u; x = {'c': -wd / 2, 'l': 0, 'r': -wd}[align]; pos = np.asarray(pos, float)
         for i, ch in enumerate(text):
             adv = ft.getlength(ch) * u
             if ch != ' ':
@@ -238,3 +239,6 @@ def load(names=None):
     for f in sorted(glob.glob(HERE + '/acts/act_*.py')):
         n = os.path.basename(f)[:-3]
         if names is None or n in names: importlib.import_module(n)
+    try: from cuts import CUT
+    except ImportError: CUT = {}
+    SHOTS[:] = [s for s in SHOTS if s['name'] not in CUT]

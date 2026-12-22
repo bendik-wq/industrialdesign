@@ -76,7 +76,7 @@ def carousel(c, t):
             if o >= 1 and P[2] < -5: continue
             def f(P=P, k=k, x=x, i=i): card(c, P, 2.5, 3.1, WH, k, rot(-x * .05), 1.9, seed=i * 20)
         th.append((P, f))
-    c.sort(th); u = ease(seg(t, 7.75, .7)); u and c.say('THE SELLER', (5.9, 0, 2.6), .95, u, WH); v = seg(t, 9.35, .5); c.path([(3.7, 0, 1.75), (5.6, 0, 1.62), (8.1, 0, 1.78)], GRN, 17, out(v, 2))
+    c.sort(th); u = ease(seg(t, 7.75, .7)); u and c.say('THE SELLER', (6.45, 0, 2.6), .68, u, WH); v = seg(t, 9.35, .5); c.path([(4.9, 0, 1.95), (6.4, 0, 1.84), (8.0, 0, 1.98)], GRN, 17, out(v, 2))
 push(17.6, 23.2, 1.05)
 
 # ------------------------------------------------------------------ 2  the only moving target: it has legs and it dodges
@@ -287,7 +287,7 @@ push(127.2, 132.0, 1.05)
 def owner_door(c, t):
     s = spring(t, .7, 7); W0 = 3.9; O = np.array((-6.0, 2.2, .1 - 7 * (1 - s))); Z0 = O[2] - .45 * 4.4; k = 4.4; shape(c, [(-.5, -.45), (-.5, .15), (0, .55), (.5, .15), (.5, -.45)], O, WH, 16, s=k); [c.path([O + np.array((a * k, -.01, b * k)) for a, b in q], WH, 15) for q in (((-.09, .27), (.09, .27)), ((0, .36), (0, .18)))]
     op = keys(t, (.55, 0.), (1.05, 2.1), (1.35, 1.95)); dw, dh = 1.35, 2.35; D0 = np.array((O[0] - dw / 2, O[1], Z0)); c.fill(c.px([D0, D0 + (dw, 0, 0), D0 + (dw, 0, dh), D0 + (0, 0, dh)]), mix(CARD, GRN, .16 * cl(op))); c.path([D0, D0 + (0, 0, dh), D0 + (dw, 0, dh), D0 + (dw, 0, 0)], WH, 14)
-    go = ease(seg(t, 2.35, 1.35)); g = ease(seg(t, .85, .3)); LI = np.array((6.3, .6, -1.35)); a0 = np.array((O[0], O[1] + .1, Z0)); st = np.array((O[0], .9, Z0)); f = ease(seg(t, 1.05, .6)); P = a0 * (1 - f) + st * f
+    go = ease(seg(t, 2.35, 1.35)); g = ease(seg(t, .85, .3)); LI = np.array((7.0, .6, -1.35)); a0 = np.array((O[0], O[1] + .1, Z0)); st = np.array((O[0], .9, Z0)); f = ease(seg(t, 1.05, .6)); P = a0 * (1 - f) + st * f
     if go > 0: P = bez(st, (0, 7.5, Z0 + .6), LI, go)
     q = blend(STAND, run(t * 12.5, .8), max(4 * go * (1 - go), 4 * f * (1 - f) * .6)); q = blend(q, WAVE, ease(seg(t, 1.55, .25)) * (1 - ease(seg(t, 2.15, .25)))); q = blend(q, CHEER if False else STAND, 0)
     door = lambda: (lambda e: (c.fill(c.px(e)), c.path(np.r_[e, e[:1]], GRN if g > .5 else WH, 14), c.path([e[0] * .16 + e[1] * .84 + (0, 0, dh * .5), e[0] * .15 + e[1] * .85 + (0, -.02, dh * .5 + .02)], WH, 22)))(np.array([D0, D0 + (dw * cs(op), -dw * sn(op), 0), D0 + (dw * cs(op), -dw * sn(op), dh), D0 + (0, 0, dh)]))
