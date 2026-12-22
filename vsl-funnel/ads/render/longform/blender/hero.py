@@ -32,7 +32,7 @@ if SHOT == 'tag':                                   # T0 = 1381.6 "I might buy i
     DUR = 13.; CUT, PAY = 3.6, 7.4; camera((0, -D, 0), (0, 0, 0)); area((-7, -9, 9), (-3, 2, 0), 6, 1500); area((9, -5, 5), (4, 3, 0), 5, 700, (.8, .9, 1)); w, h, n = 5.4, 2.7, 10; mw, mg = mat('card', WHITE), mat('ink', GREEN); mk = mat('w', (.85, .85, .83)); md = mat('d', DARK); P = []; TO = []
     top = lambda x: h / 2 if x > -w / 2 + .9 else h / 2 - .62 * (1 - (x + w / 2) / .9)
     piv = bpy.data.objects.new('pivot', None); C.objects.link(piv); whole = text('$10M', 2.15, mg, .05); whole.parent = piv; whole.location = (.45, -.2, -.05); whole.data.space_character = 1.02
-    cu = bpy.data.curves.new('string', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .035; cu.materials.append(mw); sp = cu.splines.new('NURBS'); q = [(-w / 2 + .5, -.1, 0), (-w / 2 + .2, -.3, .9), (-w / 2 - .1, 0, 2.2), (-w / 2 + .3, .1, 6.5)]; sp.points.add(3); [setattr(p, 'co', (*c, 1)) for p, c in zip(sp.points, q)]; sp.use_endpoint_u = True; st = bpy.data.objects.new('string', cu); C.objects.link(st); st.parent = piv; dot = poly('hole', [(.17 * math.cos(a * .3927), .17 * math.sin(a * .3927)) for a in range(16)], .02, md, 0); dot.parent = piv; dot.location = (-w / 2 + .5, -.185, 0)
+    cu = bpy.data.curves.new('string', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .035; cu.materials.append(mw); sp = cu.splines.new('NURBS'); q = [(-w / 2 + .5, -.1, 0), (-w / 2 + .2, -.3, .9), (-w / 2 - .1, 0, 2.2), (-w / 2 + .3, .1, 6.5)]; sp.points.add(3); [setattr(p, 'co', (*c, 1)) for p, c in zip(sp.points, q)]; sp.use_endpoint_u = True; st = bpy.data.objects.new('string', cu); C.objects.link(st); st.parent = piv; st.color = (0, 0, 0, 1); dot = poly('hole', [(.17 * math.cos(a * .3927), .17 * math.sin(a * .3927)) for a in range(16)], .02, md, 0); dot.parent = piv; dot.location = (-w / 2 + .5, -.185, 0)
     for i in range(n):
         a, b = -w / 2 + w * i / n, -w / 2 + w * (i + 1) / n; xs = [a, b] if a >= -w / 2 + .9 or b <= -w / 2 + .9 else [a, -w / 2 + .9, b]; c = (a + b) / 2; o = poly(f's{i}', [(x - c, -top(x)) for x in xs] + [(x - c, top(x)) for x in xs[::-1]], .34, mw, .03); k = text('$1M', .5, mk, .02); k.parent = o; k.location = (0, -.19, 0); P.append((o, k, c))
     full = poly('full', [(-w / 2, -top(-w / 2)), (-w / 2 + .9, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2 + .9, h / 2), (-w / 2, top(-w / 2))], .345, mw, .03); full.parent = piv
@@ -56,7 +56,7 @@ elif SHOT == 'sum':                                 # T0 = 1491.4; "a million do
         t = f / F
         for i, (o, k, r, c) in enumerate(B):
             g = spring(t - .1 - .05 * (c + (2 - r) * 5), .7, 8); a = Vector((-8.2 + c * q, 0, -1. + (2 - r) * q))
-            if r < 2: j = r * 5 + c; u = ease((t - OUTT - .13 * (4 - c) - .5 * r) / 1.7); b = Vector((3.88 + c * q, 0, -1. + (1 - r) * q)); m = Vector((0, 9., 2.2))
+            if r < 2: j = r * 5 + c; u = ease((t - OUTT - .13 * (4 - c) - .5 * r) / 1.7); b = Vector((3.88 + c * q, 0, -1. + r * q)); m = Vector((0, 9., 2.2))
             p = a if r == 2 else (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u * u * b; o.location = p; o.rotation_euler = (0, 0, 0) if r == 2 else (0, 0, u * math.pi * 2); o.scale = (max(g, .0001),) * 3; key(o, f)
             o.color = (ease((t - OUTT - 1.2 - .13 * (4 - c) - .5 * r) / .5) if r < 2 else 0, 0, 0, 1); o.keyframe_insert('color', frame=f); k.color = o.color; k.keyframe_insert('color', frame=f)
 else:                                               # field: T0 = 1575.3; "over 23,000 clinics" 1576.9; "150" 1585.5
@@ -84,4 +84,11 @@ os.makedirs(OUT, exist_ok=True)
 if 'blend' in O: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(O['blend']))
 if 'frames' in O:
     for t in O['frames'].split(','): S.frame_set(round(float(t) * F)); S.render.filepath = f'{os.path.abspath(OUT)}/{SHOT}_{float(t):05.1f}'; bpy.ops.render.render(write_still=True)
+elif 'all' in O:                                     # every frame where something moves; held frames reuse the one before (film_long.hero)
+    MOVE = dict(tag=[(0, 11.2)], sum=[(0, 2.1), (4.2, 7.4)], field=[(0, 4.9), (10.1, 14.2)])[SHOT]; os.makedirs(OUT, exist_ok=True); n = 0; todo = [f for a, b in MOVE for f in range(round(a * F), round(b * F) + 1)]; e8 = [f for f in todo if f % 8 == 0]
+    for f in e8 + [f for f in todo if f % 8]:
+        p = f'{os.path.abspath(OUT)}/f_{f:04d}.png'; n += 1
+        if os.path.exists(p): continue
+        S.frame_set(f); S.render.filepath = p + '.tmp.png'; bpy.ops.render.render(write_still=True); os.rename(p + '.tmp.png', p); print('FRAME', SHOT, n, len(todo), flush=True)
+    open(OUT + '/done', 'w').write(str(len(todo)))
 elif 'step' in O: S.frame_step = int(O['step']); S.render.filepath = os.path.abspath(OUT) + '/f_'; bpy.ops.render.render(animation=True)

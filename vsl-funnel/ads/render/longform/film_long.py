@@ -26,7 +26,7 @@ def fit(sc):
             m = META[i['ink']]
             if i['over'] and base: r = base['k'] / base['k0']; i['x'], i['y'], i['k'] = base['x'] + (i['x'] - base['x0']) * r, base['y'] + (i['y'] - base['y0']) * r, i['k'] * r; continue
             i['x0'], i['y0'], i['k0'] = i['x'], i['y'], i['k']; h = m['h'] * i['k']; a, b = free(side, i['on'], min(i['off'], i['on'] + 14), i['y'] - h / 2, i['y'] + h / 2)
-            if b - a < 480: a, b = (36, max(b, 516)) if side == 'L' else (min(a, 1406), 1886)   # a raised hand passes in front; never shrink to a postage stamp
+            if b - a < (480 if side == 'L' else 330): a, b = (36, 516) if side == 'L' else (1556, 1886)   # a raised hand passes in front; never shrink to a postage stamp
             i['k'] = min(i['k'], (b - a) / m['w']); w = m['w'] * i['k']; h = m['h'] * i['k']; i['x'] = min(max(i['x'], a + w / 2), b - w / 2)
             for q in done:
                 if q['off'] > i['on'] + .3 and i['off'] > q['on']: i['y'] = max(i['y'], q['y'] + META[q['ink']]['h'] * q['k'] / 2 + h / 2 + 14); i['x'] = min(max(q['x'], a + w / 2), b - w / 2)
@@ -77,6 +77,7 @@ def hero(bg, t):
     for n, (t0, d) in HERO.items():
         f = round((t - t0) * F); p = f'{LF}/hero/{n}/f_{f:04d}.png'
         if not 0 <= f <= d * F: continue
+        if os.path.exists(f'{LF}/hero/{n}/done'): g = next(g for g in range(f, -1, -1) if os.path.exists(f'{LF}/hero/{n}/f_{g:04d}.png')); p = f'{LF}/hero/{n}/f_{g:04d}.png'
         if not os.path.exists(p): p = f'{LF}/hero/{n}_{t - t0:05.1f}.png'
         if not os.path.exists(p): continue
         q = cv2.imread(p, -1).astype(np.float32); q = q if q.shape[1] == W else cv2.resize(q, (W, H), interpolation=cv2.INTER_CUBIC); a = q[..., 3:] / 255 * min(1., (d - (t - t0)) / .45); sh = cv2.resize(cv2.GaussianBlur(cv2.resize(a, (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 5), (W, H))[..., None] * .35; bg[:] = np.clip(bg * (1 - sh * (1 - a)) * (1 - a) + q[..., :3] * a + .5, 0, 255).astype(np.uint8)
@@ -117,7 +118,7 @@ elif mode == 'render':
     for j, (i, a, b, r) in enumerate([c for c in CH if c[3]]):
         o = f'{LF}/ch/{i:03d}.mp4'
         if j % n != w or os.path.exists(o): continue
-        if any(t0 < b / F and t0 + d > a / F and not os.path.exists(f'{LF}/hero/{k}/f_{int(d * F):04d}.png') for k, (t0, d) in HERO.items()): print(i, 'waits for its 3D frames', flush=True); continue
+        if any(t0 < b / F and t0 + d > a / F and not os.path.exists(f'{LF}/hero/{k}/done') for k, (t0, d) in HERO.items()): print(i, 'waits for its 3D frames', flush=True); continue
         s0 = max(a, START); rd = reader(s0, b - s0); e = sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-framerate', '24000/1001', '-i', '-', '-vf', f'scale=out_range=tv:out_color_matrix=bt709:flags={FL},format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '2', '-x264-params', 'zones=0,99999,b=1.5:chromaloc=0', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', '24000', o + '.tmp.mp4'], stdin=sp.PIPE); mt.reset(); c = 0
         for f in range(s0, b):
             q = rd.stdout.read(W * H * 3)
