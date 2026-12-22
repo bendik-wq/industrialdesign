@@ -49,9 +49,10 @@ export async function build(base, scale) {
   const line = S.thread([on(I.tag, meta.price, TAG(20, 70, 490, 175)), smooth(orb), on(I.ten, meta.tenfill, TAG(13, 24, 574, 217)).map(p => [p[0], p[1], p[2] + 3]), () => au.map(p => vv.set(...p).applyMatrix4(map.matrixWorld).toArray()),
     on(I.contact, meta.contact2, [[56, 206], [56, 50], [144, 50], [144, 206], [56, 206]]), smooth(on(I.negotiate, meta.negotiate2, [[18, 168], [250, 158], [470, 168], [486, 178], [462, 187], [240, 180], [70, 190]]))], {swirl: 46, bow: [[60, -70, -620], [230, -110, -420], [0, 0, 0], [-60, 60, 0], [-40, -150, 120]]});
   const thr = track([[0, 0], [4.6, 0], [6.05, 1, E.lin], [8.5, 1], [9.7, 2, E.lin], [11.88, 2], [13.25, 3, E.lin], [19.7, 3], [21.15, 4, E.lin], [22.3, 4], [23.2, 5, E.lin], [25, 5]]);
-  const burst = S.burst(), HITS = [2.12, 9.99], imp = t => HITS.some(h => t >= h - .001 && t < h + 2 / FPS); // drawn impact frames: two each, never more
-  const KICK = [[1.93, .45], [2.12, 1], [9.99, 1.25], [14.68, .6], [18.1, .45], [18.9, .4]];
-  const skJ = track([[0, 1], [.12, 1], [.62, 0, E.soft], [11.5, 0], [11.98, 1, E.soft], [16.95, 1], [17.85, 0, E.soft], [25, 0]]), skP = track([[0, 1], [.12, 1], [.62, 0, E.soft], [19.9, 0], [19.92, 1], [20.55, 1], [21.6, 0, E.soft], [25, 0]]), roomIn = track([[0, 1], [19.9, 1], [19.92, 0], [20.7, 1, E.out], [25, 1]]);
+  // Dec 2026, Bendik: no black-and-white drawing look, no white outline, no flashes. Josh stays in full colour from first frame to last.
+  const burst = S.burst(), HITS = [], imp = t => HITS.some(h => t >= h - .001 && t < h + 2 / FPS); // drawn impact frames: two each, never more
+  const KICK = [];
+  const skJ = () => 0, skP = () => 0, roomIn = () => 1;
   // clinics you could actually buy: little drawings standing on the map, the green-circled ones are "mine"
   const spots = [[144.9, -37.6], [150.6, -33.4], [152.4, -27.6], [116.2, -31.6], [138.7, -34.2], [146.6, -36], [149.2, -30.5], [142, -34.5], [147.8, -24.5], [122, -30.5], [131, -14.5], [145.2, -20], [135, -24], [127, -20], [140.8, -29]], shops = [];
   for (const [i, p] of spots.entries()) { const c = await S.ink(base, 'clinic', meta.clinic, {scale: 2.1, z: 0}), o = i % 3 ? null : await S.ink(base, 'circle', meta.circle, {scale: 2.5, z: 0}); shops.push({p: new THREE.Vector3(...XY(...p), 0), c, o, t: 17.25 + i * .085}); }
@@ -63,7 +64,7 @@ export async function build(base, scale) {
     [9.7, [240, -20, D0 * .86], E.inOut], [11.45, [300, -10, D0 * .83], E.lin], [12.05, [560, 60, 150], E.in], [12.6, [420, 90, -800], E.lin], [14.4, [90, 40, -1150], E.out], [16.0, [-40, 20, -1330], E.soft], [16.95, [600, 120, 240], E.in], [17.6, [60, 20, D0 * .87], E.out], [19.9, [-50, 0, D0 * .92], E.lin], [20.7, [60, 0, D0 * .88], E.inOut], [22.6, [80, 0, D0 * .92], E.lin], [24.3, [0, 0, D0], E.inOut], [25, [0, 0, D0]]]);
   const camT = track([[0, [-40, 10, -100]], [.6, [0, 10, -100], E.out], [2.3, [15, 5, -100], E.lin], [2.8, [20, 5, -60], E.inOut], [6.7, [10, 0, 0], E.soft], [8.9, [20, 0, -40], E.soft], [9.7, [190, 0, -200], E.inOut], [11.45, [215, 5, -300], E.lin], [12.05, [560, 60, -900], E.in], [12.6, [200, 0, -3400], E.lin], [14.4, [0, 10, -4000], E.out], [16.0, [0, 10, -4000], E.soft], [16.95, [420, 60, -1500], E.in], [17.6, [30, 10, -100], E.out], [19.9, [0, 0, -100], E.lin], [20.7, [20, 5, -100], E.inOut], [22.6, [20, 0, -100], E.lin], [24.3, [0, 0, 0], E.inOut], [25, [0, 0, 0]]]);
   const roll = track([[0, -.02], [.6, 0, E.out], [2.3, .006], [2.8, -.014, E.inOut], [6.7, .022, E.soft], [8.9, -.012, E.soft], [9.7, .008, E.inOut], [11.4, 0], [12.1, -.3, E.in], [13.2, .02, E.out], [16.0, 0], [16.95, .24, E.in], [17.6, 0, E.out], [25, 0]]);
-  const dark = track([[0, 1], [22.9, 1], [24.2, 0, E.inOut]]), lod = track([[0, 4.6], [.6, 3.1, E.out], [22.9, 3], [24.2, 0, E.inOut]]), plateOp = track([[0, 1], [11.75, 1], [12.0, 0], [19.9, 0], [19.92, 1]]), rim = track([[0, .3], [22.9, .3], [24.1, 0]]);
+  const dark = track([[0, 1], [22.9, 1], [24.2, 0, E.inOut]]), lod = track([[0, 4.6], [.6, 3.1, E.out], [22.9, 3], [24.2, 0, E.inOut]]), plateOp = track([[0, 1], [11.75, 1], [12.0, 0], [19.9, 0], [21.0, 1, E.soft]]), rim = track([[0, .3], [22.9, .3], [24.1, 0]]);
   let cur = null, hi = null;
   async function prep(t) {
     const e = EDL.find(e => t >= e[2] && t < e[3] + 1e-6) || (t > 24 ? EDL[6] : null); cur = hi = null; if (!e) return;
@@ -74,7 +75,7 @@ export async function build(base, scale) {
     const [sx, sy, sr] = S.shake(t, KICK, 1 - seg(t, 23.6, 24.4)), cp = camP(t), ct = camT(t); S.look([cp[0] + sx, cp[1] + sy, cp[2]], [ct[0] + sx * .4, ct[1] + sy * .4, ct[2]], roll(t) + sr); S.cam.updateMatrixWorld();
     const T = S.ft ?? t, hit = imp(T), seed = Math.floor(T * 12) % 7;
     const pu = plate.material.uniforms; pu.dark.value = dark(t); pu.lod.value = lod(t); pu.op.value = plateOp(t); pu.glow.value.set(.5, .5, 0, 0); pu.seed.value = seed; pu.sk.value = hit ? 1 : skP(T); pu.dr.value = hit ? 1 : roomIn(T);
-    josh.visible = !!cur && (t < 12.06 || t > 16.93); if (cur) josh.u.map.value = cur; josh.u.useHi.value = hi ? 1 : 0; if (hi) josh.u.hi.value = hi; josh.u.rim.value = rim(t); josh.u.seed.value = seed; josh.u.sk.value = hit ? 1 : skJ(T); josh.u.skDir.value.set(...(T < 5 ? [0, 1] : T < 14 ? [-.94, .34] : [.5, .87])); josh.u.ct.value = T < 5 ? 1 : seg(T, 16.95, 17.8); josh.u.ce.value = T < 5 ? seg(T, .35, 1.05) : seg(T, 18.95, 19.7);
+    josh.visible = !!cur && (t < 12.06 || t > 16.93); if (cur) josh.u.map.value = cur; josh.u.useHi.value = hi ? 1 : 0; if (hi) josh.u.hi.value = hi; josh.u.rim.value = rim(t); josh.u.seed.value = seed; josh.u.sk.value = hit ? 1 : skJ(T); josh.u.skDir.value.set(...(T < 5 ? [0, 1] : T < 14 ? [-.94, .34] : [.5, .87])); josh.u.ct.value = 0; josh.u.ce.value = 0;
     { const h = HITS.find(h => T >= h - .001 && T < h + 6 / FPS); burst.set(h === undefined ? 0 : hit ? 1 : .55 * (1 - (T - h) * FPS / 6), T); } josh.sh.value = .42 * (1 - seg(t, 23.4, 24.3)) * (1 - josh.u.sk.value);
     // 1. "no one's gonna pay the price you're after"
     wr(I.noone, t, -.45, .98, 2.2, 2.5); wr(I.tag, t, 1.12, 1.86, 4.4, 4.75); wr(I.cross, t, 1.9, 2.3, 3.2, 3.55);

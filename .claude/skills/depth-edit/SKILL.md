@@ -1,6 +1,6 @@
 ---
 name: depth-edit
-description: Edit Josh's talking-head videos in the signature depth style - crisp hand-drawn marker lettering and doodles (the thumbnail style) that draw themselves in 3D behind and in front of his head, with one continuous camera move, motion blur and an original sound-designed score. Use for a new intro / cold open, a hero moment inside a long-form, or any request for "3D", "layered", "behind the head", "insane editing", "best intro" or "make it premium" on Josh's footage.
+description: Edit Josh's talking-head videos in the signature depth style - crisp hand-drawn marker lettering and doodles (the thumbnail style) that draw themselves in 3D behind and in front of his head, with one continuous camera move, motion blur and clean voice-only sound. Use for a new intro / cold open, a hero moment inside a long-form, or any request for "3D", "layered", "behind the head", "insane editing", "best intro" or "make it premium" on Josh's footage.
 ---
 
 # Depth edit
@@ -21,6 +21,7 @@ Code: `vsl-funnel/ads/render/depth/`. Worked examples: `sellers_thread.*` (v2, t
 - **Crisp and small.** Cap height about 60-90 px at 1080p, up to about 130 for one number. Lots of empty room. No extruded, chunky or bevelled type.
 - White ink. Colour only when it means something: **red = no, green = yes / the deal, blue = underline.** One coloured thing at a time.
 - **Rejected by Bendik (Dec 2026): gold or metallic type ("looks cheap") and big bloated 3D letters.** Never bring them back. `sellers_intro.*` is that version, kept only as engine reference.
+- **Also rejected by Bendik (Dec 2026), never use on any video unless asked:** Josh or the room in black and white or as a drawing or engraving; a white outline round Josh; flash frames, speed lines and camera kicks; sound effects (marker scratching, whooshes, booms, ticks). Verdict: "too messy". Josh stays in natural colour from first frame to last. When unsure, take things out.
 - Lines breathe: redrawn 8 times a second with a 1-2 px wobble. More than that looks nervous.
 - Drawings live in the scene's depth: most sit behind his shoulders, one or two pass in front of his shirt.
 - Room behind: neutral, dark, softly out of focus, returning to natural light at the end. No bloom, no coloured lamps. Skin stays natural.
@@ -39,9 +40,6 @@ Code: `vsl-funnel/ads/render/depth/`. Worked examples: `sellers_thread.*` (v2, t
 
 **The v2 layer: what separates it from a normal motion-graphics intro**
 - **The thread.** One marker line lives through the whole film and becomes each next thing: price tag -> loop round Josh -> $10M tag -> coastline -> phone -> underline. `S.thread(shapes, {swirl, bow})` with one `thr` track. Its head leaves first and the tail follows; corners melt while it travels and snap back on arrival. `bow` ([x, y, z] per transition; z grows towards the tail) steers it round his face: check every morph as stills, because the straight path usually crosses his eyes or mouth. It arrives before the word that needs it.
-- **Banknote mode.** Josh or the room turns into a money engraving (`josh.u.sk`, `pu.sk`: line weight follows the light). Edge-detection "sketch" looks like an X-ray, so never use it on a face. Use it for the first 0.6 s, the way into the data world, and the way back. Room lines stay under half strength, or the lettering dies.
-- **Impact frames.** On the one or two hardest words, exactly two frames of engraving plus `S.burst()` speed lines, then a shake that decays in 0.4 s. Three frames already reads as a glitch. At most two hits per intro.
-- **Trace.** A line runs round his outline (`ct`, `ce`) as he turns real.
 - **Camera every frame, ink on held drawings.** The camera moves on every frame with real blur, while the ink changes 8 to 12 times a second.
 - **Velocity carries over.** A new move starts at the speed the last one ended with; whatever moves out of a scene is what brings in the next.
 
@@ -54,8 +52,8 @@ Rules:
 - The wrap line crosses at the neck or chest, never the face.
 - Every number on screen is one he says. Label illustrations as examples.
 
-## 4. Sound (`sound.py`, all original)
-Voice first, then hits, then music. Whooshes **peak on** the cut. Hits land on the word. Cut the music for about 0.3 s before the biggest hit: that silence is what makes it big. Marker scribble (`pen` cues) under every write, matched to its start and end. Go easy on booms: one big hit per intro. Master around -14 LUFS.
+## 4. Sound (`voice.py`)
+**Josh's voice and the real room tone, nothing else.** No effects and no music unless asked. `voice.py` fills the gaps between lines with room tone from the same recording, so joins don't go dead. If music is asked for, `voice.py CUES OUT -27` adds soft held chords only. `sound.py` is the rejected effects mix, kept for reference.
 
 ## 5. Build it
 ```
@@ -66,7 +64,7 @@ THREADS=1 python3 prep.py SPEC.json matte clipA clipB &     # one process per co
 ./hi.sh SPEC.json                                          # 4K colour for a 4K render
 python3 ink.py $WORK/ink                                   # lettering and doodles; add new ones in items()
 ./sheet.sh X.scene.js $WORK look.jpg 0,0.5,1.1,...          # stills at any output time; works while mattes are still running
-python3 sound.py X.cues.json $WORK/mix.wav
+python3 voice.py X.cues.json $WORK/mix.wav
 ./render_all.sh X.scene.js $WORK $WORK/f1 NFRAMES 1 8 4     # resumable; about 3 s a frame at 1080p, 20 s at 4K
 ./assemble.sh $WORK/f1 $WORK/mix.wav HANDOFF_FRAMES_DIR FIRST_FRAME OUT.mp4
 ```
@@ -79,8 +77,8 @@ python3 sound.py X.cues.json $WORK/mix.wav
 ## 6. Check before anyone sees it
 0. Never `git pull --rebase` or switch branch while a render is running: it deletes the folder under the browser.
 1. Stills every 0.5 s: no cropped words, nothing on his face, hair edges clean, no typos.
-2. Difference between neighbouring frames: no single-frame spikes (flicker) away from planned moves and impact frames.
+2. Difference between neighbouring frames: no single-frame spikes (flicker) away from planned moves.
 3. Watch each transition as a strip of consecutive frames.
 4. Last intro frame against the raw footage, as a number: mean difference under about 3 (this one: 1.6). Blacks near 10, not 24.
-5. Loudness, and that every word of his is audible over the music.
+5. Loudness, and that every word of his is clear.
 6. After publishing, compare the 0:30 retention against his last three videos. That number, not taste, decides what stays in this file.
