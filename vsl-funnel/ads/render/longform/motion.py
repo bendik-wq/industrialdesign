@@ -202,6 +202,21 @@ class Canvas:
         """painter's order: things = [(room point, callable)], far ones drawn first"""
         for _, _, f in sorted(((-s._p(p)[1][0], i, f) for i, (p, f) in enumerate(things)), key=lambda z: z[:2]): f()
     def head(s, dt=0.): """his head right now, in frame pixels (x, top, left, right, y)"""; return head(s.T + dt)
+_H = None
+def wake(T, n=9):
+    """where his hands have just been and how fast: [(x, y, vx, vy)] in frame pixels, newest first, fading"""
+    global _H
+    if _H is None:
+        p = np.concatenate([np.load(f'{LF}/hands_{i}.npz')['p'] for i in range(4)])[:, :, [0, 5, 9, 17]].mean(2); v = np.full_like(p, np.nan)
+        for h in (0, 1): d = np.stack([p[1:, h] - p[:-1, k] for k in (0, 1)]); l = np.where(np.isnan(d[..., 0]), 1e9, np.hypot(d[..., 0], d[..., 1])); b = l.argmin(0); q = d[b, np.arange(len(b))]; q[l.min(0) > 620] = np.nan; v[1:, h] = q
+        _H = (p, v)
+    f = round(T * F); o = []
+    for k in range(n):
+        if 0 <= f - k < len(_H[0]):
+            for h in (0, 1):
+                x, y, a, b = *_H[0][f - k, h], *_H[1][f - k, h]
+                if np.isfinite(a) and a * a + b * b > 900: g = .8 ** k * (1 - .1 * k); o.append((float(x), float(y), float(a) * g, float(b) * g))
+    return o
 _S = {}
 class Sim:
     """a Blender bake ($LF/sims/NAME.npz from bake.py): sim('name').pose(i, t) -> (pos, R, scale), .n objects, .names"""
@@ -231,7 +246,7 @@ def draw(bg, T, K, TS=None, tips=None, fx=None):
     later = []; TS = TS or [T]; v = int(T * 4) % 3
     for s in sorted(SHOTS, key=lambda z: z['t0']):
         if not s['t0'] <= T <= s['t1'] + .4: continue
-        e = 1 - ease((T - s['t1']) / .4); keep = bg.copy() if e < 1 or len(TS) > 1 else None
+        e = 1 - ease((T - s['t1']) / .4); e = min(e, ease((T - s['t0'] + .03) / .34)) if lit(s['t0'] - .04) < .5 else e; keep = bg.copy() if e < 1 or len(TS) > 1 else None
         def one(im, TT):
             c = Canvas(im, TT, K, v); s['fn'](c, max(0., TT - s['t0'])); tips is not None and tips.extend(c.tips); fx is not None and fx.extend(c.fx + [('cam', c.oy, c.op_)]); return c.later
         if len(TS) > 1:
@@ -297,16 +312,22 @@ def compose(im, m, T, K):
                 for k in range(6): z = 1 + .022 * 2 ** k; q = q * .54 + cv2.warpAffine(q, np.float32([[z, 0, cx * (1 - z)], [0, z, cy_ * (1 - z)]]), (lw, lh), flags=cv2.INTER_LINEAR) * .52
                 shaft = shaft + q * f_[2] * .9 * (.85 + .15 * math.sin(T * 2.3))
         # lamps: every drawing is a light source in the real room, falling off with true distance and the angle of the wall
-        yy, xx = np.mgrid[0:lh, 0:lw].astype(np.float32); ray = np.dstack([(xx - lw / 2) * 8 / 2800., (yy - lh / 2) * 8 / 2800., np.ones((lh, lw), np.float32)]); P3 = ray * Dp[..., None]; lampmap = np.zeros((lh, lw, 3), np.float32); lamps = [(f_[1], f_[2] * 2.4, f_[3], f_[4] * 2.6) for f_ in fx if f_[0] == 'lamp']
+        yy, xx = np.mgrid[0:lh, 0:lw].astype(np.float32); ray = np.dstack([(xx - lw / 2) * 8 / 2800., (yy - lh / 2) * 8 / 2800., np.ones((lh, lw), np.float32)]); P3 = ray * Dp[..., None]; lampmap = np.zeros((lh, lw, 3), np.float32); lamps = [(f_[1], f_[2] * 1.7, f_[3], f_[4] * 1.9) for f_ in fx if f_[0] == 'lamp']
         for a0, a1 in ((0, 170), (170, 310), (310, 480)):
             q = light[:, a0:a1]; e = q.sum((0, 1)); t_ = e.sum()
-            if t_ > 9e3: m_ = q.sum(2); cx, cy_ = (m_ * xx[:, a0:a1]).sum() / t_, (m_ * yy[:, a0:a1]).sum() / t_; lamps.append((np.array(((cx - lw / 2) * 8 / 2800., (cy_ - lh / 2) * 8 / 2800., 1.)) * 15.5, 7.5, tuple(e / (e.max() + 1) * 235), min(1.5, t_ / 3.2e5)))
-        for lp, rr, col, a in lamps: d = np.float32(lp) - P3; d2 = (d * d).sum(2); ndl = np.clip((Nm * d).sum(2) / np.sqrt(d2 + 1e-3), 0, 1); lampmap += (a / (1 + d2 / (rr * rr)) * (.22 + .9 * ndl))[..., None] * np.float32(col)
+            if t_ > 9e3: m_ = q.sum(2); cx, cy_ = (m_ * xx[:, a0:a1]).sum() / t_, (m_ * yy[:, a0:a1]).sum() / t_; lamps.append((np.array(((cx - lw / 2) * 8 / 2800., (cy_ - lh / 2) * 8 / 2800., 1.)) * 15.2, 5.2, tuple(e / (e.max() + 1) * 235), min(1.1, t_ / 3.6e5) * (.3 + .7 * float((e.max() - e.min()) / (e.max() + 1)))))
+        for lp, rr, col, a in lamps: d = np.float32(lp) - P3; d2 = (d * d).sum(2); ndl = np.clip((Nm * d).sum(2) / np.sqrt(d2 + 1e-3), 0, 1); lampmap += (a / (1 + d2 / (rr * rr)) * (.05 + .95 * ndl))[..., None] * np.float32(col)
         sk = [f_ for f_ in fx if f_[0] == 'shock']; dx = dy = np.zeros((lh, lw), np.float32)
         for _, q, age, amp, c3, col in sk:                                      # a wave that runs across floor, wall and ceiling at true distance, bending the picture as it passes
             d3 = np.sqrt(((np.float32(c3) - P3) ** 2).sum(2)); d3 = np.where(Dp > 150, np.hypot(xx * 8 - q[0], yy * 8 - q[1]) / 170., d3); R0 = 1.5 + 46 * (1 - math.exp(-age * 1.35)); b = (d3 - R0) / (1.5 + 2.2 * age); g = np.exp(-b * b); k = amp * math.exp(-age * 2.5) * min(1, age * 30); lampmap += (np.exp(-(b * 1.4 + .3) ** 2) * k * 1.15)[..., None] * np.float32(col); ax, ay = xx * 8 - q[0], yy * 8 - q[1]; d = np.hypot(ax, ay) + 60.; v = g * np.sin(b * 2.4) * 52 * k; dx, dy = dx + ax / d * v, dy + ay / d * v
+        wk = wake(T)
+        if wk:                                                                  # his hand drags ink, dust and light along behind it
+            sx = sy = sw_ = np.zeros((lh, lw), np.float32)
+            for x, y, a, b in wk: g = np.exp(-((xx * 8 - x) ** 2 + (yy * 8 - y) ** 2) / (2 * 330. ** 2)); sx, sy, sw_ = sx + g * a, sy + g * b, sw_ + g
+            q = .62 / (1 + .35 * sw_); m_ = np.hypot(sx, sy) * q + 1e-3; q = q * np.minimum(1, 120. / m_) * L; dx, dy = dx - sx * q, dy - sy * q
+        lampmap = cv2.GaussianBlur(lampmap, (0, 0), 2.2); lampmap = lampmap / (1 + lampmap.max(2, keepdims=True) / 260.)
         up = lambda z, n=(w, h): cv2.resize(z, n, interpolation=cv2.INTER_LINEAR); shade = 1 - .45 * cv2.GaussianBlur(ink, (0, 0), 5) * L; vg = 1 - .26 * L * np.clip(((xx / lw - .5) ** 2 * 1.5 + (yy / lh - .5) ** 2 * 1.3) * 2, 0, 1); gain = shade * vg * (1 - .8 * max([0.] + [f_[1] for f_ in fx if f_[0] == 'void']) * L)
-        dk = dk * up(gain, (sw, sh))[..., None] + (sm.astype(np.float32) / 255 * .92 + .05) * up(lampmap * L, (sw, sh)) * .52
+        dk = dk * up(gain, (sw, sh))[..., None] + (sm.astype(np.float32) / 255 * .92 + .05) * up(lampmap * L, (sw, sh)) * .40
         if st['atom'] > .001: dk = atoms(dk.clip(0, 255).astype(np.uint8), up(Dp, (sw, sh)), st['atom'], T).astype(np.float32)
         dk += up(dust(T, lw, lh)[..., None] * (np.float32((120, 116, 108)) * (.8 + 1.5 * void) + wide * 5.) * L, (sw, sh)); dk = dk.clip(0, 255).astype(np.uint8)
         dk = cv2.resize(dk, (w, h), interpolation=cv2.INTER_CUBIC) if s > 1 else dk; bg = dk.copy() if L > .996 else cv2.addWeighted(dk, L, im, 1 - L, 0); 
@@ -315,7 +336,7 @@ def compose(im, m, T, K):
         later = draw(bg, T, K, TS)
         if FX:
             bg = cv2.add(bg, up((near * .34 + wide * .22 + shaft).clip(0, 255).astype(np.uint8)))
-            if sk:
+            if sk or wk:
                 mp_ = lambda a, b: cv2.resize(np.float32((a * 8 + b) * K + (K * 4 - .5)), (w, h), interpolation=cv2.INTER_LINEAR); bg = cv2.remap(bg, mp_(xx, dx), mp_(yy, dy), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         im = cv2.blendLinear(im, bg, m, 1 - m)
         if FX:                                                                  # coloured light from the drawings catches the edge of him that faces it (never white: that would be an outline)

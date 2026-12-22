@@ -1,6 +1,6 @@
 """Which moments get which effect. Times are timeline seconds. The rule: an effect is the consequence of something in the picture (it hit, it lit up, it broke), or it stops time so a big idea can be seen."""
 from fx_layer import *
-NO_MORPH = {('kicking', 'lever'), ('street', 'knock'), ('two_left', 'old_system'), ('days_290', 'knocking'), ('pieces_click', 'who_gets_paid'), ('knocking', 'on_top'), ('city', 'clinics'), ('two_plus_two', 'the_scale'), ('blah', 'to_the_boss')}
+NO_MORPH = {('kicking', 'lever'), ('street', 'knock'), ('two_left', 'old_system'), ('days_290', 'knocking'), ('pieces_click', 'who_gets_paid'), ('knocking', 'on_top'), ('city', 'clinics'), ('two_plus_two', 'the_scale'), ('blah', 'to_the_boss'), ('dominoes', 'search_crowd'), ('call_the_owner', 'uphill'), ('hundreds', 'blah'), ('knock', 'waiting_to_retire'), ('waiting_to_retire', 'paint_the_picture'), ('flexible_bar', 'multiply')}
 LEAVE, LAND = {}, {}
 def go():
     import act_1, act_3

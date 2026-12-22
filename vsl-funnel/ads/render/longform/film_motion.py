@@ -3,7 +3,7 @@
 import os, subprocess as sp, sys, time
 import cv2, numpy as np
 A = sys.argv[1:]; sys.argv = ['film_long', 'none']; import film_long as L; import motion as M
-M.load(); W, H, F = L.W, L.H, L.F; OUT = L.LF + '/chm'; os.makedirs(OUT, exist_ok=True); CH = []
+M.load(); W, H, F = L.W, L.H, L.F; OUT = L.LF + '/chx'; os.makedirs(OUT, exist_ok=True); CH = []
 for i, (a, b) in enumerate(zip(L.K, L.K[1:])):
     if b > L.START: CH.append((i, max(a, L.START), b, any(M.live(f / F) for f in range(a, b, 6)) or M.live((b - 1) / F)))
 def matte(im, mt):

@@ -1,0 +1,2 @@
+import cProfile, pstats, sys, time, numpy as np, cv2, motion as M, pv
+M.load(); T = float(sys.argv[1]); f, im, m = next(pv.frames(T, 1)); im = cv2.resize(im, (3840, 2160)); m = cv2.resize(m, (3840, 2160)); M.compose(im, m, f / M.F, 1.); a = time.time(); M.compose(im, m, f / M.F, 1.); print(T, 'frame', round(time.time() - a, 2)); p = cProfile.Profile(); p.enable(); M.compose(im, m, f / M.F, 1.); p.disable(); pstats.Stats(p).sort_stats('tottime').print_stats(14)

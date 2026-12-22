@@ -31,7 +31,8 @@ class Room:
             tex = np.where(own[..., None] > 0, f, fill).clip(0, 255).astype(np.uint8); al = cv2.GaussianBlur(M[i], (0, 0), .8)
             A = np.array([[*(KI @ (x * Q, y * Q, 1))[:2], 1] for x, y, z in anc]); nv = np.linalg.solve(A, [1 / z for *_, z in anc]); c = np.mean([np.linalg.solve(np.eye(3), (KI @ (x * Q, y * Q, 1)) * (1 / (nv @ (KI @ (x * Q, y * Q, 1))))) for x, y in poly], 0)
             s.L.append(dict(name=n, tex=np.dstack([tex, al]), n=nv, c=c, mv=np.array(mv, float), tn=tn, o=o, poly=np.array(poly, float) * Q))
-        s.S = np.diag([1 / k, 1 / k, 1.]) @ np.array([[1, 0, -180.], [0, 1, -180.], [0, 0, 1]]); d = [np.load(f'{LF}/room/tr_{i}.npz') for i in range(4)]; s.f = np.concatenate([x['f'] for x in d]); s.M = np.concatenate([x['M'] for x in d])
+        s.S = np.diag([1 / k, 1 / k, 1.]) @ np.array([[1, 0, -180.], [0, 1, -180.], [0, 0, 1]]); d = [np.load(f'{LF}/room/{n}_{i}.npz') for n in ('tr', 'trx') for i in range(4)]; s.f = np.concatenate([x['f'] for x in d]); s.M = np.concatenate([x['M'].reshape(-1, 2, 3) for x in d]); o = np.unique(s.f, return_index=True)[1]; s.f, s.M = s.f[o], s.M[o]
+        if os.path.exists(LF + '/room/track.npz'): q = np.load(LF + '/room/track.npz'); s.f, s.M = q['f'], q['M'].copy()
     def pose(s, f):
         """plate pixels -> 960x540 pixels of frame f (the edit jumps between two framings, so never blend across a jump)"""
         j = int(np.clip(np.searchsorted(s.f, f, 'right') - 1, 0, len(s.f) - 2)); a, b = s.M[j], s.M[j + 1]; u = (f - s.f[j]) / (s.f[j + 1] - s.f[j]); jump = abs(np.hypot(a[0, 0], a[1, 0]) - np.hypot(b[0, 0], b[1, 0])) > .02 or np.abs(a[:, 2] - b[:, 2]).max() > 4; X = (a if u < .5 else b) if jump else a * (1 - u) + b * u; P = np.vstack([X, [0, 0, 1]]) @ np.eye(3); return np.linalg.inv(P) @ np.array([[.25, 0, -OX / 4], [0, .25, -OY / 4], [0, 0, 1]])
