@@ -46,15 +46,15 @@ S = [
  s('two plus two', 1286, [('eq', 'L', 0.1)], 'xyz', hold=.4),
  s('they want $10 million', 1314, [('want', 'L', 0.1), ('worth', 'R', 1.6)], 'part of my pitch', hold=.4),
  s("no one's going to pay the", 1352, [('tag', 'L', 0.9), ('xtag', 'L', 2.0), ], 'your business is going down the toilet', hold=.6),
- s('i might buy it', 1378, [('tag', 'L', 0, {'off': 'change the structure'}), ('stripsw', 'L', 'change the structure', {'d': .3}), ('stripsg', 'L', 'when you get the money', {'d': .1, 'slow': 1.4}), ('overtime', 'LB', 'when you get the money', {'d': 1.2, 'dy': 20})], 'get the money', hold=3.4),
+ s('i might buy it', 1378, [('overtime', (1570, 700), 'when you get the money', {'d': 3.})], 'get the money', hold=3.4, span=(1381.2, 1394.1)),   # 3D: the tag is cut into ten and paid
  s('a above market rate', 1406, [('above', 'L', 0.2), ('brag', 'R', 'their bragging rights')], 'bragging rights', hold=1.6),
  s('i sold my business for', 1420, [('x10', 'L', 1.0)], 'wow wow wow', hold=.8),
  s('alternative to your dream price', 1464, [('dream', 'L', 0.4)], 5.),
  s('$10 million for over 10 years', 1480, [('deal', 'L', 0.0)], 'a huge multiple', hold=.8),
- s('10 million over 10 years would', 1490, [('ex', (150, 80), 0), ('stripsg', 'L', 0.2, {'slow': 2.}), ('y1', 'R', 'million dollars out of', {'d': .2, 'off': 'that business is only left'}), ('profit', 'LX', 'paid to the vendor', {'dy': -110, 'off': 'market value'}), ('bar3', 'R', 'that business is only left', {'dy': 10}), ('split', (1450, 545), 'that business is only left', {'d': .5, 'k': .8}), ('left', (1690, 640), 'that business is only left', {'d': 1.2, 'k': .8})], "assuming that's it", hold=1.),
+ s('10 million over 10 years would', 1490, [('ex', (165, 90), -2.4), ('profit', (335, 215), -2.1, {'off': 'that business is only left'}), ('y1s', (1540, 215), 'paid to the vendor', {'d': -.2}), ('left', (335, 215), 'that business is only left', {'d': .4})], "assuming that's it", hold=1., span=(1491.2, 1505.)),   # 3D: 15 blocks of profit, ten leave
  s('market value business like', 1506, [('mv', 'L', 'six seven mil', {'d': -.4}), ('vs', 'R', 'not 10 mil', {'d': .2})], 'not 10 mil', hold=1.6),
  s("here's 40 to 60", 1526, [('bar5', 'L', 0.2), ('upf', 'LB', 0.5, {'dy': 40}), ('overtime', 'R', 'paid over time', {'d': -.4})], 'outs or whatever', hold=.2),
- s('there are over 23', 1572, [('n23', 'L', 0.4), ('n150', 'R', 'only need a hundred', {'d': .4})], 'of these clinics', hold=2.),
+ s('there are over 23', 1572, [('n23', (335, 230), 1.3, {'k': .85}), ('n150', (1580, 235), 'only need a hundred', {'d': .4, 'k': .85})], 'of these clinics', hold=2., span=(1574.9, 1592.4)),   # 3D: 23,000 clinics to the horizon, 150 light up
  s('how you contact and negotiate', 1596, [('contact', 'L', 0.3), ('negotiate', 'R', 0.9), ('tag', 'LB', 'i hope that helps', {'dy': 20}), ('tick', (520, 590), 'i hope that helps', {'d': 1.})], 'very simple', hold=.6),
  s('business is easy and simple', 1614, [('easy', 'L', 0.2)], 'your success', hold=.4),
 ]
