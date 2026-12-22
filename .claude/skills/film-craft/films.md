@@ -9,8 +9,10 @@ We have not watched the copyrighted films for this file. Nothing here is a claim
 | Battleship Potemkin (1925) | first 20 min | 2.7 s | 2.4 s | 16 s | not usable: this copy repeats frames |
 | The Gold Rush (1925) | 10:00-30:00 | 5.6 s | 3.3 s | 50 s | 16% |
 | Night of the Living Dead (1968) | 10:00-35:00 | 6.1 s | 3.5 s | 56 s | 23% |
+| Man with a Movie Camera (1929) | 10:00-30:00 | 3.3 s | 2.8 s | 18 s | 20% (copy may repeat some frames) |
 | Our marker intro v1 | all | - | - | - | 1% |
 | Our clean intro v2 | all | - | - | - | 1% |
+| Film cut of the sellers intro | all | - | - | - | 10% (the rest is Josh moving) |
 | Raw footage of Josh | 4 clips | - | - | - | 9-84% |
 
 - The gap in the last column is the finding that shaped this skill: our constantly drifting camera removed all stillness. Raw clips of Josh are often calm on their own.
