@@ -4,6 +4,7 @@ import {TTFLoader} from 'three/addons/loaders/TTFLoader.js';
 import {Font} from 'three/addons/loaders/FontLoader.js';
 import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
 export {THREE};
+export const VERT = new URLSearchParams(location.search).has('v'); // 9:16 window onto the same set: the stage centre sits low, the drawings live above his head
 export const FPS = 24000 / 1001, W = 1920, H = 1080, FOV = 30, D0 = H / 2 / Math.tan(FOV * Math.PI / 360);
 export const C = {white: 0xffffff, gold: 0xffcb8a, navy: 0x07080b};
 
@@ -44,9 +45,9 @@ const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*mod
 export class Stage {
   constructor(scale = 1) {
     this.r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: false});
-    this.r.setPixelRatio(1); this.r.setSize(W * scale, H * scale); this.r.toneMapping = THREE.NoToneMapping; document.body.append(this.r.domElement);
+    this.r.setPixelRatio(1); this.r.setSize((VERT ? 1080 : W) * scale, (VERT ? 1920 : H) * scale); this.r.toneMapping = THREE.NoToneMapping; document.body.append(this.r.domElement);
     this.s = new THREE.Scene(); this.s.background = new THREE.Color(C.navy);
-    this.cam = new THREE.PerspectiveCamera(FOV, W / H, 5, 60000); this.cam.position.z = D0;
+    this.cam = new THREE.PerspectiveCamera(FOV, W / H, 5, 60000); this.vfov = f => VERT ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1920 / 1080) * 180 / Math.PI : f; this.cam.fov = this.vfov(FOV); if (VERT) { this.cam.aspect = 1080 / 1920; this.shift(420); } this.cam.updateProjectionMatrix(); this.cam.position.z = D0;
     this.s.environment = new THREE.PMREMGenerator(this.r).fromScene(studio(), .025).texture; this.s.environmentIntensity = 1;
     const key = new THREE.DirectionalLight(0xfff6ea, 1.15); key.position.set(-900, 1300, 1100); this.s.add(key, new THREE.AmbientLight(0xdfe6ff, .16));
     this.sweep = SWEEP;
@@ -54,14 +55,14 @@ export class Stage {
   async font(url, light = './Inter-500.ttf') { this.f = new Font(await new TTFLoader().loadAsync(url)); this.fl = new Font(await new TTFLoader().loadAsync(light)); }
   /** plate: the clean room behind, pushed back to z but scaled so it lines up exactly at rest */
   plate(tex, z = -900) {
-    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; const k = (D0 - z) / D0, M = 1.7;
+    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; const k = (D0 - z) / D0, M = VERT ? 4.2 : 1.7;
     const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: {map: {value: tex}, lod: {value: 0}, dark: {value: 0}, op: {value: 1}, glow: {value: new THREE.Vector4(.5, .5, 0, 0)}, sk: {value: 0}, seed: {value: 0}, dr: {value: 1}}, transparent: true, depthWrite: false,
       fragmentShader: `varying vec2 vUv;uniform sampler2D map;uniform float lod,dark,op,sk,seed,dr;uniform vec4 glow;${SKETCH}
       void main(){vec2 u=(vUv-.5)*${M.toFixed(1)}+.5;vec3 c=vec3(0.);float R=exp2(lod)*.9;float n=0.;
         for(int i=0;i<13;i++){float a=float(i)*2.399,r=sqrt(float(i)/13.)*R;c+=textureLod(map,u+vec2(cos(a),sin(a))*r/vec2(1920.,1080.),max(0.,lod-1.)).rgb;n+=1.;}c/=n;
         float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(c,vec3(l),.62)*vec3(.93,.965,1.);g=g*g*.36+g*.06;
         c=mix(c,g,dark);vec2 q=(u-glow.xy)*vec2(1.78,1.);c+=vec3(1.,.62,.28)*glow.z*(exp(-dot(q,q)*5.)+.45*exp(-dot(q,q)*1.3));
-        float A=op;if(sk>.001){vec2 z=(u-vec2(.52,.5))*vec2(1.78,1.);float d=length(z)/1.25;float drawn=1.-fillEdge(vec2(d*.9,atan(z.y,z.x)*.6),1.-sk,seed);float there=fillEdge(vec2(d*.9,atan(z.y,z.x)*.5+3.),dr,seed+4.);
+        ${VERT ? 'c=mix(vec3(.043,.047,.059),c,smoothstep(1.32,.78,u.y));' : ''}float A=op;if(sk>.001){vec2 z=(u-vec2(.52,.5))*vec2(1.78,1.);float d=length(z)/1.25;float drawn=1.-fillEdge(vec2(d*.9,atan(z.y,z.x)*.6),1.-sk,seed);float there=fillEdge(vec2(d*.9,atan(z.y,z.x)*.5+3.),dr,seed+4.);
           float w=ink(map,u,seed,.62)*.42*there;c=mix(c,mix(vec3(.043,.047,.058),vec3(.93,.94,.93),w),drawn);A=mix(op,1.,step(.001,sk));}
         gl_FragColor=vec4(c,A);}`});
     const p = new THREE.Mesh(new THREE.PlaneGeometry(W * k * M, H * k * M), m); p.position.z = z; p.renderOrder = -10; this.s.add(p); return p;
@@ -170,7 +171,9 @@ export class Stage {
   shake(t, hits = [], amt = 1) { let x = Math.sin(t * 1.13) * 3.4 + Math.sin(t * 2.31 + 1) * 1.6, y = Math.cos(t * .97) * 2.6 + Math.sin(t * 1.9 + 2) * 1.4, z = Math.sin(t * .71) * .0016;
     for (const [h, k] of hits) { const d = t - h; if (d >= 0 && d < .6) { const e = Math.exp(-d * 9) * k; x += Math.sin(d * 71) * 15 * e; y += Math.cos(d * 63) * 18 * e; z += Math.sin(d * 57) * .007 * e; } } return [x * amt, y * amt, z * amt]; }
   /** lens change that keeps the speaker the same size while the world behind him opens up or closes in (Vertigo, 12 Angry Men). 30 = normal, 20 = long and tight, 42 = wide and open. Call before look(). */
-  lens(fov, p) { const k = Math.tan(FOV * Math.PI / 360) / Math.tan(fov * Math.PI / 360); if (Math.abs(this.cam.fov - fov) > 1e-4) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); } return [p[0] * mix(1, k, .5), p[1], p[2] * k]; }
+  lens(fov, p) { const k = Math.tan(FOV * Math.PI / 360) / Math.tan(fov * Math.PI / 360); const F2 = this.vfov(fov); if (Math.abs(this.cam.fov - F2) > 1e-4) { this.cam.fov = F2; this.cam.updateProjectionMatrix(); } return [p[0] * mix(1, k, .5), p[1], p[2] * k]; }
+  /** vertical only: how far below the middle the stage centre sits, in 1080p pixels */
+  shift(y) { if (VERT) { this.cam.setViewOffset(1080, 1920, 0, -y, 1080, 1920); } }
   look(p, t, roll = 0) { this.cam.position.set(...p); this.cam.up.set(Math.sin(roll), Math.cos(roll), 0); this.cam.lookAt(...t); }
 }
 
