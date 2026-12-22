@@ -72,15 +72,7 @@ class Item:
         a, o, col = s.v[int(t * 4) % 3]; al = a * np.clip((p * 1.02 - o) / .012 + .5, 0, 1) * L
         if e > 0: al = al * np.clip((o - e) / .012 + .5, 0, 1)
         x0, y0, x1, y1 = max(0, s.x), max(0, s.y), min(W, s.x + s.w), min(H, s.y + s.h); al = al[y0 - s.y:y1 - s.y, x0 - s.x:x1 - s.x]; c = col[y0 - s.y:y1 - s.y, x0 - s.x:x1 - s.x]; roi = bg[y0:y1, x0:x1].astype(np.float32); q = al[::4, ::4]; sh = cv2.resize(cv2.GaussianBlur(q, (0, 0), 3.5), (al.shape[1], al.shape[0]))[..., None] * .5; roi = roi * (1 - sh); al = al[..., None]; bg[y0:y1, x0:x1] = (roi * (1 - al) + c * 255 * al + .5).astype(np.uint8)
-HERO = dict(tag=(1381.6, 13.), sum=(1491.4, 14.), field=(1575.3, 18.))   # 3D shots from blender/hero.py: $LF/hero/<shot>/f_0000.png, see-through
-def hero(bg, t):
-    for n, (t0, d) in HERO.items():
-        f = round((t - t0) * F); p = f'{LF}/hero/{n}/f_{f:04d}.png'
-        if not 0 <= f <= d * F: continue
-        if os.path.exists(f'{LF}/hero/{n}/done'): g = next(g for g in range(f, -1, -1) if os.path.exists(f'{LF}/hero/{n}/f_{g:04d}.png')); p = f'{LF}/hero/{n}/f_{g:04d}.png'
-        if not os.path.exists(p): p = f'{LF}/hero/{n}_{t - t0:05.1f}.png'
-        if not os.path.exists(p): continue
-        q = cv2.imread(p, -1).astype(np.float32); q = q if q.shape[1] == W else cv2.resize(q, (W, H), interpolation=cv2.INTER_CUBIC); a = q[..., 3:] / 255 * min(1., (d - (t - t0)) / .45); sh = cv2.resize(cv2.GaussianBlur(cv2.resize(a, (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 5), (W, H))[..., None] * .35; bg[:] = np.clip(bg * (1 - sh * (1 - a)) * (1 - a) + q[..., :3] * a + .5, 0, 255).astype(np.uint8)
+import ink3d; HERO = {k: z[:2] for k, z in ink3d.SHOTS.items()}
 M = np.array([[.046 + .4, .236, .12], [.0427, .236 + .4 * .97, .116], [.0414, .222, .113 + .4 * .94]], np.float32); g = np.arange(256) / 255.; CURVE = np.clip((g * g * .34 + g * .055) * 255 + .5, 0, 255).astype(np.uint8)
 class Matte:
     def __init__(s):
@@ -94,7 +86,7 @@ def frame(im, t, mt):
     L = lit(t)
     if L < .004: mt.reset(); return im
     m = mt(im); sm = cv2.GaussianBlur(cv2.resize(im, (960, 540), interpolation=cv2.INTER_AREA), (0, 0), 1.3); dk = cv2.resize(cv2.LUT(cv2.transform(sm, M), CURVE), (W, H), interpolation=cv2.INTER_CUBIC); bg = dk if L > .996 else cv2.addWeighted(dk, L, im, 1 - L, 0)
-    hero(bg, t)
+    ink3d.draw(bg, t)
     for s in SC:
         if s['a'] - .2 < t < s['b'] + .6:
             for it in s['items']:
@@ -118,7 +110,6 @@ elif mode == 'render':
     for j, (i, a, b, r) in enumerate([c for c in CH if c[3]]):
         o = f'{LF}/ch/{i:03d}.mp4'
         if j % n != w or os.path.exists(o): continue
-        if any(t0 < b / F and t0 + d > a / F and not os.path.exists(f'{LF}/hero/{k}/done') for k, (t0, d) in HERO.items()): print(i, 'waits for its 3D frames', flush=True); continue
         s0 = max(a, START); rd = reader(s0, b - s0); e = sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-framerate', '24000/1001', '-i', '-', '-vf', f'scale=out_range=tv:out_color_matrix=bt709:flags={FL},format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '2', '-x264-params', 'zones=0,99999,b=1.5:chromaloc=0', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', '24000', o + '.tmp.mp4'], stdin=sp.PIPE); mt.reset(); c = 0
         for f in range(s0, b):
             q = rd.stdout.read(W * H * 3)
