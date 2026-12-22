@@ -1,0 +1,80 @@
+---
+name: film-craft
+description: Film-making principles from the greatest films ever made, turned into working rules, camera moves and an automatic checker for Josh's videos. Use when planning, storyboarding, cutting or reviewing any video (cold open, long-form, VSL, reel, ad), when an edit feels messy, flat, cheap or busy, or when asked for "cinematic", "like a movie", "best in the world", better transitions, pacing or storytelling. Decides WHAT happens and WHY; `depth-edit` is how it is drawn and rendered.
+---
+
+# Film craft
+
+The great films do less, on purpose, and then one thing hits hard. This file is the order of work, the rules, and the checks. Where each rule comes from, how sure we are, and all measurements: `films.md`.
+Worked example: `vsl-funnel/ads/render/depth/sellers_film.scene.js` (24.6 s cold open).
+
+## Standing taste rules (Bendik, Dec 2026: these beat any film principle)
+Natural colour on Josh from first frame to last: no black and white, no drawing effect. No white outline. No flashes, speed lines or camera kicks. No sound effects or music unless asked: his voice and the room. No gold, no big bloated type. "Too messy" is the failure to fear most.
+
+## 1. Story before pictures (write this down first, six lines)
+1. **Who wants what, and what is in the way?** Seller wants their price. Nobody pays it.
+2. **Join every beat with BUT or THEREFORE, never AND THEN** (Parker and Stone). "No one pays your price" BUT "I might, if the structure changes" THEREFORE "$10M over 10 years" BUT "there are 23,000 of these" THEREFORE "I only need 150" THEREFORE "here is how to contact and negotiate". A beat that only fits "and then" gets cut.
+3. **One lead object.** Pick the thing the video is about and let it live the story: the price tag is refused, reopened, cut into ten strips, paid year by year, and comes back with a tick. Everything else on screen has to serve it.
+4. **What does the viewer know that they want resolved?** (Hitchcock: suspense is information.) Show the problem early and hold the answer back. Never answer the title in the first line.
+5. **Give 2 + 2, not 4** (Stanton). If a picture can say it, do not also write it. Ten strips turning green IS "over ten years".
+6. **First image, last image.** The last picture answers the first (The Searchers): crossed-out tag -> same tag, same place, ticked.
+
+Never bend Josh's meaning to fit a story shape. Only his real words, only numbers he says.
+
+## 2. Plan each shot
+Fill in one row per beat. If a column is empty, the shot is not ready.
+
+| Beat | He says | The one thing to look at | Where the eye is before the cut | Camera: why does it move? | Light | What is held back |
+|---|---|---|---|---|---|---|
+
+- **Size = importance** (Hitchcock). The thing that matters most right now is the biggest or the only thing.
+- **One thing to look at.** One text at a time, one accent colour at a time, one thing moving at a time. Colour is a verdict: red no, green yes.
+- **Place him with intent.** Centre when he speaks to you; left or right third when he shares the frame with an idea. Leave the empty side truly empty.
+- **Use depth.** Something in front of him, him, something behind (Citizen Kane). Two layers doing something, not three.
+
+## 3. Camera
+**It is locked off. It moves only when the thought moves, then it stops dead.** This is the biggest change from our earlier intros, and the cure for "messy".
+
+| Move | Means | In the engine | Borrowed from |
+|---|---|---|---|
+| Locked close-up on a face | this is serious, listen | `camP` z about `D0*.52`, `fov` 21, no graphics, room at 30% light | The Godfather |
+| Straight cut back (same line of sight) | here is what I am talking about | two `camP` keys .001 s apart, on his blink | Kurosawa |
+| Lens opens while he stays the same size | possibility: the world gets bigger | `S.lens(fov, p)`, 24 -> 40 over about 2 s | Vertigo (the move), 12 Angry Men (the lens plan, used in reverse) |
+| Leave him, follow the object | the idea takes over | the object flies ahead of the camera and becomes the next thing | 2001, Lawrence of Arabia |
+| Start on one, pull back to all | scale | exponential zoom from one item, count running | our own, built on the "reveal by pulling back" idea |
+| Everything dims but the few | choice, focus | dim the crowd to 16%, light the chosen in green | Schindler's List |
+
+- Slow, then suddenly fast (Joe Walker on Sicario). A whip only works after stillness.
+- **Match cuts carry shape, place, size and direction.** Say in words why A becomes B ("one payment buys one clinic"). If you cannot, do not do it: a match without a meaning is a trick.
+- A jump cut between two takes is hidden best by changing the shot size at the same moment, ideally while his eyes are closed.
+
+## 4. Cutting
+Priority when a cut is hard (Walter Murch): feeling, then story, then rhythm, then where the eye is, then screen direction, then space. Give up from the bottom.
+- **Best delivery beats perfect continuity** (Schoonmaker). Choose the take where he means it.
+- **Cut on a blink or just before a movement finishes.** `face.mjs` lists every blink in a clip.
+- **Keep the eye where it already is** across a cut (Fury Road keeps it near the centre). Big jumps only on purpose.
+- **Uneven shot lengths.** Great films mix 1-second shots with 30-second ones. Never cut on a fixed beat.
+- **After every big number or line: at least half a second where nothing new happens** (Miyazaki's "ma"). Cutting this is what makes edits feel cheap.
+- Hold longer than is comfortable when he is being honest or thinking. Do not cover it with graphics.
+
+## 5. Light and sound
+- **Give the light a plot.** Dark and close while the answer is no, opening up as the deal does, full daylight at the hand-off. `light`, `dark` tracks.
+- Light must look as if it comes from the real room (Deakins).
+- **Silence is a tool.** No Country for Old Men keeps music almost absent. Real room tone under everything, so quiet never sounds broken. `voice.py`.
+
+## 6. Order of work
+1. Six story lines, then the shot table. Show Bendik if the idea is new.
+2. `node face.mjs CLIP_DIR rgb_ CLIP_DIR/face.json` for each clip: blinks and head position.
+3. Build the scene (`depth-edit`), look at 20 stills across the timeline.
+4. **`./animatic.sh SCENE WORK OUTDIR FRAMES MIX.wav OUT.mp4`**: the whole film, half size, about 2 minutes. Watch story and rhythm here. Fix here. Only then do the long render.
+5. `python3 ../film/check.py OUT.mp4 X.spec.json`: every LOOK gets watched again.
+6. **Take one thing out.** Then full render, check again, deliver.
+
+## 7. What the checker measures (`vsl-funnel/ads/render/film/check.py`)
+Stillness (want 12%+ of frames), contrast between busy and quiet, calm after each number (0.5 s+), eye jump and blink at each cut, one accent colour at a time, light arc, quiet opening. `measure.py` gives the same numbers for any film or competitor video, so new references can be added to `films.md` with data instead of opinions.
+These are guides. A LOOK can be right if you can say why. No checker can tell whether it moves anyone: compare 0:30 retention against Josh's last three videos.
+
+## 8. Other formats
+- **Long-form (10-30 min):** cinema at the opening, at each chapter turn and at the one line people should remember, and a plain, locked shot of Josh in between. Pillow shot between chapters (Ozu): one quiet image, 1-2 s, no text. Each chapter opens a question before it answers the last one.
+- **VSL:** same story lines. The lead object is the buyer's problem. Never fake proof, numbers or scarcity to build tension.
+- **Reels (under 60 s):** one principle, not seven. Face first, one object, one match cut, last frame answers the first so it loops.

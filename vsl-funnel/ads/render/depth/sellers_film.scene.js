@@ -2,8 +2,8 @@
 // One lead character: the seller's price tag. Refused, reopened, cut into ten strips, paid year by year, and back at the end with a tick.
 // 1 face, tight, dark room (Godfather) > axial cut back on his blink (Kurosawa, Murch) > lens opens the room as the deal opens (Lumet, Vertigo)
 // > ten strips go green (show, don't tell) > one clinic, pull back to 23,000 (2001) > only 150 keep colour (Schindler's List) > first image returns, answered (The Searchers).
-// Rules: Josh in natural colour always, no outline, no flashes, one text at a time, camera tied to his head, stillness after every big number.
-import {THREE, Stage, track, seg, E, D0, FPS, W, H, clamp, mix, frameTex, head} from './engine.js';
+// Rules: Josh in natural colour always, no outline, no flashes, one text at a time, camera locked off between moves, stillness after every big number.
+import {THREE, Stage, track, seg, E, D0, FPS, W, H, clamp, mix, frameTex} from './engine.js';
 export const EDL = [['a', 1412.92, 0, 1.27], ['a', 1415.34, 1.27, 2.42], ['b', 1439.95, 2.42, 7.46], ['b2', 1446.66, 7.46, 9.2],
   ['c', 1543.05, 9.2, 12.35], ['d2', 1653.36, 16.55, 20.0], ['e', 5.46, 20.0, 24.64]];
 const IN = {a: 1412.90, b: 1439.92, b2: 1445.0, c: 1543.22, d2: 1653.48, e: 5.46}, CUT = 1.27;
@@ -14,10 +14,10 @@ const CITY = [[144.96,-37.75,1,30],[151.1,-33.85,.8,32],[152.95,-27.5,.8,18],[11
 const inside = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 
 export async function build(base, scale) {
-  const S = new Stage(scale); S.s.background = new THREE.Color(0x0b0c0f);
+  const S = new Stage(scale); S.s.background = new THREE.Color(0x0b0c0f); S.boil = 5;
   const pt = await new THREE.TextureLoader().loadAsync(base + '/plate.jpg'); pt.generateMipmaps = true; pt.minFilter = THREE.LinearMipmapLinearFilter;
   const plate = S.plate(pt), josh = S.subject(); josh.u.rimC.value.setRGB(.9, .95, 1);
-  const meta = await (await fetch(base + '/ink/ink.json')).json(), faces = {}; for (const c of ['a', 'b', 'b2', 'c', 'd2', 'e']) faces[c] = await (await fetch(`${base}/${c}/face.json`)).json();
+  const meta = await (await fetch(base + '/ink/ink.json')).json();
   const put = async (name, x, y, z, k = 1, ry = 0, rz = .03) => { const g = await S.ink(base, name, meta[name], {scale: k, z}); g.position.set(x, y, z); g.rotation.set(0, ry, rz); return g; };
   const I = {tag: await put('price', 590, 60, -240, 1.16, -.12, -.05), cross: await put('cross', 590, 72, -225, 1.16, -.12, -.05), deal: await put('deal', 640, 150, -330, 1.18, -.1, .03),
     clinics: await put('clinics2', 62, 158, -2720, .86, 0, .02), only: await put('only150', 800, 225, -240, 1.2, -.1, .02), contact: await put('contact2', -570, 95, -240, 1.08, .12), negotiate: await put('negotiate2', -560, 95, -240, .92, .12), tag2: await put('price', 590, 60, -240, 1.16, -.12, -.05), tick: await put('tick', 790, -10, -225, .95, -.12, -.05)};
@@ -52,36 +52,36 @@ export async function build(base, scale) {
 
 
   const wr = (g, t, a, b, c = 99, d = 99.3) => g.set(seg(t, a, b, x => 1 - (1 - x) ** 1.35), seg(t, c, d, E.soft), t);
-  // camera: tight and still, one straight cut back, then it only moves when the thought moves
-  const camP = track([[0, [-46, 118, D0 * .5]], [CUT, [-40, 108, D0 * .535], E.lin], [CUT + .001, [70, 14, D0 * .86]], [2.42, [84, 12, D0 * .875], E.lin], [4.6, [70, 10, D0 * .885], E.soft], [6.9, [-40, 34, D0 * .94], E.soft], [9.0, [40, 20, D0 * .92], E.soft],
-    [9.9, [190, 0, D0 * .9], E.inOut3], [11.7, [205, 0, D0 * .885], E.lin], [12.32, [520, 60, 120], E.in], [12.9, [300, 60, -900], E.out], [14.9, [60, 40, -1150], E.soft], [16.0, [-40, 20, -1180], E.lin], [16.95, [600, 120, 240], E.in], [17.6, [330, 20, D0 * .9], E.out], [19.9, [330, 10, D0 * .93], E.lin], [20.9, [50, 0, D0 * .9], E.soft], [22.6, [60, 0, D0 * .92], E.lin], [24.3, [0, 0, D0], E.soft], [25, [0, 0, D0]]]);
-  const camT = track([[0, [-50, 128, 0]], [CUT, [-44, 118, 0], E.lin], [CUT + .001, [58, 10, -80]], [2.42, [66, 8, -80], E.lin], [4.6, [40, 5, -60], E.soft], [6.9, [6, 0, 0], E.soft], [9.0, [30, 0, -40], E.soft], [9.9, [165, 0, -200], E.inOut3], [11.7, [180, 0, -220], E.lin], [12.32, [500, 60, -900], E.in], [12.9, [150, 0, -3600], E.out], [14.9, [0, 10, -4000], E.soft], [16.0, [0, 10, -4000]], [16.95, [420, 60, -1500], E.in], [17.6, [305, 10, -100], E.out], [19.9, [300, 5, -100], E.lin], [20.9, [20, 5, -100], E.soft], [22.6, [20, 0, -100], E.lin], [24.3, [0, 0, 0], E.soft], [25, [0, 0, 0]]]);
+  // camera: locked off. It moves only when the thought moves, then stops dead. Measured on classic films: 16-23% of all time is almost perfectly still; our old constant drift gave 1%.
+  const camP = track([[0, [-44, 114, D0 * .52]], [CUT, [-44, 114, D0 * .52]], [CUT + .001, [74, 13, D0 * .87]], [4.75, [74, 13, D0 * .87]], [6.9, [-40, 34, D0 * .94], E.soft], [9.05, [-40, 34, D0 * .94]], [9.9, [195, 0, D0 * .89], E.inOut3], [11.7, [195, 0, D0 * .89]], [12.32, [520, 60, 120], E.in], [12.9, [300, 60, -900], E.out], [14.75, [60, 40, -1150], E.soft], [15.95, [60, 40, -1150]], [16.95, [600, 120, 240], E.in], [17.6, [330, 15, D0 * .91], E.out], [19.95, [330, 15, D0 * .91]], [21.0, [60, 0, D0 * .91], E.inOut3], [22.7, [60, 0, D0 * .91]], [24.3, [0, 0, D0], E.soft], [25, [0, 0, D0]]]);
+  const camT = track([[0, [-48, 123, 0]], [CUT, [-48, 123, 0]], [CUT + .001, [61, 9, -80]], [4.75, [61, 9, -80]], [6.9, [6, 0, 0], E.soft], [9.05, [6, 0, 0]], [9.9, [172, 0, -210], E.inOut3], [11.7, [172, 0, -210]], [12.32, [500, 60, -900], E.in], [12.9, [150, 0, -3600], E.out], [14.75, [0, 10, -4000], E.soft], [15.95, [0, 10, -4000]], [16.95, [420, 60, -1500], E.in], [17.6, [302, 8, -100], E.out], [19.95, [302, 8, -100]], [21.0, [20, 2, -100], E.inOut3], [22.7, [20, 2, -100]], [24.3, [0, 0, 0], E.soft], [25, [0, 0, 0]]]);
   const roll = track([[0, 0], [11.7, 0], [12.32, -.16, E.in], [13.1, 0, E.out], [16.0, 0], [16.95, .16, E.in], [17.6, 0, E.out], [25, 0]]);
-  const fov = track([[0, 21], [CUT, 21], [CUT + .001, 24], [4.7, 24], [6.9, 41, E.soft], [9.0, 38, E.soft], [9.9, 30, E.soft], [25, 30]]); // long lens while the answer is no; the room opens when the deal does
+  const fov = track([[0, 21], [CUT, 21], [CUT + .001, 24], [4.75, 24], [6.9, 40, E.soft], [9.05, 40], [9.9, 30, E.inOut3], [25, 30]]); // long lens while the answer is no; the room opens when the deal does
   const dark = track([[0, 1], [22.9, 1], [24.2, 0, E.inOut]]), light = track([[0, .3], [CUT, .34], [CUT + .001, .5], [4.7, .55], [7.0, 1, E.soft], [11.75, 1], [12.0, 0], [19.95, 0], [21.2, 1, E.soft], [25, 1]]), lod = track([[0, 4], [4.7, 3.4], [7, 2.7, E.soft], [22.9, 3], [24.2, 0, E.inOut]]), rim = track([[0, .22], [22.9, .22], [24.1, 0]]);
-  let cur = null, hi = null, off = [0, 0];
+  let cur = null, hi = null;
   async function prep(t) {
-    const e = EDL.find(e => t >= e[2] && t < e[3] + 1e-6) || (t > 24 ? EDL[6] : null); cur = hi = null; off = [0, 0]; if (!e) return;
-    const f0 = Math.max(0, Math.round((e[1] + (t - e[2]) - IN[e[0]]) * FPS) + 12); off = head(faces[e[0]], f0);
+    const e = EDL.find(e => t >= e[2] && t < e[3] + 1e-6) || (t > 24 ? EDL[6] : null); cur = hi = null; if (!e) return;
+    const f0 = Math.max(0, Math.round((e[1] + (t - e[2]) - IN[e[0]]) * FPS) + 12);
     for (let f = f0, miss = 0; miss < 4; f--, miss++) try { const q = String(f).padStart(4, '0'); cur = await frameTex(`${base}/${e[0]}/fg_${q}.webp`); if (scale > 1 || t < CUT) hi = await frameTex(`${base}/${e[0]}/hi_${q}.jpg`); return; } catch (x) { if (miss === 3) throw x; }
   }
   const v = new THREE.Vector3(), Q = new THREE.Vector3(), tg = new THREE.Vector3(), qa = new THREE.Quaternion(), M0 = [];
   { I.tag.updateMatrixWorld(true); for (let i = 0; i < 10; i++) M0.push(new THREE.Vector3(70 + 44 * i + 22 - meta.price.w / 2, meta.price.h / 2 - 157.5, 6).applyMatrix4(I.tag.matrixWorld)); }
   function draw(t) {
-    const T = S.ft ?? t, fl = .3 * (1 - seg(t, 23.4, 24.3)) * (t > 11.7 && t < 17.6 ? 0 : 1), fx = off[0] * fl, fy = off[1] * fl, cp = S.lens(fov(t), camP(t)), ct = camT(t), [hx, hy] = S.shake(t, [], .7 * (1 - seg(t, 23.4, 24.3)));
-    S.look([cp[0] + fx + hx, cp[1] + fy + hy, cp[2]], [ct[0] + fx + hx * .4, ct[1] + fy + hy * .4, ct[2]], roll(t)); S.cam.updateMatrixWorld();
+    const T = S.ft ?? t, cp = S.lens(fov(t), camP(t)), ct = camT(t);
+    S.look(cp, ct, roll(t)); S.cam.updateMatrixWorld();
     const pu = plate.material.uniforms; pu.dark.value = dark(t); pu.lod.value = lod(t); pu.op.value = light(t); pu.glow.value.set(.5, .5, 0, 0);
     josh.visible = !!cur && (t < 12.3 || t > 16.93); if (cur) josh.u.map.value = cur; josh.u.useHi.value = hi ? 1 : 0; if (hi) josh.u.hi.value = hi; josh.u.rim.value = rim(t); josh.sh.value = .42 * (1 - seg(t, 23.4, 24.3));
     // 1. refused
     wr(I.tag, t, 1.42, 2.0, 4.95, 5.35); I.tag.u.bl.value = 0; wr(I.cross, t, 2.0, 2.4, 3.2, 3.6);
     // 2. the structure: cuts appear in the tag, it comes apart, the strips take their place in time
     for (const [i, s] of strips.entries()) {
-      const out = seg(t, 6.0 + i * .085, 7.15 + i * .085, E.inOut3), born = seg(t, 5.3 + i * .045, 5.62 + i * .045), end = seg(t, 11.72, 12.1), P = ringAt(s.a), go = seg(T, 9.62 + i * .165, 9.84 + i * .165, E.out);
-      Q.set(...P); Q.y -= 50 - Math.sin(t * 1.3 + i) * 1.5; v.lerpVectors(M0[i], Q, out); v.z += Math.sin(out * Math.PI) * -330 * (1 - i / 14); v.y += Math.sin(out * Math.PI) * -70; const k = mix(1.02 * 1.16, .58, out), pop = 1 + .22 * Math.sin(Math.min(1, go) * Math.PI);
-      for (const [g, vis] of [[s.w, go < .5], [s.g, go >= .5]]) { g.set(vis ? born : 0, 0, t); g.position.copy(v); g.scale.setScalar(k * pop * (1 - end * .0)); g.rotation.set(0, mix(-.12, s.a * .55, out), mix(-.05, Math.sin(t * 1.7 + i * .8) * .045, out)); g.renderOrder = v.z > 0 ? 7 : 2; g.u.op.value = i === 9 && g === s.g ? 1 : 1 - end; }
+      if (t > 14) { s.w.visible = s.g.visible = false; continue; }
+      const out = seg(t, 6.0 + i * .085, 7.15 + i * .085, E.inOut3), born = seg(t, 5.3 + i * .045, 5.62 + i * .045), end = seg(t, 11.72, 12.1), P = ringAt(s.a), go = seg(T, 9.52 + i * .14, 9.74 + i * .14, E.out);
+      Q.set(...P); const sw = Math.exp(-Math.max(0, t - 7.2 - i * .085) * 1.7); Q.y -= 50; v.lerpVectors(M0[i], Q, out); v.z += Math.sin(out * Math.PI) * -330 * (1 - i / 14); v.y += Math.sin(out * Math.PI) * -70; const k = mix(1.02 * 1.16, .58, out), pop = 1 + .22 * Math.sin(Math.min(1, go) * Math.PI);
+      for (const [g, vis] of [[s.w, go < .5], [s.g, go >= .5]]) { g.set(vis ? born : 0, 0, t); g.position.copy(v); g.scale.setScalar(k * pop * (1 - end * .0)); g.rotation.set(0, mix(-.12, s.a * .55, out), mix(-.05, Math.sin(t * 6 + i * .8) * .16 * sw, out)); g.renderOrder = v.z > 0 ? 7 : 2; g.u.op.value = i === 9 && g === s.g ? 1 : 1 - end; }
     }
     // 3. the deal, then stillness
-    wr(I.deal, t, 9.75, 11.05, 11.75, 12.05);
+    wr(I.deal, t, 9.7, 10.95, 11.75, 12.05);
     // 4. one clinic ... all of them
     map.visible = t > 11.74 && t < 21.4;
     if (map.visible) {

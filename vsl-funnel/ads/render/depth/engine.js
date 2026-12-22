@@ -131,7 +131,7 @@ export class Stage {
         float on=smoothstep(p+.004,p-.004,o)*smoothstep(e-.004,e+.004,o);float a=c.a*on;float s=textureLod(map,uv+px*vec2(-3.,6.),4.).a*smoothstep(p+.02,p-.02,o)*smoothstep(e-.02,e+.02,o)*.5;
         float A=a+s*(1.-a);gl_FragColor=vec4(c.rgb*a/max(A,.001),A*op);}`});
     const g = new THREE.Mesh(new THREE.PlaneGeometry(meta.w, meta.h), m); g.scale.setScalar(scale); g.position.z = z; g.renderOrder = z > 0 ? 7 : 2; g.visible = false; this.s.add(g);
-    g.set = (p, e = 0, t = 0) => { g.visible = p > .001 && e < .999; u.p.value = p >= 1 ? 1.1 : p; u.e.value = e <= 0 ? -.1 : e; u.seed.value = Math.floor((this.ft ?? t) * 8) % 5; }; g.u = u; return g;
+    g.set = (p, e = 0, t = 0) => { g.visible = p > .001 && e < .999; u.p.value = p >= 1 ? 1.1 : p; u.e.value = e <= 0 ? -.1 : e; u.seed.value = Math.floor((this.ft ?? t) * (this.boil || 8)) % 5; }; g.u = u; return g;
   }
   /** a marker line in real 3D: it can wrap round his head, passing behind it and back out in front. pts: world points */
   line3(pts, {w = 9, color = 0xfcfcf8, n = 420} = {}) {
@@ -143,7 +143,7 @@ export class Stage {
         float pr=1.+.16*sin(q*61.+seed*2.)+.08*sin(q*143.+seed);float tip=smoothstep(p,p-.02,us.x)*smoothstep(e,e+.02,us.x);a.xy+=vec2(-d.y,d.x)*us.y*w*.5*pr*mix(.35,1.,tip);a.xy+=vec2(sin(q*47.+seed*3.),cos(q*39.+seed*5.))*1.5;gl_Position=projectionMatrix*a;}`,
       fragmentShader: 'varying float o;uniform float p,e;uniform vec3 c;void main(){if(o>p||o<e)discard;gl_FragColor=vec4(c,1.);}'});
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; this.s.add(o); o.curve = c; o.u = u;
-    o.set = (p, e = 0, t = 0) => { o.visible = p > .001 && e < .999; u.p.value = p; u.e.value = e; u.seed.value = Math.floor((this.ft ?? t) * 8) % 5; }; return o;
+    o.set = (p, e = 0, t = 0) => { o.visible = p > .001 && e < .999; u.p.value = p; u.e.value = e; u.seed.value = Math.floor((this.ft ?? t) * (this.boil || 8)) % 5; }; return o;
   }
   /** THE THREAD: one marker line that keeps turning into the next thing. shapes: arrays of world points, or functions (t) => points.
    *  set(t, k, p, e): k = 1.4 means 40% of the way from shape 1 to shape 2; p/e = drawn up to / erased up to. */

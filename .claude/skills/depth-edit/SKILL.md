@@ -7,7 +7,7 @@ description: Edit Josh's talking-head videos in the signature depth style - cris
 
 The shot is rebuilt as a small 3D set: Josh is cut out (z = 0), the real empty room is reconstructed behind him (z = -900), and drawings, lettering and data live between, behind and in front. A virtual camera flies through it. Occlusion, parallax, shadow and motion blur are real, which is why it reads as expensive.
 
-Code: `vsl-funnel/ads/render/depth/`. Worked examples: `sellers_thread.*` (v2, the current standard) and `sellers_doodle.*` (v1, simpler and faster to render). Sources behind the rules: `references.md` next to this file.
+Code: `vsl-funnel/ads/render/depth/`. Worked examples: `sellers_film.*` (the film cut, the current standard), `sellers_thread.*` (v2) and `sellers_doodle.*` (v1, simpler and faster to render). Sources behind the rules: `references.md` next to this file.
 
 ## 1. Write the cold open before touching a tool
 - **Use Josh's strongest real lines from later in the video**, then hand off to the start. Never synthesise his voice, and never cut a line so its meaning changes.
@@ -44,7 +44,7 @@ Code: `vsl-funnel/ads/render/depth/`. Worked examples: `sellers_thread.*` (v2, t
 - **Velocity carries over.** A new move starts at the speed the last one ended with; whatever moves out of a scene is what brings in the next.
 
 Rules:
-- One camera path for the whole intro. It never stops dead and never cuts to black.
+- **Camera is locked off and moves only when the thought moves** (see `film-craft`, which decides story, shots and pacing: read it first). This replaces the old "never stops" rule, which left 1% of frames still and read as messy.
 - 2-4 words on screen. **Nothing ever crosses his eyes or mouth.** Whole words stay readable; at most one or two letters tuck behind him.
 - Something new every 1.5-3 s, but one focal thing at a time.
 - A word lands on the frame he says it (up to 2 frames early, never late).
