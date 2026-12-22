@@ -124,10 +124,10 @@ export class Stage {
   }
   /** marker ink (see ink.py). set(p, e): drawn up to p, erased up to e. Lines are redrawn 8 times a second so they breathe. */
   async ink(base, name, meta, {scale = 1, z = -240} = {}) {
-    const u = {map: {value: await tex(`${base}/ink/${name}.webp`)}, ord: {value: await tex(`${base}/ink/${name}_o.png`)}, p: {value: 0}, e: {value: 0}, seed: {value: 0}, op: {value: 1}, px: {value: new THREE.Vector2(1 / meta.w, 1 / meta.h)}, bo: {value: 1}};
-    const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: u, transparent: true, depthWrite: false, fragmentShader: `varying vec2 vUv;uniform sampler2D map,ord;uniform float p,e,seed,op,bo;uniform vec2 px;
+    const u = {map: {value: await tex(`${base}/ink/${name}.webp`)}, ord: {value: await tex(`${base}/ink/${name}_o.png`)}, p: {value: 0}, e: {value: 0}, seed: {value: 0}, op: {value: 1}, px: {value: new THREE.Vector2(1 / meta.w, 1 / meta.h)}, bo: {value: 1}, bl: {value: 0}};
+    const m = new THREE.ShaderMaterial({vertexShader: VS, uniforms: u, transparent: true, depthWrite: false, fragmentShader: `varying vec2 vUv;uniform sampler2D map,ord;uniform float p,e,seed,op,bo,bl;uniform vec2 px;
       float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-      void main(){vec2 q=vUv/px/26.+seed*7.3;vec2 uv=vUv+(vec2(n(q),n(q+19.))-.5)*px*2.4*bo;vec4 c=texture2D(map,uv);float o=texture2D(ord,uv).r;
+      void main(){vec2 q=vUv/px/26.+seed*7.3;vec2 uv=vUv+(vec2(n(q),n(q+19.))-.5)*px*2.4*bo;vec4 c=texture2D(map,uv);if(bl>.05){vec3 q3=vec3(0.);float qa=0.;for(int i=0;i<16;i++){float a=float(i)*2.399,r=sqrt((float(i)+.5)/16.)*bl;vec4 d=textureLod(map,uv+vec2(cos(a),sin(a))*r*px,max(0.,log2(bl*1.2)));q3+=d.rgb*d.a;qa+=d.a;}c=vec4(q3/max(qa,.001),qa/16.);}float o=texture2D(ord,uv).r;
         float on=smoothstep(p+.004,p-.004,o)*smoothstep(e-.004,e+.004,o);float a=c.a*on;float s=textureLod(map,uv+px*vec2(-3.,6.),4.).a*smoothstep(p+.02,p-.02,o)*smoothstep(e-.02,e+.02,o)*.5;
         float A=a+s*(1.-a);gl_FragColor=vec4(c.rgb*a/max(A,.001),A*op);}`});
     const g = new THREE.Mesh(new THREE.PlaneGeometry(meta.w, meta.h), m); g.scale.setScalar(scale); g.position.z = z; g.renderOrder = z > 0 ? 7 : 2; g.visible = false; this.s.add(g);
@@ -169,6 +169,8 @@ export class Stage {
   /** handheld life + decaying kick on hits. returns [dx, dy, droll] */
   shake(t, hits = [], amt = 1) { let x = Math.sin(t * 1.13) * 3.4 + Math.sin(t * 2.31 + 1) * 1.6, y = Math.cos(t * .97) * 2.6 + Math.sin(t * 1.9 + 2) * 1.4, z = Math.sin(t * .71) * .0016;
     for (const [h, k] of hits) { const d = t - h; if (d >= 0 && d < .6) { const e = Math.exp(-d * 9) * k; x += Math.sin(d * 71) * 15 * e; y += Math.cos(d * 63) * 18 * e; z += Math.sin(d * 57) * .007 * e; } } return [x * amt, y * amt, z * amt]; }
+  /** lens change that keeps the speaker the same size while the world behind him opens up or closes in (Vertigo, 12 Angry Men). 30 = normal, 20 = long and tight, 42 = wide and open. Call before look(). */
+  lens(fov, p) { const k = Math.tan(FOV * Math.PI / 360) / Math.tan(fov * Math.PI / 360); if (Math.abs(this.cam.fov - fov) > 1e-4) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); } return [p[0] * mix(1, k, .5), p[1], p[2] * k]; }
   look(p, t, roll = 0) { this.cam.position.set(...p); this.cam.up.set(Math.sin(roll), Math.cos(roll), 0); this.cam.lookAt(...t); }
 }
 
@@ -182,6 +184,8 @@ export async function frameTex(url) {
   const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace;
   cache.set(url, t); if (cache.size > 8) { const k = cache.keys().next().value; cache.get(k).dispose(); cache.delete(k); } return t;
 }
+/** head(faces, frame) -> smoothed head offset from the clip's average, in stage pixels. Tie the camera to a fraction of it and the frame moves because he moves (Fincher). */
+export const head = (F, i, r = 9) => { let x = 0, y = 0, n = 0; if (!F.m) { const g = F.filter(Boolean); F.m = [g.reduce((a, q) => a + q.x, 0) / g.length, g.reduce((a, q) => a + q.y, 0) / g.length]; } for (let k = -r * 2; k <= r * 2; k++) { const q = F[Math.min(F.length - 1, Math.max(0, Math.round(i) + k))]; if (!q) continue; const w = Math.exp(-((k + Math.round(i) - i) ** 2) / (2 * r * r)); x += (q.x - F.m[0]) * w; y += (q.y - F.m[1]) * w; n += w; } return n ? [x / n * W, -y / n * H] : [0, 0]; };
 const probes = [[0, 0, 0], [500, 200, 200], [-500, -200, -300], [0, 0, -900], [300, 0, -3000]].map(p => new THREE.Vector3(...p));
 /** sub-frame count from real on-screen speed: still shots stay cheap, whips get up to max samples */
 export function samples(st, t, max) {

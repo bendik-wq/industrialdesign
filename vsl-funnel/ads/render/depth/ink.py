@@ -124,6 +124,13 @@ def items():
     yield 'contact2', k
     k = Ink(640, 240); k.text(14, 128, 'NEGOTIATE', 116); yield 'negotiate2', k
     k = Ink(640, 240); k.text(14, 128, 'NEGOTIATE', 116); k.line([(18, 168), (250, 158), (470, 170)], BLU, 10); k.line([(462, 186), (240, 178), (70, 190)], BLU, 8); yield 'negotiate', k
+    # the film cut: the price tag is the lead character. It is cut into ten strips, and each strip is one year.
+    k = Ink(70, 200); k.line(rect(13, 14, 44, 172), WH, 5, close=True); yield 'strip', k
+    k = Ink(70, 200); k.hatch(rect(13, 14, 44, 172), GRN, -28, 13, 9); k.line(rect(13, 14, 44, 172), WH, 5, close=True); yield 'stripg', k
+    k = Ink(620, 320); k.text(18, 170, '$10M', 190); k.text(24, 262, 'OVER 10 YEARS', 78); yield 'deal', k
+    k = Ink(330, 260); k.line([(30, 140), (110, 220), (290, 40)], GRN, 17, .25); yield 'tick', k
+    k = Ink(440, 330); k.text(16, 78, 'I ONLY NEED', 74); k.text(12, 262, '150', 210, GRN); yield 'only150', k
+    k = Ink(700, 200); k.text(12, 118, 'CLINICS IN AUSTRALIA', 74); yield 'clinics2', k
     k = Ink(260, 200); k.line([(30, 40), (90, 60), (150, 110), (196, 160)], WH, 8); k.line([(140, 164), (198, 162), (200, 104)], WH, 8); yield 'arrow', k
 
 
