@@ -97,7 +97,7 @@ Tools: `vsl-funnel/ads/render/longform/`. The intro sets a promise: if the style
 - **Big moments get depth, not a new style:** `ink3d.py` moves the same marker drawings through the room and behind him (a price cut into ten, blocks changing sides, 23,000 clinics). Rendered 3D (Blender clay, plastic, extruded type) was tried and rejected by the owner: "I don't want to compromise on the previous style".
 - **Quiet the crowd:** when showing thousands of things, make each a faint plus sign and draw only the few that matter.
 - **Hands at the lens** break the cut-out for a frame or two. `skin()` in the renderer catches it; run `misses.py` on the result anyway.
-- **Assemble** with `film_long.py join` (writes the list) and then `stitch.py`, which copies untouched stretches and stamps exact frame times. Plain concat drifted 2.7 s over 153 pieces. Check: frame count, zero odd gaps, sound shift at seven points, one still per scene, one-frame glitch scan.
+- **Assemble** with `film_long.py join` (writes the list) and then `stitch.py`, which copies untouched stretches and stamps exact frame times. Plain concat drifted 2.7 s over 153 pieces. Check: frame count, zero odd gaps, sound shift at seven points, one still per scene, one-frame glitch scan (`qc_film.py scan` in four parts, then `look`: black, white, frozen and odd frames, window blue showing between his fingers; a hand sweeping past the lens also flags, so look before fixing). 27 minutes of 4K with every effect renders in about 2.7 hours on four cores and is resumable.
 
 ## Motion engine (the "insane" level): Blender does the physics, the pen does the drawing
 
