@@ -168,7 +168,7 @@ def _emit(X, Y, Z, A, B, n, F, w, wm, way, p, seed, v, fr, ci, zb, ib, s, W_, H_
         vis[j] = ok and any_
     sz = 0.
     for j in range(m): sz += ws[j]
-    k = sz / m; full = w * wm * min(max(k, .0), wmax); lw = max(full, wmin); fd = min(1., full / wmin) ** .6 if full < wmin else 1.; f = 1. if close else (T * 1.1 / lw - 1.) / 1.7                          # a stub no longer than the pen is wide is not a line
+    k = sz / m; full = w * wm * min(max(k, .0), wmax); lw = max(full, wmin); fd = min(1., full / wmin) ** .4 if full < wmin < 6 else 1.; f = 1. if close else (T * 1.1 / lw - 1.) / 1.7                          # a stub no longer than the pen is wide is not a line
     if f <= .02 or way <= .02: return nc
     f = (1. if f >= 1 else f * f * (3 - 2 * f)) * way
     ph = seed * 2.399 + v * .7; mm = min(1., lw / 9, T / 150); j = 0; ext = lw * .4 if not close else 0.
@@ -378,6 +378,21 @@ def _paper(im, ib, zb, N, pa, base, lampP, lampC, K, s, F, W_, H_):
                 dx, dy, dz = lampP[l, 0] - X, lampP[l, 1] - z, lampP[l, 2] - Z; d2 = dx * dx + dy * dy + dz * dz; c = (n0 * dx + n1 * dy + n2 * dz) / math.sqrt(d2 + 1e-4); c = (.12 + .88 * c if c > 0 else .12 * (1 + c)) * lampC[l, 3] / (1 + d2 / (lampP[l, 3] * lampP[l, 3])) ** 1.3; b += lampC[l, 0] * c; g += lampC[l, 1] * c; r += lampC[l, 2] * c
             v = (b, g, r)
             for k in range(3): im[y, x, k] = np.uint8(min(255., im[y, x, k] * (1 - a) + v[k] * a + .5))
+@njit(cache=True, fastmath=True)
+def _marks(P, r, a, wd, ci, F, cx, cy, zb, s, W_, H_, tol, cap, cc, nc):
+    """far things: a small plus each, hidden when something stands in front"""
+    h, w = zb.shape
+    for i in range(len(P)):
+        y = P[i, 1]
+        if y < NEAR or a[i] < .02: continue
+        k = F / y; X, Y = cx + P[i, 0] * k, cy - P[i, 2] * k
+        if X < -20 or X > W_ + 20 or Y < -20 or Y > H_ + 20: continue
+        gx, gy = int(X * s), int(Y * s)
+        if 0 <= gx < w and 0 <= gy < h and zb[gy, gx] > 1 / max(.1, y - tol * (1 + y * .06) - .5): continue
+        q = r[i] * k; t = max(wd * k / 200, 4.2); f = a[i]
+        if nc + 2 > len(cap): return nc
+        for v in range(2): dx, dy = (q, 0.) if v == 0 else (0., q); cap[nc, 0], cap[nc, 1], cap[nc, 2], cap[nc, 3], cap[nc, 4], cap[nc, 5], cap[nc, 6], cap[nc, 7] = X - dx, Y - dy, t / 2, X + dx, Y + dy, t / 2, f, -1.; cc[nc] = ci; nc += 1
+    return nc
 # ---------------------------------------------------------------- API
 def rot3(x=0., y=0., z=0.):
     """turn about the room axes, z first (Blender's order)"""; a, b, c, d, e, f = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z); return np.array([[e, -f, 0], [f, e, 0], [0, 0, 1]]) @ np.array([[c, 0, d], [0, 1, 0], [-d, 0, c]]) @ np.array([[1, 0, 0], [0, a, -b], [0, b, a]])
@@ -392,8 +407,9 @@ _MEM = {}
 def _pal(cols): return np.array(cols, np.float64)
 def solve(c, items, w=14., fog=(1e3, 2e3, 1.), wmin=3.6, wmax=2.2, tol=.03, cull=True):
     """geometry -> buffers + capsules for this camera. Everything that does not depend on the picture size, so it is kept for the next pass of the same frame"""
-    A = np.ascontiguousarray(c.cr @ c.oR); b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2, M.H / 2; h, wd = int(round(M.H * RS)), int(round(M.W * RS)); zb = np.zeros((h, wd), np.float64); ib = np.full((h, wd), -1, np.int32); base = 0; J = []
+    A = np.ascontiguousarray(c.cr @ c.oR); b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2, M.H / 2; h, wd = int(round(M.H * RS)), int(round(M.W * RS)); zb = np.zeros((h, wd), np.float64); ib = np.full((h, wd), -1, np.int32); base = 0; J = []; mk = [i for i in items if 'marks' in i]
     for it in items:
+        if 'marks' in it: continue
         m = model(it['name']); V, PM = m.verts(it['t'], it['verts']); PM = np.tile(np.eye(3, 4), (m.np, 1, 1)) if PM is None else PM.copy(); IM = np.ascontiguousarray(it['M'], np.float64); ni = len(IM); hide = np.zeros(m.np, np.bool_)
         if it['explode']: mid = np.array([m.V[m.vp == i].mean(0) for i in range(m.np)]) if not hasattr(m, 'mid') else m.mid; m.mid = mid; PM[:, :, 3] += (mid - mid.mean(0)) * it['explode']
         for i, n in enumerate(m.names):
@@ -406,7 +422,8 @@ def solve(c, items, w=14., fog=(1e3, 2e3, 1.), wmin=3.6, wmax=2.2, tol=.03, cull
         P = np.empty((ni * len(V), 3)); _xf(V, m.vp, PM, IM, A, b, P); N = np.empty((ni * m.nf, 3)); fc = np.zeros(ni * m.nf); hf = hide[m.PP]
         if hf.any(): fc.reshape(ni, m.nf)[:, hf] = 9.
         dim = np.broadcast_to(np.asarray(it['dim'], float), ni).copy(); pi = np.broadcast_to(np.asarray(it['p'], float), ni); dim[pi <= 0] = 0; _face(P, m.T, m.TP, len(V), m.nf, ni, N, fc); _raster(P, m.T, m.TP, len(V), m.nf, ni, base, cx, cy, F, RS, zb, ib, fc, dim > .01); J.append((it, m, V, PM, IM, ni, hide, P, N, fc, dim, pi, base)); base += ni * m.nf
-    cap = np.empty((120000, 8), np.float64); cc = np.empty(120000, np.int32); nc = 0; tab = []; NN = np.concatenate([j[8] for j in J]); pa = np.zeros((base, 4)); W_, H_ = float(M.W), float(M.H); fog = np.array(fog, float)
+    cap = np.empty((120000, 8), np.float64); cc = np.empty(120000, np.int32); nc = 0; tab = []; NN = np.concatenate([j[8] for j in J] or [np.zeros((1, 3))]); pa = np.zeros((base, 4)); W_, H_ = float(M.W), float(M.H); fog = np.array(fog, float)
+    for m in mk: nc = _marks(m['marks'] @ A.T + b, m['r'], m['a'], m['w'], len(tab), F, cx, cy, zb, RS, W_, H_, tol, cap, cc, nc); tab.append(m['col'])
     for it, m, V, PM, IM, ni, hide, P, N, fc, dim, pi, ba in J:
         c0 = len(tab); cols = [M.WH, M.GRN, M.RED, M.WH]; own = []
         for i, n in enumerate(m.names): q = it['pc'].get(n, it['pc'].get(n.split('.')[0], it['pc'].get(n.rstrip('0123456789')))); own.append(q if q is not None else it['col'] if it['col'] is not None else cols[m.pcol[i]])
@@ -425,7 +442,7 @@ def draw(c, items, w=14., paper=True, lamps=(), key=None, bg=None, **kw):
     """draw everything in one shared depth, so parts hide each other correctly. key: any hashable that names this call if a shot calls draw more than once with the same camera"""
     items = [i for i in items if i is not None]
     if not items: return None
-    k = (c.T, c.v, c.oy, c.op_, tuple(c.cp), c.cr.tobytes(), c.cf, len(items), tuple(i['name'] for i in items), w, key, sum(float(np.sum(i['p'])) + float(np.sum(i['M'][:, :, 3])) for i in items))
+    k = (c.T, c.v, c.oy, c.op_, tuple(c.cp), c.cr.tobytes(), c.cf, len(items), tuple(i['name'] for i in items), w, key, sum(float(np.sum(i['p'])) + float(np.sum(i['M'][:, :, 3])) + float(np.sum(i.get('t', 0.))) for i in items))
     S = _MEM.get(k)
     if S is None:
         S = solve(c, items, w, **kw); _MEM[k] = S
@@ -436,9 +453,9 @@ def draw(c, items, w=14., paper=True, lamps=(), key=None, bg=None, **kw):
         if paper: _paper(im, S['ib'], S['zb'], S['N'], S['pa'], 0, lp, lc, c.K, RS, S['F'], float(M.W), float(M.H))
         _ink(im, S['cap'], S['cc'], len(S['cap']), S['tab'], np.array(M.CARD if bg is None else bg, float), c.K)
     c._do(f); log = getattr(type(c), 'LOG', None)
-    if log is not None and len(S['cap']):                                   # lab/flow_meter.py is watching: tell it about every stroke
-        q = S['cap']; cut = np.flatnonzero(np.r_[True, (q[1:, 7] != q[:-1, 7]) | (np.abs(q[1:, 0] - q[:-1, 3]) > .5)]); e = np.r_[cut[1:], len(q)]
-        for a, b in zip(cut, e): (l := np.median(q[a:b, 2]) * 2) > 1.5 and log.append(('pen', round(float(q[a, 7]), 3), np.r_[q[a:b, :2], q[b - 1:b, 3:5]], 0., 1., float(l), tuple(S['tab'][S['cc'][a]] * q[a, 6]), c.q is not None))
+    if log is not None and len(S['cap'][S['cap'][:, 7] >= 0]):                                   # lab/flow_meter.py is watching: tell it about every stroke
+        k = S['cap'][:, 7] >= 0; q = S['cap'][k]; cc = S['cc'][k]; cut = np.flatnonzero(np.r_[True, (q[1:, 7] != q[:-1, 7]) | (np.abs(q[1:, 0] - q[:-1, 3]) > .5)]); e = np.r_[cut[1:], len(q)]
+        for a, b in zip(cut, e): (l := np.median(q[a:b, 2]) * 2) > 1.5 and log.append(('pen', round(float(q[a, 7]), 3), np.r_[q[a:b, :2], q[b - 1:b, 3:5]], 0., 1., float(l), tuple(S['tab'][cc[a]] * q[a, 6]), c.q is not None))
     return S
 def frame_cam(c, cam, i):
     """use a camera animated in Blender (export(camera=True)); i = frame"""
@@ -446,3 +463,52 @@ def frame_cam(c, cam, i):
 def look(c, eye, at, fov=1., roll=0.):
     """camera standing at `eye` (room units, where the lens really is) looking at a point"""
     e, a = np.asarray(eye, float), np.asarray(at, float); d = a - e; c.cam((e[0], e[1] + M.D, e[2]), yaw=-math.atan2(d[0], d[1]), pitch=math.atan2(d[2], math.hypot(d[0], d[1])), fov=fov)
+# ---------------------------------------------------------------- thousands of things
+def crowd(c, P, names, yaw=0., scale=1., p=1., dim=1., near=(26., 70., 230.), size=4., mark=.2, seed=None, col=None, fog=(60., 420., .4), mats=None, wmark=5, **kw):
+    """one world of N copies, only the near ones detailed: names = models from rich to simple, near = distances at which the next simpler one takes over; past the last one each is a small plus.
+    returns (items for draw(), number on screen)"""
+    P = np.asarray(P, float); n = len(P); A = c.cr @ c.oR; b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); d = P @ A.T + b; sc = np.broadcast_to(np.asarray(scale, float), n); pp = np.broadcast_to(np.asarray(p, float), n); dm = np.broadcast_to(np.asarray(dim, float), n); F = M.Z * M.D * c.cf; y = np.maximum(d[:, 1], .1); x_, z_ = d[:, 0] / y * F, d[:, 2] / y * F; m = size * sc / y * F * 1.3; on = (d[:, 1] > -size) & (np.abs(x_) < M.W / 2 + m) & (np.abs(z_) < M.H / 2 + m) & (pp > 0) | (d[:, 1] > -size) & (d[:, 1] < size * 2) & (pp > 0); e = d[:, 1] / sc / c.cf; I = []; lo = -1e9; sd = zlib.crc32(names[0].encode()) % 97 if seed is None else seed; ya = np.broadcast_to(yaw, n)
+    for nm, hi in zip(names, near):
+        k = np.flatnonzero(on & (e >= lo) & (e < hi)); lo = hi
+        if len(k): T = places(P[k], ya[k], sc[k]) if mats is None else mats[k]; it = item(nm, at=T, p=pp[k], dim=dm[k], col=col, **kw); it['seed'] = sd; I.append(it)
+    k = np.flatnonzero(on & (e >= lo))
+    if len(k): f = np.clip(1 - (d[k, 1] - fog[0]) / (fog[1] - fog[0]), fog[2], 1); I.append(dict(marks=P[k] + (0, 0, size * .4) if mats is None else mats[k][:, :, 3], r=mark * size * sc[k] * np.minimum(1, pp[k] * 1.5) * .5 * 2, a=.95 * f * dm[k] * np.clip(pp[k] * 2, 0, 1), col=col or M.WH, w=wmark * 1.6, name='+', p=1., M=np.zeros((1, 3, 4))))
+    return I, int(on.sum())
+# ---------------------------------------------------------------- moves
+def aim(c, sub, dist, up=0., yaw=0., z=0., x=0., fov=1.):
+    """camera at `dist` from the point `sub`, `up` radians above it and `yaw` round it, tilted so that the point sits (x, z) units from the middle of the frame (z = 4.5 is above his head)"""
+    s = np.asarray(sub, float); d = np.array((math.sin(yaw) * math.cos(up), math.cos(yaw) * math.cos(up), -math.sin(up))); e = s - d * dist; c.cam((e[0], e[1] + M.D, e[2]), yaw=-yaw + math.atan(x / M.D / fov), pitch=-up - math.atan(z / M.D / fov), fov=fov)
+def swap(A, C, u, k, lag=.35, spin=math.pi):
+    """one thing becomes another: both are built from the same named parts. Every part turns on its own axis and shows the other thing's part once it stands edge on. u 0..1 the change, k how far the parts hang apart -> two parts= dictionaries (A, C)"""
+    a, b = model(A), model(C); out = []
+    for m in (a, b):
+        if not hasattr(m, 'mid'): m.mid = np.array([m.V[m.vp == i].mean(0) for i in range(m.np)])
+    names = sorted(set(a.names) | set(b.names)); n = len(names); o = {nm: i / max(1, n - 1) for i, nm in enumerate(names)}
+    for m, side in ((a, 0), (b, 1)):
+        q = {}; cen = m.mid.mean(0)
+        for i, nm in enumerate(m.names):
+            v = min(1., max(0., (u * (1 + lag) - o[nm] * lag))); v = v * v * (3 - 2 * v); vis = v < .5 if side == 0 else v >= .5; q[nm] = None if not vis else mat(pos=(m.mid[i] - cen) * k, rot=(0, 0, (v - side) * spin), piv=m.mid[i])
+        out.append(q)
+    return out
+def along(name, C, r, n=260, m=10):
+    """points of the `strand` model laid along the curve C (any number of points): ropes, knots, pipes, handwriting in space. r = radius or one per ring"""
+    C = np.asarray(C, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; u = np.linspace(0, L[-1], n); P = np.stack([np.interp(u, L, C[:, k]) for k in range(3)], 1); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; N = np.zeros_like(P); v = np.array((0., 0, 1.)) if abs(T[0, 2]) < .9 else np.array((1., 0, 0))
+    for i in range(n): v = v - T[i] * (v @ T[i]); v /= np.linalg.norm(v) + 1e-9; N[i] = v                                                       # carried along without twisting
+    B_ = np.cross(T, N); a = np.arange(m) * 2 * math.pi / m; R = np.broadcast_to(r, n)[:, None, None]; return (P[:, None] + R * (np.cos(a)[None, :, None] * N[:, None] + np.sin(a)[None, :, None] * B_[:, None])).reshape(-1, 3)
+import contextlib
+@contextlib.contextmanager
+def window(c, quad):
+    """everything drawn inside is seen through this frame-pixel polygon only (a picture that is a place)"""
+    q = []; keep, c.q = c.q, q; yield; c.q = keep; poly = np.asarray(quad, float)
+    def f(im):
+        k = im.copy(); [g(k, *a) for g, a in q]; m = np.zeros(im.shape[:2], np.uint8); cv2.fillPoly(m, [np.int32(np.round(poly * c.K * 16))], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255; im[:] = cv2.blendLinear(k, im, m, 1 - m)
+    c._do(f)
+def pools(c, P, r, col=M.GRN, a=.5):
+    """light on the ground round many small lamps: P (N,3), r radius in units; painted before the houses"""
+    q, y = c._p(P); k = np.broadcast_to(r, len(q)) * 200 * M.D / y * c.cf / 8; al = np.broadcast_to(a, len(q))
+    def f(im):
+        L = np.zeros((M.LH, M.LW), np.float32)
+        for (x, z), s, v in zip(q / 8, k, al):
+            if v > .01 and -s < x < M.LW + s and -s < z < M.LH + s and s > .3: cv2.ellipse(L, (int(x * 16), int(z * 16)), (int(s * 16), int(s * 7)), 0, 0, 360, float(v), -1, cv2.LINE_AA, 4)
+        L = cv2.GaussianBlur(L, (0, 0), 2.2 + float(np.median(k)) * .35); L = L / (1 + L); L = cv2.resize(L, (im.shape[1], im.shape[0]))[..., None]; im[:] = np.minimum(255, im + L * np.float32(col) * .55).astype(np.uint8)
+    c._do(f)
