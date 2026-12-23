@@ -26,7 +26,7 @@ def load(name, design=True):
             words += [((n0 + x[0] * F - fa) / F, (n0 + min(x[1], b_) * F - fa) / F, fix.get(x[2], x[2])) for x in q if a_ - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b_]
     h = np.load(LF + '/head.npz')['h']; fr = np.array(fr); hx = np.zeros(len(fr)); md = np.zeros(len(fr))
     for n0, fa, fb, i in seg: q = h[fa:fb, 0]; k = np.hanning(49); sm = np.convolve(np.pad(q, 24, 'edge'), k / k.sum(), 'valid'); hx[n0:n0 + fb - fa] = sm; md[n0:n0 + fb - fa] = np.median(q)
-    R.update(name=name, fr=fr, cl=np.array(cl), seg=seg, words=words, n=len(fr), len=len(fr) / F, hx=hx, md=md, top=h[fr, 1], title=st['title']); CAM.clear(); M.SHOTS.clear(); M.ROOM.clear(); M.PUSH.clear()
+    R.update(name=name, fr=fr, cl=np.array(cl), seg=seg, words=words, n=len(fr), len=len(fr) / F, hx=hx, md=md, top=h[fr, 1], title=st['title']); CAM.clear(); MUTE.clear(); CAPY.clear(); M.SHOTS.clear(); M.ROOM.clear(); M.PUSH.clear()
     M.SRCF, M.CLIP0, M.VIEW, M.VIEWR, M.WIDE = srcf, lambda T: R['seg'][R['cl'][_i(T)]][1], view, viewr, wide
     if design:
         import importlib
@@ -69,11 +69,30 @@ def frame(im, m, T, K):
     if m is not None and wide(T) > 0:                                      # he leans in and his hair leaves the top of the picture: let it melt into the dark instead of ending in a line
         n = max(4, int(im.shape[0] * .055)); cut = np.clip(1 - R['top'][_i(T)] / 60., 0, 1) * wide(T)
         if cut > .02: g = np.linspace(0, 1, n, dtype=np.float32)[:, None]; g = g * g * (3 - 2 * g); m = m.copy(); m[:n] *= 1 - cut + cut * g
+    if m is not None: m = alone(m, srcf(T), im)
     v = view(T); k = 3840 / im.shape[1]; A = np.diag([K, K, 1.]) @ v @ np.diag([k, k, 1.]); sz = (int(2160 * K), int(3840 * K)); s = A[0, 0]
     if s < .7: im = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); m = None if m is None else cv2.resize(m, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); A = A @ np.diag([2., 2., 1.])
     im = cv2.warpAffine(im, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); busy = needs(T); m = cv2.warpAffine(m, np.float32(A[:2]), sz, flags=cv2.INTER_LINEAR) if busy else None
-    return caption(M.compose(im, m, T, K), T, K)
+    im = M.compose(im, m, T, K); return im if any(a <= T < b for a, b in MUTE) else caption(im, T, K)
 def needs(T): return wide(T) > 0 or M.lit(T) > .004 or any(s['t0'] <= T <= s['t1'] + .45 for s in M.SHOTS)
+GUESTS = [(22054, 22079)]                                                   # source frames in which somebody walks through the office behind him: the cut-out may only hold his own outline, taken from the clean frames before and after
+_GU = {}
+def alone(m, f, im):
+    for a, b in GUESTS:
+        if a < f < b:
+            import pv
+            if a not in _GU: _GU[a] = [next(iter(pv.frames(q / F, 1)))[2].copy() for q in (a, b)]; _GU['h'] = np.load(LF + '/head.npz')['h']
+            h = _GU['h']; k = np.zeros((540, 960), np.float32)
+            for q, r in zip((a, b), _GU[a]):
+                d = (h[f] - h[q]) / 4
+                for g in (0., 1.): k = np.maximum(k, cv2.warpAffine(r, np.float32([[1, 0, d[0] * g], [0, 1, d[1] * g]]), (960, 540)))
+            k[:, :300] = 1; k = cv2.GaussianBlur(cv2.dilate(k, np.ones((5, 5), np.uint8)), (0, 0), 1.2); m = m * cv2.resize(k, m.shape[::-1], interpolation=cv2.INTER_LINEAR)     # (his hand on the left moves freely)
+            # to the right of his ear, jaw and neck there is only black hair and his navy shirt: skin and brown hair there are somebody else's
+            q = im.shape[1] / 3840; x0, y0, y1 = int(2150 * q), int(950 * q), int(1720 * q); c = cv2.GaussianBlur(im[y0:y1, x0:], (0, 0), max(.6, 2.5 * q)).astype(np.float32); ok = np.clip((c[..., 0] - c[..., 2] + 9) / 8, 0, 1) * np.clip((105 - c.max(2)) / 25, 0, 1); ok = cv2.GaussianBlur(cv2.erode(ok, np.ones((max(1, int(7 * q)),) * 2, np.uint8)), (0, 0), max(.6, 2.5 * q))
+            y = np.arange(y0, y1) / q; xb = np.interp(y, (950, 1040, 1052, 1160, 1200), (2410, 2332, 2304, 2240, 2234)) + h[f, 0] - h[22058, 0]; side = np.clip((np.arange(x0, im.shape[1])[None] / q - xb[:, None]) / 6 + .5, 0, 1).astype(np.float32); m[y0:y1, x0:] *= 1 - side * (1 - ok)
+            return m
+    return m
+MUTE = []                                                                  # (from, to): no caption, the drawing already says it word for word
 # ---- captions: two to four words at a time, like Instagram's own; on his shirt when he is close, just above his hair when the set is open
 def groups():
     import re; o = []; g = []
