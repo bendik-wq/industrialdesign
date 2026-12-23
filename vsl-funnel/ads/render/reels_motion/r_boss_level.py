@@ -28,7 +28,7 @@ SW, SN = .75, .95                                                           # hi
 for t_, s_ in ((0., SW), (CUT('Because'), SN), (K1, V.S0), (K2, SN), (K3, V.S0), (K4, 1.), (K5, V.S0), (K6, SN), (K7, V.S0), (K8, SN), (K9, V.S0), (K10, SW)): cam(t_, s_, d=0)
 cam(W_('incessantly') + .55, SW, d=2.0)                                       # the attempts pile up, the camera has to step back
 WIDE = View(1., (PW / 2, 0), (0, ZE))
-V.MUTE += [(K1 - .01, W_('and everyone') - .06), (K2 - .01, W_('Everyone tells you no') - .06), (K4 - .01, W_('most men') - .06), (K5 - .01, W_('You remember') - .06), (K9 - .01, W_('Keep fucking') - .06), (K11 - .01, W_('The next') - .06)]       # no caption hangs over from the clip before
+V.MUTE += [(CUT('Because') - .01, W_('Because') - .06), (K6 - .06, K6 - .01), (K7 - .01, K7 + .03), (K10 - .06, K10 - .01), (K1 - .01, W_('and everyone') - .06), (K2 - .01, W_('Everyone tells you no') - .06), (K4 - .01, W_('most men') - .06), (K5 - .01, W_('You remember') - .06), (K9 - .01, W_('Keep fucking') - .06), (K11 - .01, W_('The next') - .06)]       # no caption hangs over from the clip before
 V.MUTE.append((W_("I don't want") - .10, K3 + .05))                         # what the owners say is written on what they throw
 # ---------------------------------------------------------------- the level
 def ground(c, v, deep=14., tone=1., left=-9., right=12.):
@@ -69,11 +69,17 @@ def deepness(X):
 def quiet(c, v, X, tone):
     """blocks behind his caption step back"""
     y = v.px(X[:, :2])[:, 1]; x = v.px(X[:, :2])[:, 0]; d = np.abs(y - V.capy(c.T)); return tone * (1 - .74 * np.clip((230 - d) / 120, 0, 1) * np.clip((960 - np.abs(x - 1080)) / 160, 0, 1))
+def ground_of(c, v, X, H, lies):
+    """dark mortar behind everything that lies still, from the floor up to its surface: the room never shows through a gap between two crooked blocks"""
+    i = np.flatnonzero(lies & np.isfinite(X[:, 0]))
+    if len(i) < 3: return
+    u = np.linspace(0, PW, 90); a = np.abs(X[i, 2] - np.pi * np.round(X[i, 2] / np.pi)); hx, hz = H[i, 0] * np.cos(a) + H[i, 1] * np.sin(a), H[i, 0] * np.sin(a) + H[i, 1] * np.cos(a); on = np.abs(u[:, None] - X[i, 0]) < hx; top = np.where(on, X[i, 1] + hz * np.where(a > .12, .35, 1.), -99.).max(1); top = np.where(top < -90, X[i, 1].min(), top) - .03; c.fill(v.px(np.r_[[(0, -16.)], np.c_[u, top], [(PW, -16.)]]), mix(CARD, RED, .045))
 def pile(c, v, m, t, only=None, w=6., lone=False):
     """all blocks at sim second t. lone = everybody lies still already and only the last one is on its way"""
     X, fly = m.blocks(t)
     if lone: i = m.order[-1]; Y, _ = m.blocks(max(t, .9)); Y[i] = X[i]; X, fly = Y, (np.arange(m.n) == i) & fly
-    age = t - m.land; tone = np.where(fly, .74, np.interp(age, (0, .5), (1.05, 1.)) * deepness(X)); tone = quiet(c, v, X, tone); sz = np.where(fly, m.size(t), 1.)[:, None]; bricks(c, v, X, m.H * sz, tone if only is None else tone * only, w=w, inset=.018, apart=fly, mortar=True); return X
+    fly = fly | (X[:, 1] - m.T[-1][:, 1] - m.up > .10)                     # (it lies when it lies, not when it was due)
+    age = t - m.land; tone = np.where(fly, .74, np.interp(age, (0, .5), (1.05, 1.)) * deepness(X)); tone = quiet(c, v, X, tone); sz = np.where(fly, m.size(t), 1.)[:, None]; ground_of(c, v, X, m.H, ~fly); bricks(c, v, X, m.H * sz, tone if only is None else tone * only, w=w, inset=.018, apart=fly, mortar=True); return X
 # ---------------------------------------------------------------- 1  500 people have said no to me in a row, and back to the start
 RW0, RW1 = K1 * 0 + W_('Because') - .06, W_('people get') + .05              # the rewind
 def wind(T): """sim second shown at reel second T: the last block lands at .26, then everything runs backwards, slowly at first"""; return min(.9, T - .26) if T < RW0 else lerp(.9, -9.9, (lambda u: u * u * (3 - 2 * u) * .35 + .65 * u ** 1.7)(cl((T - RW0) / (RW1 - RW0))))
@@ -241,7 +247,7 @@ def dips(T, X, m, feet):
     for x, z, w in feet:
         d = np.abs(X[:, 0] - x) / m.H[:, 0]; k = (X[:, 1] > -.5) * np.clip(1.5 - d, 0, 1) * w; X[:, 1] -= .030 * k; X[:, 2] -= .05 * k * np.sign(x - X[:, 0]) * np.clip(d, 0, 1)
     return X
-def road_ink(c, v, X, m, w=6., tone=1.): b = deepness(X) * tone; bricks(c, v, X, m.H, quiet(c, v, X, b), w=w, inset=.018, mortar=True)
+def road_ink(c, v, X, m, w=6., tone=1.): b = deepness(X) * tone; ground_of(c, v, X, m.H, np.ones(m.n, bool)); bricks(c, v, X, m.H, quiet(c, v, X, b), w=w, inset=.018, mortar=True)
 @scene(K10, K11, fine=3)
 def testing_it(c, T):
     v = NEAR; m = money(); X, _ = m.blocks(1.5); P = testing(T); a, b, d = REJ; press = lambda t: ease((T - t) / .07) - .35 * ease((T - t - .07) / .2)
@@ -257,7 +263,7 @@ def yes(c, T):
     door(c, v, open_=o, eyes=1. if T < YES1 - .06 else 0., look=(-.8, -.1), brow=lerp(1., -1., ease((T - YES1 + .42) / .2))); ground(c, v)
     if lit > 0:                                                             # the light runs back over the road he came on
         c.glow((DX - PW / 2 - .2, -.8, ZE + .9), 4.6, GRN, .55 * lit); x = np.linspace(DX - DW / 2, lerp(DX - DW / 2, -2.4, lit), 90); z = np.array([road(a) for a in x]) + .012; line(c, v.px(np.c_[x, z]), GRN, 15, tone=lambda a: min(1., (1 - a) ** 1.2 * 1.15) * (.35 + .65 * lit), seed=5, light=True)
-    P = RUN8(T); g = ease((T - GIFT - .10) / .30); u = T - GOT; k = ease((u + .20) / .20); P[TILT] -= .30 * ease((T - YES1 - .30) / .25) * (1 - .6 * k); P[G.BROW] = -1.; P[G.AL] = lerp(P[G.AL], 2.72, k); P[G.AR] = lerp(P[G.AR], 3.35, k); P[G.BL] = lerp(P[G.BL], .18, k); P[G.BR] = lerp(P[G.BR], -.22, k); w = math.exp(-u * 8) * math.sin(u * 20) if u > 0 else 0.; P[G.HIP] -= .09 * w * (u > 0) + .05 * k * (1 - ease(u / .2)); P[SQ] -= .08 * w; P[LEAN] *= 1 - k
+    P = RUN8(T); u = T - GOT; j = sum(4 * h_ * x * (1 - x) for t0, d, h_ in ((YES2 + .02, .24, .16), (YES2 + .30, .20, .09)) for x in [cl((T - t0) / d)]); P[PZ] += j; P[FLZ] += j; P[FRZ] += j; k = ease((u + .20) / .20); P[TILT] -= .30 * ease((T - YES1 - .30) / .25) * (1 - .6 * k); P[G.BROW] = -1.; P[G.AL] = lerp(P[G.AL], 2.72, k); P[G.AR] = lerp(P[G.AR], 3.35, k); P[G.BL] = lerp(P[G.BL], .18, k); P[G.BR] = lerp(P[G.BR], -.22, k); w = math.exp(-u * 8) * math.sin(u * 20) if u > 0 else 0.; P[G.HIP] -= .09 * w * (u > 0) + .05 * k * (1 - ease(u / .2)); P[SQ] -= .08 * w; P[LEAN] *= 1 - k
     if T > GIFT:
         up_ = A((P[PX] * HR, P[PZ] * HR + 1.30 * HR - .10 * w * (u > 0))); p1 = up_ + (0, YH[1]); p0 = A((DX - .05, .70)); e = ease((T - GIFT) / (GOT - GIFT)); p = p0 + (p1 - p0) * e + (0, .42 * math.sin(math.pi * e) * (1 - e * .4)) if T < GOT else p1; s_ = min(1, .25 + 1.1 * ease((T - GIFT) / .4)); hands = None if k < .02 else [lerp(A(h), p + (d * YH[0] * .55, -YH[1]), k) for d, h in ((-1, G.body(P)['hl'][0] * HR), (1, G.body(P)['hr'][0] * HR))]
         figure(c, v, P, HR, hold=hands); bricks(c, v, A([[p[0], p[1], .05 * math.sin(T * 3) * (T < GOT)]]), A([YH]) * min(1., s_), A([1.]), text='YES', w=11, inset=0., col=GRN)

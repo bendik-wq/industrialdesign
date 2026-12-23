@@ -368,17 +368,17 @@ def step(T, x, z, *moves):
 # ---------------------------------------------------------------- the level
 def line(c, q, col=WH, w=14, tone=1., seed=0, p=1., light=False):
     """a drawn line whose brightness may change along the way: q = frame pixels, tone = one number or a function of the distance (0..1). light = it only brightens what is there"""
-    q = np.asarray(q, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; n = max(4, int(L[-1] / 26)); u = np.unique(np.r_[np.linspace(0, L[-1] * p, n), L[L < L[-1] * p]]); x, y = np.interp(u, L, q[:, 0]), np.interp(u, L, q[:, 1]); ph = seed * 2.399 + c.v * .7; x = x + 1.8 * np.sin(u / 61 + ph) * min(1, w / 9); y = y + 1.8 * np.cos(u / 73 + ph * 2) * min(1, w / 9); ww = w * (1 + .10 * np.sin(u / 97 + ph)); tn = np.array([tone(a / L[-1]) for a in u]) if callable(tone) else np.full(len(u), float(tone))
+    q = np.asarray(q, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; n = max(4, int(L[-1] / (8 if light else 26))); u = np.unique(np.r_[np.linspace(0, L[-1] * p, n), L[L < L[-1] * p]]); x, y = np.interp(u, L, q[:, 0]), np.interp(u, L, q[:, 1]); ph = seed * 2.399 + c.v * .7; x = x + 1.8 * np.sin(u / 61 + ph) * min(1, w / 9); y = y + 1.8 * np.cos(u / 73 + ph * 2) * min(1, w / 9); ww = w * (1 + .10 * np.sin(u / 97 + ph)); tn = np.array([tone(a / L[-1]) for a in u]) if callable(tone) else np.full(len(u), float(tone))
     dx, dy = np.gradient(x), np.gradient(y); g = np.hypot(dx, dy) + 1e-6; nx, ny = -dy / g * ww / 2, dx / g * ww / 2; A, B = np.c_[x + nx, y + ny], np.c_[x - nx, y - ny]
     def f(im_):
         im = np.zeros_like(im_) if light else im_; paper = (0, 0, 0) if light else CARD
-        k = c.K * 16; a, b = np.round(A * k).astype(np.int32), np.round(B * k).astype(np.int32); v = np.round(tn * 24).astype(int); i = 0
+        k = c.K * 16; a, b = np.round(A * k).astype(np.int32), np.round(B * k).astype(np.int32); v = np.round(tn * 60).astype(int); i = 0
         while i < len(v) - 1:
             j = i + 1
             while j < len(v) - 1 and v[j] == v[i] and j - i < 40: j += 1
-            if v[i] > 0: cv2.fillPoly(im, [np.ascontiguousarray(np.r_[a[i:j + 1], b[i:j + 1][::-1]])], mix(paper, col, v[i] / 24.), cv2.LINE_AA, 4)
+            if v[i] > 0: cv2.fillPoly(im, [np.ascontiguousarray(np.r_[a[i:j + 1], b[i:j + 1][::-1]])], mix(paper, col, v[i] / 60.), cv2.LINE_AA, 4)
             i = j
-        for i in (0, -1): v[i] > 0 and cv2.circle(im, (int(x[i] * k), int(y[i] * k)), max(1, int(ww[i] / 2 * k)), mix(paper, col, v[i] / 24.), -1, cv2.LINE_AA, 4)
+        for i in (0, -1): v[i] > 0 and cv2.circle(im, (int(x[i] * k), int(y[i] * k)), max(1, int(ww[i] / 2 * k)), mix(paper, col, v[i] / 60.), -1, cv2.LINE_AA, 4)
         if light: cv2.max(im_, im, im_)
     c._do(f)
 class Money:

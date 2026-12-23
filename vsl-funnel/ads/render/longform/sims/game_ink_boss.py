@@ -1,4 +1,4 @@
-"""Bakes for the reel r_boss_level.py: 500 attempts at one gap, 500 NOs, one pit. Plain python (numba), under a minute:  python3 game_ink_boss.py"""
+"""Bake for the reel r_boss_level.py: 500 attempts at one gap, 500 NOs, one pit. Plain python (numba), half a second a take:  python3 game_ink_boss.py        (or with numbers: cast these takes and keep the best)"""
 import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../../lab', HERE + '/..']
 import math, time, numpy as np
 import game_ink as G; from game_ink import *
@@ -45,7 +45,7 @@ def bake(seed=1, show=False):
     return q, dict(seed=seed, top=(round(float(z_.min()), 3), round(float(np.median(z_)), 3), round(float(z_.max()), 3)), edge=round(edge, 3), tilt=np.percentile(a, (50, 90, 100)).round(1), toptilt=a[tops].max().round(1), rms=np.sqrt((off ** 2).mean(0)).round(3), pushed=round(float(push.max()), 2), last=round(float(land[last]), 2), before=round(float(np.delete(land, last).max() - land[last]), 2))
 if __name__ == '__main__':
     t = time.time(); best = None
-    for s in ([int(x) for x in sys.argv[1:]] or range(1, 13)):
+    for s in ([int(x) for x in sys.argv[1:]] or [156]):                       # 156 = the best of 200 takes: flattest road, last block alone
         q, r = bake(s); flat = r['top'][2] - r['top'][0]; sc = flat + r['edge'] + .01 * r['toptilt'] + .002 * r['tilt'][1] + 3 * max(0., r['before'] + .24); print(r, round(sc, 3), round(time.time() - t, 1), 's', flush=True)
         if best is None or sc < best[0]: best = (sc, q, r)
     q, r = best[1:]; d = G.M.LF + '/sims/boss_money.npz'; np.savez_compressed(d, **q); print('kept', r['seed'], f'{os.path.getsize(d) / 1e6:.1f} MB')
