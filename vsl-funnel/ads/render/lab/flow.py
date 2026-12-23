@@ -80,10 +80,47 @@ def lifted(T):
     return z
 def rig(room=.72):
     """call once at the top of a reel file: lets lift() move his picture and the room behind it with true parallax. The drawings follow by themselves when the shot calls lens(c) or aim()"""
-    import vert; LIFT.clear(); v0, r0 = getattr(vert, '_flow', (vert.view, vert.viewr)); vert._flow = (v0, r0); nm = vert.R['name']
-    def v(T): q = v0(T); z = lifted(T) if vert.R['name'] == nm else 0.; return q if z == 0 else np.array([[1, 0, 0], [0, 1, z * 200.], [0, 0, 1]]) @ q
-    def r(T): q = r0(T); z = lifted(T) if vert.R['name'] == nm else 0.; return q if z == 0 else np.array([[1, 0, 0], [0, 1, z * 200. * room], [0, 0, 1]]) @ q
+    import vert; LIFT.clear(); CLOSE.clear(); TAME.clear(); v0, r0 = getattr(vert, '_flow', (vert.view, vert.viewr)); vert._flow = (v0, r0); nm = vert.R['name']
+    def soft(T):                                                                 # the stage switches from following his head to standing still within three frames; inside a closeup() it takes the whole move
+        g = [M.ease((T - a) / i) * (1 - M.ease((T - b) / o)) for a, b, i, o in CLOSE if a <= T <= b + o]
+        if not g or vert.R['name'] != nm: return v0(T)
+        w = vert.wide; vert.wide = lambda t: 1 - g[0]
+        try: return v0(T)
+        finally: vert.wide = w
+    def v(T): q = soft(T); z = lifted(T) if vert.R['name'] == nm else 0.; return q if z == 0 else np.array([[1, 0, 0], [0, 1, z * 200.], [0, 0, 1]]) @ q
+    def r(T): q = r0(T); z = lifted(T) if vert.R['name'] == nm else 0.; return q if z == 0 or vert.camera(T)[0] >= vert.S0 else np.array([[1, 0, 0], [0, 1, z * 200. * (room - 1)], [0, 0, 1]]) @ q      # viewr starts from his view, which is lifted already: the room rises less than he sinks
+    l0 = M._flow_lit = getattr(M, '_flow_lit', M.lit); M.lit = lambda T: l0(T) * (1 - day(T)) if CLOSE and vert.R['name'] == nm else l0(T)
+    if _tame not in M.HOOKS['room']: M.HOOKS['room'].append(_tame); M.HOOKS['ink'].append(_tame_glow)
     vert.view = v; M.VIEW, M.VIEWR = v, r
+CLOSE = []                                    # (in, out, seconds in, seconds out)
+def closeup(a, b, back=1., i=.5, o=.5):
+    """a short close-up in daylight in the middle of drawn shots: at a the camera goes in to his face and the room lights up, at b it comes out again to size `back`. Shots that call with_him() let their drawings pass overhead on the way in and bring them back on the way out"""; import vert; vert.cam(a, vert.S0, d=i); vert.cam(b, back, d=o); CLOSE.append((a, b, i, o))
+def day(T): return max([0.] + [M.ease((T - a - .1 * i) / (.8 * i)) * (1 - M.ease((T - b) / (.75 * o))) for a, b, i, o in CLOSE])
+def with_him(c, T):
+    """call at the top of a shot that touches a closeup(): everything it draws is carried by the camera on him, whatever camera the shot itself uses"""
+    for a, b, i, o in CLOSE:
+        if a < T < b + o:
+            v, p, q = M.VIEW(T), M.VIEW(a), M.VIEW(b + o); u = M.ease((T - a - i) / max(.05, b - a - i)); y = lambda m: m[1, 2] + 640 * m[0, 0]; s0 = p[0, 0] * (q[0, 0] / p[0, 0]) ** u; k = v[0, 0] / s0; yr = lerp(y(p), y(q), u); f0 = type(c)._p.__get__(c)
+            def f(P): q_, d = f0(P); return np.c_[(q_[:, 0] - M.W / 2) * k + M.W / 2, (q_[:, 1] - yr) * k + y(v)], d / k
+            c._p = f; return k
+    c.__dict__.pop('_p', None); return 1.
+def clear_band(c, keep, T, up=110, down=150, soft=110):
+    """what was just drawn melts away where his caption stands; keep = c.im before it was drawn"""
+    import vert; y = np.arange(c.im.shape[0], dtype=np.float32) / c.K - vert.capy(T); m = np.clip((y + up + soft) / soft, 0, 1) * np.clip((down + soft - y) / soft, 0, 1); j = np.nonzero(m > 0)[0]
+    if len(j): m = (m * m * (3 - 2 * m))[j, None, None]; c.im[j] = (c.im[j] * (1 - m) + keep[j] * m).astype(np.uint8)
+TAME = []
+def tame(a, b, k=.33, f=.7):
+    """between reel seconds a and b the green light of the drawings on the room is k weaker (the ink itself stays)"""; TAME.append((a, b, k, f))
+def _k(T): return max([0.] + [k * M.ease((T - a) / f) * (1 - M.ease((T - b) / f)) for a, b, k, f in TAME])
+_LG = np.float32(M.GRN) / max(M.GRN)
+def _tame(bg, x):
+    k = _k(x['T'])
+    if k < .01: return bg
+    q = bg.astype(np.float32); g = np.maximum(0, q[..., 1] - np.maximum(q[..., 0], q[..., 2])) * (k / (1 - max(_LG[0], _LG[2]))); return np.clip(q - g[..., None] * _LG, 0, 255).astype(np.uint8)
+def _tame_glow(bg, x):
+    k = _k(x['T'])
+    if k < .01: return bg
+    return cv2.subtract(bg, cv2.resize((cv2.GaussianBlur(x['light'], (0, 0), 26) * .22 * k).clip(0, 255).astype(np.uint8), (bg.shape[1], bg.shape[0]), interpolation=cv2.INTER_LINEAR))
 def hide_cuts(a=.055, d=.9, close=1.45):
     """call last in a reel file. Every cut in his take that has no camera move over it gets a small one, already running when the cut comes, in the direction in which his head changes size there: the jump reads as the camera's. Returns the cuts it covered"""
     import vert; R = vert.R; h = np.load(M.LF + '/head.npz')['h']; w = h[:, 3] - h[:, 2]; K = sorted(vert.CAM); o = []

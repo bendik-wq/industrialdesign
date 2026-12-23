@@ -72,8 +72,8 @@ def _match(A, B, va):
     for j, b in enumerate(B):
         i = ia.get(b['key'])
         if i is not None and i in ua and n[b['base']] == nA[b['base']] == 1 and b['base'][2] != '#': P.append((i, j)); ua.discard(i); ub.discard(j)
-    for g in {B[j]['base'] for j in ub}:                                         # several alike: pair by where each one was heading
-        I, J = [i for i in ua if A[i]['base'] == g], [j for j in ub if B[j]['base'] == g]
+    for g in [B[j]['base'] for j in ub] and list({B[j]['base'] for j in ub}) + list({B[j]['base'][1:] for j in ub}):      # several alike: pair by where each one was heading; then the same line handed from one shot to the next
+        I, J = ([i for i in ua if A[i]['base'] == g], [j for j in ub if B[j]['base'] == g]) if len(g) == 4 else ([i for i in ua if A[i]['base'][1:] == g], [j for j in ub if B[j]['base'][1:] == g])
         if not I or not J: continue
         pa = np.array([A[i]['m'] + va.get(A[i]['key'], np.zeros(2)) for i in I]); pb = np.array([B[j]['m'] for j in J]); la = np.array([A[i]['full'] for i in I]); lb = np.array([B[j]['full'] for j in J])
         if len(I) * len(J) > 160000: continue

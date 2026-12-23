@@ -35,7 +35,7 @@ def first_thousand(c, t):
     go = L.glide(T, (.10, 0.), (tK + .30, 1.)); back_ = ease((T - (tG - .75)) / 1.0); e = go * (1 - back_)
     L.aim(c, TIP, 0, lerp(1.95, 2.35, e), L.zoomto(14, 112, e), .16 * e * math.sin(T * .5), -.50 * e)
     if T > .1:
-        x = (T - (.30 + (tK - .15) * (CRR / CRR.max()) ** .62)); g = np.where(x > 0, 1 - np.exp(-7 * np.maximum(x, 0)) * np.cos(10 * np.maximum(x, 0)), 0.); y = c._p(CROWD)[1]; al = np.clip(1.2 - y / 420, .42, .95) * np.clip((y - 5) / 16, 0, 1); al = al * (1 - ease((T - tG + .1) / .3))
+        x = (T - (.30 + (tK - .15) * (CRR / CRR.max()) ** .62)); g = np.where(x > 0, 1 - np.exp(-7 * np.maximum(x, 0)) * np.cos(10 * np.maximum(x, 0)), 0.); q_, y = c._p(CROWD); al = np.clip(1.2 - y / 420, .42, .95) * np.clip((y - 5) / 16, 0, 1); al = al * (1 - ease((T - tG + .1) / .3)) * np.clip((vert.capy(T) - 120 - q_[:, 1]) / 170, 0, 1)
         L.field(c, SMALL, CROWD, 3.7 * g, WH, 12, al)
     u = seg(T, tG - .12, .72); sw = .07 * math.exp(-2.2 * T) * math.cos(8.2 * T)
     if u <= 0:
@@ -101,39 +101,43 @@ def on_the_map(c, t):
     if T > at('how you find') - .2: return
     the_map(c, T); 0 <= T - tCl < 1.4 and c.shock(DW, T - tCl, .5, GRN)
 # ================================================================= 3  through the hole of the pin into the clinic, up to its door; the door is a card, the card turns
-tH = at('how you find') - .2; tCo = at('companies'); tHo = at('how do you find'); tO = at('owners'); tPl = at("That's where"); tLi = at('LinkedIn')
+tQ_ = at('How do you get'); tUse = at('Use AI'); tH = at('how you find') - .2; tCo = at('companies'); tHo = at('how do you find'); tO = at('owners'); tPl = at("That's where"); tLi = at('LinkedIn'); C1a, C1b = tHo - .34, tO + .18; tPd = C1b + .66; C2a, C2b = tQ_ - .38, tQ_ + 1.16; C3a, C3b = tUse - .28, tUse + .74
 S3 = 8.; HC = 1.05 * S3; CL_ = A((0, -14, 0)) + (RG - A((0, -14, 0))) * ((RG[1] + 14 + 8) / (RG[1] + 14)); D0 = CL_[1] + 14; SX0, SZ0 = CL_[0] / D0 * 14, CL_[2] / D0 * 14; CLP = A((0, 0, 0)); DOORW, DOORH = 3.3, 5.2; DRC = A((0, 0, 4.95)); dh = .42 * HC; dw = dh * DOORW / DOORH; DRP = CLP + (0, 0, -HC / 2 + dh / 2 + .02); HOUSE = L.house(.86 * HC, HC) - (0, HC / 2)
 def someone(c, C, h, p, q, R=None, dz=0.):
     """the owner nobody knows yet: a person with a question mark for a face"""
     R = I3 if R is None else R; k = h / 1.; f = lambda P: A([(x * k, 0, z * k) for x, z in P]) @ R.T + C
     for i, P in enumerate((_c(0, .24, .19), [(-.40, -.50), (-.36, -.16), (-.20, -.01), (.20, -.01), (.36, -.16), (.40, -.50)])): L.npath(c, f(P), WH, 15, cl(p * 1.8 - .7 * i), seed=140 + i)
     q > 0 and txt('?', h * .24).draw(c, f([(0, .24)])[0] + (0, -.03, -h * .12), 1, WH, R=R, f=lambda l: dict(k=min(1.25, L.land(q * .4, .22, .16)), p=ease(q * 2.4)))
-@shot(tH, tPl)
+@shot(tH, tPd)
 @L.shutter(3)
 def through_the_pin(c, t):
     T = t + tH; L.still(c)
-    if T > tPl: return
-    dc = 14 * HC / 5.3; de = 14 * dh / DOORH; ld = L.glide(T, (tH, math.log(D0 * S3)), (tCo + .06, math.log(dc)), (tHo + .02, math.log(dc) - .09), (tO + .12, math.log(de), 0)); d = math.exp(ld); a = ease((T - (tH + .42)) / .55); e = ease((T - tHo) / (tO - tHo + .1)); sx, sz = lerp(SX0, 0, a), lerp(SZ0, lerp(5.1, 4.95, e), a)
-    if d / S3 > CL_[1] - 5.0: L.aim(c, CL_, sx, sz, d / S3); NEAR[0], SOLID[0] = .32, cl((d / S3 - 8 - 3.5) / 5); the_map(c, T); NEAR[0], SOLID[0] = 1.6, 1.                    # the camera of the map and the camera of the clinic are the same camera at two scales
-    L.aim(c, CLP * (1 - e) + DRP * e, sx, sz, d); p = ease((T - tH) / .5)
-    P = L.loft(HOUSE, CLP); L.paper(c, P); L.npath(c, P, WH, 13, p, seed=150); cz = HC * .19; g = 1 - ease((T - tHo - .3) / .4); [L.npath(c, A(q) * HC + CLP, WH, 13, p * (1 if g > 0 else 0), seed=152 + i) for i, q in enumerate(([(-.085, 0, .19), (.085, 0, .19)], [(0, 0, .275), (0, 0, .105)]))]
-    someone(c, DRP + (0, .25, -.14 * dh), dh * .72, ease((T - tHo - .1) / .6), seg(T, tO - .06, .4)); P = L.loft(L.rect(dw, dh), DRP); L.npath(c, P, GRN, HW, p, seed=7)
+    if T > tPd: return
+    dc = 14 * HC / 5.3; dp_ = 14 * dh / 26.; de = 14 * dh / DOORH; o = seg(T, C1b, .66); d = math.exp(L.glide(T, (tH, math.log(D0 * S3)), (tCo + .06, math.log(dc)), (C1a, math.log(dc) - .07), (C1a + .70, math.log(dp_)))) if o <= 0 else L.zoomto(dp_, de, ease(o)); a = ease((T - (tH + .42)) / .55); e = ease((T - C1a) / .70); sx, sz = lerp(SX0, 0, a), lerp(SZ0, 5.1, a) * (1 - e) - 1.5 * e
+    if o > 0: sz = lerp(-1.5, DRC[2], ease(o))
+    if d / S3 > CL_[1] - 5.0:
+        keep = c.im.copy(); L.aim(c, CL_, sx, sz, d / S3); NEAR[0], SOLID[0] = .32, cl((d / S3 - 8 - 3.5) / 5); the_map(c, T); NEAR[0], SOLID[0] = 1.6, 1.                    # the camera of the map and the camera of the clinic are the same camera at two scales
+        T > tH + .2 and L.clear_band(c, keep, T)
+    L.aim(c, CLP * (1 - e) + DRP * e, sx, sz, d); p = ease((T - tH) / .5); cz = HC * .19; dr = L.loft(L.rect(dw, dh), DRP)
+    if o <= 0:                                                                   # the way in: the door grows round him and passes the lens, and there he is
+        P = L.loft(HOUSE, CLP); L.paper(c, P, 1 - ease(e * 1.6)); L.npath(c, P, WH, 13, p, seed=150); [L.npath(c, A(q) * HC + CLP, WH, 13, p, seed=152 + i) for i, q in enumerate(([(-.085, 0, .19), (.085, 0, .19)], [(0, 0, .275), (0, 0, .105)]))]
+    else: L.paper(c, dr, ease(o * 2.2 - 1)); someone(c, DRP + (0, .25, -.14 * dh), dh * .72, ease(o * 1.8 - .7), cl((T - C1b - .50) / .36))                            # the way out: the door comes back from him with a question in it
+    L.npath(c, dr, GRN, HW, p, seed=7)
 PROF = [_c(-.0, .60, .52), [(-.95, -.62), (-.90, -.20), (-.55, .02), (.55, .02), (.90, -.20), (.95, -.62)]]
-def profile(c, C, R, T, t0, badge=True, k=1., col=WH, tick=0.):
+def profile(c, C, R, T, t0, badge=True, k=1., col=WH, tick=0., face=True):
     """the back of the card: a face with a name"""
     f = lambda P: A([(x * k, -.02, z * k) for x, z in P]) @ R.T + C
-    for i, q in enumerate(PROF): L.npath(c, f(A(q) + (0, .75)), col, 15 * k ** .5, ease(seg(T, t0 + .10 * i, .35)), seed=160 + i)
+    for i, q in enumerate(PROF):
+        if face or i: L.npath(c, f(A(q) + (0, .75)), col, 15 * k ** .5, ease(seg(T, t0 + .10 * i, .35)), seed=160 + i)
     q = ease(seg(T, t0 + .3, .2)); [L.npath(c, f([(x, 1.42 + .09 * q), (x, 1.42 - .09 * q)]), col, 17 * k ** .5 * q, seed=170 + i) for i, x in enumerate((-.19, .19))]
     for i, (z, w) in enumerate(((-.55, 1.05), (-1.12, 1.05), (-1.69, .55))): L.npath(c, f([(-1.05, z), (-1.05 + 2 * w, z)]), col, 13, ease(seg(T, t0 + .25 + .1 * i, .3)), seed=165 + i)
-@shot(tPl, at('just Google', 1) - .06)
+@shot(tPd, at('just Google', 1) - .06)
 @L.shutter(3)
 def the_card_turns(c, t):
-    T = t + tPl; L.still(c)
+    T = t + tPd; L.still(c)
     if T > at('just Google', 1) - .06: return
-    v = ease((T - tPl) / .6)                                                     # the building goes on past the lens, its door stays behind as a card
-    if v < 1: L.aim(c, DRP, 0, DRC[2], 14 * dh / DOORH * (1 - .42 * v)); P = L.loft(HOUSE, CLP); L.paper(c, P, 1 - v); L.npath(c, P, mix(CARD, WH, 1 - v), 13, seed=150); c.cam()
     ang = pi * L.land(T - (tLi - .72), .72, .045); y = A((0, .9 * math.sin(min(pi, max(0, ang))), 0)); C = DRC + y
-    def front(R): P = L.loft(L.rect(DOORW, DOORH), C, R); hero(c, P); someone(c, C + R @ A((0, -.02, -.14 * DOORH)), DOORH * .72, 1, 1, R)
+    def front(R): P = L.loft(L.rect(DOORW, DOORH), C, R); hero(c, P); someone(c, C + R @ A((0, .25 if ang < .01 else -.02, -.14 * DOORH)), DOORH * .72, 1, max(cl((T - C1b - .50) / .36), ease((T - tPd - .3) / .1)), R)
     def back_(R):
         P = L.loft(L.rect(DOORW, DOORH), C, R); hero(c, P); profile(c, C, R, T, tLi - .42); v = seg(T, tLi - .1, .3); v > 0 and txt('IN', .62).draw(c, C + R @ A((-1.02, -.03, 1.72)), ease(v), GRN, R=R)
     L.revolve(c, C, ang, front, back_)
@@ -157,8 +161,8 @@ def the_search_for_him(c, t):
     r = L.glide(T, (tDi - .52, 0.), (tDi + .02, 1.), (tOw - .34, 1.), (tOw + .04, 2.), (tFo - .34, 2.), (tFo + .04, 3.)); s = L.land(T - (tDi - .80), .78, .03) if T > tDi - .80 else 0.; o = ease((T - (tLo - .20)) / .50); dip = .10 * sum(damp(T - q, 2.4, 7) for q in (tDi + .02, tOw + .04, tFo + .04))
     if s > 0 and o < 1: role_prism(c, -(r - 1) * 2 * pi / 3 - .9 * o, RC + (0, 0, -9.5 * (1 - s) - 9.5 * o ** 1.3 + dip * .5), 0., (1 - ease(o * 5)) * ease(s * 3 - 1.6))
     if u < 1:
-        hero(c, L.loft(L.rect(lerp(DOORW, 9.4, e), lerp(DOORH, 1.4, e), .7 * e + 1e-3), C)); f = 1 - ease(u * 2.4); f > .02 and (profile(c, C, I3, T, -9, k=f), txt('IN', .62).draw(c, C + A((-1.02 * f, -.03, 1.72 * f)), 1, GRN, f=lambda l: dict(k=f)))
-    else: hero(c, L.loft(BAR.P, B2)); searchbar(c, T, TJ, (tEx, at('Li', 0), at('Clinic', 0, tEx)), B2, tJ + .62, x0=-3.2)
+        hero(c, L.loft(L.rect(lerp(DOORW, 9.4, e), lerp(DOORH, 1.4, e), .7 * e + 1e-3), C)); f = 1 - ease(u * 2.2); q = C + A((lerp(0, -4.032, e), -.03, lerp(1.35, .082, e))); L.npath(c, L.loft(L.circle(lerp(.52, .262, e), 40), q), WH, 14, 1, seed=30); h = ease(u * 3 - 2); h > 0 and L.npath(c, C + A([(-3.95 + .107, -.03, -.107), (-3.95 + .369, -.03, -.369)]), WH, 11, h, seed=31); e > .55 and c.path([C + (-3.06, -.03, .42 * ease(u * 3 - 1.7)), C + (-3.06, -.03, -.42 * ease(u * 3 - 1.7))], GRN, 12, seed=31); f > .02 and (profile(c, C, I3, T, -9, k=f, face=False), txt('IN', .62).draw(c, C + A((-1.02 * f, -.03, 1.72 * f)), 1, GRN, f=lambda l: dict(k=f)))
+    else: hero(c, L.loft(BAR.P, B2)); searchbar(c, T, TJ, (tEx, at('Li', 0), at('Clinic', 0, tEx)), B2, tJ - 1., x0=-3.2)
 # ================================================================= 5  a result comes up out of the bar like toast; with AI, ten; the one that is left has a question on it; the bar becomes the telephone
 tUp = at('come up'); tWi = at('with AI'); tTen = at('10 times faster'); tQ = at('How do you get'); tDe = at('contact details'); tCa = at('Call the company'); tSp = at('speak to the owner'); tOwn = at('owner.', 0, tSp); tY = at("Yes, it's a grind")
 B3 = A((0, 0, 2.95)); HS = L.Loop(L.HANDSET * 1.0); HSC = A((-2.55, -.2, 6.1)); CK = .80; OWC = A((2.35, .1, 4.65)); CUP = 5.5
@@ -177,20 +181,20 @@ AI1 = Text('AI', .98)
 @shot(tLo + .3, tCa - .02)
 @L.shutter(3)
 def one_then_ten(c, t):
-    T = t + tLo + .3; L.still(c)
+    T = t + tLo + .3; L.still(c); L.with_him(c, T)
     if T > tCa - .02: return
-    C = the_bar_up(c, T); z0 = C[2] + .5; u = L.land(T - (tUp - .16), .46, .06); sp = L.land(T - (tTen - .34), .62, .05) * (1 - ease((T - tQ + .12) / .6)) if T > tTen - .34 else 0.; q = ease((T - tQ - .52) / .35)
+    C = the_bar_up(c, T); z0 = C[2] + .5; u = L.land(T - (tUp - .16), .46, .06); sp = L.land(T - (tTen - .34), .62, .05) * (1 - ease((T - tQ - .42) / .4)) if T > tTen - .34 else 0.; q = ease((T - tQ - .84) / .2)
     PV = A((0, .1, z0 - 1.6)); r_ = CUP - PV[2]                                 # ten cards that sat behind each other open like a hand of cards
     if sp > .004:
         for i in sorted(range(10), key=lambda i: -abs(i - 4.5)):
             a = (i - 4.5) * .178 * sp; k = CK * lerp(1, .74, min(1, sp)); rr = lerp(r_, r_ - .1, min(1, sp)); result(c, PV + (rr * math.sin(a), .3 - .02 * (5 - abs(i - 4.5)), rr * math.cos(a)), k, T, z0, R=rot(roll=a))
-    if u > 0 and sp <= .004: result(c, A((0, .1, lerp(z0 - DOORH * CK / 2 - .1, CUP, u))), CK, T, z0, tick=ease((T - tUp - .28) / .3) * (1 - q), ask=ease((T - tDe - .25) / .35), lines=1 - q)
+    if u > 0 and sp <= .004: result(c, A((0, .1, lerp(z0 - DOORH * CK / 2 - .1, CUP, u))), CK, T, z0, tick=ease((T - tUp - .28) / .3) * (1 - q), ask=ease((T - tQ - .95) / .2), lines=1 - q)
     hero(c, L.loft(BAR.P, C)); fade = 1 - ease((T - (tUp - .75)) / .55); fade > 0 and TJ.draw(c, C + (-3.2, -.02, -.42), fade, WH, align='l'); lens_ = 1 - ease((T - (tUp - .6)) / .4); lens_ > .05 and c.icon('lens', C + (-3.95, -.02, 0), .82 * lens_, WH, 14, 1, paper=False, seed=30)
     w = ease((T - tWi - .10) / .4); o = ease((T - tQ + .05) / .4); w > 0 and o < 1 and AI1.draw(c, C + (0, -.02, -.49), w, WH, p0=o)
 @shot(tCa - .02, tY - .05)
 @L.shutter(3)
 def ask_for_the_owner(c, t):
-    T = t + tCa - .02; L.still(c); L.ride(c, T, tY - .2)
+    T = t + tCa - .02; L.still(c); L.ride(c, T, tY - .2); T < tCa + 1. and L.with_him(c, T)
     if T > tY + .35: return
     u = seg(T, tCa - .02, .72); e = ease(u); z0 = B3[2] + .5; mv = ease((T - tCa - .15) / .75)
     g = ease((T - tOwn) / .25); C = A((0, .1, CUP)) * (1 - mv) + OWC * mv; result(c, C + (0, 0, .30 * bell_((T - tOwn + .05) / .3)), CK, T, lerp(z0, -9, mv), col=mix(WH, GRN, g), tick=ease((T - tOwn - .12) / .25), ask=1 - ease((T - tOwn + .15) / .2), lines=0.)
@@ -207,6 +211,11 @@ while x_ < 31:
 HQX = 36.; TW, TH = 3.6, 5.0; SK += [(HQX - TW / 2, 0)]; SK = L.resample(A(SK), 3000); SKX = np.maximum.accumulate(SK[:, 0]); GZ = 2.05
 BACK = np.array([(x + g2.uniform(-.5, .5), y, GZ) for y, st in ((9., 3.6), (17., 4.0), (27., 4.4), (39., 5.), (54., 6.0)) for x in np.arange(-20 - y, 56 + y * 1.2, st)]); HOUSE1 = [L.resample(L.house(1., 1.), 14), A([(-.13, .34), (.13, .34)]), A([(0, .47), (0, .21)])]; BHS = g2.uniform(1.7, 2.6, len(BACK)); TWR = L.Loop(L.rect(TW, TH)); WALLW, WALLH = 9.5, 5.35; WALL = L.Loop(L.rect(WALLW, WALLH)); WC = A((0, 0, 4.95))
 PTC = -.40; camx = lambda T: L.glide(T, (tL - .3, -4.), (tHu + 1.3, 15.), (tHd + .10, HQX + .2, 0), (tHd + .40, HQX))
+def opening(c, T, P):
+    """the front desk seen through a wall that is still opening: the set is squeezed into the frame and unfolds with it"""
+    lo, hi = P.min(0), P.max(0); k_ = c.cp; c.cp = c.cp - ((lo + hi) / 2 - WC) * (1, 0, 1)
+    with L.turned(c, WC, np.diag([(hi[0] - lo[0]) / WALLW, 1, (hi[2] - lo[2]) / WALLH])): sally(c, T)
+    c.cp = k_
 @shot(tL - .28, tLd + .05)
 @L.shutter(3)
 def hundreds_of_doors(c, t):
@@ -219,7 +228,7 @@ def hundreds_of_doors(c, t):
     if i1 - i0 > 3 and k > 0: P = L.loft(SK[i0:i1], (0, 0, GZ)); L.npath(c, P, GRN, HW * k, seed=7)
     pt = seg(T, tHd - .30, .55); q = A([(HQX - TW / 2, 0), (HQX - TW / 2, TH), (HQX + TW / 2, TH), (HQX + TW / 2, 0)]); 
     if pt > 0 and u <= 0: P = L.loft(q, (0, 0, GZ)); pt > .9 and L.paper(c, P); L.npath(c, np.r_[P, P[:1]], GRN, HW, ease(pt), seed=7)
-    if u > 0: e = ease(u); sc = c.px(L.loft(L.rect(TW, TH), (HQX, 0, GZ + TH / 2))); cp_ = c.cp, c.cr, c.cf; c.cam(); a0 = np.c_[(sc[:, 0] - W / 2) / Z, 0 * sc[:, 0], (H / 2 - sc[:, 1]) / Z]; hero(c, a0 * (1 - e) + L.loft(L.rect(WALLW, WALLH), WC) * e); c.cp, c.cr, c.cf = cp_
+    if u > 0: e = ease(u); sc = c.px(L.loft(L.rect(TW, TH), (HQX, 0, GZ + TH / 2))); cp_ = c.cp, c.cr, c.cf; c.cam(); a0 = np.c_[(sc[:, 0] - W / 2) / Z, 0 * sc[:, 0], (H / 2 - sc[:, 1]) / Z]; hero(c, a0 * (1 - e) + L.loft(L.rect(WALLW, WALLH), WC) * e); opening(c, T, a0 * (1 - e) + L.loft(L.rect(WALLW, WALLH), WC) * e); c.cp, c.cr, c.cf = cp_
     w_ = ease(seg(T, tHd + .02, .36)); o_ = ease((T - (tLd - .66)) / .26)
     if w_ > 0 and o_ < 1:
         for i in range(9): x, z = HQX + (i % 3 - 1) * .95, GZ + 1.75 + (i // 3) * 1.05; c.path(L.loft(L.rect(.5, .6), (x, -.02, z)), WH, 10, cl(w_ * 2 - .1 * i), p0=o_, seed=200 + i)
@@ -231,16 +240,16 @@ def deskphone(c, P, k=1., col=WH, up=0.):
 def ear(c, H, k=.30, roll=1.45, col=GRN): c.icon([list(map(tuple, L.HANDSET))], H, k, col, 17, 1, rot(roll=roll), seed=305)
 def bubble(c, C, w, h, p, col=WH, tail=(-1., -.55)):
     P = L.rect(w * p, h * p, .35 * p); k = [(-w * .30 * p, -h / 2 * p), (-(w / 2 + .35) * p, (-h / 2 + tail[1]) * p), (-w * .16 * p, -h / 2 * p)]; q = P[1:-1][P[1:-1][:, 1] > -h / 2 * p - 1]; X = L.loft(np.r_[[k[1]], [k[2]], q[::-1], [k[0]], [k[1]]], C); c.fill(c.px(X)); c.path(X, col, 13, seed=310)
-FL = WC[2] - WALLH / 2
+FL = WC[2] - WALLH / 2; BHD = A((0, .3, FL - 1.0 + (1.02 + 1.0 + .46) * 1.62))
 def sally(c, T):
     j = T > tOr + .34; up = (L.land(T - (tHi - .36), .46, .07) if T > tHi - .36 else 0.) * (1 - ease((T - tOr) / .32)) if not j else L.land(T - (tJi - .46), .46, .07) if T > tJi - .46 else 0.; talk = .5 + .5 * math.sin(T * 15) if tHi < T < tOr - .1 or tJi - .1 < T < tBo - .35 else 0.; no = ease((T - tBo - .05) / .3); lk = ease((T - tLe) / .5)
-    X = -1.9; Z = FL - .62 - 3.9 * (1 - up); H0 = A((X + 2.75, -.33, FL + 2.18)); pick = ease((T - tHi + .30) / .42) * (1 - ease((T - tOr + .06) / .34)) + ease((T - tJi + .36) / .42); dp = ease(seg(T, tLd + .02, .3)); hd = None
-    if up > 0:
+    X = -1.9; pe = ease((T - (tLd - .42)) / .3) * (T < tHi - .3); Z = FL - .62 - lerp(3.9, 2.62 + .10 * math.sin(T * 9) * ease((T - tLd) / .2), pe) * (1 - up); H0 = A((X + 2.75, -.33, FL + 2.18)); pick = ease((T - tHi + .30) / .42) * (1 - ease((T - tOr + .06) / .34)) + ease((T - tJi + .36) / .42); dp = ease(seg(T, tLd - .56, .34)); hd = None
+    if up > 0 or pe > .02:
       with L.only_above(c, FL + .05):
         d = doll(c, (X, .35, Z), 1.62, 1, tilt=.07 * math.sin(T * 1.7) + .12 * no, hands=((-.55, 1.35), (.66, 2.24)), look=(.5 * lk, .2 * no), brow=.35 * no, mouth=.55 - .4 * no + .25 * talk, hair=0, sit=True); hd = d['head']; c.path(L.loft(L.circle(.33, 20), hd + (-.30, .02, .95)), WH, 13, seed=320) if not j else [c.path(hd + A(q), WH, 13, seed=318 + i) for i, q in enumerate(([(-.62, .02, .34), (-1.02, .02, .10), (-1.12, .02, -.40), (-.98, .02, -.86)], [(-.52, .02, .46), (-1.28, .02, .20), (-1.38, .02, -.45), (-.98, .02, -.86)]))]; c.path([hd + (-.60, 0, .30), hd + (-.2, 0, .56), hd + (.34, 0, .48), hd + (.64, 0, .16)], WH, 12, seed=321)
     q = L.loft(L.rect(6.4, 1.62), (X + .75, -.25, FL + .81)); dp > .5 and c.fill(c.px(q)); c.path(q, WH, 14, dp, seed=322); L.npath(c, [(X - 2.2, -.27, FL + 1.22), (X + 3.7, -.27, FL + 1.22)], WH, 11, dp, seed=323)
-    if dp > .3: k = ease(seg(T, tLd + .12, .28)); k > 0 and deskphone(c, A((X + 2.75, -.3, FL + 1.62)), 1.05 * k)
-    H1 = (hd if hd is not None else A((X, 0, FL))) + (.98, -.10, -.05); H = H0 * (1 - pick) + H1 * pick + (0, 0, .5 * bell_(pick)); k = ease(seg(T, tLd + .16, .28)); ring = .06 * math.sin(T * 46) * (ease((T - tLd - .3) / .1) * (1 - ease((T - tHi + .34) / .06)) + ease((T - tOr - .26) / .06) * (1 - ease((T - tJi + .38) / .06)))
+    if dp > .3: k = ease(seg(T, tLd - .38, .3)); k > 0 and deskphone(c, A((X + 2.75, -.3, FL + 1.62)), 1.05 * k)
+    H1 = (hd if hd is not None else A((X, 0, FL))) + (.98, -.10, -.05); H = H0 * (1 - pick) + H1 * pick + (0, 0, .5 * bell_(pick)); k = ease(seg(T, tLd - .34, .3)); ring = .06 * math.sin(T * 46) * (ease((T - tLd) / .1) * (1 - ease((T - tHi + .34) / .06)) + ease((T - tOr - .26) / .06) * (1 - ease((T - tJi + .38) / .06)))
     if k > 0: ear(c, H, .34 * k, 1.42 * pick + ring); L.npath(c, L.coil(H + (A((.24, 0, -.62)) * pick + A((.72, 0, 0)) * (1 - pick)), A((X + 3.32, -.3, FL + 1.75)), .10, 6, .22), GRN, 11, k, seed=324)
     s = T - tHo2 + .12; k = min(1.08, L.land(s, .38, .07)) * (1 - ease((T - tBo + .02) / .22))
     if s > 0 and k > .03:
@@ -248,9 +257,11 @@ def sally(c, T):
         c.oP = D_; c.oR = m0[0] * k; bubble(c, C, 4.3, 1.9, 1.)
         for i, w in enumerate(('HOW CAN', 'I HELP?')): txt(w, .62).draw(c, C + (0, -.05, .10 if i == 0 else -.72), 1, WH, f=lambda l, i=i: dict(p=seg(T, tHo2 + .30 * i + .045 * l['i'], .1)))
         c.oR, c.oP = m0
-def boss(c, T):
-    pk = ease((T - tBs - .10) / .34); X = 0.; Z = FL - 1.0; nod = .10 * damp(T - tBs - .44, 2, 5) if T > tBs + .44 else 0.; hx = lambda a, b: tuple(A(a) * (1 - pk) + A(b) * pk)
-    d = doll(c, (X, .3, Z), 1.62, 1, tilt=nod, hands=((-.95, 1.62), hx((.95, 1.62), (.66, 2.30))), look=(0, .1), brow=-.55, mouth=.15 + .5 * pk, hair=1, tie=True, sit=True); hd = d['head']; H0, H1 = A((2.05, -.35, FL + 2.28)), hd + (.86, -.10, -.08); H = H0 * (1 - pk) + H1 * pk + (0, 0, .5 * bell_(pk)); ear(c, H, .34, 1.45 * pk)
+def boss(c, T, body=True):
+    pk = ease((T - tBs - .10) / .34) * (1 - ease((T - (tAll + .34)) / .3)); X = 0.; Z = FL - 1.0; nod = .10 * damp(T - tBs - .44, 2, 5) if T > tBs + .44 else 0.; hx = lambda a, b: tuple(A(a) * (1 - pk) + A(b) * pk)
+    if not body: hd = BHD
+    else: d = doll(c, (X, .3, Z), 1.62, 1, tilt=nod, hands=((-.95, 1.62), hx((.95, 1.62), (.66, 2.30))), look=(0, .1), brow=-.55, mouth=.15 + .5 * pk, hair=1, tie=True, sit=True); hd = d['head']
+    H0, H1 = A((2.05, -.35, FL + 2.28)), hd + (.86, -.10, -.08); H = H0 * (1 - pk) + H1 * pk + (0, 0, .5 * bell_(pk)); ear(c, H, .34, 1.45 * pk)
     q = L.loft(L.rect(7.6, 1.78), (0, -.25, FL + .89)); c.fill(c.px(q)); c.path(q, WH, 14, seed=332); n = L.loft(L.rect(3.0, .98), (0, -.32, FL + .9)); c.path(n, WH, 12, seed=333); txt('BOSS', .66).draw(c, (0, -.36, FL + .57), 1, GRN)
     L.npath(c, L.coil(H + A((0, 0, -.3)) if pk > .5 else H + A((.7, 0, 0)), (3.3, -.35, FL + 1.82), .11, 7, .2), GRN, 11, 1, seed=324)
 @shot(tLd + .05, tAll + .34)
@@ -264,27 +275,33 @@ def let_me_speak_to_the_boss(c, t):
         return g
     c.oy = .25 * math.sin(2 * ang) * (tBs - 1 < T < tBs + .3); L.set_turn(c, C, ang, side(sally), side(boss))
 # ================================================================= 9  a wall becomes a row; what is needed drops into it; the row becomes a sheet to the horizon
-ROWW, ROWH = 9.7, 1.75; ROWC = A((0, 0, 5.45)); tN = at('their name'); tNb = at('number', 1); tEm = at('email'); tCm = at('company name'); tLg = at('log this'); tSh = at('sheet'); tAI = at('Use AI') + .12
-CELL = [-3.64, -1.21, 1.21, 3.64]; WHAT = [('person', tN + .45, 1.25), ('phone', tNb + .06, 1.30), ('envelope', tEm + .06, 1.25), ('clinic', tCm + .10, 1.22)]; LAYA = lambda T: lerp(-.74, -.98, ease((T - tSh + .3) / .5))
+ROWW, ROWH = 9.7, 1.75; ROWC = A((0, 0, 5.45)); tN = at('their name'); tNb = at('number', 1); tEm = at('email'); tCm = at('company name'); tLg = at('log this'); tSh = at('sheet'); tAI = tUse + .40
+CELL = [-3.64, -1.21, 1.21, 3.64]; WHAT = [('person', tN + .06, 1.25), ('phone', tNb + .06, 1.30), ('envelope', tEm + .06, 1.25), ('clinic', tCm + .10, 1.22)]; LAYA = lambda T: lerp(-.74, -.98, ease((T - tSh + .3) / .5))
 def the_cells(c, T, C, R, k=1., out=0.):
-    for i, x in enumerate((-2.42, 0, 2.42)): p = ease(seg(T, tAll + .72 + .09 * i, .35)) * (1 - out); p > 0 and L.npath(c, A([(x, -.01, ROWH / 2), (x, -.01, -ROWH / 2)]) @ R.T + C, WH, 12, p, seed=340 + i)
+    for i, x in enumerate((-2.42, 0, 2.42)): p = ease(seg(T, tAll + .42 + .07 * i, .3)) * (1 - out); p > 0 and L.npath(c, A([(x, -.01, ROWH / 2), (x, -.01, -ROWH / 2)]) @ R.T + C, WH, 12, p, seed=340 + i)
     for i, (n, ti, sz) in enumerate(WHAT):
+        if i == 0 and T < ti: continue
         u = (T - ti + .42) / .42
         if u <= 0: continue
         h = T - ti; q = 1 - .22 * damp(h, 3.0, 8) if h > 0 else 1.05; z = 6.2 * (1 - min(1, u) ** 2); P = C + R @ A((CELL[i], -.05, z - .5 * sz * (1 - q))); st = [[(a / q ** .5, b * q) for a, b in s_] for s_ in ICON[n]]; c.icon(st, P, sz * k * (1 - out) + .001, WH, 14, 1 if out < .95 else 0, R @ rot(roll=.5 * (1 - min(1, u)) * (1 if i % 2 else -1)), paper=u < 1, seed=345 + 5 * i)
+def first_name(c, T, C):
+    """the boss's own head flies off as the first thing on the list"""
+    t0, t1 = tAll + .34, WHAT[0][1]; u = seg(T, t0, t1 - t0); e = ease(u)
+    if u >= 1: return
+    sz = lerp(4.0, WHAT[0][2], e); P = L.toss(BHD - (0, 0, 1.2), C + A((CELL[0], -.05, 0)), e, .55); c.icon(ICON['person'], P, sz, WH, 14, 1, paper=u > .5, seed=345); f = 1 - ease(u * 3); f > .05 and [c.path([P + A((x, -.03, .3 * sz + .07 * f)), P + A((x, -.03, .3 * sz - .07 * f))], WH, 18 * f, seed=356 + i) for i, x in enumerate((-.17, .33))]
 @shot(tAll + .34, tAI - .02)
 @L.shutter(3)
 def the_row_and_the_sheet(c, t):
-    T = t + tAll + .34; L.still(c)
+    T = t + tAll + .34; L.still(c); L.with_him(c, T)
     if T > tAI - .02: return
     e = ease((T - (tAll + .34)) / .7); lay = ease((T - (tLg - .22)) / .7); dip = sum(-.16 * damp2(T - ti) for _, ti, _ in WHAT); C = (WC * (1 - e) + ROWC * e + (0, 0, dip)) * (1 - lay) + A((0, 0, 2.55)) * lay; R = rot(0, LAYA(T) * lay)
-    n = 1000 * L.glide(T, (tLg + .02, 0.), (tSh - .28, .009), (tSh + .16, 1.)) * (1 - ease((T - (tAI - .16)) / .14)); 
+    n = 1000 * L.glide(T, (tLg + .02, 0.), (tSh - .28, .009), (tSh + .16, 1.)) * (1 - ease((T - (tAI - .12)) / .1)); 
     if n > .05: the_rows(c, C, R, n)
     P = A([(x, 0, z) for x, z in L.rect(lerp(WALLW, ROWW, e), lerp(WALLH, ROWH, e))]) @ R.T + C; hero(c, P)
-    fold = ease((T - (tAll + .34)) / .5)
+    first_name(c, T, C); fold = ease((T - (tAll + .34)) / .5)
     if fold < .995:                                                             # the boss and his desk fold flat onto the bottom line
         k_ = c.cp; c.cp = c.cp - (C - (0, 0, lerp(WALLH, ROWH, e) / 2) - (0, 0, FL)) * (0, 0, 1)
-        with L.turned(c, (0, 0, FL), L.flat(1 - fold)): boss(c, T)
+        with L.turned(c, (0, 0, FL), L.flat(1 - fold)): boss(c, T, False)
         c.cp = k_
     the_cells(c, T, C, R)
 damp2 = lambda x: math.exp(-6 * x) * math.sin(2 * pi * 2.3 * x) if x > 0 else 0.
@@ -315,7 +332,7 @@ def ai_box(c, C, s, p, T=0., listen=0.):
 @shot(tAI - .02, tBm - .06)
 @L.shutter(3)
 def plug_it_in(c, t):
-    T = t + tAI - .02; L.still(c)
+    T = t + tAI - .02; L.still(c); L.with_him(c, T)
     if T > tBm - .06: return
     u = seg(T, tAI - .02, .85); e = ease(u); k = L.land(T - (tMk - .62), .5, .05) if T > tMk - .62 else 0.; jo = .16 * damp2(T - tPh + .02) * 2; b = ease(seg(T, tAI + .28, .5))
     if e < 1: the_cells(c, T, ROWP, rot(0, -1.0), 1., ease(u * 2.6))
@@ -376,7 +393,8 @@ def one_pin_again(c, t):
         for i in range(7): z = lerp(slotz(i), LC[2], g); contact(c, A((0, -.05, lerp(z, C[2], g))), i, I3, 1., 1 - .15 * g, 1 - .97 * g)
     0 <= hit < 1.4 and c.shock(TIP3, hit, .5, GRN); q = ease((T - at('for you') + .15) / .8); q > 0 and txt('1,000 CLINICS', .95).draw(c, (0, 0, 6.55), q, WH)
 # ================================================================= the camera on him
-cam(0, 1.02, d=0); cam(.05, .84, d=tK + .3); cam(tG - .78, 1.0, d=1.0); cam(tM, .95, d=.9); cam(tH - .05, .98, d=1.0); cam(tHo, .92, d=1.2); cam(tLi - .8, 1.0, d=1.2); cam(tJ - .1, 1.0, d=.85); cam(tDi - .3, 1.06, d=5.5); cam(tLo - .35, .92, d=.95); cam(tTen - .4, .84, d=.7); cam(tQ - .1, .93, d=.9)
-cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); cam(tAI - .05, 1.0, d=.9); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
-L.lift(.05, 1.5, tK + .3); L.lift(tG - .80, 0., 1.05); L.lift(tLg - .1, 1.0, .9); L.lift(tAI - .1, 0., .95)      # the crane: he sinks a little while the world behind him opens
+cam(0, 1.02, d=0); cam(.05, .84, d=tK + .3); cam(tG - .78, 1.0, d=1.0); cam(tM, .95, d=.9); cam(tH - .05, .98, d=1.0); L.closeup(C1a, C1b, .95, .70, .66); cam(tLi - .8, 1.0, d=1.2); cam(tJ - .1, 1.0, d=.85); cam(tDi - .3, 1.06, d=5.5); cam(tLo - .35, .92, d=.95); cam(tTen - .4, .84, d=.7); L.closeup(C2a, C2b, .96, .68, .68)
+cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); L.closeup(C3a, C3b, 1.0, .66, .80); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
+L.lift(.05, 1.5, tK + .3); L.lift(tG - .80, 0., 1.05); L.lift(tLg - .1, 1.0, .9); L.lift(C3a - .14, 0., .56)      # the crane: he sinks a little while the world behind him opens
 HID = L.hide_cuts()
+L.tame(45.2, tAll + .5, .36)                                                      # the line is green enough: a third less of it on the walls
