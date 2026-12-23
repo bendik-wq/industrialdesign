@@ -51,14 +51,14 @@ def _solve(C, nC, S, X, V, P, inv_h, press, mu):
             vx, vz = V[j, 0] - V[j, 2] * bz - V[i, 0] + V[i, 2] * az, V[j, 1] + V[j, 2] * bx - V[i, 1] - V[i, 2] * ax; vt = vx * tx + vz * tz; old = C[k, o + 8]; new = min(mu * C[k, o + 7], max(-mu * C[k, o + 7], old - mt * vt)); q = new - old; C[k, o + 8] = new
             V[i, 0] -= mi * q * tx; V[i, 1] -= mi * q * tz; V[i, 2] -= qi * q * (ax * tz - az * tx); V[j, 0] += mj * q * tx; V[j, 1] += mj * q * tz; V[j, 2] += qj * q * (bx * tz - bz * tx)
 @njit(cache=True)
-def tumble(X0, V0, H, t0, walls, seconds, goal, g=33., rate=96, sub=4, fps=48, mu=.35, e=.12, up=60., damp=5., maxv=16., pull=0., reach=1.5, near=.55):
-    """n boxes (half sizes H) that come in at their own time t0 with place X0 (x, z, turn) and speed V0, among fixed boxes walls (x, z, half w, half h). up = how strongly a box wants to lie the right way up. goal (x, z, turn) = where a box would like to end; within `reach` above it, it is drawn there with strength `pull` and the pile does the rest. -> their track (frames, n, 3) at fps, and the push each one felt"""
+def tumble(X0, V0, H, t0, tl, pw, walls, seconds, goal, g=33., rate=96, sub=4, fps=48, mu=.35, e=.12, up=60., damp=5., maxv=16., pull=0., near=.2, stiff=1.):
+    """n boxes (half sizes H) that come in at their own time t0 with place X0 (x, z, turn) and speed V0, among fixed boxes walls (x, z, half w, half h). up = how strongly a box wants to lie the right way up. goal (x, z, turn) = where a box would like to end, tl = when. In the air it slows down sideways (pw = how suddenly) and passes the others in depth; from `near` above its goal on it is a heavy box among boxes, drawn there with strength `pull`. -> their track (frames, n, 3) at fps, and the push each one felt"""
     n, m = len(X0), len(walls); N = n + m; X, V, P = np.zeros((N, 3)), np.zeros((N, 3)), np.zeros((N, 4)); on, rest = np.zeros(N, np.uint8), np.zeros(N); im, ii = np.zeros(n), np.zeros(n)
     for i in range(n): P[i, 0], P[i, 1] = H[i, 0], H[i, 1]; M = H[i, 0] * H[i, 1] * 4; im[i] = 1 / M; ii[i] = 3 / (M * (H[i, 0] ** 2 + H[i, 1] ** 2))
     for i in range(m): X[n + i, 0], X[n + i, 1], P[n + i, 0], P[n + i, 1] = walls[i]; on[n + i] = 1
     dt = 1. / rate; h = dt / sub; inv_h = 1 / h; F = int(seconds * fps) + 1; out = np.full((F, n, 3), np.nan, np.float32); hit = np.zeros((F, n), np.float32); cap = 5 * N; C, D = np.zeros((cap, 32)), np.zeros((cap, 32)); nC = 0; old = np.full((N, N), -1, np.int32); q = np.zeros(10); margin = .03
     soft = np.zeros((2, 3))
-    for k, hz in enumerate((min(30., .25 * rate * sub), min(60., .5 * rate * sub))): om = 2 * math.pi * hz; a1 = 20. + h * om; a2 = h * om * a1; a3 = 1 / (1 + a2); soft[k] = (om / a1, a2 * a3, a3)
+    for k, hz in enumerate((min(30. * stiff, .25 * rate * sub), min(60. * stiff, .5 * rate * sub))): om = 2 * math.pi * hz; a1 = 20. + h * om; a2 = h * om * a1; a3 = 1 / (1 + a2); soft[k] = (om / a1, a2 * a3, a3)
     steps = int(seconds * rate) + 1; every = rate // fps; vn0 = np.zeros((cap, 2))
     for s in range(steps):
         t = s * dt
@@ -76,7 +76,7 @@ def tumble(X0, V0, H, t0, walls, seconds, goal, g=33., rate=96, sub=4, fps=48, m
             ri = math.sqrt(P[i, 0] ** 2 + P[i, 1] ** 2)
             for j in range(i + 1, N):
                 if not on[j] or (rest[i] > .4 and (j >= n or rest[j] > .4)): continue
-                if pull > 0 and j < n and (X[i, 1] > goal[i, 1] + near or X[j, 1] > goal[j, 1] + near): continue          # still in the air: they pass each other in depth
+                if pull > 0 and (X[i, 1] > goal[i, 1] + near or (j < n and X[j, 1] > goal[j, 1] + near)): continue          # still in the air
                 if j < n:
                     r = ri + math.sqrt(P[j, 0] ** 2 + P[j, 1] ** 2) + margin
                     if abs(X[i, 0] - X[j, 0]) > r or abs(X[i, 1] - X[j, 1]) > r: continue
@@ -104,7 +104,8 @@ def tumble(X0, V0, H, t0, walls, seconds, goal, g=33., rate=96, sub=4, fps=48, m
             for i in range(n):
                 if P[i, 2] == 0: continue
                 a = X[i, 2] - goal[i, 2]; a -= 2 * math.pi * round(a / (2 * math.pi)); V[i, 1] -= g * h
-                if pull > 0 and X[i, 1] < goal[i, 1] + reach: V[i, 0] += h * (pull * (goal[i, 0] - X[i, 0]) - 1.5 * math.sqrt(pull) * V[i, 0])
+                if pull > 0 and X[i, 1] > goal[i, 1] + near: u = max(0., 1 - (t - t0[i]) / (tl[i] - t0[i])); V[i, 0] = -pw[i] * (X0[i, 0] - goal[i, 0]) * u ** (pw[i] - 1) / (tl[i] - t0[i])
+                elif pull > 0: V[i, 0] += h * (pull * (goal[i, 0] - X[i, 0]) - 1.5 * math.sqrt(pull) * V[i, 0])
                 V[i, 2] += h * (-up * a - damp * V[i, 2]); v = math.sqrt(V[i, 0] ** 2 + V[i, 1] ** 2)
                 if v > maxv: V[i, 0] *= maxv / v; V[i, 1] *= maxv / v
             for k in range(nC):                                                 # start from what held last time
@@ -170,3 +171,113 @@ def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apa
         for k in np.flatnonzero(free): put([k], lv[k])
     c._do(f)
 _DU2 = np.random.default_rng(12).normal(0, 1, (997, 4, 2)).clip(-2, 2)
+# ---------------------------------------------------------------- the runner: one row of numbers per moment, everything in body heights (1 = from sole to crown)
+PX, PZ, HIP, LEAN, TILT, FLX, FLZ, FRX, FRZ, AL, BL, AR, BR, SPIN, SQ, HX, HZ, DIR, TL, TR, EYX, EYZ, LID, BROW, MOUTH, ALPHA = range(26); NP = 26
+LEG, ARM, TORSO, RH = .205, .165, .27, .172
+def stand(x=0., z=0., d=1, **k):
+    """a figure at rest. k: any of the names above in small letters"""
+    p = np.zeros(NP); p[[PX, PZ, HIP, SQ, DIR, FLX, FLZ, FRX, FRZ, AL, BL, AR, BR, ALPHA]] = x, z, .395, 1, d, x - .07 * d, z, x + .07 * d, z, .12, .25, -.10, .25, 1
+    for n, q in k.items(): p[globals()[n.upper()]] = q
+    return p
+def _bend(a, b, L, side):
+    """middle joint of two bones L from a to b, bent to one side (n, 2)"""
+    v = b - a; d = np.maximum(np.hypot(v[:, 0], v[:, 1]), 1e-6); h = np.sqrt(np.maximum(0, L * L - np.minimum(d, 2 * L * .999) ** 2 / 4)); return (a + b) / 2 + np.c_[-v[:, 1], v[:, 0]] / d[:, None] * (h * side)[:, None]
+def body(P):
+    """rows of numbers (n, NP) -> the joints of n figures: dict of (n, 2) points in world units of one body height"""
+    P = np.atleast_2d(P); d, sp = P[:, DIR], P[:, SPIN]; hip = np.c_[P[:, PX], P[:, PZ] + P[:, HIP]]; ang = P[:, LEAN] * d; up = np.c_[np.sin(ang - sp), np.cos(ang - sp)]; sq = P[:, SQ][:, None]; ne = hip + up * TORSO * sq; a2 = ang + P[:, TILT] * d; u2 = np.c_[np.sin(a2 - sp), np.cos(a2 - sp)]; hd = ne + u2 * (RH * sq + .012)
+    fl, fr = P[:, [FLX, FLZ]], P[:, [FRX, FRZ]]; sh = ne - up * .035
+    def arm(a, b): t = a * d - sp; e = sh + np.c_[np.sin(t), -np.cos(t)] * ARM; t2 = (a + b) * d - sp; return e, e + np.c_[np.sin(t2), -np.cos(t2)] * ARM
+    el, hl = arm(P[:, AL] + 0, P[:, BL]); er, hr = arm(P[:, AR] + 0, P[:, BR]); toe = lambda f, a: f + np.c_[np.cos(a - sp * d) * d, np.sin(a - sp * d) * 1.] * .085; lim = lambda f: hip + (f - hip) * np.minimum(1, 2 * LEG * .998 / np.maximum(np.hypot(*(f - hip).T), 1e-6))[:, None]; fl, fr = lim(fl), lim(fr)
+    return dict(hip=hip, neck=ne, head=hd, sh=sh, kl=_bend(hip, fl, LEG, d), fl=fl, tl=toe(fl, P[:, TL]), kr=_bend(hip, fr, LEG, d), fr=fr, tr=toe(fr, P[:, TR]), el=el, hl=hl, er=er, hr=hr, a2=a2 - sp, sq=P[:, SQ], hair=P[:, [HX, HZ]], d=d, look=P[:, [EYX, EYZ]], lid=P[:, LID], brow=P[:, BROW], mouth=P[:, MOUTH], alpha=P[:, ALPHA])
+def _soft(a, k, b, n=9): u = np.linspace(0, 1, n)[:, None]; q = 2 * k - (a + b) / 2; return (1 - u) ** 2 * a + 2 * u * (1 - u) * (q * .8 + k * .2) + u * u * b
+HAIR = np.array([(.80, .56), (.98, .74), (1.16, 1.02), (1.02, 1.30), (.62, 1.36), (.10, 1.26), (-.45, 1.06), (-.88, .62), (-1.05, .10), (-.86, .30), (-.55, .62), (-.05, .78), (.40, .72)])      # his quiff, in head radii, looking right
+def figure(c, v, P, size=1., col=WH, w=None, at=(0., 0.), paper=CARD, face=True, seed=0):
+    """one runner drawn with the pen. P = one row (stand, a run ...), size = body height in world units, `at` = where its own (0, 0) sits in the world"""
+    J = body(P); k = size * v.k; m = 200 * k; w = (10.5 * (m / 124) ** .58 if w is None else w); q = {n: v.px(np.asarray(J[n]) * size + np.asarray(at, float))[0] for n in ('hip', 'neck', 'head', 'sh', 'kl', 'fl', 'tl', 'kr', 'fr', 'tr', 'el', 'hl', 'er', 'hr')}; d, sq, al = J['d'][0], J['sq'][0], J['alpha'][0]
+    if al <= .02: return q
+    cc = col if al >= .99 else mix(paper, col, al); L = lambda *z, k_=1., s=0: c.pen(np.asarray(z, float), cc, w * k_, seed=seed + s, wob=.45)
+    L(*_soft(q['sh'], q['el'], q['hl']), k_=.92, s=1); L(*_soft(q['hip'], q['kl'], q['fl']), q['tl'], s=2); L(q['hip'], q['neck'], k_=1.12, s=3); L(*_soft(q['hip'], q['kr'], q['fr']), q['tr'], s=4)
+    a = J['a2'][0]; ux, uz = np.array((math.cos(a) * d, math.sin(a) * d)), np.array((math.sin(a), -math.cos(a))); r = RH * m; X = lambda p: q['head'] + np.asarray(p, float).reshape(-1, 2)[:, :1] * ux * r / math.sqrt(sq) + np.asarray(p, float).reshape(-1, 2)[:, 1:] * uz * r * sq      # head frame: x to the face, y up
+    t = np.linspace(0, 2 * math.pi, 25); ring = X(np.c_[np.cos(t), np.sin(t)]); c.fill(ring, paper); c.pen(ring, cc, w, seed=seed + 5, wob=.4)
+    lag = J['hair'][0] * (d, 1); g = np.clip((HAIR[:, 1] - .55) / .8, 0, 1)[:, None]; h = HAIR + g * lag; h = np.r_[h, h[:1]]; from_ = _chaikin(h); c.fill(X(from_), cc)
+    if face and r > 24:
+        lk = J['look'][0]; o = max(.08, 1 - J['lid'][0]); ew, eh = .115, .21 * o
+        for s in (-1, 1):
+            e = np.array((.36 + s * .27 + lk[0] * .16, -.10 + lk[1] * .16))
+            if o > .15: c.fill(X(np.c_[e[0] + ew * np.cos(t), e[1] + eh * np.sin(t)]), cc)
+            else: c.pen(X([e + (-.15, 0), e + (0, -.05), e + (.15, 0)]), cc, w * .62, seed=seed + 7, wob=.3)
+            b = J['brow'][0]
+            if abs(b) > .05 and r > 40: y = e + (0, .36); c.pen(X([y + (-.17, .10 * b * s), y + (.17, -.10 * b * s)]), cc, w * .62, seed=seed + 8 + s, wob=.3)
+        u = J['mouth'][0]
+        if abs(u) > .05 and r > 40: y = np.array((.36 + lk[0] * .14, -.56)); c.pen(X([y + (-.17, .09 * u), y + (0, -.06 * u), y + (.17, .09 * u)]), cc, w * .62, seed=seed + 11, wob=.3)
+    L(*_soft(q['sh'], q['er'], q['hr']), k_=.92, s=6); return q
+def _chaikin(P, n=2):
+    for _ in range(n): a, b = P[:-1], P[1:]; q = np.empty((2 * len(a), 2)); q[0::2], q[1::2] = .75 * a + .25 * b, .25 * a + .75 * b; P = np.r_[q, q[:1]]
+    return P
+# ---------------------------------------------------------------- the game: a tiny platformer. Numbers are body heights and seconds; the proportions come from the great hard platformers (fast run, held jump, half gravity at the top, a moment of grace after the edge)
+VRUN, ACC, JUMP, GUP, GDN, GRACE = 7.6, 34., 13.6, 40., 78., .085
+@njit(cache=True)
+def _foot(st, ph0, ph1, fr, x, v, f, reach, S, z, lift, dt):
+    """one foot. st = (x, z, planted 0/1, x where it left the ground relative to the body); a planted foot stays exactly where it was put down"""
+    a, b = ph0 - math.floor(ph0), ph1 - math.floor(ph1)
+    if b < fr:                                                                   # on the ground
+        if st[2] == 0: st[0], st[2] = x + reach, 1.
+        st[1] = z
+    else:
+        if st[2] == 1: st[2], st[3] = 0., st[0] - x
+        u = (b - fr) / (1 - fr); e = u * u * (3 - 2 * u); st[0] = x + st[3] + (reach - st[3]) * e; k = min(1., u / .42) if u < .42 else max(0., (1 - u) / .58); st[1] = z + lift * k * k * (3 - 2 * k)
+@njit(cache=True)
+def play(x0, wait, vk, press, hold, edge, far, deep, th, seconds, fps=48, seed=0, skid=0.):
+    """one attempt, from input to pixels. He waits, runs (vk = his top speed, 1 = normal), presses jump at x = press (may be a little past the edge: grace), holds it for `hold` seconds, is hit at second th (< 0: never). skid > 0: brakes at the edge for so long first. Ground: x < edge and x > far at z = 0. -> rows (frames, NP), [time of jump, x, z, vx, vz at the hit]"""
+    H = 240; dt = 1. / H; n = int(seconds * fps) + 1; out = np.zeros((n, 26)); info = np.zeros(8); info[0] = -1; np.random.seed(seed); wob = np.random.random(8)
+    x, z, vx, vz, ph, crouch, sq, vsq, lean, air, jt, held, spin, om = x0, 0., 0., 0., .22 + .5 * (seed % 2), 0., 1., 0., 0., 0, -1., 0., 0., 0.; hx = hz = vhx = vhz = 0.; ovx, ovz = 0., 0.; L, R = np.array([x0 - .07, 0., 1., 0.]), np.array([x0 + .07, 0., 1., 0.]); al, ar, bl, br = .12, -.10, .25, .25; ready = -1.; grace = 0.; k_ = 0; hit = False; fl, fr_ = np.zeros(2), np.zeros(2); til = 0.; bl_ = 0.
+    for s in range(n * H // fps):
+        t = s * dt
+        if s % (H // fps) == 0 and k_ < n:
+            o = out[k_]; k_ += 1; r = min(1., abs(vx) / VRUN); bob = .028 * math.cos(4 * math.pi * ph) * r if air == 0 else 0.; o[0], o[1] = x, z; o[2] = .395 - .045 * r - crouch - bob if air == 0 else .37; o[3], o[4] = lean, til; o[5], o[6], o[7], o[8] = L[0], L[1], R[0], R[1]; o[9], o[10], o[11], o[12] = al, bl, ar, br; o[13], o[14], o[15], o[16], o[17] = spin, sq, hx, hz, 1.; o[25] = 1.; o[18] = -math.asin(min(.75, max(0., L[1]) * 9)) if air == 0 else -.45; o[19] = -math.asin(min(.75, max(0., R[1]) * 9)) if air == 0 else -.45; o[20] = .5
+            if hit:
+                o[22] = 1.; o[25] = max(0., 1 - max(0., t - th - .28) / .42)
+        if not hit and th >= 0 and t >= th:                                      # the NO
+            hit = True; info[1], info[2], info[3], info[4], info[5] = t, x, z, vx, vz; vx, vz = -3.2 - 1.5 * wob[0], 3.4 + 1.6 * wob[1]; om = 4.5 + 5. * wob[2]; air = 2; vsq = -9.
+        if hit:
+            q = t - th; vz -= GDN * .62 * dt; vz = max(vz, -17.); x += vx * dt; z += vz * dt; spin += om * dt; om *= 1 - .5 * dt; f = 1 - math.exp(-q / .05); g_ = 1 - math.exp(-max(0., q - .09) / .11); w1, w2 = math.sin(q * 23 + wob[3] * 6), math.sin(q * 19 + wob[4] * 6)
+            lean = lean + (.75 * (1 - g_) - .35 * g_ - lean) * min(1., dt * 40); til = .5 * (1 - g_) - .5 * g_; al += (1.5 * (1 - g_) + (2.5 + .4 * w1) * g_ - al) * min(1., dt * 30); ar += (1.3 * (1 - g_) + (2.0 + .4 * w2) * g_ - ar) * min(1., dt * 30); bl, br = .2 + .5 * g_, .1 + .5 * g_
+            a, b = .95 * (1 - g_) + (1.35 + .25 * w2) * g_, .75 * (1 - g_) + (.8 + .25 * w1) * g_; r1, r2 = .39 - .06 * g_, .39 - .1 * g_; fl[0] += (r1 * math.sin(a) - fl[0]) * min(1., dt * 35); fl[1] += (-r1 * math.cos(a) - fl[1]) * min(1., dt * 35); fr_[0] += (r2 * math.sin(b) - fr_[0]) * min(1., dt * 35); fr_[1] += (-r2 * math.cos(b) - fr_[1]) * min(1., dt * 35)
+            c, w = math.cos(spin), math.sin(spin); hzp = z + .37; L[0], L[1] = x + c * fl[0] + w * fl[1], hzp - w * fl[0] + c * fl[1]; R[0], R[1] = x + c * fr_[0] + w * fr_[1], hzp - w * fr_[0] + c * fr_[1]; L[2] = R[2] = 0.
+        elif air == 0:
+            go = t >= wait; want = VRUN * vk if go else 0.; brake = skid > 0 and x > edge - 1.15 and ready < 0
+            if brake: want = 0.; bl_ += dt; go = False
+            if brake and bl_ > skid: ready = t; brake = False
+            if ready >= 0 and skid > 0: want = VRUN * vk
+            dv = want - vx; a = max(-46., min(ACC, dv * H)); vx += a * dt; ox = x; x += vx * dt; v = abs(vx); r = min(1., v / VRUN); S = .62 + 1.12 * r; ph1 = ph + (x - ox) / S; f = .62 - .27 * r
+            if v > .02: _foot(L, ph, ph1, f, x, v, 0, .5 * f * S * (.92 - .08 * r), S, 0., .06 + .27 * r, dt); _foot(R, ph + .5, ph1 + .5, f, x, v, 0, .5 * f * S * (.92 - .08 * r), S, 0., .06 + .27 * r, dt)
+            ph = ph1; lt = .10 * r + .26 * a / ACC * (1 if a > 0 else .9) + .03 * math.sin(2 * math.pi * ph * 2); lean += (lt - lean) * min(1., dt * 16); til = -.55 * lean; A = .25 + .78 * r; sw = math.sin(2 * math.pi * ph + .35); k = min(1., v / 1.2); al += ((-A * sw * k + .12 * (1 - k)) - al) * min(1., dt * 40); ar += ((A * sw * k - .10 * (1 - k)) - ar) * min(1., dt * 40); bl = .25 + 1.25 * r; br = bl
+            if brake: al += (1.9 + .9 * math.sin(t * 17) - al) * min(1., dt * 18); ar += (1.9 + .9 * math.cos(t * 17) - ar) * min(1., dt * 18); lean += (-.42 - lean) * min(1., dt * 14)
+            pre = press - vx * .062                                              # he gathers himself two or three frames before he leaves the ground
+            if go and x >= pre and press < 90 and jt < 0 and (x < edge + .02 or grace > 0): crouch += (.115 - crouch) * min(1., dt * 55); sq += (.86 - sq) * min(1., dt * 40)
+            if x > edge: grace += dt
+            if go and jt < 0 and x >= press and press < 90 and grace <= GRACE: vz = JUMP; jt = t; air = 1; held = 0.; info[0] = t; vsq = 7.5; info[6] = x; fl[0], fl[1], fr_[0], fr_[1] = L[0] - x, L[1] - z - .395 + crouch, R[0] - x, R[1] - z - .395 + crouch
+            elif grace > GRACE: air = 1; jt = t; held = 9.; vz = 0.; info[0] = t; info[6] = x; fl[0], fl[1], fr_[0], fr_[1] = L[0] - x, L[1] - z - .395, R[0] - x, R[1] - z - .395
+        elif air == 1:
+            held += dt; g = GUP if held < hold and vz > 0 else GDN
+            if abs(vz) < 3.4 and held < hold + .2: g *= .5
+            vz = max(-15.5, vz - g * dt); vx += (VRUN * vk * 1.04 - vx) * min(1., 3. * dt); x += vx * dt; z += vz * dt; crouch *= 1 - min(1., 30 * dt); u = max(-1., min(1., vz / JUMP)); up, dn = max(0., u), max(0., -u * 1.6); dn = min(1., dn); mid = 1 - max(up, dn)
+            tx, tz = .17 * up + .20 * mid + .24 * dn, -.17 * up - .19 * mid - .33 * dn; sx, sz = -.27 * up - .06 * mid + .03 * dn, -.30 * up - .20 * mid - .36 * dn; k = min(1., dt * 26); fl[0] += (tx - fl[0]) * k; fl[1] += (tz - fl[1]) * k; fr_[0] += (sx - fr_[0]) * k; fr_[1] += (sz - fr_[1]) * k; L[0], L[1], R[0], R[1] = x + fl[0], z + .37 + fl[1], x + fr_[0], z + .37 + fr_[1]; L[2] = R[2] = 0.
+            al += ((2.75 * up + 2.1 * mid + 2.5 * dn + .25 * dn * math.sin(t * 30)) - al) * min(1., dt * 22); ar += ((-1.0 * up - 1.3 * mid - 2.1 * dn) - ar) * min(1., dt * 22); bl += (.25 - bl) * min(1., dt * 20); br += (.5 - br) * min(1., dt * 20); lean += ((.16 * up + .10 * mid - .10 * dn) - lean) * min(1., dt * 14); til = -.25 * up + .25 * dn
+        vsq += ((1 - sq) * 620 - vsq * 26) * dt if not (air == 0 and crouch > .02) else 0.; sq += vsq * dt; sq = max(.62, min(1.32, sq))
+        ax, az = (vx - ovx) * H, (vz - ovz) * H; ovx, ovz = vx, vz; vhx += (-190 * (hx + .075 * vx) - 17 * vhx) * dt; vhz += (-190 * (hz + .034 * vz) - 17 * vhz) * dt; hx += vhx * dt; hz += vhz * dt; hx, hz = max(-1.1, min(1.1, hx)), max(-.75, min(.95, hz))
+    return out, info
+def crowd(c, v, P, size=1., tone=.4, w=None, at=(0., 0.), col=WH, hair=True):
+    """hundreds of runners in one call, thin and quiet. P = (n, NP) rows, tone one number or one per runner. About 25 microseconds each"""
+    n = len(P)
+    if not n: return
+    J = body(P); m = 200 * size * v.k; w = 5.2 * (m / 124) ** .58 if w is None else w; at = np.asarray(at, float); q = {k: (v.px(J[k] * size + at)) for k in ('hip', 'neck', 'head', 'sh', 'kl', 'fl', 'tl', 'kr', 'fr', 'tr', 'el', 'hl', 'er', 'hr')}; tn = np.broadcast_to(tone, n) * J['alpha']; lv = np.clip(np.round(tn * 16), 0, 16).astype(int)
+    a, d, sq = J['a2'], J['d'], J['sq'][:, None]; ux, uz = np.c_[np.cos(a) * d, np.sin(a) * d], np.c_[np.sin(a), -np.cos(a)]; r = RH * m; t = np.linspace(0, 2 * math.pi, 13); R = np.c_[np.cos(t), np.sin(t)]; head = q['head'][:, None] + (R[None, :, :1] * ux[:, None] / np.sqrt(sq)[:, None] + R[None, :, 1:] * uz[:, None] * sq[:, None]) * r; lag = J['hair'] * np.c_[d, np.ones(n)]; g = np.clip((HAIR[:, 1] - .55) / .8, 0, 1)[None, :, None]; h = HAIR[None] + g * lag[:, None]; hr = q['head'][:, None] + (h[..., :1] * ux[:, None] + h[..., 1:] * uz[:, None]) * r
+    S = [np.stack([q['sh'], q['el'], q['hl']], 1), np.stack([q['hip'], q['kl'], q['fl'], q['tl']], 1), np.stack([q['hip'], q['neck']], 1), np.stack([q['hip'], q['kr'], q['fr'], q['tr']], 1), np.stack([q['sh'], q['er'], q['hr']], 1), head]
+    def f(im):
+        K = c.K * 16; I = [np.round(s * K).astype(np.int32) for s in S]; hh = np.round(hr * K).astype(np.int32); th = max(1, int(round(w * c.K)))
+        for l in np.unique(lv):
+            if l < 1: continue
+            j = np.flatnonzero(lv == l); cc = mix(CARD, col, l / 16.); cv2.polylines(im, [s[k] for s in I for k in j], False, cc, th, cv2.LINE_AA, 4)
+            if hair and r * c.K > 3: [cv2.fillPoly(im, [hh[k]], cc, cv2.LINE_AA, 4) for k in j]
+    c._do(f)
