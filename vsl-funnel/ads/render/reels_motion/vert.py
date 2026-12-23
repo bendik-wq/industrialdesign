@@ -151,3 +151,32 @@ if __name__ == '__main__':
             if ui > .02: warn.append("ink in the phone's top bar")
             if ms and np.mean(ms) > 60: warn.append('slow')
             print(f"{s['t0']:6.1f}-{s['t1']:6.1f} {s['name'][:24]:24s} {np.mean(ms) if ms else 0:4.0f} ms  moving {np.mean([v > .0008 for v in mv]) if mv else 0:4.0%}  longest freeze {still / 6:.1f}s  gap before {s['t0'] - last:.1f}s", *warn); last = s['t1']
+    elif mode in ('render', 'hq'):
+        """hq NAME T,T OUT.jpg = full-size stills; render NAME W/N = every cut a piece, resumable"""
+        keep = sys.argv; sys.argv = ['film_long', 'none']; import film_long as L; sys.argv = keep; mt = L.Matte(); SW, SH = L.W, L.H
+        def matte(im):
+            m = mt(im); sk = L.skin(im); miss = (sk > 0) & (cv2.resize(m, (480, 270), interpolation=cv2.INTER_AREA) < .6)
+            if cv2.morphologyEx(miss.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).sum() > 250: q = cv2.GaussianBlur(cv2.dilate(sk, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.6); m = np.maximum(m, cv2.resize(q, (SW, SH), interpolation=cv2.INTER_CUBIC).clip(0, 1))
+            return m
+        def run(n0, f0, n, warm=0):
+            rd = L.reader(f0 - warm, n + warm); mt.reset()
+            for j in range(-warm, n):
+                q = np.frombuffer(rd.stdout.read(SW * SH * 3), np.uint8).reshape(SH, SW, 3); T = (n0 + max(j, 0)) / F; m = matte(q) if needs(T) or any(needs(T + d) for d in (.2, .4)) else mt.reset()
+                if j >= 0: yield n0 + j, frame(q, m, T, .5)
+            rd.wait()
+        if mode == 'hq':
+            I = []
+            for t in a[0].split(','): i = _i(float(t)); n0, fa, fb, _ = R['seg'][R['cl'][i]]; k = min(4, i - n0); I += [im for _, im in run(i, R['fr'][i], 1, k)]
+            cv2.imwrite(a[1], np.hstack(I), [cv2.IMWRITE_JPEG_QUALITY, 93]); sys.exit()
+        w, n = map(int, a[0].split('/')); D = f'{LF}/rv/{name}'; os.makedirs(D, exist_ok=True); P = []
+        for n0, fa, fb, _ in R['seg']:                                      # pieces of at most 5 s, so four workers finish together
+            k = max(1, round((fb - fa) / 120)); c = [fa + (fb - fa) * j // k for j in range(k + 1)]; P += [(n0 + x - fa, x, y - x, x > fa) for x, y in zip(c, c[1:])]
+        for j, (i0, f0, k, mid) in sorted(enumerate(P), key=lambda z: (z[0] % n != w, z[0])):
+            o = f'{D}/{i0:05d}.mp4'
+            if os.path.exists(o) or os.path.exists(o + '.lock'): continue
+            open(o + '.lock', 'w').close(); e = sp.Popen(ENC(o + '.tmp.mp4', 1080, 1920, 15), stdin=sp.PIPE); c = 0; t = time.time()
+            for i, im in run(i0, f0, k, 6 if mid else 0): e.stdin.write(im.tobytes()); c += 1
+            e.stdin.close(); assert e.wait() == 0 and c == k; os.rename(o + '.tmp.mp4', o); os.remove(o + '.lock'); print(name, i0, k, round((time.time() - t) / k, 2), 's/frame', flush=True)
+    elif mode == 'join':
+        import glob; D = f'{LF}/rv/{name}'; P = sorted(glob.glob(D + '/[0-9]*[0-9].mp4')); open(D + '/list.txt', 'w').write(''.join(f"file '{p}'\n" for p in P)); wav(D + '/a.wav'); sp.run([sys.executable, HERE + '/../longform/stitch.py', D + '/list.txt', D + '/v.mp4'], check=True)
+        sp.run(['ffmpeg', '-y', '-v', 'error', '-i', D + '/v.mp4', '-i', D + '/a.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ac', '2', '-ar', '48000', '-movflags', '+faststart', a[0]], check=True); n = int(sp.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', a[0]], capture_output=True, text=True).stdout); print(a[0], n, 'frames, wanted', R['n']); assert n == R['n']
