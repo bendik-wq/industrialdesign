@@ -17,7 +17,7 @@ import contextlib, glob, json, math, os, sys
 import cv2, numpy as np
 from numba import njit
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE + '/../longform', HERE + '/../reels_motion', HERE) if p not in sys.path]
-LF = os.environ.get('LF', '.'); S = LF + '/solve'; OUT = LF + '/place'; w, h = 960, 540; FAR = 400.; VER = 1
+LF = os.environ.get('LF', '.'); S = LF + '/solve'; OUT = LF + '/place'; w, h = 960, 540; FAR = 400.; VER = 2
 NET = os.environ.get('DEPTH', os.environ.get('LFX', '.') + '/../models/depth_anything_v2_vits.onnx')
 # ================================================================ cameras: world point -> 960x540 pixel, always the smoothed camera the ink is drawn with
 def scenes(W):
@@ -254,7 +254,7 @@ def _align(L, up):
         if np.median(e) < 1.1: l.X = np.array([X - d * h * s_, X + d * h * s_])
     return K, D
 def _runs(on): on = np.r_[False, on, False].astype(int); d = np.diff(on); return list(zip(np.nonzero(d > 0)[0], np.nonzero(d < 0)[0]))
-def _strokes(L, K_, PIC, pic, Zs, sharp=None):
+def _strokes(L, K_, PIC, pic, Zs):
     """lines without ends -> the strokes an illustrator would choose. Each line is walked along in every picture: where an edge is really there the stroke runs, small holes are closed, places nobody could see are bridged"""
     f0 = PIC[0][1][2][0]; TX, st, info = [], [0], []
     for l in L:
@@ -262,7 +262,7 @@ def _strokes(L, K_, PIC, pic, Zs, sharp=None):
         TX.append(l.X[0] + (l.X[1] - l.X[0]) * T[:, None]); st.append(st[-1] + m); info.append((n * (hi - lo) / (m - 1), z))
     X, st = np.concatenate(TX), np.array(st); V, N = np.zeros((len(PIC), len(X)), np.uint8), np.zeros((len(PIC), len(X)), np.uint8); B, Rt = V.copy(), V.copy(); val, bz, rt, seen = np.zeros(len(X)), np.zeros(len(X)), np.zeros(len(X)), np.zeros(len(X), np.int64)
     for k, (f, (Q, q, K)) in enumerate(PIC):
-        im, mk = pic(k); g = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (0, 0), .8).astype(np.float32); gx, gy = (cv2.Scharr(g, cv2.CV_32F, a, 1 - a) / 32 for a in (1, 0)); sharp is not None and sharp.append(float(np.percentile(np.hypot(gx, gy)[::2, ::2][mk[::2, ::2]], 97)) if mk.any() else 1.); val[:] = 0; seen[:] = 0; bz[:] = 0; rt[:] = 0; _evid(X, st, Q, q, np.asarray(K, float), gx, gy, mk, Zs[k], val, seen, bz, rt); V[k], N[k], B[k], Rt[k] = val, seen, bz, rt
+        im, mk = pic(k); g = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (0, 0), .8).astype(np.float32); gx, gy = (cv2.Scharr(g, cv2.CV_32F, a, 1 - a) / 32 for a in (1, 0)); val[:] = 0; seen[:] = 0; bz[:] = 0; rt[:] = 0; _evid(X, st, Q, q, np.asarray(K, float), gx, gy, mk, Zs[k], val, seen, bz, rt); V[k], N[k], B[k], Rt[k] = val, seen, bz, rt
     V = V / 4.; o = []
     for j, l in enumerate(L):
         a, b = st[j], st[j + 1]; ds, z = info[j]; v, s = V[:, a:b], N[:, a:b] == 1; ok = s & (v > 0); th = max(1.5, .4 * float(np.median(v[ok]))) if ok.any() else 9.; c = s.sum(0); hit = (s & (v > th)).sum(0) / np.maximum(c, 1); hit = np.convolve(np.pad(hit, 2, 'edge'), np.ones(5) / 5, 'valid'); unk = c < max(2, .04 * c.max()); on = (hit > .42) & ~unk; R = _runs(on)
@@ -278,8 +278,7 @@ def _strokes(L, K_, PIC, pic, Zs, sharp=None):
             if (pk > .3).sum() < max(4, min(7, .05 * len(PIC))): continue
             sq = s[:, x:y]; r = Rt[:, a + x:a + y][sq & (Rt[:, a + x:a + y] > 0)] / 50.
             if len(r) > 9 and np.median(r) > 1.22: continue                  # it lies behind the surface: a street mirrored in a shop window
-            hk = np.array([(vk[q] > .6 * th).mean() if q.sum() > .25 * len(q) else np.nan for vk, q in zip(v[:, x:y], sq)])
-            o.append(dict(kind=int(K_[j]), busy=float(np.median(B[:, a + x:a + y][sq & (v[:, x:y] > th)]) / 4 / con), conf=hk, X=X[[a + x, a + y - 1]], sup=sup, con=con, px=float(np.percentile(lp[pk > .2], 85)), n=int((pk > .3).sum()), ks=(int(np.nonzero(pk > .05)[0][0]), int(np.nonzero(pk > .05)[0][-1])), z=z, hid=(N[:, a + x:a + y] == 2), see=(N[:, a + x:a + y] == 1)))
+            o.append(dict(kind=int(K_[j]), busy=float(np.median(B[:, a + x:a + y][sq & (v[:, x:y] > th)]) / 4 / con), X=X[[a + x, a + y - 1]], sup=sup, con=con, px=float(np.percentile(lp[pk > .2], 85)), n=int((pk > .3).sum()), ks=(int(np.nonzero(pk > .05)[0][0]), int(np.nonzero(pk > .05)[0][-1])), z=z))
     return o
 def _views(o, PIC, n=30):
     """ends of all strokes in a number of pictures: positions, length, which are in the picture at all"""
@@ -335,6 +334,37 @@ def _corners(o, PIC):
                 if db < 30 and (j, ej) not in used: new[j, ej] = X[j, 0] + (X[j, 1] - X[j, 0]) * tb; used[j, ej] = (i, ei)
         for i, s in enumerate(o): s['X'] = new[i]; s['join'] = {e: used[i, e] for e in (0, 1) if (i, e) in used}
     return o
+def _join(o, PIC):
+    """pieces of one edge (in line, end to end or a little past each other, whatever interrupts them) become one stroke"""
+    n = 0
+    while True:
+        VW = _views(o, PIC, 18); best = None
+        for i in range(len(o)):
+            for j in range(len(o)):
+                if i == j or o[i]['px'] < o[j]['px']: continue
+                R = []
+                for _, P, l, ins in VW:
+                    if ins[i] < .12 or ins[j] < .12 or l[i] < 12 or l[j] < 8: continue
+                    a, b = P[i], P[j]; d = (a[1] - a[0]) / l[i]; nx = np.array((-d[1], d[0])); v = (b[1] - b[0]) / l[j]; e = np.abs((b - a[0]) @ nx).max(); t = (b - a[0]) @ d; ov = min(l[i], t.max()) - max(0, t.min()); R.append((abs(v @ nx) < .055 and e < 7.5 and ov < .55 * l[j] and -ov < max(44, .14 * (l[i] + l[j])), e + max(0, -ov) * .1, 0 if t.mean() < l[i] / 2 else 1, v @ d > 0))
+                if len(R) < 2 or np.mean([r[0] for r in R]) < .7: continue
+                c = np.median([r[1] for r in R])
+                if best is None or c < best[0]: best = (c, i, j, int(np.median([r[2] for r in R])), np.mean([r[3] for r in R]) > .5)
+        if best is None: return o, n
+        _, i, j, side, same = best; A, B = o[i]['X'].copy(), o[j]['X'] if same else o[j]['X'][::-1]; A[side] = B[side]; o[i] = dict(o[i], X=A, px=o[i]['px'] + o[j]['px'] * .8, score=o[i]['score'] + .5 * o[j]['score'], n=max(o[i]['n'], o[j]['n']), con=min(o[i]['con'], o[j]['con'])); o.pop(j); n += 1
+def _watch(o, PIC, pic, Zs, m=64):
+    """the finished strokes once more in every picture: hidden by something nearer, seen, and is the edge really there (conf). Also finds stubs that would only ever stick out of his hair like an antenna"""
+    t = np.linspace(0, 1, m)[None, :, None]; E = np.array([s['X'] for s in o]); X = (E[:, None, 0] * (1 - t) + E[:, None, 1] * t).reshape(-1, 3); st = np.arange(len(o) + 1) * m; V, N = np.zeros((len(PIC), len(X)), np.uint8), np.zeros((len(PIC), len(X)), np.uint8); val, bz, rt, seen = np.zeros(len(X)), np.zeros(len(X)), np.zeros(len(X)), np.zeros(len(X), np.int64); sharp = []; stub = np.zeros((2, len(o)))
+    for k, (f, cam) in enumerate(PIC):
+        Q, q, K = cam; im, mk = pic(k); g = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (0, 0), .8).astype(np.float32); gx, gy = (cv2.Scharr(g, cv2.CV_32F, a, 1 - a) / 32 for a in (1, 0)); sharp.append(float(np.percentile(np.hypot(gx, gy)[::2, ::2][mk[::2, ::2]], 97)) if mk.any() else 1.); val[:] = 0; seen[:] = 0; bz[:] = 0; rt[:] = 0; _evid(X, st, Q, q, np.asarray(K, float), gx, gy, mk, Zs[k], val, seen, bz, rt); V[k], N[k] = val, seen
+        u, y = proj(cam, X); u = u.reshape(-1, m, 2); ok = (y.reshape(-1, m) > .6) & (u > 0).all(2) & (u < (w, h)).all(2); c = np.clip(u.astype(int), 0, (w - 1, h - 1)); him = ok & ~mk[c[..., 1], c[..., 0]]; fr = ok & ~him
+        for i in np.nonzero(fr.sum(1) > 1)[0]:
+            a = u[i][fr[i]]; stub[0, i] += 1
+            if him[i].any(): b = u[i][him[i]]; stub[1, i] += np.hypot(*(a.max(0) - a.min(0))) < 95 and a[:, 1].max() < b[:, 1].min() + 6
+    V = V / 4.; keep = []
+    for i, s in enumerate(o):
+        v, c = V[:, i * m:(i + 1) * m], N[:, i * m:(i + 1) * m]; see = c == 1; th = max(1.5, .4 * s['con']); s.update(hid=c == 2, see=see, conf=np.array([(a[b] > th).mean() if b.sum() >= 6 else np.nan for a, b in zip(v, see)]))
+        if stub[1, i] <= .4 * max(1, stub[0, i]): keep.append(s)
+    sharp = np.array(sharp); med = np.array([np.median(sharp[max(0, i - 14):i + 15]) for i in range(len(sharp))]); return keep, sharp < .62 * med
 def _hidden(o, PIC, blur, n=17):
     """how much of each stroke is covered by something nearer, at n places along it and in every picture: 0 free .. 1 hidden. Where nobody could tell, the nearest picture that can decides; short blinks are smoothed away"""
     H = np.zeros((len(o), len(PIC), n), np.float32); f = np.array([p[0] for p in PIC]); 
@@ -345,7 +375,7 @@ def _hidden(o, PIC, blur, n=17):
             if ok.sum() < 2: continue
             v = np.interp(f, f[ok], k[ok] / c[ok]); v = np.convolve(np.pad(v, 3, 'edge'), np.array((1, 2, 3, 4, 3, 2, 1)) / 16, 'valid'); H[i, :, j] = v
         c = s['conf']; k = np.isfinite(c) & ~blur                                    # and where the picture no longer shows the edge at all, the stroke lets go
-        if k.any(): c = np.interp(f, f[k], np.clip((c[k] - .18) / .24, 0, 1)); c = np.convolve(np.pad(c, 3, 'edge'), np.array((1, 2, 3, 4, 3, 2, 1)) / 16, 'valid'); H[i] = np.maximum(H[i], 1 - c[:, None])
+        if k.any(): c = np.interp(f, f[k], np.clip((c[k] / max(.5, np.percentile(c[k], 70)) - .48) / .22, 0, 1)); c = np.convolve(np.pad(c, 3, 'edge'), np.array((1, 2, 3, 4, 3, 2, 1)) / 16, 'valid'); H[i] = np.maximum(H[i], 1 - c[:, None])
         H[i] = cv2.blur(H[i], (3, 1), borderType=cv2.BORDER_REPLICATE)
     return H
 def _pics(W, tk, a, b, most=180): f = [q for q in sorted(int(os.path.basename(x)[:5]) for x in glob.glob(f'{S}/im/{tk}/*.jpg')) if a <= q < b and W.ok[q]]; k = max(1, math.ceil(len(f) / most)); f = f[::k]; return f, (lambda i: (cv2.imread(f'{S}/im/{tk}/{f[i]:05d}.jpg'), cv2.imread(f'{S}/mk/{tk}/{f[i]:05d}.jpg.png', 0) > 0))
@@ -368,9 +398,9 @@ def build(only=None):
         for l in L: l.X, _ = _solve(np.array(l.ob), l.X0, l.wp, 5)
         L = _merge(L, PIC)
         for l in L: l.X, _ = _solve(np.array(l.ob), l.X0, l.wp, 6)
-        K_, D_ = _align(L, np.array((0, 0, 1.))); sh_ = []; o = _corners(_choose(_strokes(L, K_, PIC, pic, Zs, sh_), PIC), PIC); o = [s for s in o if s['px'] > (120, 120, 160)[s['kind']] or len(s['join']) > (s['kind'] == 2) or (s['kind'] < 2 and s['px'] > 60)]; sh_ = np.array(sh_); med = np.array([np.median(sh_[max(0, i - 14):i + 15]) for i in range(len(sh_))]); H = _hidden(o, PIC, sh_ < .62 * med);        # a picture blurred by a swing of the camera says nothing about single edges
-        J = np.full((len(o), 2), -1); FL = np.array([f[s['ks'][0]] for s in o]), np.array([f[s['ks'][1]] for s in o])
-        np.savez_compressed(f'{OUT}/s{r}.npz', P=P, F=F, X=np.array([s['X'] for s in o], np.float32).reshape(-1, 2, 3), score=np.array([s['score'] for s in o]), kind=np.array([s['kind'] for s in o]), px=np.array([s['px'] for s in o]), info=np.array([(s['sup'], s['con'], s['busy'], s['n'], len(s['join'])) for s in o]), z=np.array([s['z'] for s in o]), t0=FL[0], t1=FL[1], hid=(H * 255).astype(np.uint8), f=np.array(f), stamp=stamp(), err=np.median(er)); print(f'scene {r}: {len(o)} strokes, {sum(len(s["join"]) for s in o)} ends joined, surface {len(F)} faces, depth error {100 * np.median(er):.1f}% | cpu depth {t1 - t:.0f} s, surface {t2 - t1:.0f} s, lines {time.process_time() - t2:.0f} s', flush=True)
+        K_, D_ = _align(L, np.array((0, 0, 1.))); o = _corners(_choose(_strokes(L, K_, PIC, pic, Zs), PIC), PIC); o = [s for s in o if s['px'] > (120, 120, 160)[s['kind']] or len(s['join']) > (s['kind'] == 2) or (s['kind'] < 2 and s['px'] > 60)]
+        o, nj = _join(o, PIC); o, blur = _watch(_corners(o, PIC) if nj else o, PIC, pic, Zs); H = _hidden(o, PIC, blur); FL = np.array([f[s['ks'][0]] for s in o]), np.array([f[s['ks'][1]] for s in o])
+        np.savez_compressed(f'{OUT}/s{r}.npz', P=P, F=F, X=np.array([s['X'] for s in o], np.float32).reshape(-1, 2, 3), score=np.array([s['score'] for s in o]), kind=np.array([s['kind'] for s in o]), px=np.array([s['px'] for s in o]), info=np.array([(s['sup'], s['con'], s['busy'], s['n'], len(s['join'])) for s in o]), z=np.array([s['z'] for s in o]), t0=FL[0], t1=FL[1], hid=(H * 255).astype(np.uint8), f=np.array(f), stamp=stamp(), err=np.median(er)); print(f'scene {r}: {len(o)} strokes, {sum(len(s["join"]) for s in o)} corners, {nj} pieces joined, surface {len(F)} faces, depth error {100 * np.median(er):.1f}% | cpu depth {t1 - t:.0f} s, surface {t2 - t1:.0f} s, lines {time.process_time() - t2:.0f} s', flush=True)
 def show(T, out):
     """every stroke of the scene with its number, on the real picture"""
     os.environ['VERT'] = '1'; import vert, motion as M, pv; vert.load(json.load(open(LF + '/story.json'))['name'], design=False); P = get(); I = []
@@ -449,7 +479,7 @@ class Place:
             for k, i in enumerate(ids):
                 a, b = M.cl((p - t[k]) / D[k]), M.cl((e - t[k]) / D[k]) if e > 0 else 0.
                 if a <= b + .002 or y[k].max() < .7: continue
-                a, b = 1 - (1 - a) ** 1.6, 1 - (1 - b) ** 1.6; A, B = (X[k, 1], X[k, 0]) if rv[k] else (X[k, 0], X[k, 1]); P_ = A + (B - A) * u[:, None]; q, z = c._p(P_); zz = (P_ @ cam[0].T + cam[1])[:, 1]; hv = s._hid(d, f, i, 1 - u if rv[k] else u); ok = np.where(zz > .7, .5 - hv, -1.)
+                a, b = 1 - (1 - a) ** 1.6, 1 - (1 - b) ** 1.6; A, B = (X[k, 1], X[k, 0]) if rv[k] else (X[k, 0], X[k, 1]); P_ = A + (B - A) * u[:, None]; q, z = c._p(P_); zz = (P_ @ cam[0].T + cam[1])[:, 1]; hv = s._hid(d, f, i, 1 - u if rv[k] else u); ok = np.where(zz > .7, .94 - .88 * u - hv, -1.)      # a stroke that is lost as a whole is taken back from its far end, as if unwritten, never switched off
                 g = np.nonzero(zz > .7)[0]; g0, g1 = g[0], g[-1] + 1
                 if g1 - g0 < 2: continue
                 q, uu, ok = q[g0:g1], u[g0:g1], ok[g0:g1]; l = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; T = l[-1]
