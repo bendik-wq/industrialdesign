@@ -1,179 +1,238 @@
-# Paramount Physiotherapy: Meta ad set (5 creatives + 1 animation)
+# Paramount Physiotherapy: Meta ad set v6 (5 creatives + 1 animation)
 
-Client: Paramount Physiotherapy, 2/83 Stevedore Street, Williamstown VIC 3016 · (03) 9989 0106 · Mon–Thu 8–8, Fri 8–7, Sat 8–1 (from the site's own schema, Dec 2026).
-Look: G&L house style (Inter Display, tight black headlines, grey subheads, light grey gradient, dots and lines). The accent colours come from Paramount's logo: teal `#4B8B8A`, navy `#005582` and sand `#E7D3AF`.
-Photos: Paramount's own website photos (112 scraped, see `assets/scraped/manifest.json`). The logo is their SVG.
+**Client:** Paramount Physiotherapy, 2/83 Stevedore Street, Williamstown VIC 3016 · (03) 9989 0106.
 
-**Angle.** Back pain is never really about the back. It's about what it quietly takes from family life: the footy in the backyard, picking up the little one, the Sunday walk on the Strand, "not today, mate". Every creative moves from that loss, to a reframe (it's not age, it's no plan), to the mechanism (assess → treat → strengthen, under one roof), to a future-paced picture of getting it back.
+**Visible clinic hours** (site footer, Dec 2026): Mon 8–7, Tue 8–7, Wed 8–8, Thu 8–7, Fri 8–6, Sat 8–12.
 
-**Voice rule (Meta + AHPRA).** The copy tells a third-person story ("same dad", "he lets it roll past"). It never says "your back pain", because Meta rejects ads that assert or imply the viewer's health condition. No outcome promises, no patient testimonials (see the compliance section).
+**Brand look:** taken from paramountphysiotherapy.com.au.
+
+| Element | Value |
+|---|---|
+| Headlines | Bebas Neue |
+| Body | Poppins |
+| Teal | `#4A8C8B` |
+| Sand | `#E7D3AF` |
+| Sage | `#C4D0CC` |
+| Deep ink | `#0D2129` |
+| Logo, photos | Paramount's own logo and site photos (permission granted) |
+
+**Final files:** `out/v6/`, as 13 PNGs at 1080×1350 (4:5 feed). Source: `src/creatives-v6.html`.
+
+## The angle, and where it came from
+
+The real pain isn't the back, it's what the back quietly takes from family life. Parent forums (a Mumsnet thread about a child who "wished daddy's back didn't hurt") and published surveys of parents with back pain kept returning to the same few things:
+- guilt
+- not being able to play with the kids
+- missing out
+- "not today, mate" turning into a habit
+
+Why people put off booking:
+- they think they need a GP referral first
+- they're not sure physio will help
+- cost
+- the classic complaint: "they just gave me a sheet of exercises"
+
+So every creative runs the same path:
+1. **Loss:** the kid stops asking.
+2. **Reframe:** it isn't age, nobody built a plan.
+3. **Mechanism:** find it, settle it, build it back, under one roof.
+4. **Specific offer:** the 60-minute Comprehensive Initial Assessment, $220, no GP referral.
+
+Reddit was blocked from this environment (the network proxy refused it and it can't be allowlisted here), so the research used forums and published studies instead.
+
+**Voice rules for every word on the image and in the text fields:**
+- **Meta personal attributes:** never "your back pain" or "you/your" plus a condition. Tell a third-person story ("Dad's back kept saying…") or lead with the service.
+- **AHPRA s133:** no outcome promises. Recovery lines always carry "help" or "reduce the risk".
+  - OK: "to help stop it coming back".
+  - Not OK: "so it stays settled".
+- **AHPRA s133, testimonials:** no testimonials or review quotes about clinical outcomes.
+
+## Review loop
+
+Two independent critic agents (a design critic and a world-class direct-response and compliance critic) scored each round, and fixes were merged between rounds. Scores are listed in order: Static 1, Static 2, Static 3, Carousel 4, Carousel 5.
+
+| Round | Design scores | DR scores | Main changes |
+|---|---|---|---|
+| v3 | 7 · 6 · 7 · 5.5 · 6.5 | 7 · 5 · 6 · 6 · 5, AHPRA blockers | Compliance rewrite, headline fit, table layout |
+| v4 | 8 · 8 · 8 · 8 · 7.5 | 8 · 7 · 8 · 8 · 7 | Curly quotes, logo scrims, face crops, third-party logos removed |
+| v5 | 8.5 · 9 · 8 · 8.5 · 8 | 9 · 9 · 9 · 9 · 8 | CTA margins, soft or wincing crop, orphan words, repeated photo |
+| **v6** | **9 · 9 · 9 · 9 · 9, APPROVE** | **9 · 9 · 9 · 9 · 9, APPROVE** | Then: right-edge tint on Static 1, shoe cropped from 5-2, hours fix |
+
+Both critics expect **Static 1** to win. Use **Static 3** as the retargeting closer.
 
 ---
 
-## C1 · Static · "Same dad. Two Saturdays."
+## Static 1 · "He stopped asking Dad to play."
 
-`out/c1-two-saturdays/c1-two-saturdays.png` (1080×1350, 4:5 feed)
+`out/v6/v6-1-stopped-asking/v6-1-stopped-asking.png`
 
-- **Framework:** Sultanic Two-Types opener (binary: two Saturdays, one difference) plus a not-your-fault close in the subhead.
-- **D2C precedent:** the split before/after card (Hims, Ro, Manscaped). It works because the eye compares two states without any claim being made.
-
-**Primary text**
-> There are two kinds of Saturday morning in Williamstown.
->
-> One where Dad's on the sideline with an ice pack. His son kicks him the ball and he lets it roll past. "Not today, mate." Third week running.
->
-> And one where the ball's at his feet and the kid's up on his shoulders.
->
-> The difference usually isn't age. It's whether anyone ever built him a proper plan.
->
-> That's what we do at Paramount: find what's actually driving it, settle it down hands-on, then build back strength in our gym and Clinical Pilates studio. All under one roof, 6 days a week.
->
-> Book an assessment online. 2/83 Stevedore St, Williamstown.
-
-**Headline:** Same dad. Two Saturdays. · **Description:** Physio, gym & Clinical Pilates in Williamstown · **CTA:** Book now
-
----
-
-## C2 · Static · "Waiting it out vs. a real plan."
-
-`out/c2-wait-vs-plan/c2-wait-vs-plan.png`
-
-- **Framework:** Saturated-mechanism opener ("Rest. Painkillers. Hope." is what everyone already tries), then the Third Way. Waiting is path one, painkillers path two, a built plan the third.
-- **D2C precedent:** the us-vs-them checklist (AG1, Ridge, Athletic Brewing). It's the most reliably winning static format in DTC because the result is decided in one glance.
+- **Framework:** Sultanic emotional open loop (the kid stopped asking), a Not-Your-Fault turn ("not because he outgrew it"), then the mechanism and offer.
+- **D2C precedent:** the founder- or customer-story static (Hims, Hinge Health). The photo is real, the line is human, the offer is specific.
 
 **Primary text**
-> Rest. Painkillers. Hope.
+> He used to ask every Saturday.
+> "Dad, kick the footy?"
+> "Not today, mate."
 >
-> It's the plan most people run for months before they finally book in. And it's a plan, technically. Just not a very good one.
+> Then it was "next weekend." Then he stopped asking.
 >
-> Here's what waiting it out doesn't do:
+> Not because he outgrew it. Because Dad's back kept making the call for him.
+>
+> Most people try the same three things first: rest, painkillers and waiting it out. On their own, none of them is a plan.
+>
+> Paramount's 60-minute Comprehensive Initial Assessment is built for exactly this. It finds what's driving it, starts hands-on treatment, and gives him a step-by-step plan around what he wants back. In his case, the backyard.
+>
+> No GP referral needed. All private health funds. Book online in under 30 seconds.
+> 2/83 Stevedore St, Williamstown
+
+| Headline | Description | CTA |
+|---|---|---|
+| 60 minutes. One clear plan. | Physio in Williamstown · No GP referral | Book now |
+
+## Static 2 · "Rest, painkillers and 'next weekend, mate' aren't a plan."
+
+`out/v6/v6-2-not-a-plan/v6-2-not-a-plan.png`
+
+- **Framework:** Saturated-mechanism opener (name what everyone already tries) into Us vs Them, with a twist row ("Still guessing a month from now").
+- **D2C precedent:** the us-vs-them checklist (AG1, Ridge, Athletic Brewing), the most reliable static format in DTC.
+
+**Primary text**
+> Rest. Painkillers. "Next weekend, mate."
+>
+> It's the plan most people run for months. Technically it's a plan. It just never finds anything out.
+>
+> What waiting it out doesn't do:
 > ✕ find what's actually driving it
-> ✕ settle it down with hands-on treatment
-> ✕ build strength so it stays settled
-> ✕ put a physio on your progress every visit
+> ✕ hands-on treatment to help settle it
+> ✕ a step-by-step plan to help stop it coming back
+> ✕ strength work in a gym and Clinical Pilates studio
 >
-> Paramount Physiotherapy does all four, with an on-site gym and Clinical Pilates studio in Williamstown. Open 6 days.
->
-> Book online in a minute.
+> Paramount does all four under one roof in Williamstown. It starts with a 60-minute assessment. No GP referral needed.
 
-**Headline:** Waiting it out vs. a real plan · **Description:** Assessment → treatment → strength · **CTA:** Book now
-
----
-
-## C3 · Static · "It's not your age."
-
-`out/c3-not-your-age/c3-not-your-age.png`
-
-- **Framework:** Sultanic Not-Your-Fault frame ("It has nothing to do with ___. It has everything to do with ___."). It takes the shame out before the ask.
-- **D2C precedent:** the "it's not you, it's ___" reframe hero (Ritual, Function of Beauty). The photo is real (a Paramount client training with a physio), so the reframe has proof right beside it.
-
-**Primary text**
-> It's not age. It's not "just how it is." It's not weakness.
->
-> Most of the time it's a body that's never had a plan built for it, only rest, painkillers and hoping.
->
-> At Paramount we start by finding what's actually driving it. Then hands-on treatment to settle it down, and a strength program in our gym and Clinical Pilates studio so it stays settled.
->
-> Physios and exercise physiologists under one roof in Williamstown. Book an assessment online.
-
-**Headline:** It's not age. It's no plan. · **Description:** Physio + gym + Clinical Pilates · **CTA:** Book now
-Meta note: if review flags "your age" as implying a personal attribute, use the alt headline `It's not age.` on the image (one-word edit in `src/creatives.html`).
-
----
-
-## C4 · Carousel (5 cards) · "The quiet list"
-
-`out/c4-quiet-list/c4-quiet-list-1…5.png`
-
-| Card | Copy beat | Framework |
+| Headline | Description | CTA |
 |---|---|---|
-| 1 | Pain doesn't take everything at once. | Curiosity hook, open loop |
-| 2 | The list nobody writes down (struck through) | Desire loss / agitation |
-| 3 | How the list gets longer: Week 1 → Year 2 timeline | Timeline of Failure |
-| 4 | Here's the plan we build instead: assess / treat / strengthen, with real clinic photos | Mechanism reveal |
-| 5 | Now picture getting the list back (ticked) + CTA | Future pace + desire stacking |
+| Waiting it out vs. a plan | Physio, gym & Clinical Pilates in Williamstown | Book now |
 
-- **D2C precedent:** the problem-listicle carousel. Swipe-through creates micro-commitments, and the strikethrough-to-tick flip is the payoff.
+## Static 3 · "60 minutes. One clear plan." (offer-first)
+
+`out/v6/v6-3-sixty-minutes/v6-3-sixty-minutes.png`
+
+- **Framework:** offer-first with stacked risk-reversal: no referral, rebates, rating, and booking in under 30 seconds.
+- **D2C precedent:** the offer and proof banner used for retargeting (Ro, Function Health).
 
 **Primary text**
-> Pain rarely takes everything at once.
+> 60 minutes. One clear plan.
 >
-> First it's the footy in the backyard. Then picking up the little one. Then the Sunday walk along the Strand. Nobody decides to give these up. They just stop happening.
+> Paramount's Comprehensive Initial Assessment runs twice the length of a standard first visit, because it takes time to understand an injury and what someone wants to get back to.
 >
-> Swipe to see how the list gets longer, and the plan we build to get it back.
+> In those 60 minutes:
+> → an assessment of what's driving it, not just where it hurts
+> → hands-on treatment to help settle things
+> → exercises to keep going at home
+> → a step-by-step plan to help stop it coming back
 >
-> Paramount Physiotherapy · Williamstown · open 6 days.
+> $220. No GP referral needed. All private health funds accepted, usually 30–50% back depending on cover. WorkCover, TAC, DVA and NDIS too.
+>
+> Book online in under 30 seconds.
 
-**Card headlines (Meta carousel fields):** 1 "Swipe →" · 2 "The list nobody writes down" · 3 "It'll go away on its own…" · 4 "Assess. Treat. Strengthen." · 5 "Book an assessment"
-
----
-
-## C5 · Carousel (5 cards) · "30 days from now"
-
-`out/c5-thirty-days/c5-thirty-days-1…5.png`
-
-| Card | Copy beat | Framework |
+| Headline | Description | CTA |
 |---|---|---|
-| 1 | 30 days from now, you'll be 30 days older. | Sultanic After-Close (30-day frame) as the hook |
-| 2 | Same 30 days. Two versions. | Binary split / no-choice close |
-| 3 | What the first 30 days usually look like: Day 1 / Weeks 1–2 / Weeks 3–4 | Timeline language ("first… then… once…") |
-| 4 | "I'll just wait and see." + four objections answered | Complaints/doubts as CRO messaging |
-| 5 | Pick the version. + rating + CTA | Identity / threshold close |
+| 60-minute assessment · $220 | No GP referral · Health fund rebates | Book now |
 
-- **D2C precedent:** the "how it works" plus FAQ carousel (Ridge, Manscaped, Hims). It answers the objections that otherwise kill the click on the landing page.
+## Carousel 4 · "The quiet list" (5 cards)
+
+`out/v6/v6-4-quiet-list/v6-4-quiet-list-1.png` … `-5.png`
+
+- **Framework:** problem-listicle and timeline of failure (things stop one at a time), then Not-Your-Fault (struck: "It's just age"), then the mechanism (find it, settle it, build it back), then a future pace ("Bring the list").
+- **D2C precedent:** the problem-listicle carousel. Each card earns the next swipe.
 
 **Primary text**
-> 30 days from now, you'll be 30 days older either way.
+> Back pain rarely takes everything at once.
 >
-> Version A: still saying "next weekend". Still sitting out. Still sore after the school run.
+> First it's the footy in the backyard. Then picking up the little one. Then the Sunday walk on the Strand. Then a full night's sleep.
 >
-> Version B: four weeks into a plan. Knows what's driving it. Stronger every week.
+> Nobody decides to give these up. They just stop happening, and "it's just age" becomes the explanation.
 >
-> Same 30 days. The only difference is the booking.
+> Often the real story is simpler: nobody's built a plan.
 >
-> Paramount Physiotherapy, Williamstown. No GP referral needed. Open 6 days, early and late.
+> Swipe to see how Paramount builds one. →
 
-**Card headlines:** 1 "Which version?" · 2 "Same 30 days" · 3 "Your first 30 days" · 4 "Fair questions" · 5 "Book online"
+| Headline | Description | CTA |
+|---|---|---|
+| Find it. Settle it. Build it back. | Physio + gym + Clinical Pilates, Williamstown | Book now |
 
----
+## Carousel 5 · "Next weekend, mate." (5 cards)
 
-## Animation · "It benches you" (stickman, 9:16, 34 s)
+`out/v6/v6-5-next-weekend/v6-5-next-weekend-1.png` … `-5.png`
 
-`out/animation/paramount-stickman.mp4` (1080×1920, 30 fps, silent with burned-in text, made for Reels and Stories)
+- **Framework:** Two Types / two futures (Version A vs Version B over the next 30 days), then the process timeline, an objection FAQ (the after-close), and the team as proof.
+- **D2C precedent:** the "two paths" story carousel, with an FAQ card that handles objections before the click.
+
+**Primary text**
+> "Next weekend, mate."
+> Four weekends running.
+>
+> The next 30 days can go two ways. In one, it's still "next weekend": still sitting out, still guessing. In the other, he's booked the 60 minutes, knows what's driving it, and has a plan to work through.
+>
+> Swipe for how a plan usually runs, and the questions people ask before they book. →
+>
+> No GP referral needed · All private health funds · Open 6 days
+
+| Headline | Description | CTA |
+|---|---|---|
+| Book the 60 minutes | Comprehensive Initial Assessment · $220 | Book now |
+
+## Animation · "Back pain never stays in the back" (stickman, 9:16, 34 s)
+
+`out/animation/paramount-stickman.mp4`: 1080×1920, 30 fps, silent with burned-in text. Made for Reels and Stories in the G&L style: kinetic word-by-word headlines, flat ink figures, one accent colour.
 
 | Time | Beat | Framework |
 |---|---|---|
-| 0–3.6 s | "Back pain doesn't just hurt your back." Dad hunches, red pulse on the lower back | Pattern-interrupt hook |
-| 3.6–8.2 s | "His son kicks him the ball." … "He lets it roll past." Dad on the bench | Emotional pain, shown not told |
-| 8.2–12.2 s | "Pick me up!" → head shake → "Not today, mate." Kid's arms drop | Emotional gut-punch |
-| 12.2–16 s | "So he waits." Week 1 → Year 2 timeline | Timeline of Failure |
-| 16–20 s | ~~It's not his age.~~ ~~It's not "just how it is."~~ **Nobody's built him a plan.** | Not-Your-Fault frame |
-| 20–25.4 s | Assess → Treat → Strengthen (clipboard, table, kettlebell squat) | Mechanism |
-| 25.4–29.6 s | Kid hops onto his shoulders; they walk off. "Down the Strand." | Future pace |
-| 29.6–34 s | Logo, "Book an assessment.", address, rating, Book online | CTA end card |
+| 0–3.6 s | "Back pain never stays in the back." Dad hunches, red pulse | Pattern interrupt |
+| 3.6–8.2 s | His son kicks him the ball and he lets it roll past | Emotional pain, shown not told |
+| 8.2–12.2 s | "Pick me up!" Head shake. "Not today, mate." | Gut-punch |
+| 12.2–16 s | "So he waits." Week 1 → Year 2 | Timeline of failure |
+| 16–20 s | ~~It's not his age.~~ ~~It's not "just how it is."~~ **Nobody's built him a plan.** | Not-Your-Fault |
+| 20–25.4 s | Assess → Treat ("Hands-on, to help settle it.") → Strengthen ("To help stop it coming back.") | Mechanism |
+| 25.4–29.6 s | Kid onto his shoulders, walking down the Strand | Future pace (illustrated) |
+| 29.6–34 s | Logo, "Book an assessment.", address, rating | CTA end card |
 
-The editing follows the G&L style: no music, word-by-word kinetic headlines, flat ink figures, one accent colour, and a progress bar on top.
-**Primary text:** use C1's. **Headline:** It benches you.
+**Primary text:** use Static 1's. **Headline:** It benches you.
 
 ---
 
 ## Targeting (starting point)
 
-- **Location:** Williamstown + 8 km (Williamstown North, Newport, Spotswood, Altona, Seaholme, Yarraville). Set "people living in this location".
-- **Age:** 30–60, all genders. Run the dad story to everyone; mums respond to it as well.
-- **Detailed targeting:** go broad (Advantage+ audience) and let the creative do the targeting. Meta has removed most health-condition interests anyway.
-- **Placements:** C1–C3 4:5 Feed; C4–C5 carousels in 4:5 Feed; animation in Reels and Stories.
-- **Test plan:** one ABO campaign with 5 ad sets × 1 creative at equal budget for 5–7 days. Kill anything under ~0.8% CTR (link). Move the top 2 into a CBO with the animation.
-
-## Reviews
-
-- On the ads now: **★★★★★ 5.0 · 79 Google reviews**, from the 7 Dec 2026 Google Maps pull in Drive ("Top 5 physio videos – SEO + AI search package"). Re-check the live number before launch. It's kept in `reviews.json`.
-- **Review quote cards** are built (C5 card 5 renders up to 2) but empty. The clinic's site has no reviews on it, and no Google account or Places API key is connected here, so no review text was pulled, and none was invented. To add them, paste verbatim Google reviews into `reviews.json` → `quotes` (`{"text": "...", "author": "First name L.", "stars": 5}`) and run `node render.mjs stills`.
-- **AHPRA (National Law s133):** physio advertising can't use testimonials about clinical outcomes ("fixed my back"). Only quote reviews about the non-clinical experience (staff, booking, the gym, the vibe). AHPRA's guidance is cautious about star ratings as well, so have the clinic sign off on showing the rating. To drop it, set `"rating": null`.
+- **Location:** Williamstown + 8 km (Williamstown North, Newport, Spotswood, Altona, Seaholme, Yarraville), set to "people living in this location".
+- **Age:** 30–60, all genders. Mums respond to the dad story too.
+- **Detailed targeting:** go broad with Advantage+ audience. Meta has removed most health-condition interests, so the creative does the targeting.
+- **Placements:** statics and carousels in 4:5 Feed. The animation in Reels and Stories. Make 9:16 cuts of the statics before turning on Advantage+ placements.
+- **Test plan:**
+  1. Run one ABO campaign: 5 ad sets, one creative each, equal budget, for 5–7 days.
+  2. Kill anything under about 0.8% link CTR.
+  3. Move the top 2 into a CBO with the animation.
+  4. Retarget site visitors and video viewers with Static 3.
 
 ## Checks before launch
 
-1. **Photo consent:** the site photos show real clients. Confirm their releases cover paid ads, not just the website.
-2. **Claims are all from the site:** address, phone, hours, "open 6 days", gym and Clinical Pilates. "No GP referral needed" is true for private physio, but Medicare CDM and some health funds still need a referral. Keep the line or soften it to "No referral needed to book".
-3. **No outcome promises:** the copy uses "usually" and "timeframes vary", and the future pacing is done with an illustrated character.
-4. **Landing page:** point every ad at the booking page, not the homepage.
+1. **Photo consent:** the photos show real clients. Confirm their releases cover paid social, not just the website.
+2. **Retouched photos:** three client photos were edited locally (copies in `assets/edited/`, originals untouched). Confirm the clinic is happy with these edits.
+   - 046 and 048: a third-party clothing logo removed.
+   - 075: a background person's arm removed.
+3. **Rating:** "5.0 · 79 Google reviews" comes from the 7 Dec 2026 pull.
+   - Re-check it on launch day and weekly. Pull the badge if it drops below 5.0 (`reviews.json` → `"rating": null`).
+   - AHPRA can treat a rating as a testimonial, so get the clinic's sign-off on showing it.
+4. **Hours:** the site's visible footer and its hidden schema markup disagree.
+   - The schema says 8–8 Mon–Thu. The footer says 8–7, and 8–8 Wednesday only.
+   - The ads say "Open till 7pm Mon–Thu" and "Open 6 days", which are true under both.
+   - Ask the clinic to fix the schema, which Google uses for its listing.
+5. **Referral line:** "No GP referral needed" is true for private physio. The FAQ card's † footnote says Medicare rebates need a GP referral.
+6. **Staff:** only current staff appear (team page, Dec 2026). Photos of a former clinician were excluded.
+7. **Text fields:** the copy above follows the same rules as the images. Re-check any edit made in Ads Manager against the voice rules at the top.
+8. **Landing page:** point every ad at the online booking page, not the homepage.
+
+## Reviews
+
+The ads show only the aggregate rating. The clinic site carries no reviews, and no Google account or Places API key is connected here, so no review text was pulled and none was invented.
+
+To add review quotes, paste verbatim Google reviews into `reviews.json` → `quotes`. Use only non-clinical ones (staff, booking, the gym), because AHPRA bars testimonials about clinical outcomes.

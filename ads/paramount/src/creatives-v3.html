@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paramount Physiotherapy: ad creatives v3</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  /* Paramount's own type and colours (Bebas Neue + Poppins, teal / sand / sage from the site), G&L layout discipline. */
+  :root {
+    --deep: #0d2129; --deep2: #12303a; --teal: #4a8c8b; --teal-d: #3a7473; --sand: #e7d3af; --sage: #c4d0cc;
+    --paper: #eeeeee; --ink: #10212a; --mid: #4d5a60; --grey: #8c979c; --red: #e0605a; --navy: #005582;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1b1d21; font-family: 'Poppins', sans-serif; display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; }
+  .frame { width: 1080px; height: 1350px; position: relative; overflow: hidden; flex: none; color: #fff; background: var(--deep); }
+  .frame.light { background: var(--paper); color: var(--ink); }
+  .abs { position: absolute; }
+  .bg { position: absolute; inset: 0; background: #2a3b42 center/cover no-repeat; }
+  .shade { position: absolute; inset: 0; }
+  .pad { position: absolute; left: 76px; right: 76px; }
+  .h { font-family: 'Bebas Neue'; font-weight: 400; text-transform: uppercase; line-height: .86; letter-spacing: .005em; }
+  .x180 { font-size: 180px; } .x160 { font-size: 160px; } .x140 { font-size: 140px; } .x120 { font-size: 120px; } .x100 { font-size: 100px; } .x84 { font-size: 84px; }
+  .sand { color: var(--sand); } .teal { color: var(--teal); } .dim { color: rgba(255,255,255,.42); } .dimD { color: rgba(16,33,42,.38); }
+  .body { font: 500 31px/1.42 'Poppins'; color: rgba(255,255,255,.86); letter-spacing: -.005em; }
+  .body b { color: #fff; font-weight: 600; }
+  .light .body { color: var(--mid); } .light .body b { color: var(--ink); }
+  .kicker { font: 600 21px/1 'Poppins'; letter-spacing: .22em; text-transform: uppercase; color: var(--sand); display: flex; align-items: center; gap: 14px; }
+  .kicker::before { content: ''; width: 34px; height: 3px; background: currentColor; }
+  .light .kicker { color: var(--teal); }
+  .logo { height: 58px; display: block; }
+  .logo.w { filter: brightness(0) invert(1); }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px 12px 14px; border-radius: 999px; font: 600 22px/1 'Poppins';
+          background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(16px); color: #fff; white-space: nowrap; }
+  .chip.solid { background: rgba(13,33,41,.62); }
+  .chip .ck { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; font-size: 14px; color: #fff; }
+  .chip .st { color: #f4b740; letter-spacing: 1px; font-size: 20px; padding-left: 6px; }
+  .light .chip { background: #fff; border-color: rgba(16,33,42,.08); color: var(--ink); box-shadow: 0 10px 26px -18px rgba(16,33,42,.6); }
+  .cta { display: inline-flex; align-items: center; gap: 18px; background: var(--sand); color: var(--ink); border-radius: 999px; padding: 22px 24px 22px 36px;
+         font: 600 30px/1 'Poppins'; letter-spacing: -.01em; box-shadow: 0 22px 40px -22px rgba(0,0,0,.6); white-space: nowrap; }
+  .cta i { font-style: normal; width: 48px; height: 48px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font-size: 26px; }
+  .cta.teal { background: var(--teal); color: #fff; } .cta.teal i { background: #fff; color: var(--teal); }
+  .bar { position: absolute; left: 76px; right: 76px; bottom: 60px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .page { font: 600 21px 'Poppins'; letter-spacing: .22em; color: rgba(255,255,255,.6); }
+  .light .page { color: var(--grey); }
+  .swipe { font: 600 24px 'Poppins'; display: flex; align-items: center; gap: 10px; }
+  .fine { font: 400 17px/1.35 'Poppins'; color: rgba(255,255,255,.55); }
+  .light .fine { color: var(--grey); }
+  .strike { position: relative; display: inline-block; }
+  .strike::after { content: ''; position: absolute; left: -4px; right: -6px; top: 48%; height: 6px; background: var(--red); border-radius: 3px; transform: rotate(-1.2deg); }
+  .ph { background: #2a3b42 center/cover no-repeat; border-radius: 22px; position: relative; overflow: hidden; }
+  .num { font-family: 'Bebas Neue'; font-size: 30px; letter-spacing: .06em; color: var(--teal); }
+  /* comparison */
+  .vs .col { position: absolute; top: -18px; bottom: -14px; right: 0; width: 200px; border-radius: 22px; background: rgba(74,140,139,.24); border: 2px solid rgba(74,140,139,.7); }
+  .vs table { position: relative; width: 100%; border-collapse: collapse; }
+  .vs th { font: 600 19px 'Poppins'; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.55); text-align: center; padding: 6px 0 16px; }
+  .vs th.us { color: var(--sand); }
+  .vs td { border-top: 1px solid rgba(255,255,255,.14); padding: 19px 0; font: 500 29px/1.22 'Poppins'; letter-spacing: -.01em; }
+  .vs td + td { width: 200px; text-align: center; }
+  .vs tr.twist td { color: var(--sand); font-weight: 600; }
+  .mk { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 19px 'Poppins'; }
+  .mk.no { background: rgba(224,96,90,.2); color: #ff8f88; } .mk.yes { background: var(--teal); color: #fff; } .mk.off { background: rgba(255,255,255,.1); color: rgba(255,255,255,.4); }
+  .mk.bad { background: var(--red); color: #fff; }
+  /* lists */
+  .row { display: flex; align-items: center; gap: 22px; padding: 21px 0; border-top: 1px solid rgba(255,255,255,.14); font: 500 35px/1.15 'Poppins'; letter-spacing: -.015em; }
+  .row.last { border-bottom: 1px solid rgba(255,255,255,.14); }
+  /* steps */
+  .step { display: flex; gap: 30px; align-items: center; }
+  .step .t { font-family: 'Bebas Neue'; font-size: 66px; line-height: .9; text-transform: uppercase; color: var(--ink); }
+  .step p { font: 500 25px/1.38 'Poppins'; color: var(--mid); margin-top: 8px; }
+  /* timeline */
+  .tl { position: relative; padding-left: 66px; }
+  .tl::before { content: ''; position: absolute; left: 18px; top: 16px; bottom: 54px; width: 3px; background: rgba(255,255,255,.25); }
+  .tl .s { position: relative; padding-bottom: 44px; }
+  .tl .s::before { content: ''; position: absolute; left: -66px; top: 2px; width: 40px; height: 40px; border-radius: 50%; background: var(--deep); border: 3px solid #fff; }
+  .tl .s.on::before { background: var(--sand); border-color: var(--sand); }
+  .tl small { font: 600 19px 'Poppins'; letter-spacing: .18em; color: var(--sand); }
+  .tl b { display: block; font: 400 64px/.9 'Bebas Neue'; text-transform: uppercase; margin: 8px 0 8px; }
+  .tl p { font: 500 25px/1.4 'Poppins'; color: rgba(255,255,255,.78); }
+  /* faq */
+  .faq > div { padding: 24px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .faq .q { font: 500 26px/1.2 'Poppins'; color: var(--grey); }
+  .faq .a { font: 400 54px/.95 'Bebas Neue'; text-transform: uppercase; color: var(--ink); margin-top: 10px; letter-spacing: .01em; }
+  .faq .a span { color: var(--teal); }
+  .stat { background: #fff; border-radius: 22px; padding: 26px 24px; box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .stat .n { font: 400 76px/.9 'Bebas Neue'; color: var(--teal); }
+  .stat .l { font: 500 21px/1.3 'Poppins'; color: var(--mid); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== 1 · STATIC · STORY · "HE STOPPED ASKING DAD TO PLAY." ===================== -->
+<section class="frame" id="v3-1-stopped-asking">
+  <div class="bg" data-photo="v3_story" style="background-position: 50% 30%"></div>
+  <div class="shade" style="background: linear-gradient(180deg, rgba(13,33,41,.7) 0%, rgba(13,33,41,0) 16%, rgba(13,33,41,0) 30%, rgba(13,33,41,.82) 48%, var(--deep) 62%)"></div>
+  <div class="pad" style="top:62px; display:flex; justify-content:space-between; align-items:center"><img class="logo w" data-logo><span class="chip solid" data-rating></span></div>
+  <div class="pad" style="top:470px">
+    <div class="h x180">He stopped<br>asking Dad<br><span class="sand">to play.</span></div>
+    <div class="body" style="margin-top:30px; max-width:900px">Not because he outgrew it. Because Dad's back kept saying <b>"not today, mate."</b> Rest and painkillers aren't a plan. <b>We build one.</b></div>
+  </div>
+  <div class="bar">
+    <div class="chips" style="flex-direction:column; align-items:flex-start; gap:10px">
+      <span class="chip"><span class="ck">✓</span>No GP referral needed</span>
+      <span class="chip"><span class="ck">✓</span>Health fund rebates*</span>
+    </div>
+    <div style="text-align:right"><div class="cta">Book an assessment <i>→</i></div><div class="fine" style="margin-top:12px">*All private funds. Rebate depends on your cover.</div></div>
+  </div>
+</section>
+
+<!-- ===================== 2 · STATIC · US VS THEM · "REST, PAINKILLERS AND HOPE ISN'T A PLAN." ===================== -->
+<section class="frame" id="v3-2-not-a-plan">
+  <div class="bg" data-photo="v3_vs" style="height:600px; bottom:auto; background-position:50% 32%"></div>
+  <div class="shade" style="height:600px; bottom:auto; background: linear-gradient(180deg, rgba(13,33,41,.55) 0%, rgba(13,33,41,0) 22%, rgba(13,33,41,0) 45%, var(--deep) 100%)"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:330px">
+    <div class="h x140">Rest, painkillers<br>and hope <span class="sand">isn't<br>a plan.</span></div>
+  </div>
+  <div class="pad vs" style="top:740px">
+    <div class="col"></div>
+    <table>
+      <tr><th></th><th style="width:200px">Waiting</th><th class="us">Paramount</th></tr>
+      <tr><td>Finds what's actually driving it</td><td><span class="mk no">✕</span></td><td><span class="mk yes">✓</span></td></tr>
+      <tr><td>Hands-on treatment to settle it</td><td><span class="mk no">✕</span></td><td><span class="mk yes">✓</span></td></tr>
+      <tr><td>Gym &amp; Clinical Pilates on site</td><td><span class="mk no">✕</span></td><td><span class="mk yes">✓</span></td></tr>
+      <tr class="twist"><td>Costs you another footy season</td><td><span class="mk bad">✓</span></td><td><span class="mk off">✕</span></td></tr>
+    </table>
+  </div>
+  <div class="bar"><div class="fine" style="font-size:20px; color:rgba(255,255,255,.7)">2/83 Stevedore St, Williamstown<br>No GP referral · Open 6 days</div><div class="cta">Book online <i>→</i></div></div>
+</section>
+
+<!-- ===================== 3 · STATIC · OFFER-FIRST · "60 MINUTES. ONE CLEAR PLAN." ===================== -->
+<section class="frame light" id="v3-3-sixty-minutes">
+  <div class="bg" data-photo="v3_offer" style="height:560px; bottom:auto; background-position:50% 28%"></div>
+  <div class="shade" style="height:560px; bottom:auto; background: linear-gradient(180deg, rgba(13,33,41,.5) 0%, rgba(13,33,41,0) 24%)"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="abs" style="left:76px; top:534px; background:var(--teal); color:#fff; border-radius:999px; padding:14px 24px; font:600 20px 'Poppins'; letter-spacing:.18em; text-transform:uppercase">Comprehensive first assessment</div>
+  <div class="pad" style="top:618px">
+    <div class="h x160">60 minutes.<br><span class="teal">One clear plan.</span></div>
+    <div class="body" style="margin-top:24px; font-size:29px">What's driving it, hands-on treatment, exercises for home and a <b>step-by-step plan so it stops coming back.</b></div>
+  </div>
+  <div class="pad" style="top:1010px; display:grid; grid-template-columns: repeat(3,1fr); gap:16px">
+    <div class="stat"><div class="n">No</div><div class="l">GP referral needed</div></div>
+    <div class="stat"><div class="n">30–50%</div><div class="l">back from private health*</div></div>
+    <div class="stat"><div class="n" data-rating-n>5.0★</div><div class="l" data-rating-l>79 Google reviews</div></div>
+  </div>
+  <div class="bar" style="bottom:52px"><div class="fine" style="max-width:420px">2/83 Stevedore St, Williamstown<br>*Usually, depending on your fund and cover.</div><div class="cta teal">Book your assessment <i>→</i></div></div>
+</section>
+
+<!-- ===================== 4 · CAROUSEL · THE QUIET LIST ===================== -->
+<section class="frame" id="v3-4-quiet-list-1">
+  <div class="bg" data-photo="v3_pain" style="background-position: 40% 40%"></div>
+  <div class="shade" style="background: linear-gradient(180deg, rgba(13,33,41,.5) 0%, rgba(13,33,41,0) 16%, rgba(13,33,41,0) 36%, rgba(13,33,41,.86) 58%, var(--deep) 76%)"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:690px">
+    <div class="h x140">Back pain doesn't<br>take everything<br><span class="sand">at once.</span></div>
+    <div class="body" style="margin-top:24px">It takes it one Saturday at a time.</div>
+  </div>
+  <div class="bar"><span class="page">01 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame" id="v3-4-quiet-list-2">
+  <div class="pad" style="top:84px"><div class="kicker">The list nobody writes down</div></div>
+  <div class="pad" style="top:150px"><div class="h x140">First the footy.<br><span class="dim">Then everything.</span></div></div>
+  <div class="pad" style="top:440px">
+    <div class="row"><span class="mk no">✕</span><span class="strike">Kicking the footy in the backyard</span></div>
+    <div class="row"><span class="mk no">✕</span><span class="strike">Picking up the little one</span></div>
+    <div class="row"><span class="mk no">✕</span><span class="strike">The Sunday walk on the Strand</span></div>
+    <div class="row"><span class="mk no">✕</span><span class="strike">A full night's sleep</span></div>
+    <div class="row last" style="color:var(--sand); font-weight:600"><span class="mk bad">!</span>Then one day, the kids stop asking.</div>
+    <div class="body" style="margin-top:36px; color:rgba(255,255,255,.62)">Nobody decides to give these up.<br>They just stop happening.</div>
+  </div>
+  <svg class="scene abs" data-scene="sideline" viewBox="0 0 300 210" style="right:70px; bottom:130px; width:270px"></svg>
+  <div class="bar"><span class="page">02 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame" id="v3-4-quiet-list-3">
+  <div class="bg" data-photo="v3_notage" style="left:430px; background-position:58% 30%"></div>
+  <div class="shade" style="background: linear-gradient(90deg, var(--deep) 0%, var(--deep) 40%, rgba(13,33,41,.6) 52%, rgba(13,33,41,0) 70%)"></div>
+  <div class="pad" style="top:84px"><div class="kicker">The usual explanations</div></div>
+  <div class="pad" style="top:200px; right:420px">
+    <div class="h x100 dim"><span class="strike">It's not age.</span></div>
+    <div class="h x100 dim" style="margin-top:18px"><span class="strike">It's not "just</span><br><span class="strike">how it is."</span></div>
+    <div class="h x140 sand" style="margin-top:56px">It's that<br>nobody<br>built a<br>plan.</div>
+  </div>
+  <div class="pad" style="top:1080px; right:470px"><div class="body" style="font-size:26px; color:rgba(255,255,255,.72)">Rest, painkillers and waiting are what most people try first. None of them are a plan.</div></div>
+  <div class="bar"><span class="page">03 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame light" id="v3-4-quiet-list-4">
+  <div class="pad" style="top:84px"><div class="kicker">What we do instead</div></div>
+  <div class="pad" style="top:150px"><div class="h x140">Find it. Settle it.<br><span class="teal">Build it back.</span></div></div>
+  <div class="pad" style="top:430px; display:flex; flex-direction:column; gap:26px">
+    <div class="step"><div class="ph" data-photo="v3_assess" style="width:330px; height:236px; flex:none; background-position:40% 50%"></div>
+      <div><div class="num">01</div><div class="t">Find it</div><p>A comprehensive 60-minute assessment: what's driving it, not just where it hurts.</p></div></div>
+    <div class="step"><div class="ph" data-photo="v3_treat" style="width:330px; height:236px; flex:none"></div>
+      <div><div class="num">02</div><div class="t">Settle it</div><p>Hands-on treatment, plus a few exercises to keep it moving at home.</p></div></div>
+    <div class="step"><div class="ph" data-photo="v3_build" style="width:330px; height:236px; flex:none; background-position:50% 40%"></div>
+      <div><div class="num">03</div><div class="t">Build it back</div><p>Strength work in our gym and Clinical Pilates studio, so it stays settled.</p></div></div>
+  </div>
+  <div class="bar"><span class="page">04 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame" id="v3-4-quiet-list-5">
+  <div class="bg" data-photo="v3_joy" style="height:700px; bottom:auto; background-position:50% 30%"></div>
+  <div class="shade" style="height:700px; bottom:auto; background: linear-gradient(180deg, rgba(13,33,41,.5) 0%, rgba(13,33,41,0) 20%, rgba(13,33,41,0) 50%, var(--deep) 100%)"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:560px">
+    <div class="h x160">Get the list <span class="sand">back.</span></div>
+    <div style="margin-top:26px; display:grid; grid-template-columns: 1fr 1fr; column-gap:36px">
+      <div class="row" style="font-size:29px"><span class="mk yes">✓</span>Footy in the backyard</div>
+      <div class="row" style="font-size:29px"><span class="mk yes">✓</span>The little one, up high</div>
+      <div class="row last" style="font-size:29px"><span class="mk yes">✓</span>Sundays on the Strand</div>
+      <div class="row last" style="font-size:29px; color:var(--sand); font-weight:600"><span class="mk yes">✓</span>The kids asking again</div>
+    </div>
+    <div class="chips" style="margin-top:30px"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral needed</span></div>
+  </div>
+  <div class="bar"><div class="fine" style="font-size:20px; color:rgba(255,255,255,.7)">2/83 Stevedore St, Williamstown<br>Open 6 days</div><div class="cta">Book an assessment <i>→</i></div></div>
+</section>
+
+<!-- ===================== 5 · CAROUSEL · 30 DAYS FROM NOW ===================== -->
+<section class="frame" id="v3-5-thirty-days-1">
+  <div class="bg" data-photo="v3_older" style="background-position: 50% 26%"></div>
+  <div class="shade" style="background: linear-gradient(180deg, rgba(13,33,41,.5) 0%, rgba(13,33,41,0) 16%, rgba(13,33,41,0) 36%, rgba(13,33,41,.86) 58%, var(--deep) 76%)"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:700px">
+    <div class="h x140">30 days from now,<br>you'll be <span class="sand">30 days older.</span></div>
+    <div class="body" style="margin-top:24px">The only question is which version.</div>
+  </div>
+  <div class="bar"><span class="page">01 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame" id="v3-5-thirty-days-2">
+  <div class="abs" style="left:0; right:0; top:0; height:675px; background: var(--deep2)">
+    <svg class="scene abs" data-scene="couch" viewBox="0 0 420 320" style="right:46px; bottom:34px; width:460px"></svg>
+    <div class="pad" style="top:72px"><div class="kicker" style="color:rgba(255,255,255,.55)">Version A</div></div>
+    <div class="pad" style="top:140px; right:520px"><div class="h x100 dim" style="color:rgba(255,255,255,.6)">Still saying<br>"next<br>weekend."</div>
+      <div class="body" style="margin-top:20px; font-size:25px; color:rgba(255,255,255,.5)">Still sitting out. Still sore after the school run. Still guessing.</div></div>
+  </div>
+  <div class="bg" data-photo="v3_b" style="top:675px; background-position:50% 42%"></div>
+  <div class="shade" style="top:675px; background: linear-gradient(180deg, rgba(13,33,41,.7) 0%, rgba(13,33,41,0) 20%, rgba(13,33,41,0) 42%, rgba(13,33,41,.92) 88%)"></div>
+  <div class="pad" style="top:712px"><div class="kicker">Version B</div></div>
+  <div class="pad" style="top:1040px"><div class="h x100">Four weeks <span class="sand">into a plan.</span></div>
+    <div class="body" style="margin-top:12px; font-size:25px">Knows what's driving it. Stronger every week.</div></div>
+  <div class="bar" style="bottom:46px"><span class="page">02 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame" id="v3-5-thirty-days-3">
+  <div class="bg" data-photo="v3_plan" style="left:560px; background-position:42% 50%"></div>
+  <div class="shade" style="background: linear-gradient(90deg, var(--deep) 0%, var(--deep) 50%, rgba(13,33,41,.55) 60%, rgba(13,33,41,0) 80%)"></div>
+  <div class="pad" style="top:84px"><div class="kicker">What the plan looks like</div></div>
+  <div class="pad" style="top:150px; right:430px">
+    <div class="h x140">Your first<br><span class="sand">8 weeks.</span></div>
+    <div class="tl" style="margin-top:56px">
+      <div class="s on"><small>VISIT 1 · 60 MIN</small><b>Find it</b><p>What's driving it, hands-on treatment, exercises and your plan.</p></div>
+      <div class="s"><small>SESSIONS 2–4</small><b>Settle it</b><p>Calm the symptoms. Learn what to do at home.</p></div>
+      <div class="s"><small>WEEKS 3–8</small><b>Build it back</b><p>Strength and mobility around your goals.</p></div>
+    </div>
+  </div>
+  <div class="pad fine" style="bottom:128px; right:470px">Every plan is built around the person. Timeframes vary.</div>
+  <div class="bar"><span class="page">03 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame light" id="v3-5-thirty-days-4">
+  <div class="pad" style="top:84px"><div class="kicker">Before you book</div></div>
+  <div class="pad" style="top:150px"><div class="h x140">"I'll just wait<br><span class="teal">and see."</span></div>
+    <div class="body" style="margin-top:16px">Fair. Here's what people ask first.</div></div>
+  <div class="pad faq" style="top:520px">
+    <div><div class="q">"Do I need a GP referral?"</div><div class="a">No. <span>Book direct.</span></div></div>
+    <div><div class="q">"Will they just hand me a sheet of exercises?"</div><div class="a">No. <span>Hands-on, then supervised strength work.</span></div></div>
+    <div><div class="q">"Can I claim it?"</div><div class="a">All private funds. <span>Usually 30–50% back.*</span></div></div>
+    <div><div class="q">"I'm flat out."</div><div class="a">Open 6 days. <span>Book online in 30 seconds.</span></div></div>
+  </div>
+  <div class="pad fine" style="bottom:120px">*Depending on your level of cover. Medicare, WorkCover, TAC, DVA and NDIS also accepted.</div>
+  <div class="bar"><span class="page">04 / 05</span><span class="swipe">Swipe <span style="font-size:30px">→</span></span></div>
+</section>
+
+<section class="frame" id="v3-5-thirty-days-5">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:170px"><div class="h x120">Pick the version.<br><span class="sand">We'll build the plan.</span></div></div>
+  <div class="pad" style="top:450px; display:grid; grid-template-columns: repeat(4, 1fr); gap:12px">
+    <div class="ph" data-photo="tm1" style="height:268px; background-position:50% 18%"></div>
+    <div class="ph" data-photo="tm2" style="height:268px; background-position:50% 18%"></div>
+    <div class="ph" data-photo="tm3" style="height:268px; background-position:50% 18%"></div>
+    <div class="ph" data-photo="tm4" style="height:268px; background-position:50% 18%"></div>
+    <div class="ph" data-photo="tm5" style="height:268px; background-position:50% 18%"></div>
+    <div class="ph" data-photo="tm6" style="height:268px; background-position:50% 18%"></div>
+    <div class="ph" data-photo="tm7" style="height:268px; background-position:50% 18%"></div>
+    <div style="height:268px; border-radius:22px; background:var(--teal); display:flex; flex-direction:column; justify-content:center; padding:0 22px">
+      <div style="font:400 84px/.9 'Bebas Neue'" data-rating-n>5.0★</div><div style="font:500 20px/1.3 'Poppins'; margin-top:8px" data-rating-l>79 Google reviews</div></div>
+  </div>
+  <div class="pad" style="top:1040px"><div class="body" style="font-size:26px; color:rgba(255,255,255,.75)">Physiotherapists and exercise physiologists, under one roof in Williamstown.</div></div>
+  <div class="bar"><div class="fine" style="font-size:20px; color:rgba(255,255,255,.7)">No GP referral needed<br>Open 6 days</div><div class="cta">Book online <i>→</i></div></div>
+</section>
+
+<script src="stick.js"></script>
+<script>
+  const { P, svg, hipOn } = Stick;
+  const DIM = 'rgba(255,255,255,.5)', RED = '#e0605a';
+  const backPulse = (pose, o) => {
+    const j = Stick.joints(pose, o), f = o.f || 1, s = o.s || 1;
+    const x = j.hip[0] + (j.neck[0] - j.hip[0]) * .3 - 12 * s * f, y = j.hip[1] + (j.neck[1] - j.hip[1]) * .3;
+    return `<circle cx="${x}" cy="${y}" r="${12 * s}" fill="${RED}"/><circle cx="${x}" cy="${y}" r="${23 * s}" fill="none" stroke="${RED}" stroke-width="${3 * s}" opacity=".5"/>`;
+  };
+  const SCENES = {
+    sideline: () => { const o = { x: 110, y: 128, s: .82, color: DIM };
+      return `<line x1="20" y1="200" x2="290" y2="200" stroke="rgba(255,255,255,.22)" stroke-width="3"/>` +
+        `<g stroke="${DIM}" stroke-width="6" stroke-linecap="round"><line x1="50" y1="132" x2="190" y2="132"/><line x1="60" y1="132" x2="60" y2="198"/><line x1="180" y1="132" x2="180" y2="198"/></g>` +
+        svg(P.sitSlump, o) + backPulse(P.sitSlump, o) +
+        `<circle cx="250" cy="186" r="12" fill="none" stroke="${DIM}" stroke-width="5"/>`; },
+    couch: () => { const o = { x: 175, y: 204, s: 1.05, color: DIM };
+      return `<rect x="40" y="212" width="340" height="74" rx="20" fill="none" stroke="${DIM}" stroke-width="6"/>` +
+        `<rect x="40" y="138" width="340" height="80" rx="20" fill="none" stroke="${DIM}" stroke-width="6"/>` +
+        svg(P.sitSlump, o) + backPulse(P.sitSlump, o) +
+        `<rect x="300" y="182" width="58" height="32" rx="7" fill="none" stroke="${DIM}" stroke-width="5"/>`; },
+  };
+  const slots = window.SLOTS || {};
+  document.querySelectorAll('[data-photo]').forEach((el) => {
+    const src = slots[el.dataset.photo];
+    if (src) el.style.backgroundImage = `url("${src}")`;
+    else el.style.background = 'repeating-linear-gradient(135deg,#2a3a45 0 18px,#22313b 18px 36px)';
+  });
+  document.querySelectorAll('[data-logo]').forEach((el) => { if (slots.logo) el.src = slots.logo; else el.replaceWith(Object.assign(document.createElement('b'), { textContent: 'Paramount Physiotherapy' })); });
+  const R = window.REVIEWS || null;
+  document.querySelectorAll('[data-rating]').forEach((el) => {
+    if (!R || !R.rating) { el.remove(); return; }
+    el.innerHTML = `<span class="st">★★★★★</span>${R.rating} · ${R.count} Google reviews`;
+  });
+  document.querySelectorAll('[data-rating-n]').forEach((el) => { if (R && R.rating) el.textContent = `${R.rating}★`; });
+  document.querySelectorAll('[data-rating-l]').forEach((el) => { if (R && R.rating) el.textContent = `${R.count} Google reviews`; });
+  document.querySelectorAll('svg.scene').forEach((el) => { el.innerHTML = SCENES[el.dataset.scene](); });
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

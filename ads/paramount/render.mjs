@@ -1,5 +1,6 @@
 // Renders the ad creatives and the stickman animation.
 //   node render.mjs stills        -> out/<creative>/<frame>.png (1080x1350)
+//   node render.mjs stills v3     -> out/v3/<creative>/<frame>.png (any src/creatives-vN.html)
 //   node render.mjs anim          -> out/animation/paramount-stickman.mp4 (1080x1920, 30 fps)
 //   node render.mjs anim --preview -> a handful of preview PNGs only
 // Photo slots come from slots.json ({ key: "assets/scraped/xxx.jpg" }), paths relative to this folder.
@@ -26,13 +27,14 @@ const reviews = existsSync(revFile) ? JSON.parse(readFileSync(revFile, 'utf8')) 
 await page.addInitScript(([s, r]) => { window.SLOTS = s; window.REVIEWS = r; }, [slots, reviews]);
 
 if (mode === 'stills') {
-  await page.goto(pathToFileURL(join(HERE, 'src', 'creatives.html')).href);
+  const v = /^v\d+$/.test(process.argv[3] || '') ? process.argv[3] : '';
+  await page.goto(pathToFileURL(join(HERE, 'src', v ? `creatives-${v}.html` : 'creatives.html')).href);
   await page.waitForSelector('body[data-ready="1"]');
   await page.evaluate(() => document.fonts.ready);
   const ids = await page.$$eval('section.frame', (els) => els.map((e) => e.id));
   for (const id of ids) {
     const group = id.replace(/-\d+$/, '');
-    const dir = join(OUT, group);
+    const dir = join(OUT, v, group);
     mkdirSync(dir, { recursive: true });
     const file = join(dir, `${id}.png`);
     await page.locator(`#${id}`).screenshot({ path: file });
