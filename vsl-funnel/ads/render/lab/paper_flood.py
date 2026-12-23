@@ -1,0 +1,251 @@
+"""paper_flood: sheets of paper that fall, land, pile up and rise like a flood in the real, moving place, drawn with the pen.
+
+FLIGHT    fly(...)       true falling paper: a thin plate drags a lot of air with it when it moves flat and none when it moves on edge. Out of that one fact come the swoop, the stall, the tumble and the long glide.
+DRAW      sheets(c, ...) hundreds of sheets in one call, far to near: dark paper, white outline, a dark gap round every sheet so that overlapping ones stay readable, bent sheets with their back side, writing on the near ones."""
+import math, os, sys
+import cv2, numpy as np
+from numba import njit
+LAB = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (LAB + '/../longform',) if p not in sys.path]
+import motion as M; from motion import *
+LF = M.LF; A = np.array; M_W, M_H = float(M.W), float(M.H)
+# ================================================================ drawing
+@njit(cache=True, fastmath=True)
+def _cap(im, x0, y0, r0, x1, y1, r1, c0, c1, c2, al):
+    """one piece of a marker stroke, straight onto the picture"""
+    h, w = im.shape[:2]; r = max(r0, r1) + 1.; u0, u1, v0, v1 = max(0, int(min(x0, x1) - r)), min(w - 1, int(max(x0, x1) + r) + 1), max(0, int(min(y0, y1) - r)), min(h - 1, int(max(y0, y1) + r) + 1); dx, dy = x1 - x0, y1 - y0; q = dx * dx + dy * dy; q = 1 / q if q > 1e-9 else 0.
+    for y in range(v0, v1 + 1):
+        for x in range(u0, u1 + 1):
+            e = ((x - x0) * dx + (y - y0) * dy) * q; e = 0. if e < 0 else 1. if e > 1 else e; ax, ay = x - x0 - dx * e, y - y0 - dy * e; rr = r0 + (r1 - r0) * e; a = rr - math.sqrt(ax * ax + ay * ay) + .5
+            if a > 0:
+                if rr < .5: a *= rr * 2
+                a = (1. if a > 1 else a) * al; b = 1 - a; im[y, x, 0] = np.uint8(im[y, x, 0] * b + c0 * a + .5); im[y, x, 1] = np.uint8(im[y, x, 1] * b + c1 * a + .5); im[y, x, 2] = np.uint8(im[y, x, 2] * b + c2 * a + .5)
+@njit(cache=True, fastmath=True)
+def _poly(im, X, Y, n, c0, c1, c2, al):
+    """flat patch of paper (convex), screen pixels"""
+    h, w = im.shape[:2]; y0, y1 = 1e9, -1e9
+    for i in range(n): y0 = min(y0, Y[i]); y1 = max(y1, Y[i])
+    for y in range(max(0, int(math.ceil(y0))), min(h - 1, int(math.floor(y1))) + 1):
+        a, b = 1e9, -1e9
+        for i in range(n):
+            j = i + 1 if i + 1 < n else 0; p, q = Y[i], Y[j]
+            if (p <= y) != (q <= y): x = X[i] + (X[j] - X[i]) * (y - p) / (q - p); a = min(a, x); b = max(b, x)
+        for x in range(max(0, int(math.ceil(a - .5))), min(w - 1, int(math.floor(b + .5))) + 1):
+            if al >= .999: im[y, x, 0] = np.uint8(c0); im[y, x, 1] = np.uint8(c1); im[y, x, 2] = np.uint8(c2)
+            else: b_ = 1 - al; im[y, x, 0] = np.uint8(im[y, x, 0] * b_ + c0 * al + .5); im[y, x, 1] = np.uint8(im[y, x, 1] * b_ + c1 * al + .5); im[y, x, 2] = np.uint8(im[y, x, 2] * b_ + c2 * al + .5)
+@njit(cache=True, fastmath=True)
+def _on(x, y, k, cf, sf, k2, p, r, F, cx, cy, k1, near):
+    """a point of the flat sheet -> rolled about one line (paper bends about one line at a time), with a little twist -> the picture. returns screen x, y, distance, and + if we see its face there"""
+    s = x * cf + y * sf; t = -x * sf + y * cf; a = k * s
+    if abs(k) > 1e-4: z = (1 - math.cos(a)) / k; s = math.sin(a) / k
+    else: z = 0.
+    bx, by, bz = s * cf - t * sf, s * sf + t * cf, z + k2 * x * y; X = p[0] + r[0, 0] * bx + r[0, 1] * by + r[0, 2] * bz; Y = p[1] + r[1, 0] * bx + r[1, 1] * by + r[1, 2] * bz; Z = p[2] + r[2, 0] * bx + r[2, 1] * by + r[2, 2] * bz
+    if Y < near * .5: return 0., 0., -1., 0.
+    nx, ny, nz = -math.sin(a) * cf - k2 * y, -math.sin(a) * sf - k2 * x, math.cos(a); f = -((r[0, 0] * nx + r[0, 1] * ny + r[0, 2] * nz) * X + (r[1, 0] * nx + r[1, 1] * ny + r[1, 2] * nz) * Y + (r[2, 0] * nx + r[2, 1] * ny + r[2, 2] * nz) * Z)
+    g = F / Y; g = g * (1 + k1 * min(1.2, (X * X + Z * Z) / (Y * Y))) if k1 != 0 else g; return cx + X * g, cy - Z * g, Y, f
+@njit(cache=True, fastmath=True)
+def _line(im, X, Y, V, n, w, seed, v, K, c0, c1, c2, al):
+    """a pen line through screen points (frame pixels), with the engine's own wobble, swell and tapered ends. V = may be seen"""
+    L = 0.
+    for i in range(1, n): L += math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1])
+    if L < 1.5: return
+    ph = seed * 2.399 + v * .7; m = min(1., w / 9, L / 150); s = 0.; px = py = pr = 0.; st = 14. if L > 60 else 6.
+    for i in range(n):
+        d = math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) if i else 0.; k = max(1, int(d / st)) if i else 1
+        for j in range(1, k + 1):
+            e = j / k if i else 1.; o = i - 1 if i else 0; x, y = X[o] + (X[i] - X[o]) * e, Y[o] + (Y[i] - Y[o]) * e; u = s + d * e; r = w * (1 + .13 * math.sin(u / 66 + ph)) * (1 - .3 * math.exp(-u / 18) - .3 * math.exp(-(L - u) / 28)) / 2 * K; x = (x + m * (2.2 * math.sin(u / 44 + ph) + .9 * math.sin(ph * 5))) * K; y = (y + m * (2.2 * math.cos(u / 56 + ph * 2) + .9 * math.cos(ph * 7))) * K
+            if i and V[i]: _cap(im, px, py, pr, x, y, r, c0, c1, c2, al)
+            px, py, pr = x, y, r
+        s += d
+@njit(cache=True, fastmath=True)
+def _sheet(im, K, v, p, r, w, h, k, ph, k2, F, cx, cy, k1, ink, ton, lw, wr, seed, hal, lit, art, AI, AS, AP, near, G, QF, QN, QZ, FC, SH):
+    cf, sf = math.cos(ph), math.sin(ph); ext = abs(w * cf) / 2 + abs(h * sf) / 2; g0 = F / p[1]; m = max(w, h) * g0; ns = 1 if abs(k) * ext < .06 and abs(k2) < .02 else max(2, min(9, int(abs(k) * ext * 2 / .30) + 2)); ns = min(ns, max(1, int(ext * 2 * g0 / 26))); lw = max(3.6, lw * min(2.2, max(.12, F / 200. / p[1])))
+    ar = 0.
+    for q in range(ns):                                                     # the sheet is cut into strips across its bend, every strip is flat
+        a, b = -ext + 2 * ext * q / ns, -ext + 2 * ext * (q + 1) / ns; n = 4; s1, t1, f1 = G[0], G[1], G[2]; s2, t2, f2 = G[3], G[4], G[5]
+        for c in range(4): x, y = (-w / 2 if c == 0 or c == 3 else w / 2), (h / 2 if c < 2 else -h / 2); s1[c] = x * cf + y * sf; t1[c] = -x * sf + y * cf; f1[c] = 1
+        if ns > 1:
+            for side in range(2):
+                lim, sg = (a - 1e-9, 1.) if side == 0 else (b + 1e-9, -1.); o = 0
+                for c in range(n):
+                    d = c + 1 if c + 1 < n else 0; i0, i1 = (s1[c] - lim) * sg >= 0, (s1[d] - lim) * sg >= 0
+                    if i0: s2[o] = s1[c]; t2[o] = t1[c]; f2[o] = f1[c]; o += 1
+                    if i0 != i1: e = (lim - s1[c]) / (s1[d] - s1[c]); s2[o] = lim; t2[o] = t1[c] + (t1[d] - t1[c]) * e; f2[o] = 2 + side if i0 else f1[c]; o += 1      # 1 = real edge of the paper up to the next corner, 2 / 3 = only a cut (lower / upper side)
+                n = o
+                for c in range(n): s1[c] = s2[c]; t1[c] = t2[c]; f1[c] = f2[c]
+        QN[q] = n
+        if n < 3: QN[q] = 0; continue
+        z = 0.; f = 0.; mx = my = 0.
+        for c in range(n):
+            x, y = s1[c] * cf - t1[c] * sf, s1[c] * sf + t1[c] * cf; mx += x / n; my += y / n; X, Y, D_, _ = _on(x, y, k, cf, sf, k2, p, r, F, cx, cy, k1, near)
+            if D_ < 0: n = 0; break
+            G[6 + q, c] = X; G[16 + q, c] = Y; QF[q, c] = int(f1[c]); z += D_
+        QN[q] = n
+        if n == 0: continue
+        QZ[q] = z / n; _, _, _, f = _on(mx, my, k, cf, sf, k2, p, r, F, cx, cy, k1, near); FC[q] = 1. if f > 0 else -1.; a_ = k * (mx * cf + my * sf); nx, ny, nz = -math.sin(a_) * cf - k2 * my, -math.sin(a_) * sf - k2 * mx, math.cos(a_); e = FC[q] * ((r[0, 0] * nx + r[0, 1] * ny + r[0, 2] * nz) * lit[0] + (r[1, 0] * nx + r[1, 1] * ny + r[1, 2] * nz) * lit[1] + (r[2, 0] * nx + r[2, 1] * ny + r[2, 2] * nz) * lit[2]); SH[q] = max(0., e) + .22 * max(0., -e)
+        for c in range(n): d = c + 1 if c + 1 < n else 0; ar += (G[6 + q, c] * G[16 + q, d] - G[6 + q, d] * G[16 + q, c]) * (1 if FC[q] > 0 else -1)
+    nar = abs(ar) / 2 / (m + 1e-6); th = min(1., max(.0, (nar - 3) / (lw * 3.4))); wl = max(3., lw * (.42 + .58 * th)); dimm = .62 + .38 * th; hw = hal * min(1.6, max(.3, lw / 14)) * (.4 + .6 * th)      # a sheet seen edge-on is one thin line, not four thick ones
+    if hw > .3:
+        for q in range(ns):
+            for c in range(QN[q]):
+                if QF[q, c] == 1: d = c + 1 if c + 1 < QN[q] else 0; _cap(im, G[6 + q, c] * K, G[16 + q, c] * K, (wl / 2 + hw) * K, G[6 + q, d] * K, G[16 + q, d] * K, (wl / 2 + hw) * K, 9., 7., 6., .82)
+    od = np.argsort(-QZ[:ns]) if ns > 1 else np.zeros(1, np.int64); X, Y = G[26], G[27]
+    for z_ in range(ns):
+        q = od[z_]; n = QN[q]
+        if n < 3: continue
+        f = ton[3] * SH[q]; bk = 1. if FC[q] > 0 else .74
+        for c in range(n): X[c] = G[6 + q, c] * K; Y[c] = G[16 + q, c] * K
+        _poly(im, X, Y, n, min(255., (ton[0] + f) * bk), min(255., (ton[1] + f) * bk), min(255., (ton[2] + f) * bk), 1.)
+        for c in range(n):
+            d = c + 1 if c + 1 < n else 0; fl = QF[q, c]
+            if fl != 1:                                                     # where the paper turns away from us, its fold is a line too
+                j = q - 1 if fl == 2 else q + 1
+                if j < 0 or j >= ns or QN[j] < 3 or FC[j] == FC[q]: continue
+            x, y, x_, y_ = X[c], Y[c], X[d], Y[d]; _cap(im, x, y, wl / 2 * K, x_, y_, wl / 2 * K, ink[0] * dimm, ink[1] * dimm, ink[2] * dimm, 1.)
+    V = np.ones(40, np.bool_); X, Y = G[26], G[27]
+    if wr > .01 and m > 70 and nar > 24:                                      # writing: words, not a grey pattern
+        for ln in range(5):
+            u = wr * 5 - ln
+            if u <= 0: break
+            yy = h * (.31 - .15 * ln); e0 = -w * .37; e1 = e0 + (w * (.74 if ln != 4 else .36)) * min(1., u); g = seed * 3.7 + ln * 1.9; wd = 0; x = e0
+            while x < e1 - w * .03:
+                xe = min(x + w * (.13 + .17 * abs(math.sin(g + wd * 2.3))), e1); n = max(3, min(30, int((xe - x) * g0 / 12))); ok = True
+                for j in range(n):
+                    q_ = x + (xe - x) * j / (n - 1); X[j], Y[j], D_, f = _on(q_, yy + h * .013 * math.sin(q_ / w * 52 + g) * (1. if g0 * h > 180 else .4), k, cf, sf, k2, p, r, F, cx, cy, k1, near); V[j] = f > 0
+                    if D_ < 0: ok = False; break
+                if ok: _line(im, X, Y, V, n, wl * .55, g + wd, v, K, ink[0] * .80, ink[1] * .80, ink[2] * .80, 1.)
+                x = xe + w * .05; wd += 1
+    if art >= 0:
+        for s in range(AI[art, 0], AI[art, 1]):
+            n = 0; i0, i1 = int(AS[s, 0]), int(AS[s, 1]); ok = True
+            for i in range(i0, i1):
+                x, y = AP[i, 0] * w, AP[i, 1] * h
+                if i > i0:                                                    # long straight lines follow the bend of the paper
+                    x_, y_ = AP[i - 1, 0] * w, AP[i - 1, 1] * h; c_ = max(1, min(6, int(math.hypot(x - x_, y - y_) * g0 / 40)))
+                else: x_, y_, c_ = x, y, 1
+                for j in range(1, c_ + 1):
+                    if n >= 39: _line(im, X, Y, V, n, wl * AS[s, 2], seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.); X[0], Y[0], V[0] = X[n - 1], Y[n - 1], V[n - 1]; n = 1
+                    e = j / c_; X[n], Y[n], D_, f = _on(x_ + (x - x_) * e, y_ + (y - y_) * e, k, cf, sf, k2, p, r, F, cx, cy, k1, near); V[n] = f > 0; n += 1
+                    if D_ < 0: ok = False
+            if ok and n > 1: _line(im, X, Y, V, n, wl * AS[s, 2], seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.)
+@njit(cache=True, fastmath=True)
+def _sheets(im, K, v, A_, b_, F, cx, cy, k1, P, R, S, B, INK, TON, WD, WR, SEED, HAL, LIT, ART, AI, AS, AP, near, WW, HH):
+    G = np.zeros((28, 40)); QF = np.zeros((10, 12), np.int32); QN = np.zeros(10, np.int32); QZ, FC, SH = np.zeros(10), np.zeros(10), np.zeros(10); r = np.zeros((3, 3)); p = np.zeros(3)
+    for i in range(len(P)):
+        for a in range(3):
+            p[a] = A_[a, 0] * P[i, 0] + A_[a, 1] * P[i, 1] + A_[a, 2] * P[i, 2] + b_[a]
+            for b in range(3): r[a, b] = A_[a, 0] * R[i, 0, b] + A_[a, 1] * R[i, 1, b] + A_[a, 2] * R[i, 2, b]
+        if p[1] < near: continue
+        g = F / p[1]; m = max(S[i, 0], S[i, 1]) * g * .75; x, y = cx + p[0] * g, cy - p[2] * g
+        if x < -m or x > WW + m or y < -m or y > HH + m or INK[i, 3] < .02: continue
+        _sheet(im, K, v, p, r, S[i, 0], S[i, 1], B[i, 0], B[i, 1], B[i, 2], F, cx, cy, k1, INK[i], TON[i], WD[i], WR[i], SEED[i], HAL[i], LIT, ART[i], AI, AS, AP, near, G, QF, QN, QZ, FC, SH)
+ARTS, _AK = [], {}
+def art(strokes, name=None):
+    """register a drawing that a sheet can carry: list of (points in -.5 .. .5 of the sheet, width, colour) -> its number"""
+    name = name or len(ARTS)
+    if name in _AK: return _AK[name]
+    ARTS.append(strokes); _AK[name] = len(ARTS) - 1; art.pack = None; return _AK[name]
+def _pack():
+    if getattr(art, 'pack', None) is None:
+        I, S, P = [], [], []
+        for a in ARTS:
+            i = len(S)
+            for q, w, col in a: S.append((len(P), len(P) + len(q), w, *col)); P += [tuple(z) for z in q]
+            I.append((i, len(S)))
+        art.pack = (A(I or [(0, 0)], np.int64).reshape(-1, 2), A(S or [(0, 0, 0, 0, 0, 0)], float).reshape(-1, 6), A(P or [(0, 0)], float).reshape(-1, 2))
+    return art.pack
+def sheets(c, P, R, S, bend=None, ink=WH, tone=CARD, shade=30., w=12., write=0., seed=None, halo=5., light=(-.35, .55, .75), arts=None, order=None, dim=1., near=.8):
+    """draw N sheets. P (N,3) centres, R (N,3,3) columns right / up / face, S (N,2) or (w, h), bend (N,3) = curvature (1/units), its direction (0 = rolls sideways, pi/2 = top and bottom come up), twist.
+    ink one colour or (N,3), dim 0..1 how bright each line is, tone = colour of the paper, shade = how much lighter it gets towards the light, write 0..1 how much is written on it, halo = dark gap round it (frame px), order = drawing order (default far to near)"""
+    P = np.asarray(P, float).reshape(-1, 3); n = len(P)
+    if not n: return
+    up = lambda x, *s: np.ascontiguousarray(np.broadcast_to(np.asarray(x, float), (n,) + s)).copy(); A_ = np.ascontiguousarray(c.cr @ c.oR); b_ = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2 + c.pp[0], M.H / 2 + c.pp[1]; R = np.asarray(R, float).reshape(-1, 3, 3); S = up(S, 2); B = np.zeros((n, 3)) if bend is None else up(bend, 3); col = up(ink, 3) if np.ndim(ink) == 1 else np.asarray(ink, float); d = up(dim); I = np.c_[col * d[:, None] + (1 - d)[:, None] * A(CARD, float), d]; T = np.c_[up(tone, 3), up(shade)]; W_ = up(w); wr = up(write); sd = np.arange(n) * 1.37 if seed is None else up(seed); ha = up(halo); AR = np.full(n, -1, np.int64) if arts is None else np.asarray(arts, np.int64); L = np.asarray(light, float) @ A_.T; L = L / np.linalg.norm(L); y = P @ A_[1] + b_[1]; o = np.argsort(-y, kind='stable') if order is None else np.asarray(order); R = np.ascontiguousarray(np.broadcast_to(R, (n, 3, 3))); AI, AS, AP = _pack(); v = float(c.v); k1 = float(c.k1); a = (A_, b_, F, cx, cy, k1, P[o], R[o], S[o], B[o], I[o], T[o], W_[o], wr[o], sd[o], ha[o], L, AR[o], AI, AS, AP, near, M_W, M_H)
+    def f(im): _sheets(im, float(c.K), v, *a)
+    c._do(f); log = getattr(type(c), 'LOG', None)
+    if log is not None:                                                     # lab/flow_meter.py is watching: tell it about every sheet as one stroke
+        q, yy = c._p(np.einsum('nij,nj->ni', R[o], np.c_[S[o] / 2 * (-1, 1), np.zeros(n)]) + P[o]); q2, _ = c._p(P[o] * 2 - (np.einsum('nij,nj->ni', R[o], np.c_[S[o] / 2 * (-1, 1), np.zeros(n)]) + P[o])); [log.append(('pen', round(float(s), 3), np.stack([a_, b__]), 0., 1., float(np.clip(w_ * D / z * c.cf, 3, 26)), tuple(i_[:3]), c.q is not None)) for s, a_, b__, z, w_, i_ in zip(sd[o], q, q2, yy, W_[o], I[o]) if z > near and i_[3] > .3]
+# ================================================================ flight
+@njit(cache=True, fastmath=True)
+def _fly(P, V, Q, W_, BN, BV, S, sig, rest, stiff, wind, H, hx, hy, hs, dt, sub, n, T0, OP, OQ, OB, OL, rep, floor, mu):
+    """N sheets, free of each other. Kirchhoff's equations of a plate in air (its own inertia plus the air it drags along) with lift, drag and lift by turning. wind (T, 3) or (T, N, 3). H (T or 1, nx, ny) = height of whatever lies below"""
+    N = len(P); g = 39.2; h_ = dt / sub; u, w, F_, Tq, a, b = np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3); R = np.zeros((3, 3))
+    for i in range(N):
+        wd, hh = S[i, 0], S[i, 1]; Ar = wd * hh; m = sig[i] * Ar; ch = math.sqrt(Ar); ma = .785 * .62 * Ar * ch; m3 = m + ma; I1, I2, I3 = m * hh * hh / 12 + .0245 * hh ** 4 * wd * .8, m * wd * wd / 12 + .0245 * wd ** 4 * hh * .8, m * (wd * wd + hh * hh) / 12 + .002 * Ar * ch ** 3; land = -1.; still = 0
+        for t in range(n):
+            OP[t, i] = P[i]; OQ[t, i] = Q[i]; OB[t, i] = BN[i]
+            if t < T0[i]: continue
+            if still > 10: continue
+            tt = min(t, len(wind) - 1); hh_ = H[min(t, len(H) - 1)]
+            for _ in range(sub):
+                q0, q1, q2, q3 = Q[i]; R[0, 0] = 1 - 2 * (q2 * q2 + q3 * q3); R[0, 1] = 2 * (q1 * q2 - q3 * q0); R[0, 2] = 2 * (q1 * q3 + q2 * q0); R[1, 0] = 2 * (q1 * q2 + q3 * q0); R[1, 1] = 1 - 2 * (q1 * q1 + q3 * q3); R[1, 2] = 2 * (q2 * q3 - q1 * q0); R[2, 0] = 2 * (q1 * q3 - q2 * q0); R[2, 1] = 2 * (q2 * q3 + q1 * q0); R[2, 2] = 1 - 2 * (q1 * q1 + q2 * q2)
+                for k in range(3): a[k] = V[i, k] - wind[tt, i if wind.shape[1] > 1 else 0, k]
+                for k in range(3): u[k] = R[0, k] * a[0] + R[1, k] * a[1] + R[2, k] * a[2]; w[k] = W_[i, k]
+                U = math.sqrt(u[0] ** 2 + u[1] ** 2 + u[2] ** 2) + 1e-9; sa = abs(u[2]) / U; ut = math.sqrt(u[0] ** 2 + u[1] ** 2) + 1e-9; ca = ut / U
+                # height above what lies below: a cushion of air under a flat sheet
+                fx, fy = (P[i, 0] - hx) / hs, (P[i, 1] - hy) / hs; ix, iy = min(max(int(fx), 0), hh_.shape[0] - 2), min(max(int(fy), 0), hh_.shape[1] - 2); ex, ey = min(max(fx - ix, 0.), 1.), min(max(fy - iy, 0.), 1.); hz = (hh_[ix, iy] * (1 - ex) + hh_[ix + 1, iy] * ex) * (1 - ey) + (hh_[ix, iy + 1] * (1 - ex) + hh_[ix + 1, iy + 1] * ex) * ey if floor else -1e9; gap = P[i, 2] - hz; cush = 1 + 1.6 * math.exp(-max(gap, 0.) / .30) * abs(R[2, 2])
+                cd = .06 + 1.75 * sa * sa * cush; dr = -.5 * Ar * U * cd; li = .5 * Ar * U * U * 2.3 * sa * ca; sg = -1. if u[2] > 0 else 1.                          # lift stands across the motion, on the side the air pushes
+                for k in range(3): F_[k] = dr * u[k]
+                F_[0] += li * sg * (-(u[2] / U) * u[0] / U); F_[1] += li * sg * (-(u[2] / U) * u[1] / U); F_[2] += li * sg * (1 - (u[2] / U) ** 2)
+                kr = .85 * Ar * ch; F_[0] += kr * (w[1] * u[2]); F_[1] += kr * (-w[0] * u[2]); F_[2] += kr * (w[0] * u[1] - w[1] * u[0])                                 # a turning plate climbs like a ball with spin
+                for k in range(3): F_[k] += -m * g * R[2, k]
+                wi = math.sqrt(w[0] ** 2 + w[1] ** 2); cr = .055 * Ar * ch ** 3 * (.55 * U / ch + 1.1 * wi) + .012 * Ar * ch ** 2; km = .42 * ma                               # the turning moment that makes it swing: air pushes the leading edge up
+                Tq[0] = -km * u[1] * u[2] - cr * w[0]; Tq[1] = km * u[0] * u[2] - cr * w[1]; Tq[2] = -.02 * Ar * ch ** 3 * (U + wi) * w[2] - .01 * Ar * w[2]
+                if abs(BN[i, 0]) > .02: kd = .10 * Ar * ch * ch * BN[i, 0]; Tq[0] += kd * u[1] * abs(u[2]); Tq[1] += -kd * u[0] * abs(u[2])                                   # a dished sheet rides like a boat
+                # corners on the ground
+                con = 0.
+                if floor and gap < ch * .8:
+                    for c in range(8):
+                        x = wd / 2 * (-1 if c in (0, 3, 7) else 1 if c in (1, 2, 5) else 0); y = hh / 2 * (1 if c in (0, 1, 4) else -1 if c in (2, 3, 6) else 0); s_ = x * math.cos(BN[i, 1]) + y * math.sin(BN[i, 1]); z = .5 * BN[i, 0] * s_ * s_; X0, X1, X2 = R[0, 0] * x + R[0, 1] * y + R[0, 2] * z, R[1, 0] * x + R[1, 1] * y + R[1, 2] * z, R[2, 0] * x + R[2, 1] * y + R[2, 2] * z; px, py, pz = P[i, 0] + X0, P[i, 1] + X1, P[i, 2] + X2
+                        fx, fy = (px - hx) / hs, (py - hy) / hs; ix, iy = min(max(int(fx), 0), hh_.shape[0] - 2), min(max(int(fy), 0), hh_.shape[1] - 2); ex, ey = min(max(fx - ix, 0.), 1.), min(max(fy - iy, 0.), 1.); z00, z10, z01, z11 = hh_[ix, iy], hh_[ix + 1, iy], hh_[ix, iy + 1], hh_[ix + 1, iy + 1]; z0 = (z00 * (1 - ex) + z10 * ex) * (1 - ey) + (z01 * (1 - ex) + z11 * ex) * ey; pe = z0 - pz
+                        if pe > 0:
+                            gx, gy = ((z10 - z00) * (1 - ey) + (z11 - z01) * ey) / hs, ((z01 - z00) * (1 - ex) + (z11 - z10) * ex) / hs; l = math.sqrt(gx * gx + gy * gy + 1); n0, n1, n2 = -gx / l, -gy / l, 1 / l; W0, W1, W2 = R[0, 0] * w[0] + R[0, 1] * w[1] + R[0, 2] * w[2], R[1, 0] * w[0] + R[1, 1] * w[1] + R[1, 2] * w[2], R[2, 0] * w[0] + R[2, 1] * w[1] + R[2, 2] * w[2]; v0, v1, v2 = V[i, 0] + W1 * X2 - W2 * X1, V[i, 1] + W2 * X0 - W0 * X2, V[i, 2] + W0 * X1 - W1 * X0; vn = v0 * n0 + v1 * n1 + v2 * n2; fn = max(0., m * (900. * min(pe, .25) - 34. * vn)) / 4; tx, ty, tz = v0 - vn * n0, v1 - vn * n1, v2 - vn * n2; vt = math.sqrt(tx * tx + ty * ty + tz * tz) + 1e-6; ff = min(mu * fn, m * 30. * vt / 4) / vt; f0, f1, f2 = fn * n0 - ff * tx, fn * n1 - ff * ty, fn * n2 - ff * tz; con += 1
+                            for k in range(3): F_[k] += R[0, k] * f0 + R[1, k] * f1 + R[2, k] * f2
+                            m0, m1, m2 = X1 * f2 - X2 * f1, X2 * f0 - X0 * f2, X0 * f1 - X1 * f0
+                            for k in range(3): Tq[k] += R[0, k] * m0 + R[1, k] * m1 + R[2, k] * m2
+                    if con > 0:
+                        if land < 0: land = t
+                        for k in range(3): Tq[k] -= 5. * (I1 if k == 0 else I2 if k == 1 else I3) * w[k]
+                for k in range(3): u[k] = R[0, k] * V[i, 0] + R[1, k] * V[i, 1] + R[2, k] * V[i, 2]                                                                  # body speed (without the wind) carries the momentum
+                d0 = (F_[0] + m * u[1] * w[2] - m3 * u[2] * w[1]) / m; d1 = (F_[1] + m3 * u[2] * w[0] - m * u[0] * w[2]) / m; d2 = (F_[2] + m * u[0] * w[1] - m * u[1] * w[0]) / m3
+                e0 = (Tq[0] + (I2 - I3) * w[1] * w[2]) / I1; e1 = (Tq[1] + (I3 - I1) * w[2] * w[0]) / I2; e2 = (Tq[2] + (I1 - I2) * w[0] * w[1]) / I3
+                u[0] += d0 * h_; u[1] += d1 * h_; u[2] += d2 * h_; sp = math.sqrt(u[0] ** 2 + u[1] ** 2 + u[2] ** 2)
+                if sp > 26: u[0], u[1], u[2] = u[0] * 26 / sp, u[1] * 26 / sp, u[2] * 26 / sp
+                w[0] += e0 * h_; w[1] += e1 * h_; w[2] += e2 * h_; sw = math.sqrt(w[0] ** 2 + w[1] ** 2 + w[2] ** 2)
+                if sw > 24: w[0], w[1], w[2] = w[0] * 24 / sw, w[1] * 24 / sw, w[2] * 24 / sw
+                a0 = sw * h_
+                if a0 > 1e-9:
+                    s_ = math.sin(a0 / 2) / (sw + 1e-12); r0, r1, r2, r3 = math.cos(a0 / 2), w[0] * s_, w[1] * s_, w[2] * s_; q0, q1, q2, q3 = q0 * r0 - q1 * r1 - q2 * r2 - q3 * r3, q0 * r1 + q1 * r0 + q2 * r3 - q3 * r2, q0 * r2 - q1 * r3 + q2 * r0 + q3 * r1, q0 * r3 + q1 * r2 - q2 * r1 + q3 * r0; l = math.sqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3); Q[i, 0], Q[i, 1], Q[i, 2], Q[i, 3] = q0 / l, q1 / l, q2 / l, q3 / l
+                for k in range(3): V[i, k] = R[k, 0] * u[0] + R[k, 1] * u[1] + R[k, 2] * u[2]; W_[i, k] = w[k]
+                for k in range(3): P[i, k] += V[i, k] * h_
+                # bending: the edges trail behind, a little late, and swing on
+                ld = max(-1.6, min(1.6, -u[2] * U / (g * sig[i]) * .55)); tg = rest[i, 0] + ld * stiff[i]; f_ = 21.; BV[i, 0] += (f_ * f_ * (tg - BN[i, 0]) - 2 * .32 * f_ * BV[i, 0]) * h_; BN[i, 0] += BV[i, 0] * h_; BN[i, 1] = rest[i, 1]; BN[i, 2] += (rest[i, 2] + .010 * w[0] * w[1] * .2 - BN[i, 2]) * 6 * h_
+            sv = math.sqrt(V[i, 0] ** 2 + V[i, 1] ** 2 + V[i, 2] ** 2) + .3 * math.sqrt(W_[i, 0] ** 2 + W_[i, 1] ** 2 + W_[i, 2] ** 2); still = still + 1 if con > 0 and sv < .35 and len(H) == 1 else 0
+        OL[i] = land
+def q_of(R):
+    """turns (N,3,3) -> quaternions (N,4) w x y z"""
+    from scipy.spatial.transform import Rotation as Q; q = Q.from_matrix(np.asarray(R).reshape(-1, 3, 3)).as_quat(); return q[:, [3, 0, 1, 2]]
+def r_of(q):
+    q = np.asarray(q, float); q = q / (np.linalg.norm(q, axis=-1, keepdims=True) + 1e-12); w, x, y, z = np.moveaxis(q, -1, 0); return np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], -1), np.stack([2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], -1), np.stack([2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1)], -2)
+FLAT = A([[1., 0, 0], [0, 1, 0], [0, 0, 1]])                               # face up, its top away from us
+FACE = A([[1., 0, 0], [0, 0, -1], [0, 1, 0]])                              # stands upright, looks at the lens
+class Flight:
+    """the baked paths of N sheets: at(t) -> P (N,3), R (N,3,3), bend (N,3), alive (N) bool. t0 = when each is let go, land = seconds at which it first touched something (nan = never)"""
+    def __init__(s, P, Q, B, S, t0, land, seed): s.P, s.Q, s.B, s.S, s.t0, s.land, s.seed = P, Q, B, S, t0, land, seed; s.n = P.shape[1]; s.len = (len(P) - 1) / F
+    def at(s, t):
+        f = min(len(s.P) - 1.001, max(0., t * F)); a = int(f); u = f - a; q0, q1 = s.Q[a], s.Q[a + 1]; q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); return s.P[a] * (1 - u) + s.P[a + 1] * u, r_of(q0 * (1 - u) + q1 * u), s.B[a] * (1 - u) + s.B[a + 1] * u, t >= s.t0
+    def pick(s, i): return Flight(s.P[:, i], s.Q[:, i], s.B[:, i], s.S[i], s.t0[i], s.land[i], s.seed[i])
+    def save(s, name): os.makedirs(LF + '/sims', exist_ok=True); np.savez_compressed(f'{LF}/sims/{name}.npz', P=s.P.astype(np.float32), Q=s.Q.astype(np.float32), B=s.B.astype(np.float32), S=s.S, t0=s.t0, land=s.land, seed=s.seed); return s
+_FL = {}
+def take(name):
+    if name not in _FL: d = np.load(f'{LF}/sims/{name}.npz'); _FL[name] = Flight(*(d[k].astype(float) for k in ('P', 'Q', 'B', 'S', 't0', 'land', 'seed')))
+    return _FL[name]
+def fly(P, V=(0, 0, 0), R=None, W=(0, 0, 0), size=(1.0, 1.4), secs=4., t0=0., wind=(0, 0, 0), ground=None, sig=.267, rest=None, soft=.45, mu=.55, seed=0, sub=20):
+    """N sheets let go at P with speed V, turned by R (default: any way), spinning with W (about their own axes). secs = how long. wind = (3,) or (frames, 3) or (frames, N, 3), units a second. ground = height z, or (heights (nx, ny) or (frames, nx, ny), x0, y0, step).
+    sig = weight of the paper against air (.267 = office paper at 25 cm a unit; heavier falls faster and swings wider)"""
+    g = np.random.default_rng(seed); P = np.asarray(P, float).reshape(-1, 3).copy(); n = len(P); up = lambda x, *s: np.ascontiguousarray(np.broadcast_to(np.asarray(x, float), (n,) + s)).copy(); S = up(size, 2); T = int(secs * F) + 1; w = np.asarray(wind, float); w = w.reshape(1, 1, 3) if w.ndim == 1 else w[:, None] if w.ndim == 2 else w
+    if R is None: from scipy.spatial.transform import Rotation as Q_; R = Q_.random(n, random_state=g).as_matrix()
+    R = np.broadcast_to(np.asarray(R, float), (n, 3, 3)); rs = np.c_[g.uniform(.06, .30, n) * np.where(g.random(n) < .8, 1, -1), g.choice([0., math.pi / 2, math.pi / 4, -math.pi / 4], n, p=[.25, .45, .15, .15]) + g.normal(0, .12, n), g.normal(0, .05, n)] if rest is None else up(rest, 3)
+    if ground is None: H, hx, hy, hs, fl = np.zeros((1, 2, 2)), 0., 0., 1., False
+    elif np.ndim(ground) == 0: H, hx, hy, hs, fl = np.full((1, 2, 2), float(ground)), -500., -500., 1000., True
+    else: H, hx, hy, hs = ground; H = np.asarray(H, float); H = H[None] if H.ndim == 2 else H; fl = True
+    OP, OQ, OB, OL = np.zeros((T, n, 3)), np.zeros((T, n, 4)), np.zeros((T, n, 3)), np.zeros(n); T0 = np.round(up(t0) * F).astype(np.int64)
+    _fly(P, up(V, 3), q_of(R), up(W, 3), rs.copy(), np.zeros((n, 3)), S, up(sig), rs, up(soft), np.ascontiguousarray(w), np.ascontiguousarray(H), float(hx), float(hy), float(hs), 1 / F, sub, T, T0, OP, OQ, OB, OL, 0, fl, mu); return Flight(OP, OQ, OB, S, T0 / F, np.where(OL >= 0, OL / F, np.nan), g.uniform(0, 60, n))
