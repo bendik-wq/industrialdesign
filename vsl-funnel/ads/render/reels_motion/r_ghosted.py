@@ -3,7 +3,7 @@ Physics: ../lab/physics.py, baked by ../longform/sims/physics_ghosted.py (python
 import vert as V, motion as M, flow
 from motion import *; from motion import _c, _r
 from vert import at, end, cam                                              # (motion has an at() of its own)
-import physics as P; from physics import A, flock, take, rope_ink, wheel_ink
+import physics as P; from physics import A, take, rope_ink, wheel_ink
 PRE = .8                                                                   # every bake runs this long before its shot starts, so the line hangs still
 G = (110, 116, 116)                                                        # a thing that has gone quiet
 WC, WR = A((-3.75, .6, 5.35)), .95                                         # the wheel
@@ -22,7 +22,7 @@ S3, S3b, S4, S5, S5b = CUT('you literally'), CUT("You've got"), CUT('Make the ca
 wCalls, wMails, wText = W_('calls', S4), W_('emails', S4), W_('text', S4); wMuch, wCan = W_('as much', S4), W_('can', S4); wMore = [W_('more', S4, i) for i in range(3)]
 S6, S6b, S8, S9b, S10 = CUT('It was'), CUT('I might'), CUT('you are so'), CUT('I just need to see'), CUT('So the squeaky')
 LET, SNAP, S7 = W_('ghosted') + .10, W_('well', S6) + .02, W_("you've", S6) - .06; MOONS = [LET + .30 + .62 * i for i in range(3)]; HARD = (W_('resilient', S8) + .10, W_('persistent', S8) + .10); OFF = W_('off', S8) - .02; S9 = W_('I don', S8) if False else W_("don't", S8) - .10
-POST = [W_('emails', S8) - .34, W_('emails', S8) + .10, W_('keep', S8) - .16] + [lerp(W_('keep', S8), W_('through', S8) - .06, (i / 15) ** .85) for i in range(1, 16)]; SLOT = (.35, 5.55, 1.2); DOOR_Z = 2.3; DROP = W_('gets', S10) - .28
+POST = [W_('emails', S8) - .34, W_('emails', S8) + .10, W_('keep', S8) - .16] + [lerp(W_('keep', S8), W_('through', S8) - .26, (i / 10) ** .85) for i in range(1, 11)]; SLOT = (.35, 5.55, 1.2); DOOR_Z = 2.3; DROP = W_('gets', S10) - .28
 OWN, OWN_S, OWN_HR = A((.2, .6, 2.2)), 1.5, .5; OWN_R = OWN_HR * OWN_S; OWN_HEAD = OWN + (0, 0, (2.02 + OWN_HR + .04) * OWN_S); SHIVER = W_('all of a', S6) + .1
 # ---------------------------------------------------------------- hard cuts: dark set <-> daylight on the frame of the cut, ink with it
 WIDES = [(-9., CUTQ), (A2, CUT1), (S3, S3b), (S4, S5b), (S6, S6b), (S8, S9b), (S10, 999.)]
@@ -54,6 +54,9 @@ def shop(c, pos=SHOP, s=1., col=WH, lit=0., w=14, p=1., tip=0., peek=0., look=(-
     for i in range(1, n): c.path([q(-W_ + .02 + (2 * W_ - .04) * i / n, 2.1), q(-W_ - .22 + (2 * W_ + .44) * i / n, 1.5)], col, w * .6, p, seed=26 + i)
 bell_ = lambda x: 16 * cl(x) ** 2 * (1 - cl(x)) ** 2
 def tie(tip, pos=SHOP): """where the line is fixed on the wall of a shop that has been tipped"""; O = A(pos) + (-1., 0, 0); return O + A((-math.sin(tip) * 1.4 - .03, 0, math.cos(tip) * 1.4))
+def flock(c, pz, kind, size=1., col=WH, w=12, order=None):
+    """many things at once; whatever passes behind the caption goes quiet while it is there"""
+    z = (H / 2 - V.capy(c.T)) / 200; d = np.abs(pz[:, 2] - z) * (np.abs(pz[:, 0]) < 3.9) + 9 * (np.abs(pz[:, 0]) >= 3.9); m = np.clip((1.25 - d) / .5, 0, 1) * .74; col = col if isinstance(col, list) else [col] * len(pz); P.flock(c, pz, kind, size, [mix(a, CARD, b) if b > .01 else a for a, b in zip(col, m)], w, order=order)
 def bracket(c, pos=WC, w=13, col=WH, top=8.6):
     c.path([A(pos) + (0, .05, 0), A(pos) + (0, .05, top - pos[2])], col, w, seed=41)
 # ---------------------------------------------------------------- 1  "how many calls did you make? ... like 10"   2  "three owners ... told me to go away"
@@ -124,7 +127,7 @@ def moon(c, p, r, col=WH, tilt=-.5, cut=.55):
 SLOW = [(S6, S6), (SNAP + .16, SNAP + .16), (SNAP + .34, SNAP + .28), (SNAP + .86, SNAP + .46), (S7 + .30, SNAP + .95), (S7 + 1.3, SNAP + 1.95)]      # time nearly stops while everything hangs in the air
 WIN = SHOP[[0, 2]] + (-.32, .87); ZT = (S7 - .34, S7 + .16)
 def zoomed(T): e = ease(seg(T, ZT[0], ZT[1] - ZT[0])); return 10.4 ** e * (1 + .75 * seg(T, ZT[0], ZT[1] - ZT[0]) ** 3), WIN + (A((0, 4.9)) - WIN) * e
-@scene(S6, S7 + .17)
+@scene(S6, S7 + .17, fine=4)
 def ghosted(c, t):
     import fx_layer as X_
     T = c.T; U = X_.pchip(T, SLOW); k = take('ph_ghost'); u = U - S6 + PRE; X = k.at(u); pz = k.pose(u); go = ease(seg(T, SNAP - .02, .16)); dead = ease(seg(T, LET - .1, .4)) * (1 - go)
@@ -136,7 +139,7 @@ def ghosted(c, t):
     rope_ink(c, X[k.rope(0)], mix(mix(WH, G, .35 * dead), GRN, go), 17); age = u - k.t0; flock(c, pz, k.kind, k.size, [mix(mix(WH, G, .62 * ease((a - 1.) / .8) * (1 - go)), WH, go) for a in age], 15)
 # ---------------------------------------------------------------- 7  "you've been spam calling me for the past three months": all of it comes down on the owner
 import type_ink
-@scene(ZT[0] + .01, S6b)
+@scene(ZT[0] + .01, S6b, fine=4)
 def owner_buried(c, t):
     T = c.T; k = take('ph_owner'); u = T - (S7 - .2); pz = k.pose(u); z_, q_ = zoomed(T); z7 = z_ / 10.4 / (1 + .75 * seg(T, ZT[0], ZT[1] - ZT[0]) ** 3); z7 < .999 and P.zoom_in(c, (0, 4.9), q_, z7)
     v = flow.voice(T); hit = sum(P.ring(T - (W_(w_, S6) + .02), 5., 9.) for w_ in ('spam', 'calling', 'me')); age = u - k.t0; col = [mix(WH, G, .62 * ease((a - 1.) / .8)) for a in age]; back_ = np.nonzero(np.arange(len(pz)) % 3 == 0)[0]; fr = np.nonzero(np.arange(len(pz)) % 3)[0]
@@ -166,7 +169,7 @@ def keep_sending(c, t):
     op = cl(sum(ease(seg(T, a - .10, .10)) * (1 - ease(seg(T, a + .16, .22))) for a in POST)); s0, s1, h0, h1 = -.92, .92, -.13, .19; c.fill(c.px([q(s0, SZ + h1), q(s1, SZ + h1), q(s1, SZ + h0), q(s0, SZ + h0)]), mix(CARD, WH, .0)); c.path([q(s0, SZ + h0), q(s1, SZ + h0), q(s1, SZ + h1), q(s0, SZ + h1), q(s0, SZ + h0)], WH, 13, cl(p * 1.8 - .8), seed=9)
     kn = [q(1.62 + .17 * math.cos(a), SZ - .02 + .17 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)]; c.path(kn, WH, 11, cl(p * 1.8 - .8), seed=8)
     n = len(k.sheets); GR = [k.sheet(X, i) for i in range(n)]; last = n - 1; go = ease(seg(T, POST[last] - .02, .12)); O_ = [i for i in range(n) if GR[i][..., 2].max() < 40]
-    for i in sorted(O_, key=lambda i: -GR[i][..., 1].mean() - .02 * i):
+    for i in sorted(O_, key=lambda i: (i == last, -GR[i][..., 1].mean() - .02 * i)):
         y = GR[i][..., 1].mean(0); v1 = 1.
         if y.max() > Y: v1 = float(np.interp(-Y, -y[::-1] if y[0] > y[-1] else -y, np.linspace(0, 1, len(y))[::-1] if y[0] > y[-1] else np.linspace(0, 1, len(y))[::1])) if y.min() < Y else 0.
         if y[0] < y[-1] and y.max() > Y: v1 = float(np.interp(Y, y, np.linspace(0, 1, len(y))))

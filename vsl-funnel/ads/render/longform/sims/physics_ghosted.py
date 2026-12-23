@@ -12,7 +12,8 @@ def turn(X, r):
     for q in Q: d = np.linalg.norm(q - (G.WC + (0, 0, G.WR)), axis=1); j = min(max(1, int(d.argmin())), n - 2); a, b = q[j - 1][0], q[j + 1][0]; u = (G.WC[0] - q[j][0]) / max(1e-3, (b - a) / 2); o.append((j + np.clip(u, -1, 1)) * L)
     o = np.array(o); k = np.hanning(7); return (np.convolve(np.pad(o - o[0], 3, 'edge'), k / k.sum(), 'valid')) / G.WR
 LOG = P.WORK + '/cast.json'
-def LAST(k, d): import json; q = json.load(open(LOG)) if os.path.exists(LOG) else {}; return A(q[k]) if k in q and not os.environ.get('FRESH') else d          # winning takes are remembered; FRESH=1 casts again after words or sizes have changed
+WON = dict(ten_land5=[-2.725485782067907, -1.4682420848619488, -1.9354702585905692, -1.8210833927017152, -0.5617333560047917, 0.011612140932827336, 0.5277532192844405, 1.4334819642540493, 1.5646464481688835, 2.4253054633400035], ten_kick2=[-2.809336211467055, -2.812126211160593, -0.13178596786722913, 3.401841853226794, 13.41291459574676, 24.67768871967393, -1.8780486211760843, -5.39573303043689, 10.186645255208902], head2=[-0.26241400490901295, 0.40665648758757256, 0.004630057836820231, 0.58396781964932, -0.6164233537573252, 0.3, -0.06120079312151883, 0.6582490116246493, -0.5137467655595334, 1.155237174744475, -0.3203102825176132, 0.6, -0.42440498006502503, 0.10038556306690052, -0.1, -0.13396580554312648, -1.63144463651515, 0.9962188953504156, -0.22606361282552678, 0.4137347966341701, -0.7114996647553253, 0.93185045854338, 1.6961655655101517, 0.9926644198115119, 0.022255188265138393, -0.4637222158218044, 0.6804719072569336, 0.6675630214502988, -0.2278458017729859, 0.1045200728893569, -0.8818583184872015, -0.21244263354823079, -0.4625021574947369, -0.08421470453181566])      # the winning takes, every digit matters (a stack is chaotic); FRESH=1 casts again after words or sizes have changed
+def LAST(k, d): import json; q = {**WON, **(json.load(open(LOG)) if os.path.exists(LOG) else {})}; return A(q[k]) if k in q and not os.environ.get('FRESH') else d          # winning takes are remembered; FRESH=1 casts again after words or sizes have changed
 def KEEP(k, v): import json; q = json.load(open(LOG)) if os.path.exists(LOG) else {}; q[k] = [float(z) for z in v]; json.dump(q, open(LOG, 'w'))
 def ten():
     H = G.PRE; t0 = G.tAway - .2 + H; N = 10; pull = lambda t: G.HANDP - A((0, 0, sum(.55 * ease(seg(t, a, .16)) * (1 - ease(seg(t, a + .3, .3))) for a in A(G.TUG) + H))); slot = np.linspace(-2.8, 2.4, N)
@@ -23,11 +24,11 @@ def ten():
             w.maxv = 7. if t < t0 else 40.
             for p in w.pg: p(w)
             for k, i in enumerate((9, 8, 7)):                                    # the owner whips the line: as the wave passes under each of the three it loses its grip
-                if up and not w.out[i] and t >= t0 + d * .35 + gap * k: w.pg[i].free(w); w.out[i] = 1; w.x[w.b[i], 1] -= .45; w.v[w.b[i]] = w.v[w.b[i]] * .3 + (q[k], 0, q[3 + k]); m = w.x[w.b[i]].mean(0); w.v[w.b[i]] += np.stack([-(w.x[w.b[i]] - m)[:, 2], 0 * w.x[w.b[i]][:, 0], (w.x[w.b[i]] - m)[:, 0]], 1) * q[6 + k]
+                if up and not w.out[i] and t >= t0 + d * .35 + gap * k: w.pg[i].free(w); w.out[i] = 1; w.x[w.b[i], 1] -= .42 + .27 * k; w.v[w.b[i]] = w.v[w.b[i]] * .3 + (q[k], 0, q[3 + k]); m = w.x[w.b[i]].mean(0); w.v[w.b[i]] += np.stack([-(w.x[w.b[i]] - m)[:, 2], 0 * w.x[w.b[i]][:, 0], (w.x[w.b[i]] - m)[:, 0]], 1) * q[6 + k]
         w.rr = r; q is not None and w.man(-H, mu=.35, e=.45, since=t0); w.run(sec, each); return w
     def land(w):
         X = w.X[int((t0 - .1) * F)]; up = [X[b[3]][2] - X[b[0]][2] + X[b[7]][2] - X[b[4]][2] for b in w.b]; on = sum(all(p.on) for p in w.pg); xs = A([X[b].mean(0)[0] for b in w.b]); return on * 2 + sum(up) * 1.5 - np.abs(xs - slot).sum() * 1.5
-    old = LAST('ten_land5', slot); a = P.cast(make, land, old, .12, 220 if old is slot else 1); KEEP('ten_land4', a.p_)
+    old = LAST('ten_land5', slot); a = P.cast(make, land, old, .12, 220 if old is slot else 1); KEEP('ten_land5', a.p_)
     P.outlines(t0 - .1 - H, G.CUT1 + .6)
     def kick(w):
         sc = 0.
@@ -40,7 +41,7 @@ def ten():
             if hit is None or c[hit, 2] < .2: sc -= 6 + (0 if hit is None else .5 * (0.2 - c[hit, 2])); continue
             sc -= 5 * abs(hit / F - H - G.BONK[k]); q = w.X[min(hit + 14, len(c) - 1), w.b[i]].mean(0); sc += .4 * (q[2] < c[hit, 2]) - .3 * abs(c[hit, 0] - (.7, -.3, .3)[k])
         return sc
-    w = P.cast(lambda q: make(a.p_, q, G.CUT1 + .3 + H), kick, (-1.6, -1.7, -.7, 8., 11., 20., 3., -4., 4.), (.6, .6, .6, .9, .9, .9, 3, 3, 3), 150); w.save('ph_ten', turn=turn(w.X, w.rr)); print(np.round(w.p_, 2), G.BONK)
+    w = P.cast(lambda q: make(a.p_, q, G.CUT1 + .3 + H), kick, LAST('ten_kick2', A((-1.3, -1.5, -.5, 7.6, 12.2, 20., 3., -4., 4.))), (.35, .35, .35, .6, .6, .8, 3, 3, 3), 1 if len(LAST('ten_kick2', [])) else 170); KEEP('ten_kick2', w.p_); w.save('ph_ten', turn=turn(w.X, w.rr)); print(np.round(w.p_, 2), G.BONK)
 def rain(w, g, times, xs, kinds, z=8.4, v=-6., size=.92, y=.6, mass=.8, mu=.5):
     """things that are at height z at these times. They start above the picture (its top edge is 9.6), so nothing ever pops into view"""
     G0 = -w.g[2]; top = 10.5; v0 = 2.; dt = (-v0 + math.sqrt(v0 * v0 + 2 * G0 * max(.01, top - z))) / G0; times, z, v = np.asarray(times) - dt, top, -v0
@@ -65,7 +66,7 @@ def head():
         for i, h in enumerate(G.HITS): w.body(K[i % 3], (G.HO[0] + p[i], .6, 10.6), .93, ang=p[17 + i], t0=max(0, h - o - .36), v=(0, 0, -6), spin=p[17 + i] * 3, mu=.4)
         w.run(G.S5b - o + .3); return w
     def score(w): c = A([w.X[-8, b[0]:b[0] + b[1]].mean(0) for b in w.meta['bodies']]) - G.HO; inn = (abs(c[:, 0] - .1) < 2.) & (c[:, 2] > -2.2 * G.HS); return inn.sum() * 3 - max(0, c[:, 2].max() - 1.05 * G.HS) * 4 - max(0, .7 * G.HS - c[:, 2].max()) * 2
-    p0 = np.r_[A([(-.55, .3, -.1, .6)[i % 4] for i in range(17)]), np.zeros(17)]; old = LAST('head', p0); w = P.cast(make, score, old, np.r_[[.25] * 17, [.5] * 17], 70 if old is p0 else 1); KEEP('head', w.p_); w.save('ph_head'); return w
+    p0 = np.r_[A([(-.55, .3, -.1, .6)[i % 4] for i in range(17)]), np.zeros(17)]; old = LAST('head2', p0); w = P.cast(make, score, old, np.r_[[.25] * 17, [.5] * 17], 70 if old is p0 else 1); KEEP('head2', w.p_); w.save('ph_head'); return w
 def ghost():
     """ghosted: the owner lets the line go; three months of calls gather in the slack; then he picks up and the line snaps straight"""
     g = np.random.default_rng(8); H = G.PRE; o = G.S6 - H; T = lambda a: a - o; w = World(g=20, drag=.35, sub=40, maxv=9., sleep=1.0); r = machine(w, 1.03); K = ['phone', 'mail', 'bubble']; Z = 1.04; pg = []
@@ -116,11 +117,13 @@ def post():
     nu, nv, sx, sy = 5, 4, 1.42, .98; S = []
     for k, a in enumerate(G.POST):
         x = SX + g.uniform(-.12, .12); q = g.uniform(-.10, .10); vy = -g.uniform(3.4, 4.6) - (k > 3) * g.uniform(1.0, 4.0); dl = (sy + .55) / -vy
-        S.append((w.sheet(lambda u, v, x=x, q=q: (x + (u - .5) * sx + (v - .5) * q, Y + .55 + (v) * sy, SZ + .03), nu, nv, r=.085, mass=.22, bend=6e-5, t0=max(0, T(a) - dl), v=(g.uniform(-1.6, 1.6), vy, 0), mu=.45), T(a) - dl, vy))
+        S.append((w.sheet(lambda u, v, x=x, q=q: (x + (u - .5) * sx + (v - .5) * q, Y + .55 + (v) * sy, SZ + .03), nu, nv, r=.085, mass=.22, bend=6e-5, t0=max(0, T(a) - dl), v=(g.uniform(-2.6, 2.4), vy, 0), mu=.45), T(a) - dl, vy))
+    out = set(); side = [(-1) ** k * (1.6 + 2.6 * g.random()) for k in range(len(S))]; side[-1] = -.6
     def each(w, t):
-        for I, a, vy in S:
+        for k, (I, a, vy) in enumerate(S):
             if a <= t:
-                J = I.ravel(); b = w.x[J, 1] > Y - .05; w.grp[J] = 7000 if w.x[J, 1].max() > Y - .45 else 100 + J[0]                                # letters pass each other in the slot, and become solid to each other once they are out
+                J = I.ravel(); b = w.x[J, 1] > Y - .05; w.grp[J] = 7000 if w.x[J, 1].max() > Y - .45 or w.x[J, 2].max() > SZ - .9 else 100 + J[0]                                # letters pass each other in the slot, and become solid to each other once they are out
+                if k > 2 and k not in out and w.x[J, 1].max() < Y - .1: out.add(k); w.v[J, 0] += side[k]; w.v[J, 2] += .8        # and they fan out into the room
                 if b.any() and t < a + .8: w.v[J[b], 1] = np.minimum(w.v[J[b], 1], vy); w.v[J[b], 2] *= .3                                        # the hand behind the door keeps pushing until it is through
     w.wind = np.zeros(3); w.run(G.S9b - o + .4, each); w.save('ph_post'); return w
 def grease():
