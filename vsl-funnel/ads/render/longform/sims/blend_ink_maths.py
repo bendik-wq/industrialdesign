@@ -78,7 +78,7 @@ def cap(): prism('roof', [(-SW / 2 - .35, 0), (SW / 2 + .35, 0), (0, 1.55)], SD 
 @m_
 def easel():
     w, h = 7.2, 5.2; b = box('board', (w, .16, h), (0, .1, 0)); cut(b, box('q', (w - .5, .2, h - .5), (0, -.04, 0))); bpy.data.objects[b.name].name = 'board'; box('shelf', (w * .5, .34, .14), (0, -.05, -h / 2 - .07))
-    for x0, y0, x1, y1, n in ((-.5, .34, -2.5, .4, 'leg1'), (.5, .34, 2.5, .4, 'leg2'), (0, .3, 0, 2.6, 'leg3')): tube(n, [(x0, y0, h / 2 + .7), (x1, y1, -h / 2 - 4.5)], .09, smooth=False, res=2)
+    for x0, y0, x1, y1, n in ((-.5, .6, -2.5, .7, 'leg1'), (.5, .6, 2.5, .7, 'leg2'), (0, .7, 0, 2.6, 'leg3')): tube(n, [(x0, y0, h / 2 + .7), (x1, y1, -h / 2 - 4.5)], .09, smooth=False, res=2)
     export('easel')
 @m_
 def brush(): lathe('tip', [(.02, 0), (.15, .16), (.19, .42), (.15, .62)], 16, col='g', k=1.1); lathe('metal', [(.16, .62), (.16, .98)], 16); lathe('handle', [(.13, .98), (.19, 1.5), (.13, 2.6), (.08, 3.9), (.1, 4.1), (.02, 4.2)], 16); export('brush')
@@ -135,10 +135,9 @@ def smarts(sim=True):
     add(tube('spring', [(.75 + .3 * math.cos(a), .3 * math.sin(a), 5.3 + a * .035) for a in np.linspace(0, 2 * pi * 4, 60)], .05, res=2), 'spring'); add(ball('bulb', .34, (.75, 0, 6.5), n=3), 'bulb')
     A = [centre(o) for o in A]
     if sim:
-        physics(-23); solid(box('slab', (5.4, 1.4, .6), (0, 0, -.301)), True, 'BOX', hide=True); [solid(o, mass=.4 if o.name in ('spring', 'bulb') else 1.) for o in A]
+        physics(-23); sl = solid(box('slab', (5.4, 1.5, .6), (0, 0, -.301), org=(0, -.5, .5)), True, 'BOX', hide=True); key(sl, 'rotation_euler', (0, (0, 0, 0)), (.42, (0, 0, 0)), (.78, (-1.25, 0, 0))); [solid(o, mass=.4 if o.name in ('spring', 'bulb') else 1.) for o in A]
         for o in A: o.rigid_body.collision_collections = [o.name != 'cog2', o.name == 'cog2'] + [False] * 18
-        p = solid(box('push', (.3, .8, .8), (.0, 0, .62)), True, 'BOX', hide=True); key(p, 'location', (0, (.05, 0, .62)), (.10, (.4, 0, .62)), (.34, (3.4, 0, .5)), (.6, (9, 0, .4)))      # one foot is knocked out from under it
-        q = solid(box('push2', (.3, .8, .7), (0, 0, -9), ), True, 'BOX', hide=True); key(q, 'location', (0, (.3, 0, -9)), (.74, (.3, 0, -9)), (.76, (.3, 0, .7)), (1.25, (-7, 0, .5)))                # and what is left is swept off the other side
+        p = solid(box('push', (.3, .8, .8), (.0, 0, .62)), True, 'BOX', hide=True); key(p, 'location', (0, (.05, 0, .62)), (.10, (.4, 0, .62)), (.34, (3.4, 0, .5)), (.6, (9, 0, .4)))      # one foot is knocked out from under it, then the floor tips back and the rubbish falls down behind the sum
     return A
 @m_
 def slab(): box('slab', (5.6, 1.5, 1.05), (0, 0, -.525)); export('slab')
