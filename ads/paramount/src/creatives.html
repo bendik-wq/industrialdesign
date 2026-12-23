@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paramount Physiotherapy: ad creatives</title>
+<style>
+  :root {
+    --ink: #111317; --mid: #4b5058; --grey: #8a8f98; --line: #d9dadf;
+    --green: #3f8584; --green-soft: #e3efee; --green-mid: #a9cfcd; --navy: #005582; --sand: #e7d3af;
+    --red: #e04848; --red-soft: #fbe6e6; --red-mid: #f2b1b4;
+    --amber: #b97a12;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2d31; font-family: 'Inter', system-ui, sans-serif; color: var(--ink);
+         display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; }
+  .frame { width: 1080px; height: 1350px; position: relative; overflow: hidden; flex: none;
+           background: linear-gradient(180deg, #ffffff 0%, #f6f6f8 55%, #e7e7eb 100%);
+           padding: 84px 84px 72px; display: flex; flex-direction: column; }
+  .h1 { font-family: 'Inter Display', 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.045em;
+        line-height: 0.98; font-size: 104px; }
+  .h1.md { font-size: 88px; } .h1.sm { font-size: 76px; }
+  .sub { font-weight: 500; color: var(--grey); font-size: 36px; line-height: 1.28; margin-top: 22px; letter-spacing: -0.01em; }
+  .label { font-weight: 700; color: var(--grey); font-size: 24px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 26px; }
+  .green { color: var(--green); } .red { color: var(--red); } .grey { color: var(--grey); }
+  .foot { position: absolute; left: 84px; right: 84px; bottom: 56px; display: flex; justify-content: space-between;
+          align-items: center; color: var(--grey); font-weight: 600; font-size: 24px; }
+  .page { color: var(--grey); font-weight: 700; letter-spacing: 0.14em; font-size: 24px; }
+  .swipe { font-weight: 700; color: var(--ink); font-size: 26px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand .mark { width: 54px; height: 54px; border-radius: 14px; background: var(--ink); color: #fff;
+                 font: 800 30px/54px 'Inter Display'; text-align: center; letter-spacing: -0.04em; }
+  .brand .mark.logo { background: #fff center/contain no-repeat; border: 1px solid var(--line); }
+  .brand b { display: block; color: var(--ink); font: 800 26px/1.1 'Inter Display'; letter-spacing: -0.02em; }
+  .brand span { display: block; color: var(--grey); font-weight: 500; font-size: 21px; margin-top: 3px; }
+  .cta { display: inline-flex; align-items: center; gap: 14px; background: var(--navy); color: #fff; border-radius: 999px;
+         padding: 22px 36px; font: 700 30px/1 'Inter'; letter-spacing: -0.01em; }
+  .cta i { font-style: normal; width: 34px; height: 34px; border-radius: 50%; background: var(--green);
+           display: inline-grid; place-items: center; font-size: 22px; }
+  .ctarow { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+  .photo { background: #d6d7dc center/cover no-repeat; border-radius: 28px; position: relative; overflow: hidden; }
+  .photo.missing { background: repeating-linear-gradient(135deg, #e3e4e8 0 18px, #ecedf0 18px 36px); }
+  .photo.missing::after { content: attr(data-photo); position: absolute; left: 18px; bottom: 14px; font: 600 18px 'Inter';
+                          color: var(--grey); letter-spacing: .1em; text-transform: uppercase; }
+  .photo .tag { position: absolute; left: 18px; bottom: 16px; background: rgba(255,255,255,.92); border-radius: 999px;
+                padding: 8px 16px; font: 700 19px 'Inter'; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+  .photo.missing .tag { display: none; }
+  svg.scene { display: block; }
+  .rating { display: inline-flex; align-items: center; gap: 14px; background: #fff; border-radius: 999px; padding: 12px 22px 12px 18px;
+            box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 14px 30px -20px rgba(17,19,23,.35); font: 700 25px/1 'Inter'; letter-spacing: -.01em; white-space: nowrap; }
+  .rating .stars { color: #f2b01e; font-size: 27px; letter-spacing: 2px; }
+  .rating .g { width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); position: relative; }
+  .rating .g::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
+  .rating small { color: var(--grey); font-weight: 600; font-size: 23px; }
+  .quotes { display: flex; flex-direction: column; gap: 18px; }
+  .quote { background: #fff; border-radius: 24px; padding: 26px 30px; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 18px 40px -26px rgba(17,19,23,.3); }
+  .quote .stars { color: #f2b01e; font-size: 24px; letter-spacing: 2px; }
+  .quote p { font: 600 30px/1.3 'Inter'; letter-spacing: -.015em; margin-top: 8px; }
+  .quote cite { display: block; font: 600 22px 'Inter'; color: var(--grey); font-style: normal; margin-top: 10px; }
+  .brand img { height: 72px; display: block; }
+  .card { background: #fff; border-radius: 28px; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 18px 40px -24px rgba(17,19,23,.25); }
+
+  /* list rows */
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; align-items: center; gap: 22px; padding: 22px 0; border-top: 1.5px solid var(--line);
+         font-size: 36px; font-weight: 600; letter-spacing: -0.015em; }
+  .row:last-child { border-bottom: 1.5px solid var(--line); }
+  .dot { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff;
+         font-weight: 800; font-size: 22px; }
+  .dot.x { background: var(--red); } .dot.v { background: var(--green); } .dot.o { background: var(--ink); }
+  .strike { position: relative; color: var(--grey); }
+  .strike::after { content: ''; position: absolute; left: -4px; right: -6px; top: 54%; height: 4px; background: var(--red);
+                   border-radius: 2px; transform: rotate(-1.2deg); }
+
+  /* comparison */
+  table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 34px; }
+  table.cmp th { font: 700 22px 'Inter'; letter-spacing: .12em; text-transform: uppercase; color: var(--grey);
+                 padding: 0 0 18px; text-align: center; }
+  table.cmp th:first-child { text-align: left; }
+  table.cmp td { padding: 14px 0; border-top: 1.5px solid var(--line); font-size: 30px; font-weight: 600; letter-spacing: -0.015em; }
+  table.cmp td + td { text-align: center; width: 190px; }
+  table.cmp td:last-child, table.cmp th:last-child { background: #fff; }
+  table.cmp th:last-child { color: var(--green); border-radius: 22px 22px 0 0; padding-top: 18px; box-shadow: 0 -10px 30px -24px rgba(17,19,23,.4); }
+  table.cmp tr:last-child td:last-child { border-radius: 0 0 22px 22px; }
+  table.cmp td .dot { margin: 0 auto; }
+
+  /* timeline */
+  .tl { position: relative; height: 420px; margin-top: 60px; }
+  .tl .bar { position: absolute; left: 60px; right: 60px; top: 205px; height: 5px; background: var(--ink); }
+  .tl .bar.dash { background: repeating-linear-gradient(90deg, var(--ink) 0 18px, transparent 18px 30px); }
+  .tl .pt { position: absolute; top: 185px; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); transform: translateX(-50%); }
+  .tl .pt.red { background: var(--red); }
+  .tl .lab { position: absolute; width: 260px; transform: translateX(-50%); text-align: center; }
+  .tl .lab.up { bottom: 250px; } .tl .lab.dn { top: 262px; }
+  .tl .lab small { display: block; font: 700 22px 'Inter'; letter-spacing: .14em; color: var(--grey); }
+  .tl .lab b { display: block; font: 800 42px/1.05 'Inter Display'; letter-spacing: -0.04em; margin-top: 8px; }
+
+  .vtl { position: relative; margin-top: 50px; padding-left: 70px; }
+  .vtl::before { content: ''; position: absolute; left: 20px; top: 20px; bottom: 30px; width: 5px; background: var(--ink); }
+  .vtl .st { position: relative; padding-bottom: 46px; }
+  .vtl .st::before { content: ''; position: absolute; left: -70px; top: 2px; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); }
+  .vtl .st.g::before { background: var(--green); }
+  .vtl small { font: 700 22px 'Inter'; letter-spacing: .14em; color: var(--grey); }
+  .vtl b { display: block; font: 800 46px/1.05 'Inter Display'; letter-spacing: -0.04em; margin: 6px 0 8px; }
+  .vtl p { font-size: 29px; color: var(--mid); line-height: 1.32; font-weight: 500; max-width: 560px; }
+
+  .faq { margin-top: 40px; display: flex; flex-direction: column; gap: 26px; }
+  .faq .q { font: 600 31px/1.25 'Inter'; color: var(--grey); letter-spacing: -0.01em; }
+  .faq .a { font: 800 40px/1.1 'Inter Display'; letter-spacing: -0.035em; margin-top: 8px; }
+  .faq > div { padding-bottom: 26px; border-bottom: 1.5px solid var(--line); }
+</style>
+</head>
+<body>
+
+<!-- ======================= C1 · STATIC · TWO SATURDAYS (Two-Types opener) ======================= -->
+<section class="frame" id="c1-two-saturdays">
+  <div class="label">Saturday morning, Williamstown</div>
+  <div class="h1">Same dad.<br>Two Saturdays.</div>
+  <div class="sub">The difference usually isn't his age.<br>It's whether anyone built him a plan.</div>
+  <div style="margin-top:26px"><span data-rating></span></div>
+  <div style="display:flex; gap:28px; margin-top:44px;">
+    <div class="card" style="flex:1; padding:30px 32px 30px; background:#fff;">
+      <div class="label red" style="margin:0 0 6px; color:var(--red)">On the sideline</div>
+      <svg class="scene" data-scene="bench" viewBox="0 0 420 300" width="100%"></svg>
+      <div class="rows" style="margin-top:6px">
+        <div class="row" style="font-size:27px; padding:15px 0; gap:16px"><span class="dot x" style="width:32px;height:32px;font-size:18px">✕</span>Ice pack at half-time</div>
+        <div class="row" style="font-size:27px; padding:15px 0; gap:16px"><span class="dot x" style="width:32px;height:32px;font-size:18px">✕</span>"Not today, mate"</div>
+        <div class="row" style="font-size:27px; padding:15px 0; gap:16px"><span class="dot x" style="width:32px;height:32px;font-size:18px">✕</span>Sore for two days after</div>
+      </div>
+    </div>
+    <div class="card" style="flex:1; padding:30px 32px 30px; outline:4px solid var(--green); outline-offset:-4px">
+      <div class="label green" style="margin:0 0 6px; color:var(--green)">In the game</div>
+      <svg class="scene" data-scene="kick" viewBox="0 0 420 300" width="100%"></svg>
+      <div class="rows" style="margin-top:6px">
+        <div class="row" style="font-size:27px; padding:15px 0; gap:16px"><span class="dot v" style="width:32px;height:32px;font-size:18px">✓</span>Ball at his feet</div>
+        <div class="row" style="font-size:27px; padding:15px 0; gap:16px"><span class="dot v" style="width:32px;height:32px;font-size:18px">✓</span>Kid on his shoulders</div>
+        <div class="row" style="font-size:27px; padding:15px 0; gap:16px"><span class="dot v" style="width:32px;height:32px;font-size:18px">✓</span>Up early on Sunday too</div>
+      </div>
+    </div>
+  </div>
+  <div class="ctarow">
+    <div class="brand"><div class="mark" data-logo>P</div><div><b>Paramount Physiotherapy</b><span>2/83 Stevedore St, Williamstown</span></div></div>
+    <div class="cta">Book an assessment <i>→</i></div>
+  </div>
+</section>
+
+<!-- ======================= C2 · STATIC · WAIT & SEE vs A PLAN (Saturated-mechanism + Us-vs-Them) ======================= -->
+<section class="frame" id="c2-wait-vs-plan">
+  <div class="label">Rest. Painkillers. Hope.</div>
+  <div class="h1 md">Waiting it out<br>vs. a real plan.</div>
+  <div class="sub">"It'll go away on its own" is still a plan.<br>It's just not a very good one.</div>
+  <table class="cmp">
+    <tr><th></th><th>Wait &amp; see</th><th>Paramount</th></tr>
+    <tr><td>Finds what's actually driving it</td><td><span class="dot x">✕</span></td><td><span class="dot v">✓</span></td></tr>
+    <tr><td>Hands-on treatment to settle it</td><td><span class="dot x">✕</span></td><td><span class="dot v">✓</span></td></tr>
+    <tr><td>Strength program built for your life</td><td><span class="dot x">✕</span></td><td><span class="dot v">✓</span></td></tr>
+    <tr><td>On-site gym &amp; Clinical Pilates studio</td><td><span class="dot x">✕</span></td><td><span class="dot v">✓</span></td></tr>
+    <tr><td>A physio tracking progress</td><td><span class="dot x">✕</span></td><td><span class="dot v">✓</span></td></tr>
+    <tr><td>More weekends on the couch</td><td><span class="dot x" style="background:var(--ink)">!</span></td><td><span class="dot" style="background:var(--line); color:var(--grey)">–</span></td></tr>
+  </table>
+  <div style="display:flex; gap:24px; margin-top:34px; flex:1; min-height:0">
+    <div class="photo" data-photo="gym" style="flex:1"><span class="tag">Our gym &amp; studio</span></div>
+  </div>
+  <div class="ctarow" style="margin-top:30px">
+    <div class="brand"><div class="mark" data-logo>P</div><div><b>Paramount Physiotherapy</b><span>Williamstown · 6 days a week</span></div></div>
+    <div class="cta">Book online <i>→</i></div>
+  </div>
+</section>
+
+<!-- ======================= C3 · STATIC · IT'S NOT YOUR AGE (Not-your-fault frame) ======================= -->
+<section class="frame" id="c3-not-your-age" style="padding-top:0">
+  <div class="photo" data-photo="treatment" style="margin:0 -84px; height:600px; border-radius:0;">
+    <div style="position:absolute; inset:auto 0 0 0; height:220px; background:linear-gradient(180deg, rgba(255,255,255,0), #fafafb);"></div>
+  </div>
+  <div class="h1 sm" style="margin-top:-10px; position:relative">It's not your age.</div>
+  <div class="h1 sm" style="margin-top:6px">It's not "just how it is."</div>
+  <div class="h1 sm green" style="margin-top:6px">It's that nobody's built<br>you a plan.</div>
+  <div class="sub" style="font-size:32px">Assessment, hands-on physio and a strength program,<br>all under one roof in Williamstown.</div>
+  <div style="margin-top:26px"><span data-rating></span></div>
+  <div class="ctarow">
+    <div class="brand"><div class="mark" data-logo>P</div><div><b>Paramount Physiotherapy</b><span>(03) 9989 0106</span></div></div>
+    <div class="cta">Book an assessment <i>→</i></div>
+  </div>
+</section>
+
+<!-- ======================= C4 · CAROUSEL · THE QUIET LIST (loss list → timeline of failure → mechanism → future pace) ======================= -->
+<section class="frame" id="c4-quiet-list-1">
+  <div class="label">01 / 05</div>
+  <div class="h1">Pain doesn't take everything at once.</div>
+  <div class="sub">It takes things one at a time. So quietly you don't notice the list getting longer.</div>
+  <svg class="scene" data-scene="hunch" viewBox="0 0 900 520" width="100%" style="margin-top:auto"></svg>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c4-quiet-list-2">
+  <div class="label">02 / 05</div>
+  <div class="h1 md">The list nobody writes down.</div>
+  <div class="rows" style="margin-top:56px">
+    <div class="row"><span class="dot x">✕</span><span class="strike">Kicking the footy in the backyard</span></div>
+    <div class="row"><span class="dot x">✕</span><span class="strike">Picking up the little one</span></div>
+    <div class="row"><span class="dot x">✕</span><span class="strike">The Sunday walk along the Strand</span></div>
+    <div class="row"><span class="dot x">✕</span><span class="strike">A full night's sleep</span></div>
+    <div class="row"><span class="dot x">✕</span><span class="strike">Saying yes without doing the maths first</span></div>
+  </div>
+  <div class="sub" style="margin-top:44px">Nobody decides to give these up.<br>They just stop happening.</div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c4-quiet-list-3">
+  <div class="label">03 / 05</div>
+  <div class="h1 md">How the list gets longer.</div>
+  <div class="sub">"It'll go away on its own."</div>
+  <div class="tl">
+    <div class="bar" style="right:50%"></div><div class="bar dash" style="left:50%"></div>
+    <div class="pt" style="left:8%"></div><div class="pt" style="left:36%"></div><div class="pt" style="left:64%"></div><div class="pt red" style="left:92%"></div>
+    <div class="lab up" style="left:8%"><small>WEEK 1</small><b>A twinge</b></div>
+    <div class="lab dn" style="left:36%"><small>MONTH 3</small><b>Skips the gym</b></div>
+    <div class="lab up" style="left:64%"><small>YEAR 1</small><b>Skips the park</b></div>
+    <div class="lab dn" style="left:92%"><small>YEAR 2</small><b class="red">Skips the holiday</b></div>
+  </div>
+  <div style="margin-top:auto; border-top:1.5px solid var(--line); padding-top:40px">
+    <div class="h1 sm grey">Rest. Painkillers. Hope.</div>
+    <div class="sub" style="color:var(--ink); font-weight:600">That's the plan most people are on.</div>
+  </div>
+  <div style="height:70px"></div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c4-quiet-list-4">
+  <div class="label">04 / 05</div>
+  <div class="h1 md">Here's the plan we build instead.</div>
+  <div style="display:flex; flex-direction:column; gap:28px; margin-top:48px;">
+    <div style="display:flex; gap:32px; align-items:center">
+      <div class="photo" data-photo="assess" style="width:300px; height:230px; flex:none"></div>
+      <div><div class="label" style="margin:0 0 6px">01 · Assess</div><div class="h1" style="font-size:46px; letter-spacing:-.035em">Find what's driving it,<br>not just where it hurts.</div></div>
+    </div>
+    <div style="display:flex; gap:32px; align-items:center">
+      <div class="photo" data-photo="treat" style="width:300px; height:230px; flex:none"></div>
+      <div><div class="label" style="margin:0 0 6px">02 · Treat</div><div class="h1" style="font-size:46px; letter-spacing:-.035em">Hands-on physio<br>to settle it down.</div></div>
+    </div>
+    <div style="display:flex; gap:32px; align-items:center">
+      <div class="photo" data-photo="strengthen" style="width:300px; height:230px; flex:none"></div>
+      <div><div class="label green" style="margin:0 0 6px; color:var(--green)">03 · Strengthen</div><div class="h1" style="font-size:46px; letter-spacing:-.035em">Gym &amp; Clinical Pilates<br>so it stays settled.</div></div>
+    </div>
+  </div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c4-quiet-list-5">
+  <div class="label">05 / 05</div>
+  <div class="h1 md">Now picture getting the list back.</div>
+  <div style="margin-top:24px"><span data-rating></span></div>
+  <div style="display:flex; gap:20px; margin-top:40px; align-items:flex-end">
+    <div class="rows" style="flex:1">
+      <div class="row" style="font-size:32px"><span class="dot v">✓</span>Footy in the backyard</div>
+      <div class="row" style="font-size:32px"><span class="dot v">✓</span>The little one, up high</div>
+      <div class="row" style="font-size:32px"><span class="dot v">✓</span>Sundays on the Strand</div>
+      <div class="row" style="font-size:32px"><span class="dot v">✓</span>Sleeping through</div>
+      <div class="row" style="font-size:32px"><span class="dot v">✓</span>"Yes" without the maths</div>
+    </div>
+    <svg class="scene" data-scene="shoulders" viewBox="0 0 300 520" style="width:300px; flex:none"></svg>
+  </div>
+  <div class="ctarow">
+    <div class="brand"><div class="mark" data-logo>P</div><div><b>Paramount Physiotherapy</b><span>2/83 Stevedore St · (03) 9989 0106</span></div></div>
+    <div class="cta">Book an assessment <i>→</i></div>
+  </div>
+</section>
+
+<!-- ======================= C5 · CAROUSEL · 30 DAYS FROM NOW (After-close + timeline language + objection handling) ======================= -->
+<section class="frame" id="c5-thirty-days-1" style="padding-top:0">
+  <div class="photo" data-photo="clinic" style="margin:0 -84px; height:640px; border-radius:0;">
+    <div style="position:absolute; inset:auto 0 0 0; height:220px; background:linear-gradient(180deg, rgba(255,255,255,0), #fafafb);"></div>
+  </div>
+  <div class="label" style="margin-top:10px">01 / 05</div>
+  <div class="h1">30 days from now, you'll be 30 days older.</div>
+  <div class="sub">The only question is which version.</div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c5-thirty-days-2">
+  <div class="label">02 / 05</div>
+  <div class="h1 md">Same 30 days.<br>Two versions.</div>
+  <div style="display:flex; gap:28px; margin-top:48px; flex:1; padding-bottom:70px">
+    <div class="card" style="flex:1; padding:32px; display:flex; flex-direction:column">
+      <div class="label" style="margin:0 0 4px; color:var(--red)">Version A</div>
+      <svg class="scene" data-scene="couch" viewBox="25 95 370 235" width="100%" style="margin-top:20px"></svg>
+      <div style="font:800 44px/1.06 'Inter Display'; letter-spacing:-.035em; margin-top:auto">Still saying<br>"next weekend."</div>
+      <div class="sub" style="font-size:29px; margin-top:16px">Still sitting out. Still sore after the school run. Still guessing.</div>
+    </div>
+    <div class="card" style="flex:1; padding:32px; display:flex; flex-direction:column; outline:4px solid var(--green); outline-offset:-4px">
+      <div class="label green" style="margin:0 0 4px; color:var(--green)">Version B</div>
+      <svg class="scene" data-scene="squat" viewBox="25 95 370 235" width="100%" style="margin-top:20px"></svg>
+      <div style="font:800 44px/1.06 'Inter Display'; letter-spacing:-.035em; margin-top:auto">Four weeks<br>into a plan.</div>
+      <div class="sub" style="font-size:29px; margin-top:16px">Knows what's driving it. Stronger every week. Guessing less.</div>
+    </div>
+  </div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c5-thirty-days-3">
+  <div class="label">03 / 05</div>
+  <div class="h1 md">What the first 30 days usually look like.</div>
+  <div style="display:flex; gap:30px; margin-top:10px">
+    <div class="vtl" style="flex:1">
+      <div class="st"><small>DAY 1</small><b>Assessment</b><p>We find out what's going on, and what you want back.</p></div>
+      <div class="st"><small>WEEKS 1–2</small><b>Settle it down</b><p>Hands-on treatment, plus a few exercises for home.</p></div>
+      <div class="st g"><small>WEEKS 3–4</small><b class="green">Build it back</b><p>Strength work in our gym or Clinical Pilates studio, built around your goals.</p></div>
+    </div>
+    <div class="photo" data-photo="pilates" style="width:330px; margin-top:56px; height:640px; flex:none"></div>
+  </div>
+  <div class="sub" style="font-size:22px; margin-top:auto; padding-bottom:64px">Every plan is built around the person. Timeframes vary.</div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c5-thirty-days-4">
+  <div class="label">04 / 05</div>
+  <div class="h1 md">"I'll just wait and see."</div>
+  <div class="sub">Fair. Here's what people usually ask first.</div>
+  <div class="faq">
+    <div><div class="q">"Won't it just go away?"</div><div class="a">Some things do. An assessment tells you which kind this is.</div></div>
+    <div><div class="q">"I'm flat out."</div><div class="a">We're open 6 days. Book online in a minute.</div></div>
+    <div><div class="q">"Do I need a GP referral?"</div><div class="a">No. Book direct.</div></div>
+    <div><div class="q">"Is it a massage and a sheet of exercises?"</div><div class="a">No. Treatment, then supervised strength work on site.</div></div>
+  </div>
+  <div class="foot"><span class="page">Paramount Physiotherapy</span><span class="swipe">Swipe →</span></div>
+</section>
+
+<section class="frame" id="c5-thirty-days-5">
+  <div class="label">05 / 05</div>
+  <div class="h1">Pick the version.</div>
+  <div class="sub">Book an assessment at Paramount Physiotherapy in Williamstown. We'll tell you what's going on and build the plan.</div>
+  <div style="margin-top:30px"><span data-rating></span></div>
+  <div class="quotes" data-quotes="2" style="margin-top:30px"></div>
+  <svg class="scene" data-scene="kick" viewBox="0 0 420 300" style="width:100%; margin-top:auto; margin-bottom:24px" data-shrink-if-quotes></svg>
+  <div class="ctarow">
+    <div class="brand"><div class="mark" data-logo>P</div><div><b>Paramount Physiotherapy</b><span>2/83 Stevedore St · (03) 9989 0106</span></div></div>
+    <div class="cta">Book online <i>→</i></div>
+  </div>
+</section>
+
+<script src="stick.js"></script>
+<script>
+  const { P, svg, mix, LEG, INK } = Stick;
+  const GREY = '#c9cad0', RED = '#e04848', GREEN = '#3f8584';
+  const ground = (y, x1, x2) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${GREY}" stroke-width="4" stroke-linecap="round"/>`;
+  const ball = (x, y, r = 15) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${INK}" stroke-width="5"/>` +
+      `<path d="M${x - r * .45} ${y - r * .1} L${x} ${y - r * .5} L${x + r * .45} ${y - r * .1} L${x + r * .28} ${y + r * .42} L${x - r * .28} ${y + r * .42} Z" fill="${INK}"/></g>`;
+  const bench = (x, y, w) => `<g stroke="${INK}" stroke-width="7" stroke-linecap="round"><line x1="${x}" y1="${y}" x2="${x + w}" y2="${y}"/>` +
+      `<line x1="${x + 10}" y1="${y}" x2="${x + 10}" y2="${y + 46}"/><line x1="${x + w - 10}" y1="${y}" x2="${x + w - 10}" y2="${y + 46}"/></g>`;
+  const pulse = (x, y) => `<circle cx="${x}" cy="${y}" r="16" fill="${RED}" opacity=".9"/><circle cx="${x}" cy="${y}" r="30" fill="none" stroke="${RED}" stroke-width="4" opacity=".55"/>` +
+      `<circle cx="${x}" cy="${y}" r="46" fill="none" stroke="${RED}" stroke-width="3" opacity=".25"/>`;
+  const motion = (x, y, dir = 1) => [0, 1, 2].map((i) => `<line x1="${x - dir * (18 + i * 4)}" y1="${y - 10 + i * 10}" x2="${x - dir * (46 + i * 10)}" y2="${y - 10 + i * 10}" stroke="${GREY}" stroke-width="4" stroke-linecap="round"/>`).join('');
+
+  const { hipOn, onShoulders } = Stick;
+  // Pain pulse on the lower back: just behind the spine, a third of the way up the torso.
+  const backPulse = (pose, o, big = true) => {
+    const j = Stick.joints(pose, o), f = o.f || 1, s = o.s || 1;
+    const x = j.hip[0] + (j.neck[0] - j.hip[0]) * .3 - 12 * s * f, y = j.hip[1] + (j.neck[1] - j.hip[1]) * .3;
+    return `<circle cx="${x}" cy="${y}" r="${13 * s}" fill="${RED}" opacity=".92"/><circle cx="${x}" cy="${y}" r="${25 * s}" fill="none" stroke="${RED}" stroke-width="${3.5 * s}" opacity=".5"/>` +
+      (big ? `<circle cx="${x}" cy="${y}" r="${38 * s}" fill="none" stroke="${RED}" stroke-width="${2.5 * s}" opacity=".22"/>` : '');
+  };
+  const kettlebell = (x, y, r, col = GREEN) => `<g><circle cx="${x}" cy="${y + r * .25}" r="${r}" fill="${col}"/><path d="M${x - r * .55} ${y - r * .55} q${r * .55} ${-r * 1.1} ${r * 1.1} 0" fill="none" stroke="${col}" stroke-width="${r * .28}" stroke-linecap="round"/></g>`;
+  const goblet = { t: 26, h: -16, la: [70, -150], ra: [78, -152], ll: [70, -128], rl: [76, -132] };
+  const place = (pose, o, gy) => ({ ...o, y: hipOn(pose, o, gy) });
+
+  const SCENES = {
+    bench: () => { const o = { x: 112, y: 196, s: 0.92 };
+      return ground(280, 10, 410) + bench(40, 200, 170) + svg(P.sitSlump, o) + backPulse(P.sitSlump, o, false) +
+        svg(P.kick, place(P.kick, { x: 360, s: 0.55, f: -1, sw: 10 }, 280)) + ball(250, 265) + motion(250, 265, -1); },
+    kick: () => ground(280, 10, 410) +
+      svg(P.kick, place(P.kick, { x: 120, s: 0.9 }, 280)) + ball(215, 262) + motion(215, 262, 1) +
+      svg(P.armsUp, place(P.armsUp, { x: 345, s: 0.55, f: -1, sw: 10 }, 280)),
+    hunch: () => { const o = place(P.hunch, { x: 450, s: 1.9 }, 500);
+      return ground(500, 40, 860) + svg(P.hunch, o) + backPulse(P.hunch, o); },
+    shoulders: () => ground(510, 10, 290) + onShoulders(P.stand, place(P.stand, { x: 150, s: 1.45 }, 510), 0.66),
+    couch: () => { const o = { x: 170, y: 206, s: 1.05 };
+      return ground(318, 10, 410) +
+        `<rect x="40" y="214" width="340" height="74" rx="20" fill="#e7e7eb" stroke="${INK}" stroke-width="6"/>` +
+        `<rect x="40" y="140" width="340" height="80" rx="20" fill="#e7e7eb" stroke="${INK}" stroke-width="6"/>` +
+        `<line x1="70" y1="288" x2="70" y2="314" stroke="${INK}" stroke-width="6"/><line x1="350" y1="288" x2="350" y2="314" stroke="${INK}" stroke-width="6"/>` +
+        svg(P.sitSlump, o) + backPulse(P.sitSlump, o, false) +
+        `<rect x="300" y="184" width="58" height="32" rx="7" fill="#fff" stroke="${INK}" stroke-width="5"/>`; },
+    squat: () => { const o = place(goblet, { x: 190, s: 1.15 }, 318); const j = Stick.joints(goblet, o);
+      return ground(318, 10, 410) + svg(goblet, o) + kettlebell((j.lh[0] + j.rh[0]) / 2 + 6, (j.lh[1] + j.rh[1]) / 2 + 14, 24); },
+  };
+
+  // Fill photo slots. window.SLOTS = { key: 'relative/path.jpg' } is injected by render.mjs.
+  const slots = window.SLOTS || {};
+  document.querySelectorAll('.photo[data-photo]').forEach((el) => {
+    const src = slots[el.dataset.photo];
+    if (src) { el.style.backgroundImage = `url("${src}")`; if (slots[el.dataset.photo + ':pos']) el.style.backgroundPosition = slots[el.dataset.photo + ':pos']; }
+    else el.classList.add('missing');
+  });
+  if (slots.logo) document.querySelectorAll('.brand').forEach((el) => {
+    const addr = el.querySelector('span') ? el.querySelector('span').textContent : '';
+    el.innerHTML = `<div><img src="${slots.logo}" alt="Paramount Physiotherapy"><span style="margin-top:8px">${addr}</span></div>`;
+  });
+  const R = window.REVIEWS || null;
+  document.querySelectorAll('[data-rating]').forEach((el) => {
+    if (!R || !R.rating) { el.remove(); return; }
+    el.outerHTML = `<span class="rating"><span class="g"></span><span class="stars">★★★★★</span>${R.rating} <small>· ${R.count} ${R.source} reviews</small></span>`;
+  });
+  document.querySelectorAll('[data-quotes]').forEach((el) => {
+    const q = (R && R.quotes) || [];
+    if (!q.length) { el.remove(); return; }
+    el.innerHTML = q.slice(0, +el.dataset.quotes).map((x) => `<div class="quote"><div class="stars">${'★'.repeat(x.stars || 5)}</div><p>"${x.text}"</p><cite>${x.author}, ${R.source} review</cite></div>`).join('');
+    document.querySelectorAll('[data-shrink-if-quotes]').forEach((sv) => { sv.style.width = '62%'; sv.style.alignSelf = 'center'; });
+  });
+  document.querySelectorAll('svg.scene').forEach((el) => { el.innerHTML = SCENES[el.dataset.scene](); });
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

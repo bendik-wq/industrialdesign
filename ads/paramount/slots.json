@@ -1,0 +1,18 @@
+{
+  "logo": "assets/scraped/100-paramount-physiotherapy-logo.svg",
+  "gym": "assets/scraped/104-Paramount-Physiotherapy-Group-Exercise-Physiology.jpg",
+  "treatment": "assets/scraped/037-Paramount-Physiotherapy-Client-Experience-Action-Shot-Pull.jpg",
+  "assess": "assets/scraped/053-Paramount-Physiotherapy-Pressure-Band-Leg-Conor-Fry-Action-S.jpg",
+  "treat": "assets/scraped/066-Paramount-Physiotherapy-Knee-Pressure-Point.jpg",
+  "strengthen": "assets/scraped/044-Paramount-Physiotherapy-Exercise-Physiology-Action-Shot-Dead.jpg",
+  "clinic": "assets/scraped/019-Paramount-Physiotherapy-Physiotherapy-Conor-Fry-Action-Shot.jpg",
+  "pilates": "assets/scraped/098-Paramount-Physiotherapy-Gabreielle-Cafra-Reformer-1.jpg",
+  "team": "assets/scraped/055-Paramount-Physiotherapy-Client-Interaction-.jpg",
+  "gym:pos": "center 60%",
+  "treatment:pos": "center 35%",
+  "clinic:pos": "center 30%",
+  "pilates:pos": "60% center",
+  "assess:pos": "center 40%",
+  "treat:pos": "center 45%",
+  "strengthen:pos": "center 40%"
+}

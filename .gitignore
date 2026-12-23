@@ -1,1 +1,5 @@
 __pycache__/
+
+# Paramount ads: client photos and rendered ads stay out of this public repo
+ads/paramount/assets/scraped/
+ads/paramount/out/

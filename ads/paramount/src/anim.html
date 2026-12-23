@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paramount Physiotherapy: stickman animation (9:16)</title>
+<style>
+  :root { --ink:#111317; --mid:#4b5058; --grey:#8a8f98; --line:#d9dadf; --green:#3f8584; --navy:#005582; --red:#e04848; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body { font-family: 'Inter', sans-serif; color: var(--ink);
+         background: linear-gradient(180deg, #ffffff 0%, #f6f6f8 55%, #e4e4e9 100%); }
+  #stage { position: absolute; inset: 0; }
+  #txt { position: absolute; left: 90px; right: 90px; top: 230px; }
+  .label { font: 700 30px 'Inter'; letter-spacing: .16em; text-transform: uppercase; color: var(--grey); margin-bottom: 26px; }
+  .h1 { font: 800 118px/0.98 'Inter Display'; letter-spacing: -0.045em; }
+  .h1 .w { display: inline-block; will-change: transform; }
+  .sub { font: 500 44px/1.25 'Inter'; color: var(--grey); margin-top: 28px; letter-spacing: -.01em; }
+  .green { color: var(--green); } .red { color: var(--red); } .grey { color: var(--grey); }
+  #handle { position: absolute; right: 90px; bottom: 90px; font: 600 30px 'Inter'; color: var(--grey); }
+  #bar { position: absolute; left: 0; top: 0; height: 10px; background: var(--ink); }
+  .bubble { position: absolute; background: #fff; border-radius: 34px; padding: 22px 34px; font: 800 48px 'Inter Display';
+            letter-spacing: -.03em; box-shadow: 0 18px 40px -20px rgba(17,19,23,.35); white-space: nowrap; }
+  .bubble::after { content: ''; position: absolute; bottom: -22px; width: 0; height: 0; border: 14px solid transparent;
+                   border-top: 18px solid #fff; }
+  .bubble.l::after { left: 40px; } .bubble.r::after { right: 40px; }
+  #end { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 90px; }
+  .logo { width: 150px; height: 150px; border-radius: 36px; background: var(--ink) center/contain no-repeat; color: #fff;
+          font: 800 84px/150px 'Inter Display'; text-align: center; letter-spacing: -.05em; }
+  .logo.img { background-color: #fff; border: 2px solid var(--line); }
+  .cta { display: inline-flex; align-items: center; gap: 22px; background: var(--navy); color: #fff; border-radius: 999px;
+         padding: 34px 54px; font: 700 50px/1 'Inter'; letter-spacing: -.01em; }
+  .cta i { font-style: normal; width: 56px; height: 56px; border-radius: 50%; background: var(--green); display: inline-grid;
+           place-items: center; font-size: 34px; }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1080 1920" width="1080" height="1920"></svg>
+<div id="txt"></div>
+<div id="fx"></div>
+<div id="end" style="display:none"></div>
+<div id="bar"></div>
+<div id="handle">paramountphysiotherapy.com.au</div>
+
+<script src="stick.js"></script>
+<script>
+const { P, svg, mix, walkPose, LEG, joints, INK } = Stick;
+const GREY = '#c9cad0', RED = '#e04848', GREEN = '#3f8584';
+const stage = document.getElementById('stage'), txt = document.getElementById('txt'),
+      fx = document.getElementById('fx'), end = document.getElementById('end'), bar = document.getElementById('bar');
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const out = (k) => 1 - Math.pow(1 - k, 3);
+const back = (k) => { const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const L = (a, b, k) => a + (b - a) * k;
+const GY = 1640; // ground line
+
+const ground = (o = 1) => `<line x1="90" y1="${GY}" x2="990" y2="${GY}" stroke="${GREY}" stroke-width="5" stroke-linecap="round" opacity="${o}"/>`;
+const ball = (x, y, r = 26, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})"><circle r="${r}" fill="#fff" stroke="${INK}" stroke-width="7"/>` +
+  `<path d="M${-r * .45} ${-r * .1} L0 ${-r * .5} L${r * .45} ${-r * .1} L${r * .28} ${r * .42} L${-r * .28} ${r * .42} Z" fill="${INK}"/></g>`;
+const bench = (x, w) => `<g stroke="${INK}" stroke-width="10" stroke-linecap="round"><line x1="${x}" y1="${GY - 92}" x2="${x + w}" y2="${GY - 92}"/>` +
+  `<line x1="${x + 16}" y1="${GY - 92}" x2="${x + 16}" y2="${GY}"/><line x1="${x + w - 16}" y1="${GY - 92}" x2="${x + w - 16}" y2="${GY}"/></g>`;
+const pulse = (x, y, t, a = 1) => {
+  const k = (t * 1.4) % 1;
+  return `<g opacity="${a}"><circle cx="${x}" cy="${y}" r="20" fill="${RED}"/>` +
+    `<circle cx="${x}" cy="${y}" r="${20 + k * 70}" fill="none" stroke="${RED}" stroke-width="6" opacity="${(1 - k) * .7}"/>` +
+    `<circle cx="${x}" cy="${y}" r="${20 + ((k + .5) % 1) * 70}" fill="none" stroke="${RED}" stroke-width="5" opacity="${(1 - (k + .5) % 1) * .5}"/></g>`;
+};
+const motion = (x, y, dir, a = 1) => [0, 1, 2].map((i) => `<line x1="${x - dir * (34 + i * 6)}" y1="${y - 16 + i * 16}" x2="${x - dir * (84 + i * 16)}" y2="${y - 16 + i * 16}" stroke="${GREY}" stroke-width="6" stroke-linecap="round" opacity="${a}"/>`).join('');
+const tick = (x, y, s, a) => `<g opacity="${a}" transform="translate(${x} ${y}) scale(${s})"><circle r="34" fill="${GREEN}"/><path d="M-14 1 L-4 12 L16 -12" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const cross = (x, y, s, a) => `<g opacity="${a}" transform="translate(${x} ${y}) scale(${s})"><circle r="34" fill="${RED}"/><path d="M-11 -11 L11 11 M11 -11 L-11 11" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g>`;
+const DAD = 2.15, KID = 1.25;
+const dadY = (s = DAD) => GY - LEG(s) + 2;
+
+// Kinetic headline: words rise in one after another. spec = [['text', 'class'], ...] lines separated by '\n'.
+function headline(t, t0, html, opts = {}) {
+  const words = [];
+  const lines = html.split('\n');
+  let i = 0;
+  const parts = lines.map((line) => { const lm = line.match(/^\{(\w+)\}(.*)$/); const lcls = lm ? lm[1] : ''; return (lm ? lm[2] : line).split(' ').map((w) => {
+    const cls = lcls, word = w;
+    const k = out(seg(t, t0 + i * 0.07, t0 + i * 0.07 + 0.35)); i++;
+    return `<span class="w ${cls}" style="opacity:${k};transform:translateY(${(1 - k) * 40}px)">${word}</span>`;
+  }).join(' '); }).join('<br>');
+  return parts;
+}
+function textBlock(t, t0, t1, { label = '', h = '', sub = '', size = 118, top = 230 } = {}) {
+  const fade = 1 - seg(t, t1 - .25, t1);
+  const subK = out(seg(t, t0 + .45, t0 + .9));
+  txt.style.top = top + 'px';
+  txt.style.opacity = fade;
+  txt.innerHTML = (label ? `<div class="label" style="opacity:${out(seg(t, t0, t0 + .3))}">${label}</div>` : '') +
+    `<div class="h1" style="font-size:${size}px">${headline(t, t0, h)}</div>` +
+    (sub ? `<div class="sub" style="opacity:${subK};transform:translateY(${(1 - subK) * 20}px)">${sub}</div>` : '');
+}
+
+// ---------- scenes ----------
+const SCENES = [
+  // 1 · HOOK: back pain doesn't just hurt your back
+  { t0: 0, t1: 3.6, draw(t) {
+    textBlock(t, 0.15, 3.6, { label: 'Saturday, 8:40 am', h: 'Back pain doesn\'t\njust hurt your back.' });
+    const k = out(seg(t, 0, .5));
+    const p = mix(P.stand, P.hunch, ease(seg(t, .6, 1.4)));
+    const x = 540, y = dadY();
+    const j = joints(p, { x, y, s: DAD });
+    return ground(k) + svg(p, { x, y, s: DAD, opacity: k }) + pulse(j.hip[0] - 8, j.hip[1] - 50, t, seg(t, 1.2, 1.5));
+  } },
+  // 2 · It benches you. Kid kicks ball, ball rolls past.
+  { t0: 3.6, t1: 8.2, draw(t) {
+    textBlock(t, 3.7, 8.2, { label: 'It benches you', h: 'His son kicks him\nthe ball.', sub: seg(t, 6.0, 6.2) > 0 ? '<b style="color:#111317">He lets it roll past.</b>' : '&nbsp;' });
+    const sit = mix(P.hunch, P.sitSlump, ease(seg(t, 3.6, 4.3)));
+    const dx = 300, sy = GY - 92 - 4;
+    const dadSitY = L(dadY(), sy, ease(seg(t, 3.6, 4.3)));
+    // kid runs in from the right, kicks at ~5.6
+    const kx = L(1150, 830, out(seg(t, 4.2, 5.2)));
+    let kp = t < 5.2 ? walkPose((t - 4.2) * 2.4, true) : t < 5.6 ? mix(P.stand, P.kickPrep, ease(seg(t, 5.2, 5.6))) : mix(P.kickPrep, P.kick, ease(seg(t, 5.6, 5.8)));
+    if (t > 6.4) kp = mix(P.kick, P.stand, ease(seg(t, 6.4, 6.9)));
+    if (t > 7.0) kp = mix(P.stand, { ...P.stand, la: [-30, 20], ra: [30, 20], h: 12 }, ease(seg(t, 7.0, 7.4)));
+    // ball: from kid foot toward dad, rolls past the bench and out
+    const bk = ease(seg(t, 5.7, 7.6));
+    const bx = t < 5.7 ? kx - 70 : L(kx - 70, -80, bk);
+    const brot = -bk * 900;
+    const ballVis = t > 4.9 ? 1 : 0;
+    const j = joints(sit, { x: dx + 60, y: dadSitY, s: DAD });
+    return ground() + bench(dx - 40, 260) + svg(sit, { x: dx + 60, y: dadSitY, s: DAD }) +
+      pulse(j.hip[0] - 10, j.hip[1] - 60, t, .9) +
+      svg(kp, { x: kx, y: dadY(KID), s: KID, f: -1, sw: 9 }) +
+      (ballVis ? ball(bx, GY - 26, 26, brot) + (t > 5.7 && t < 7.4 ? motion(bx, GY - 26, -1, .9) : '') : '');
+  } },
+  // 3 · "Pick me up!" "Not today, mate."
+  { t0: 8.2, t1: 12.2, draw(t) {
+    textBlock(t, 8.3, 12.2, { label: 'Third time this week', h: '"Not today, mate."' });
+    const dx = 380, y = dadY();
+    const dp = mix(P.sitSlump, P.hunch, ease(seg(t, 8.2, 8.6)));
+    const shake = t > 9.8 && t < 10.9 ? Math.sin((t - 9.8) * 26) * 10 : 0;
+    const dadPose = { ...dp, h: dp.h + shake };
+    const kp = mix(P.stand, P.armsUp, ease(seg(t, 8.6, 9.0)));
+    const kx = 680;
+    const j = joints(dadPose, { x: dx, y, s: DAD });
+    let fxh = '';
+    const b1 = out(seg(t, 9.0, 9.3)), b2 = out(seg(t, 10.0, 10.3));
+    fxh += `<div class="bubble r" style="left:${kx - 230}px; top:${GY - 470}px; opacity:${b1}; transform:scale(${.8 + .2 * b1})">Pick me up!</div>`;
+    fx.innerHTML = fxh;
+    const kidDroop = t > 10.9 ? mix(P.armsUp, { ...P.stand, h: 20, la: [-4, 4], ra: [4, 4] }, ease(seg(t, 10.9, 11.4))) : kp;
+    return ground() + svg(dadPose, { x: dx, y, s: DAD }) + pulse(j.hip[0] - 8, j.hip[1] - 50, t, .9) +
+      svg(kidDroop, { x: kx, y: dadY(KID), s: KID, f: -1, sw: 9 }) + cross(kx, GY - 360, b2, b2 * (1 - seg(t, 11.6, 12)));
+  } },
+  // 4 · Timeline of failure
+  { t0: 12.2, t1: 16.0, draw(t) {
+    fx.innerHTML = '';
+    textBlock(t, 12.3, 16.0, { label: '"It\'ll go away on its own"', h: 'So he waits.' });
+    const pts = [['WEEK 1', 'A twinge'], ['MONTH 3', 'Skips the gym'], ['YEAR 1', 'Skips the park'], ['YEAR 2', 'Skips the holiday']];
+    const y = 1080, x0 = 170, x1 = 910;
+    let s = '';
+    const lk = ease(seg(t, 12.6, 15.0));
+    const lx = L(x0, x1, lk);
+    s += `<line x1="${x0}" y1="${y}" x2="${lx}" y2="${y}" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`;
+    pts.forEach(([a, b], i) => {
+      const px = L(x0, x1, i / 3), k = out(seg(t, 12.6 + i * 0.72, 12.9 + i * 0.72));
+      const last = i === 3, up = i % 2 === 0;
+      s += `<circle cx="${px}" cy="${y}" r="${30 * k}" fill="${last ? RED : INK}"/>`;
+      const ty = up ? y - 150 : y + 110;
+      s += `<g opacity="${k}" transform="translate(0 ${(1 - k) * 20})"><text x="${px}" y="${ty}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="28" letter-spacing="4" fill="#8a8f98">${a}</text>` +
+           `<text x="${px}" y="${ty + 58}" text-anchor="middle" font-family="Inter Display" font-weight="800" font-size="50" letter-spacing="-2" fill="${last ? RED : INK}">${b}</text></g>`;
+    });
+    // little hunched figure shrinking along the line
+    const fk = seg(t, 12.6, 15.2);
+    const p = mix(P.hunch, P.sitSlump, 0);
+    s += svg({ ...P.hunch, t: L(10, 30, fk), h: L(6, 26, fk) }, { x: lx, y: y - 40 - LEG(.5), s: .5, sw: 10, opacity: 1 - seg(t, 15.4, 15.9) });
+    return s;
+  } },
+  // 5 · Not-your-fault reframe
+  { t0: 16.0, t1: 20.0, draw(t) {
+    const s1 = out(seg(t, 16.1, 16.5)), s2 = out(seg(t, 16.9, 17.3)), s3 = out(seg(t, 17.9, 18.4));
+    const strike = (k) => `<span style="position:absolute;left:-6px;top:54%;height:9px;background:${RED};border-radius:4px;width:calc(${k * 100}% + 12px)"></span>`;
+    txt.style.top = '520px'; txt.style.opacity = 1 - seg(t, 19.75, 20);
+    txt.innerHTML =
+      `<div class="h1" style="font-size:112px; opacity:${s1}; transform:translateY(${(1 - s1) * 30}px)"><span style="position:relative">It's not his age.${strike(ease(seg(t, 17.3, 17.7)))}</span></div>` +
+      `<div class="h1" style="font-size:112px; margin-top:18px; opacity:${s2}; transform:translateY(${(1 - s2) * 30}px)"><span style="position:relative">It's not "just<br>how it is."${strike(ease(seg(t, 17.7, 18.0)))}</span></div>` +
+      `<div class="h1 green" style="font-size:112px; margin-top:60px; opacity:${s3}; transform:translateY(${(1 - s3) * 30}px)">Nobody's built<br>him a plan.</div>`;
+    return '';
+  } },
+  // 6 · The mechanism: assess, treat, strengthen
+  { t0: 20.0, t1: 25.4, draw(t) {
+    const steps = [['01', 'Assess', 'Find what\'s driving it.'], ['02', 'Treat', 'Hands-on, to settle it.'], ['03', 'Strengthen', 'So it stays settled.']];
+    const i = t < 21.8 ? 0 : t < 23.6 ? 1 : 2;
+    const st = [20.0, 21.8, 23.6][i];
+    txt.style.top = '230px'; txt.style.opacity = 1 - seg(t, 25.15, 25.4);
+    const hk = out(seg(t, 20.05, 20.4));
+    txt.innerHTML = `<div class="label" style="opacity:${hk}">So we build one</div>` +
+      `<div style="display:flex; gap:18px; opacity:${hk}">` + steps.map(([n, a], k) =>
+        `<div style="flex:1; border-top:8px solid ${k <= i ? (k === 2 ? GREEN : INK) : '#d9dadf'}; padding-top:20px">` +
+        `<div style="font:700 28px Inter; letter-spacing:.14em; color:#8a8f98">${n}</div>` +
+        `<div style="font:800 54px/1 'Inter Display'; letter-spacing:-.04em; margin-top:8px; color:${k === i ? (k === 2 ? GREEN : INK) : (k < i ? INK : '#c9cad0')}">${a}</div></div>`).join('') + `</div>` +
+      `<div class="sub" style="color:#111317; font-weight:600; font-size:52px; margin-top:44px; opacity:${out(seg(t, st + .1, st + .45))}">${steps[i][2]}</div>`;
+    let s = ground();
+    const lt = t - st;
+    if (i === 0) { // physio assesses: patient standing, physio with hand on back, then patient bends forward
+      const pp = mix(P.hunch, { ...P.stand, t: 40, h: 10, la: [40, 10], ra: [50, 10] }, ease(seg(lt, .5, 1.2)));
+      const j = joints(pp, { x: 470, y: dadY(), s: DAD });
+      s += svg(pp, { x: 470, y: dadY(), s: DAD }) + svg(P.physio, { x: 260, y: dadY(1.5), s: 1.5 }) +
+           pulse(j.hip[0] - 8, j.hip[1] - 50, t, 1 - seg(lt, 1.0, 1.6));
+      // clipboard
+      s += `<rect x="760" y="${GY - 430}" width="150" height="190" rx="14" fill="#fff" stroke="${INK}" stroke-width="7"/>` +
+           [0, 1, 2].map((r) => `<line x1="790" y1="${GY - 380 + r * 45}" x2="${790 + 90 * seg(lt, .4 + r * .3, .7 + r * .3)}" y2="${GY - 380 + r * 45}" stroke="${r === 2 ? GREEN : INK}" stroke-width="9" stroke-linecap="round"/>`).join('');
+    } else if (i === 1) { // patient lying on the table, physio behind it with hands on the lower back
+      const top = GY - 205;
+      const po = { x: 650, s: DAD, f: -1 };
+      let pp = { ...P.physio, t: 30, h: 16, ll: [-6, 0], rl: [8, 0] };
+      po.y = Stick.hipOn(pp, po, GY);
+      const press = Math.sin(lt * 6) * 5;
+      const target = [480, top - 24 + press];
+      pp = Stick.reach(pp, po, 'la', [target[0] + 14, target[1]], -1);
+      pp = Stick.reach(pp, po, 'ra', [target[0] - 14, target[1] + 2], -1);
+      s += svg(pp, po);
+      s += `<g stroke="${INK}" stroke-width="10" stroke-linecap="round"><line x1="230" y1="${top}" x2="790" y2="${top}"/><line x1="270" y1="${top}" x2="270" y2="${GY}"/><line x1="750" y1="${top}" x2="750" y2="${GY}"/></g>`;
+      s += svg(P.lie, { x: 530, y: top - 14, s: 1.4, rot: -90, f: 1, halo: 4 });
+      s += svg(pp, { ...po, opacity: 0 });
+    } else { // strengthen: squats with a kettlebell, green ticks
+      const ph = (Math.sin((lt - .2) * 4.2) + 1) / 2;
+      const p = mix(P.stand, P.squat, ph);
+      const sy = L(dadY(), dadY() + 70, ph);
+      const j = joints(p, { x: 440, y: sy, s: DAD });
+      s += svg({ ...p, la: [L(10, 60, ph), 20], ra: [L(15, 65, ph), 20] }, { x: 440, y: sy, s: DAD });
+      s += `<g><circle cx="${j.rh[0] + 12}" cy="${j.rh[1] + 40}" r="34" fill="${GREEN}"/><path d="M${j.rh[0] - 6} ${j.rh[1] + 14} q18 -30 36 0" fill="none" stroke="${GREEN}" stroke-width="9"/></g>`;
+      s += svg(P.point, { x: 800, y: dadY(1.5), s: 1.5, f: -1 });
+      for (let k = 0; k < 3; k++) s += tick(860 - k * 0, GY - 1000 + k * 0, out(seg(lt, .4 + k * .35, .7 + k * .35)) * 0 + 0, 0);
+    }
+    return s;
+  } },
+  // 7 · Future pace
+  { t0: 25.4, t1: 29.6, draw(t) {
+    textBlock(t, 25.5, 29.6, { label: 'Now picture next summer', h: 'Kid on his shoulders.\n{green}Down the Strand.', sub: 'No ice pack. No "not today, mate."', size: 104 });
+    const lt = t - 25.4;
+    let s = `<circle cx="860" cy="${GY - 860}" r="${95 * out(seg(lt, 0, .8))}" fill="#e7d3af" opacity=".75"/>` + ground();
+    const walk = seg(lt, 1.4, 4.2);
+    const dx = L(470, 600, walk);
+    const o = { x: dx, s: DAD };
+    if (lt < 1.4) {
+      // kid hops up onto dad's shoulders
+      const hop = ease(seg(lt, .45, 1.15));
+      const dp = mix(P.stand, { ...P.stand, la: [-150, 10], ra: [150, -10] }, ease(seg(lt, .2, .6)));
+      o.y = Stick.hipOn(dp, o, GY);
+      if (hop < 1) {
+        const dj = joints(dp, o);
+        const ks = DAD * .66;
+        const sx = 700, sy = Stick.hipOn(P.armsUp, { x: 700, s: ks }, GY);
+        const tx = dj.neck[0], ty = dj.neck[1] - 30 * DAD;
+        const kx = L(sx, tx, hop), ky = L(sy, ty, hop) - Math.sin(hop * Math.PI) * 140;
+        const kp = mix(P.armsUp, { t: 0, h: -6, la: [-150, 10], ra: [150, -10], ll: [-72, 68], rl: [72, -68] }, hop);
+        s += svg(dp, o) + svg(kp, { x: kx, y: ky, s: ks, sw: 8 * .9 / .66 });
+      } else s += Stick.onShoulders(P.stand, o, .66);
+    } else {
+      const wp = walkPose(walk * 3.2, false);
+      const dp = { ...P.stand, ll: wp.ll.map((v) => v * .6), rl: wp.rl.map((v) => v * .6) };
+      o.y = Stick.hipOn(dp, o, GY) - Math.abs(Math.sin(walk * 3.2 * Math.PI)) * 6;
+      const kid = { t: 0, h: -6 + Math.sin(lt * 6) * 5, la: [-150 + Math.sin(lt * 5) * 14, 10], ra: [150 - Math.sin(lt * 5) * 14, -10], ll: [-72, 68], rl: [72, -68] };
+      s += Stick.onShoulders(dp, o, .66, kid);
+    }
+    return s;
+  } },
+  // 8 · CTA end card
+  { t0: 29.6, t1: 34.0, draw(t) {
+    txt.innerHTML = ''; fx.innerHTML = '';
+    const k = (a) => out(seg(t, 29.6 + a, 30.0 + a));
+    const logo = window.SLOTS && window.SLOTS.logo;
+    end.style.display = 'flex';
+    end.innerHTML =
+      `<div style="opacity:${k(0)}; transform:translateY(${(1 - k(0)) * 30}px)">` +
+      (logo ? `<div class="logo img" style="width:520px; height:200px; border:0; background-color:transparent; border-radius:0; background-position:left center; background-image:url('${logo}')"></div>`
+            : `<div class="logo">P</div>`) + `</div>` +
+      `<div class="h1" style="font-size:112px; margin-top:60px; opacity:${k(.15)}; transform:translateY(${(1 - k(.15)) * 30}px)">Book an<br>assessment.</div>` +
+      `<div class="sub" style="opacity:${k(.3)}">We'll find what's driving it<br>and build the plan around you.</div>` +
+      `<div style="margin-top:70px; padding-top:44px; border-top:2px solid #d9dadf; opacity:${k(.45)}">` +
+      `<div style="font:800 52px/1.1 'Inter Display'; letter-spacing:-.03em">Paramount Physiotherapy</div>` +
+      `<div style="font:500 40px/1.4 Inter; color:#4b5058; margin-top:10px">2/83 Stevedore Street, Williamstown<br>(03) 9989 0106 · Open 6 days</div>` +
+      (window.REVIEWS && window.REVIEWS.rating ? `<div style="margin-top:30px; display:inline-flex; align-items:center; gap:16px; background:#fff; border-radius:999px; padding:16px 30px 16px 22px; box-shadow:0 14px 30px -20px rgba(17,19,23,.35); font:700 36px/1 Inter"><span style="color:#f2b01e; letter-spacing:3px">★★★★★</span>${window.REVIEWS.rating}<span style="color:#8a8f98; font-weight:600; font-size:32px">· ${window.REVIEWS.count} Google reviews</span></div>` : '') +
+      `</div>` +
+      `<div style="margin-top:64px; opacity:${k(.6)}; transform:scale(${.9 + .1 * k(.6)}); transform-origin:left center"><div class="cta">Book online <i>→</i></div></div>`;
+    return '';
+  } },
+];
+window.DURATION = 34.0;
+
+window.renderAt = function (t) {
+  const sc = SCENES.find((s) => t >= s.t0 && t < s.t1) || SCENES[SCENES.length - 1];
+  if (sc !== SCENES[7]) end.style.display = 'none';
+  if (sc !== SCENES[2]) fx.innerHTML = '';
+  stage.innerHTML = sc.draw(t);
+  bar.style.width = (t / window.DURATION * 100) + '%';
+};
+window.renderAt(0);
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
