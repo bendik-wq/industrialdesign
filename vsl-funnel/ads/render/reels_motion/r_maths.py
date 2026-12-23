@@ -27,7 +27,7 @@ RW = np.random.default_rng(5).uniform(0, .22, len(FLD)); D_ME = np.hypot(COL_ * 
 @act(-1, OUT1, at_=T_NEED - .8, dark=.9)
 def one_to_all(c, T):
     a = ease((T - T_NEED + .25) / 1.75); b = ease((T - T_23 + .1) / 2.1); d = math.exp(lerp(lerp(math.log(14.), math.log(96), a), math.log(330), b)) * (1 - .035 * math.sin(pi * cl(T / 3.2) / 2))
-    B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(4.25, .75, a), -.4, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
+    B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(4.62, 1.15, a), .15, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
     t_on = np.where(ROW_ < 10, T_100 - .3 + .42 * D_ME / 12, T_150 - .05 + .05 * (ROW_ - 10)) + RW * .5; t_on[ME] = -9; on = np.clip((T - t_on) / .26, 0, 1); I = []
     k = MINE & (on > 0)
     if a > 0: g = on[k] * ease((T - T_NEED - .2) / .7); B.pools(c, FLD[k] + (0, -1., 0), 5.5, GRN, .42 * g)
@@ -50,11 +50,11 @@ def any_industry(c, T):
 cam(N1 - .7, .95, d=.8); cam(OUT2, S0, d=0)
 # ================================================================ 3  behind the doors: 50, 60, 70, one on each floor, waiting
 OWN, CUT3, RET = at('owned by'), 20.73, at('retire'); FL = [(at('50'), '50'), (at('60'), '60'), (at('70'), '70')]; SHP = 2.35; T_OPEN = at('year olds') + .12
-@act(OWN - .26, CUT3, blur=3)
+@act(OWN - .98, CUT3, blur=3)
 def tall_house(c, T):
     B.aim(c, (0, 1.7, 3.4), 18.6 - 1.2 * ease((T - T_OPEN) / 2.8), .125, .10 * math.sin((T - OWN) * .55), 3.75); it = []; L = []; N = []; z = -.35; st = B.model('storey')
     for k, (a, s) in enumerate(FL):
-        a += .04; ld = OWN + .22 if k == 0 else a                                 # the ground floor is there first and gets its number on the word
+        a += .04; ld = OWN - .14 if k == 0 else a                                 # the ground floor is there first and gets its number on the word
         if T < ld - .46: continue
         h = drop(T, ld, .46, 13.); z0 = z + k * SHP; op = 1.95 * B.sst((T - T_OPEN - .13 * k) / .8); F_ = {q: B.mat(rot=(0, 0, g * op), piv=st.piv[st.names.index(q)]) for q, g in (('front_l', -1), ('front_r', 1))}; f = 1 if k % 2 else -1; glow = ease((T - RET - .02 - .09 * k) / .3)
         it.append(B.item('storey', pos=(0, 0, z0 + h), parts=F_, seed=k * 5, hide=() if op > .02 else ('clock',)))
@@ -68,7 +68,7 @@ def tall_house(c, T):
     eye = c.oP + (c.cp - c.oP) @ c.oR
     for ch, P, tw in N:
         if np.cross(P[1] - P[0], P[3] - P[0]) @ (eye - P[0]) < 0: c.words(ch, c.px(P), ease((T - tw) / .25), WH, fit=True)
-cam(OWN - .6, .84, d=.9); cam(CUT3, S0, d=0)
+cam(OWN - 1.05, .84, d=.9); cam(CUT3, S0, d=0)
 # ================================================================ 4  paint the picture: it is a flat drawing until you look at it for a moment. Then it is a place
 CUT4 = 27.86; TP = at('painting that'); TW = at('but you', after=TP); EA = np.array((0, 2.4, 4.75)); PW, PH_ = 6.7, 4.7
 TIP = [(-.2, (7.5, -7.)), (.16, (-3.1, -.35)), (.52, (3.1, -.3)), (.62, (.7, 1.2)), (.74, (1.4, 1.75)), (.86, (2.1, 1.2)), (.98, (1.4, .55)), (1.10, (-2.9, -1.35)), (1.34, (2.9, -1.4)), (1.44, (-1.75, -1.1)), (1.64, (-1.1, 1.1)), (1.76, (-2.3, .9)), (1.86, (.3, .8)), (1.98, (0, -.4)), (2.18, (1.9, -.9)), (2.3, (1.2, -.2)), (2.75, (8, -9.))]
@@ -83,7 +83,7 @@ def paint_it(c, T):
         B.draw(c, [B.item('sun', pos=E + (4.2, 34, 3.6), scale=2.5, p=ease(s(.58, 1.0)), w=2.6, tint=.7 * g), B.item('island', pos=E + (.2, 5.2, -1.75), scale=(1.0, 1., .8), p=s(1.1, 1.36)), B.item('palm', pos=E + (-2.3, 6.2, -1.78), rot=(.02 * math.sin(T * 1.7), .02 * math.sin(T * 1.3), 0), scale=.92, p=s(1.4, 1.9), order=lx(2)), B.item('deckchair', pos=E + (1.15, 4.2, -1.62), rot=(0, 0, -.25), scale=1.12, p=s(1.88, 2.32), order=lx(0), w=.95)], w=14, lamps=[B.lamp(c, E + (4.2, 26, 3.2), 16, GRN, .8 * g, room=False)])
     g > .01 and c.glow(E + (1, -1, .5), 4., GRN, .3 * g)
     if t < 2.8: ts = [a for a, _ in TIP]; P = [p for _, p in TIP]; u = float(np.interp(t, ts, np.arange(len(ts)))) / (len(ts) - 1); b = cat(P, u); v = cat(P, min(1, u + .01)) - cat(P, max(0, u - .01)); B.draw(c, [B.item('brush', pos=EA + (b[0], -.5, b[1]), rot=B.rot3(.75, 0, 0) @ B.rot3(0, .62 - .25 * float(np.clip(v[0] * .6, -1, 1)), 0), scale=.95)], w=15, key='b')
-cam(TP - 1.15, 1., d=.85); cam(TW - .1, .92, d=1.4); cam(CUT4, S0, d=0)
+cam(TP - 1.15, 1., d=.85); cam(TW - .1, .92, d=1.4); cam(CUT4, S0, d=0); cam(at('see you later') - .04, 1.9, .65, d=0)     # further right: somebody walks through the office behind him here
 # ================================================================ 5  thousands, if not millions, waiting: one shop, a plain of shops, a planet of shops, and down again to a single door
 PR = 105.; n_ = 1150; g_ = np.arange(1, n_) + .5; PHI = np.arccos(1 - 2 * g_ / n_); PA = g_ * pi * (3 - 5 ** .5); KIND = np.random.default_rng(9).integers(0, 3, n_ - 1); TWI = np.random.default_rng(8).uniform(-.5, .5, n_ - 1); DOOR = .3
 T_TH, T_MI, T_WA, T_CO = at('there are thousands'), at('millions'), at('waiting for you'), at('contact them'); CUT5 = 39.96; KN = [T_CO - .46, T_CO - .21]
@@ -92,8 +92,8 @@ def planet(bend, turn):
     r = PR / max(bend, 1e-3); s = PR * PHI; a = PA + turn; t = np.minimum(s / r, pi); d = np.stack([np.cos(a), np.sin(a), 0 * a], 1); up = d * np.sin(t)[:, None] + np.array((0, 0, 1.)) * np.cos(t)[:, None]; P = d * (r * np.sin(t))[:, None]; P[:, 2] = -r * (1 - np.cos(t)); f = np.array((0, 1., 0)) - up * up[:, 1:2]; f /= np.linalg.norm(f, axis=1, keepdims=True) + 1e-9; x = np.cross(f, up); c, q = np.cos(TWI)[:, None], np.sin(TWI)[:, None]; return np.stack([x * c + f * q, f * c - x * q, up, P], 2), up
 @act(T_TH - .35, CUT5, blur=3)
 def one_of_millions(c, T):
-    o = ease((T - T_TH - .35) / 2.5); i = ease((T - T_WA + .25) / 1.6); d = math.exp(lerp(lerp(math.log(12.4), math.log(440), o), math.log(4.35), i)); g = cl((d - 12.4) / 427.6) ** 1.6; dist = d; it = []
-    B.aim(c, np.array((0, 1.6 * (1 - o), lerp(1.75, .77, ease((T - T_WA + .6) / 1.9)))) * (1 - g) + np.array((0, 0, -PR)) * g, d, lerp(lerp(.30, .36, o), .0, i), 0, lerp(lerp(4.5, 4.2, o), 4.95, i))
+    o = ease((T - T_TH - .35) / 2.5); i = ease((T - T_WA + .25) / 1.6); d = math.exp(lerp(lerp(math.log(12.4), math.log(500), o), math.log(4.35), i)); g = cl((d - 12.4) / 427.6) ** 1.6; dist = d; it = []
+    B.aim(c, np.array((0, 1.6 * (1 - o), lerp(1.75, .77, ease((T - T_WA + .6) / 1.9)))) * (1 - g) + np.array((0, 0, -PR)) * g, d, lerp(lerp(.30, .36, o), .0, i), 0, lerp(lerp(4.75, 4.7, o), 5.0, i))
     bend = ease((T - T_TH - .85) / 1.9) * (1 - ease((T - T_WA - .25) / .9)); X, up = planet(bend, .5 * ease((T - T_TH - 1.2) / 4.)); eye = c.oP + (c.cp - c.oP) @ c.oR; vis = ((eye - X[:, :, 3]) * up).sum(1) > -9; s = PHI * PR; keep = ~((s < (45 if i > .5 else 26)) & (X[:, 1, 3] < 3)) & ~((s < 60) & (i > .97) & (np.abs(X[:, 0, 3]) < 9)); X[:, :, :3] *= lerp(1, 2.05, ease((dist - 40) / 250))
     pp = np.clip((T - T_TH - .2 - s / 330.) / .3, 0, 1) * vis * keep; pp = pp * pp * (3 - 2 * pp); X[:, :, :3] *= (.3 + .7 * pp)[:, None, None]; gone = np.linalg.norm(eye - X[:, :, 3], axis=1); fast = np.clip((gone - 55) / 90, .0, 1) if (.02 < i < .9 or .15 < o < .95) else np.ones(len(s)); fast = np.where(X[:, 1, 3] > 6, 1, fast)
     for j, (a, b) in enumerate((('clinic_mid', 'clinic_far'), ('garage_mid', 'shop_far'), ('cafe_mid', 'shop_far'))): q = KIND == j; it += B.crowd(c, X[q][:, :, 3], (a, b), mats=X[q], near=(110., 2000.), p=pp[q], dim=fast[q], seed=j, fog=(500, 2000, .5))[0]
@@ -105,13 +105,13 @@ def one_of_millions(c, T):
         m = B.model('bigdoor'); leaf = B.mat(rot=(0, 0, op), pos=(sh, 0, 0), piv=m.piv[m.names.index('leaf')]); H4 = lambda A: np.vstack([A, (0, 0, 0, 1)]); pt = dict(leaf=leaf, knob=leaf, slot=leaf, boss=leaf, ring=(H4(leaf) @ H4(B.mat(rot=(sw, 0, 0), piv=(0, -.16, 3.72))))[:3]); it.append(B.item('bigdoor', scale=DOOR, parts=pt, pc=dict(knob=GRN)))
         if op > .02: g = min(1, op); lp = [B.lamp(c, (0, 1.0, .9), 2.2, GRN, 1.0 * g)]; c.rays((0, 1.0, .9), .45 * g); c.fill(c.px([(x * DOOR * 1.49, .1, z * DOOR) for x, z in ((-1, 4.96), (1, 4.96), (1, .04), (-1, .04))]), mix(CARD, GRN, .62 * g)); it.append(B.item('stander', pos=(.06, .62, 0), scale=.52, w=1.1))
     B.draw(c, it, w=16, fog=(500, 1500, .5), wmin=lerp(4.6, 6.2, o * (1 - i)), lamps=lp, tol=.012 if near_ else .03, wmax=lerp(2.2, 1.12, i))
-cam(T_TH - .75, .95, d=.85); cam(T_TH + .5, .84, d=2.); cam(T_WA - .2, 1.2, d=1.6)
+cam(T_TH - .75, .95, .5, d=.85); cam(T_TH + .5, .84, d=2.); cam(T_WA - .2, 1.2, d=1.6)
 # ================================================================ 6  humans are a knot; business is a line
 T_BUT, T_SI, CUT6 = at('but business'), at('simple'), 43.71
 def knot(u, t): a = u * 2 * pi; w = np.sin(pi * u) ** .35; return np.stack([w * (1.9 * np.sin(3 * a + .4) + 1.0 * np.sin(5 * a + 1.1 + .25 * np.sin(t))), w * (1.3 * np.cos(4 * a) + .6 * np.sin(7 * a + t * .3)), w * (1.5 * np.sin(4 * a + .9 + .2 * np.cos(t * .8)) + .8 * np.cos(6 * a + 2))], 1)
 @act(CUT5, CUT6)
 def knot_line(c, T):
-    B.aim(c, (0, 2, 5.05), 14, .0, .05 * math.sin(T), 5.0); u = np.linspace(0, 1, 700); g = lerp(.12, 1, out((T - CUT5 + .15) / 1.3, 2)); e = ease((T - T_BUT) / (T_SI + .12 - T_BUT)); tw = .5 * math.exp(-max(0, T - T_SI - .05) * 5) * math.sin(max(0, T - T_SI - .05) * 26) * np.sin(pi * u) * (T > T_SI + .05); P = knot(u * g, T) * (1 - e) + np.stack([(u - .5) * 8.6, 0 * u, 0 * u], 1) * e; P[:, 2] += tw * .5
+    B.aim(c, (0, 2, 5.05), 14, .0, .05 * math.sin(T), 5.4); u = np.linspace(0, 1, 700); g = lerp(.12, 1, out((T - CUT5 + .15) / 1.3, 2)); e = ease((T - T_BUT) / (T_SI + .12 - T_BUT)); tw = .5 * math.exp(-max(0, T - T_SI - .05) * 5) * math.sin(max(0, T - T_SI - .05) * 26) * np.sin(pi * u) * (T > T_SI + .05); P = knot(u * g, T) * (1 - e) + np.stack([(u - .5) * 8.6, 0 * u, 0 * u], 1) * e; P[:, 2] += tw * .5
     B.draw(c, [B.item('strand', verts=B.along('strand', P + (0, 2, 5.05), lerp(.17, .13, e)), col=mix(WH, GRN, ease((T - T_SI + .2) / .35)))], w=16)
 cam(CUT5, 1.1, d=0); cam(CUT6, S0, d=0)
 # ================================================================ 7  a sum in houses, written the way you did it at school
@@ -120,7 +120,7 @@ A2, PL, B2, EQ, F4 = at('two plus two'), at('plus', after=46), at('two', nth=1, 
 def jump(T, a, d, p, q, h): u = cl((T - a) / d); return np.asarray(p, float) * (1 - u) + np.asarray(q, float) * u + (0, 0, 4 * h * u * (1 - u))
 @act(CUT7, OUT7, cut_in=True, blur=3)
 def the_sum(c, T):
-    B.aim(c, (0, 1.5, 4.4), 14.4, .0, .05 * math.sin((T - 47) * .7), 4.4); it = []; J4 = F4 - .22; BK = A1 - .12
+    B.aim(c, (.4, 1.5, 4.4), 14.4, .0, .05 * math.sin((T - 47) * .7), 4.55); it = []; J4 = F4 - .22; BK = A1 - .12
     for k, (a, r, i) in enumerate([(CUT7 + .2, 0, 0), (CUT7 + .36, 0, 1), (B2 - .04, 1, 0), (B2 + .07, 1, 1)]):       # two and two; they jump over the line: four; then one and one: two
         if T < a - .34: continue
         P0 = np.array((HX(2, i), 1.5, RZ[r] - .62)); P1 = np.array((HX(4, k), 1.5, RZ[2] - .3)); j = J4 + .05 * (3 - k); tl = [a, j + .3]
@@ -194,7 +194,7 @@ def bars(im, T, K):
     """the real pillar: standing, tipping over, lying as a minus, and the second one that makes it a plus"""
     k = INKED(T)
     if k >= 1: return
-    O = M.office(); l = _P['pillar']; P = l['poly'][[1, 0, 4, 3]]; q = M.VIEWR(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)) @ np.vstack([P.T, np.ones(4)]); N_ = (q[:2] / q[2]).T; e = ease((T - PT) / .52); w_ = max(0, T - PT - .5); wob = .06 * math.exp(-w_ * 6) * math.sin(w_ * 20); y1 = 1920 - HANG * 200; ax = (N_[2] + N_[3] - N_[0] - N_[1]) / 2; c0, a0, L0, w0 = N_.mean(0), math.atan2(ax[1], ax[0]), np.hypot(*ax), np.hypot(*(N_[0] - N_[1])); R = bar_(lerp(c0[0], 1080, e), lerp(c0[1], y1, e), a0 * (1 - e) + wob, L0 * (BAR[0] / L0) ** e, lerp(w0, BAR[1], e)) + (N_ - bar_(*c0, a0, L0, w0)) * (1 - e); Q = [(R, e)]
+    O = M.office(); l = next(x for x in O.L if x['name'] == 'pillar'); P = l['poly'][[1, 0, 4, 3]]; q = M.VIEWR(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)) @ np.vstack([P.T, np.ones(4)]); N_ = (q[:2] / q[2]).T; e = ease((T - PT) / .52); w_ = max(0, T - PT - .5); wob = .06 * math.exp(-w_ * 6) * math.sin(w_ * 20); y1 = 1920 - HANG * 200; ax = (N_[2] + N_[3] - N_[0] - N_[1]) / 2; c0, a0, L0, w0 = N_.mean(0), math.atan2(ax[1], ax[0]), np.hypot(*ax), np.hypot(*(N_[0] - N_[1])); R = bar_(lerp(c0[0], 1080, e), lerp(c0[1], y1, e), a0 * (1 - e) + wob, L0 * (BAR[0] / L0) ** e, lerp(w0, BAR[1], e)) + (N_ - bar_(*c0, a0, L0, w0)) * (1 - e); Q = [(R, e)]
     if T > T_ADD - .32: Q.append((bar_(1080, y1 - 200 * drop(T, T_ADD, .32, 12.), pi / 2, *BAR), 1.))
     s_ = np.linalg.inv(O.S) @ np.vstack([P.T, np.ones(4)]); s_ = (s_[:2] / s_[2]).T; up = lambda v, side: s_[0 + side] * (1 - v) + s_[3 - side] * v; h, w = im.shape[:2]
     for q, e in Q:                                                          # lying down it is cut from the cleanest stretch of white
