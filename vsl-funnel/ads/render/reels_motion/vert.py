@@ -88,7 +88,7 @@ def alone(m, f, im):
                 for g in (0., 1.): k = np.maximum(k, cv2.warpAffine(r, np.float32([[1, 0, d[0] * g], [0, 1, d[1] * g]]), (960, 540)))
             k[:, :300] = 1; k = cv2.GaussianBlur(cv2.dilate(k, np.ones((5, 5), np.uint8)), (0, 0), 1.2); m = m * cv2.resize(k, m.shape[::-1], interpolation=cv2.INTER_LINEAR)     # (his hand on the left moves freely)
             # to the right of his ear, jaw and neck there is only black hair and his navy shirt: skin and brown hair there are somebody else's
-            q = im.shape[1] / 3840; x0, y0, y1 = int(2150 * q), int(950 * q), int(1720 * q); c = cv2.GaussianBlur(im[y0:y1, x0:], (0, 0), max(.6, 2.5 * q)).astype(np.float32); ok = np.clip((c[..., 0] - c[..., 2] + 9) / 8, 0, 1) * np.clip((105 - c.max(2)) / 25, 0, 1); ok = cv2.GaussianBlur(cv2.erode(ok, np.ones((max(1, int(7 * q)),) * 2, np.uint8)), (0, 0), max(.6, 2.5 * q))
+            q = im.shape[1] / 3840; x0, y0, y1 = int(2150 * q), int(950 * q), im.shape[0]; c = cv2.GaussianBlur(im[y0:y1, x0:], (0, 0), max(.6, 2.5 * q)).astype(np.float32); ok = np.clip((c[..., 0] - c[..., 2] + 9) / 8, 0, 1) * np.clip((105 - c.max(2)) / 25, 0, 1); ok = np.maximum(ok, np.clip((c[..., 0] - c[..., 2] - 12) / 8, 0, 1) * np.clip((175 - c.max(2)) / 30, 0, 1)); ok = cv2.GaussianBlur(cv2.erode(ok, np.ones((max(1, int(5 * q)),) * 2, np.uint8)), (0, 0), max(.6, 2.5 * q))
             y = np.arange(y0, y1) / q; xb = np.interp(y, (950, 1040, 1052, 1160, 1200), (2410, 2332, 2304, 2240, 2234)) + h[f, 0] - h[22058, 0]; side = np.clip((np.arange(x0, im.shape[1])[None] / q - xb[:, None]) / 6 + .5, 0, 1).astype(np.float32); m[y0:y1, x0:] *= 1 - side * (1 - ok)
             return m
     return m

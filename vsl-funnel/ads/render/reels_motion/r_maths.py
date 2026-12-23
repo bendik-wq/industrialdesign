@@ -34,10 +34,12 @@ def one_to_all(c, T):
     if b > 0 or T > T_23 - .2:                                             # and now all the others
         r = np.clip((T - T_23 + .05 - (FLD[:, 1] + np.abs(FLD[:, 0]) * .5) / 760.) / .3, 0, 1); r[MINE] = 0; I += B.crowd(c, FLD, LOD, YAW, p=r, dim=.9, fog=fog, near=(26., 90., 300.))[0]; B.draw(c, I, w=15, fog=fog, wmin=4.6)
     gr = ease((T - T_NEED - .1) / .5); P = FLD[k].copy(); P[:, 2] -= 5 * (1 - np.array([back(v, 1.6) for v in on[k]])); J = B.crowd(c, P, LOD, YAW[k], near=(30., 100., 900.), pc={n: mix(WH, GRN, gr) for n in ('walls', 'door', 'knob', 'frame', 'bars', 'roof_l', 'roof_r', 'step', 'step2', 'window')}, tint=.4 * gr, w=1.2, fog=(1e4, 2e4, 1.), mark=.45, wmark=60, p=np.minimum(1, on[k] * 3))[0]
+    n_ = ease((T - T_23 - .42) / .55)                                      # the number the whole reel is about, written across the sky above them
+    if n_ > 0: c.words('23,000', [(330, 470), (1830, 470), (1830, 890), (330, 890)], n_, WH, fit=True)
     go = ease((T - T_NEED - .02) / .42)                                    # the sign is wiped off before we leave
     if go < 1: J += [B.item('billboard', p=ease((T + .35) / .6) * (1 - go))]
     B.draw(c, J, w=lerp(16, 15, a), wmin=6.5, key='mine')
-    if go < 1: q = c.px([(x * 2.2, .42, 5.35 + z * .66) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]); c.words('$100M', q, ease((T - .05) / 1.35), GRN, fit=True, e=go)
+    if go < 1: q = c.px([(x * 2.2, .42, 5.35 + z * .66) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]); c.words('$100M', q, 1., GRN, fit=True, e=go)
 cam(0, 1.02, d=0); cam(T_NEED - .2, .84, d=2.); cam(CUT1, .84, d=0); cam(OUT1, S0, d=0)
 # ================================================================ 2  whatever the industry: the clinic comes apart and goes back together as a garage, then a cafe
 N1, N2, N3 = at('no matter'), at('industry'), at('you go into'); OUT2 = 14.06
@@ -97,6 +99,8 @@ def one_of_millions(c, T):
     bend = ease((T - T_TH - .85) / 1.9) * (1 - ease((T - T_WA - .25) / .9)); X, up = planet(bend, .5 * ease((T - T_TH - 1.2) / 4.)); eye = c.oP + (c.cp - c.oP) @ c.oR; vis = ((eye - X[:, :, 3]) * up).sum(1) > -9; s = PHI * PR; keep = ~((s < (45 if i > .5 else 26)) & (X[:, 1, 3] < 3)) & ~((s < 60) & (i > .97) & (np.abs(X[:, 0, 3]) < 9)); X[:, :, :3] *= lerp(1, 2.05, ease((dist - 40) / 250))
     pp = np.clip((T - T_TH - .2 - s / 330.) / .3, 0, 1) * vis * keep; pp = pp * pp * (3 - 2 * pp); X[:, :, :3] *= (.3 + .7 * pp)[:, None, None]; gone = np.linalg.norm(eye - X[:, :, 3], axis=1); fast = np.clip((gone - 55) / 90, .0, 1) if (.02 < i < .9 or .15 < o < .95) else np.ones(len(s)); fast = np.where(X[:, 1, 3] > 6, 1, fast)
     for j, (a, b) in enumerate((('clinic_mid', 'clinic_far'), ('garage_mid', 'shop_far'), ('cafe_mid', 'shop_far'))): q = KIND == j; it += B.crowd(c, X[q][:, :, 3], (a, b), mats=X[q], near=(110., 2000.), p=pp[q], dim=fast[q], seed=j, fog=(500, 2000, .5))[0]
+    mine = ease((bend - .2) / .5) * (1 - ease(i / .35))                    # the green ones from the start of the film: this is how few they are
+    if mine > .01: q = (s > 20) & (s < 44); it += B.crowd(c, X[q][:, :, 3], ('clinic_mid', 'clinic_far'), mats=X[q], near=(110., 2000.), p=pp[q], seed=5, fog=(5000, 9000, 1.), w=1.5, tint=.5 * mine, pc={n: mix(WH, GRN, mine) for n in ('walls', 'door', 'knob', 'frame', 'bars', 'roof_l', 'roof_r', 'step', 'step2', 'window')})[0]
     if bend > .12: r = PR / bend; it.append(B.item('globe', pos=(0, 0, -r - .15), scale=r))
     lp = []; near_ = i > .4
     if i <= .02: it.append(B.item('kit_cafe', rot=(0, 0, -.3 * (1 - ease((T - T_TH) / 1.2))), p=ease((T - T_TH + .4) / .45)))
@@ -105,7 +109,7 @@ def one_of_millions(c, T):
         m = B.model('bigdoor'); leaf = B.mat(rot=(0, 0, op), pos=(sh, 0, 0), piv=m.piv[m.names.index('leaf')]); H4 = lambda A: np.vstack([A, (0, 0, 0, 1)]); pt = dict(leaf=leaf, knob=leaf, slot=leaf, boss=leaf, ring=(H4(leaf) @ H4(B.mat(rot=(sw, 0, 0), piv=(0, -.16, 3.72))))[:3]); it.append(B.item('bigdoor', scale=DOOR, parts=pt, pc=dict(knob=GRN)))
         if op > .02: g = min(1, op); lp = [B.lamp(c, (0, 1.0, .9), 2.2, GRN, 1.0 * g)]; c.rays((0, 1.0, .9), .45 * g); c.fill(c.px([(x * DOOR * 1.49, .1, z * DOOR) for x, z in ((-1, 4.96), (1, 4.96), (1, .04), (-1, .04))]), mix(CARD, GRN, .62 * g)); it.append(B.item('stander', pos=(.06, .62, 0), scale=.52, w=1.1))
     B.draw(c, it, w=16, fog=(500, 1500, .5), wmin=lerp(4.6, 6.2, o * (1 - i)), lamps=lp, tol=.012 if near_ else .03, wmax=lerp(2.2, 1.12, i))
-cam(T_TH - .75, .95, .5, d=.85); cam(T_TH + .5, .84, d=2.); cam(T_WA - .2, 1.2, d=1.6)
+cam(T_TH - .75, .95, .5, d=.85); cam(T_TH + .5, .84, d=2.); cam(T_WA - .2, 1.0, d=1.6)
 # ================================================================ 6  humans are a knot; business is a line
 T_BUT, T_SI, CUT6 = at('but business'), at('simple'), 43.71
 def knot(u, t): a = u * 2 * pi; w = np.sin(pi * u) ** .35; return np.stack([w * (1.9 * np.sin(3 * a + .4) + 1.0 * np.sin(5 * a + 1.1 + .25 * np.sin(t))), w * (1.3 * np.cos(4 * a) + .6 * np.sin(7 * a + t * .3)), w * (1.5 * np.sin(4 * a + .9 + .2 * np.cos(t * .8)) + .8 * np.cos(6 * a + 2))], 1)
@@ -117,6 +121,7 @@ cam(CUT5, 1.1, d=0); cam(CUT6, S0, d=0)
 # ================================================================ 7  a sum in houses, written the way you did it at school
 RZ = (6.05, 4.25, 1.75); HX = lambda n, i: 2.5 - 1.66 * i; HS = .36; CUT7, OUT7 = 46.00, 49.62
 A2, PL, B2, EQ, F4 = at('two plus two'), at('plus', after=46), at('two', nth=1, after=46), at('equals', after=46), at('four'); A1, B1, R2 = at('one plus one'), at('one', nth=1, after=at('four')), at('two', after=at('one plus one'))
+A1 = B1 = R2 = 99.                                                        # one sum is enough: the four stays up while he says the second one
 def jump(T, a, d, p, q, h): u = cl((T - a) / d); return np.asarray(p, float) * (1 - u) + np.asarray(q, float) * u + (0, 0, 4 * h * u * (1 - u))
 @act(CUT7, OUT7, cut_in=True, blur=3)
 def the_sum(c, T):
@@ -141,7 +146,7 @@ def the_sum(c, T):
     num('2', A2 - .05, A1 - .1, RZ[0]); num('2', B2 - .02, B1 - .2, RZ[1]); num('4', F4 - .02, A1 - .05, RZ[2] + .35, GRN); num('1', A1 + .05, 99, RZ[0]); num('1', B1, 99, RZ[1]); num('2', R2 - .02, 99, RZ[2] + .35, GRN)
 cam(CUT7, .92, d=0); cam(OUT7, S0, d=0)
 # ================================================================ 8  then the clever people arrive
-AR, SM, IN_, FALL = at('arithmetic'), at('smarts'), at('came into business'), at('fucked'); CUT8 = 58.77
+AR, SM, IN_, FALL = at('arithmetic'), at('smarts'), at('came into business'), at('fucked'); CUT8 = 59.20
 BLD = dict(calc=AR - .1, foot=AR + .32, post=AR + .46, cog1=AR + .60, cog2=AR + .74, plank1=AR + 1.02, boiler=SM - .12, pipes=SM + .1, plank2=SM + .42, chart=SM + .68, foot2=SM + .92, cog3=SM + 1.06, plank3=IN_ + .02, funnel=IN_ + .2, spring=IN_ + .36, bulb=IN_ + .54)
 @act(AR - .75, CUT8, blur=2)
 def smarts(c, T):
@@ -200,10 +205,13 @@ def bars(im, T, K):
     for q, e in Q:                                                          # lying down it is cut from the cleanest stretch of white
         a, b, i = lerp(0, .40, e), lerp(1, .60, e), .2 * e; A0, A1, B0, B1 = up(a, 0), up(a, 1), up(b, 0), up(b, 1); src = np.float32([A0 + (A1 - A0) * i, A1 - (A1 - A0) * i, B1 - (B1 - B0) * i, B0 + (B1 - B0) * i]); x = cv2.warpPerspective(l['tex'][..., :3], cv2.getPerspectiveTransform(src, np.float32(q) * K), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); x = cv2.convertScaleAbs(x, alpha=lerp(1, 1.06, e)); m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.int32(np.round(q * K * 16))], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255 * (1 - k); im[:] = cv2.blendLinear(x, im, m, 1 - m); e > .02 and Canvas(im, T, K, int(T * 4) % 3).outline(q, tuple(v * min(1, e * 3) * (1 - k) for v in WH), 12, 1, 3)
 M.HOOKS['room'].append(set_apart)
+LEN = R['len']
 @shot(T_EZ, 99, dim=0.)
 def plus_left(c, t):
     T = c.T; k = INKED(T)
     if k <= 0: return
-    c.cam(); s = BAR[0] / 200 / 1.04; B.draw(c, [B.item('sign', pos=(0, 0, HANG), rot=(0, 0, .20 * math.sin((T - T_ADD - .5) * .8) * ease((T - T_ADD - .5) / .8)), scale=s, p=k, tint=.35 * k)], w=27); c.glow((0, -.5, HANG), 4., GRN, .4 * k)
+    z = ease((T - LEN + .46) / .40); c.cam(); s = lerp(BAR[0] / 200 / 1.04, 1.16, z); o = (0, 0, lerp(HANG, 4.66, z))     # it ends as the cross on the clinic of frame 1, same size, same place
+    B.draw(c, [B.item('sign', pos=o, rot=(0, 0, .20 * math.sin((T - T_ADD - .5) * .8) * ease((T - T_ADD - .5) / .8) * (1 - z)), scale=s, p=k, tint=.35 * k)], w=lerp(27, 15, z)); c.glow((0, -.5, o[2]), 4., GRN, .4 * k * (1 - .6 * z))
 cam(T_EZ - .3, 1., d=.85)
 HID = flow.hide_cuts()
+MUTE.append((at('Business is easy') - .3, CUT8)); MUTE.append((at('50') - .02, at('year olds')))                              # the floors carry their numbers
