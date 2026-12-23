@@ -57,6 +57,9 @@ def tie(tip, pos=SHOP): """where the line is fixed on the wall of a shop that ha
 def flock(c, pz, kind, size=1., col=WH, w=12, order=None):
     """many things at once; whatever passes behind the caption goes quiet while it is there"""
     z = (H / 2 - V.capy(c.T)) / 200; d = np.abs(pz[:, 2] - z) * (np.abs(pz[:, 0]) < 3.9) + 9 * (np.abs(pz[:, 0]) >= 3.9); m = np.clip((1.25 - d) / .5, 0, 1) * .74; col = col if isinstance(col, list) else [col] * len(pz); P.flock(c, pz, kind, size, [mix(a, CARD, b) if b > .01 else a for a, b in zip(col, m)], w, order=order)
+def squeak(c, a, pos=WC):
+    """the wheel complains: two short red arcs on each side, as strong as it is being forced (a 0..1)"""
+    for s_ in (-1, 1): [c.path([pos + (s_ * r_ * math.cos(b), 0, r_ * math.sin(b)) for b in np.linspace(.35, 1.0, 8)], RED, 12 * a, seed=70 + i) for i, r_ in enumerate((1.22, 1.42))]
 def bracket(c, pos=WC, w=13, col=WH, top=8.6):
     c.path([A(pos) + (0, .05, 0), A(pos) + (0, .05, top - pos[2])], col, w, seed=41)
 # ---------------------------------------------------------------- 1  "how many calls did you make? ... like 10"   2  "three owners ... told me to go away"
@@ -65,7 +68,7 @@ def bracket(c, pos=WC, w=13, col=WH, top=8.6):
 def ten_calls(c, t):
     t = c.T
     k = take('ph_ten'); t += PRE; X = k.at(t); pz = k.pose(t); tu = k.turn(t); t -= PRE; no = ease(seg(t, tAway - .24, .12)); bad = [9, 8, 7]
-    bracket(c); wheel_ink(c, WC, WR, tu); col = [WH] * 10
+    bracket(c); wheel_ink(c, WC, WR, tu); sp_ = np.mean([abs(k.turn(t + PRE + d) - k.turn(t + PRE + d - .05)) for d in np.linspace(-.08, .08, 5)]) / .05; t < A2 - .5 and squeak(c, cl(sp_ / 2.2) * .95); col = [WH] * 10
     for j, i in enumerate(bad): e = ease(seg(t, tThree + j * .22, .25)); col[i] = mix(mix(WH, GRN, e), RED, ease(seg(t, tAway - .04 + .08 * j, .1)))
     shop(c, col=mix(WH, RED, no)); rope_ink(c, X[k.rope(0)], WH); flock(c, pz, k.kind, k.size, col, 16)
     n = 2 + sum(t > a + .2 for a in FALL[2:]); b = 1 + .16 * math.exp(-9 * max(0, t - [a + .2 for a in FALL][n - 1])) * (n > 2)
@@ -142,7 +145,7 @@ import type_ink
 @scene(ZT[0] + .01, S6b, fine=4)
 def owner_buried(c, t):
     T = c.T; k = take('ph_owner'); u = T - (S7 - .2); pz = k.pose(u); z_, q_ = zoomed(T); z7 = z_ / 10.4 / (1 + .75 * seg(T, ZT[0], ZT[1] - ZT[0]) ** 3); z7 < .999 and P.zoom_in(c, (0, 4.9), q_, z7)
-    v = flow.voice(T); hit = sum(P.ring(T - (W_(w_, S6) + .02), 5., 9.) for w_ in ('spam', 'calling', 'me')); age = u - k.t0; col = [mix(WH, G, .62 * ease((a - 1.) / .8)) for a in age]; back_ = np.nonzero(np.arange(len(pz)) % 3 == 0)[0]; fr = np.nonzero(np.arange(len(pz)) % 3)[0]
+    v = flow.voice(T); hit = sum(P.ring(T - (W_(w_, S6) + .02), 5., 9.) for w_ in ('spam', 'calling', 'me')); age = u - k.t0; col = [mix(WH, G, .30 + .42 * ease((a - .8) / .7)) for a in age]; back_ = np.nonzero(np.arange(len(pz)) % 3 == 0)[0]; fr = np.nonzero(np.arange(len(pz)) % 3)[0]
     c.path([OWN + (x, 0, -.05) for x in (-5.3, 5.1)], WH, 14, seed=30); flock(c, pz, k.kind, k.size, col, 15, order=back_)
     sh = .10 * math.sin(T * 13) * v; hd = type_ink.doll(c, OWN + (0, .05, 0), OWN_S, 1, spine=.04 * math.sin(T * 5), tilt=.05 * hit + .05 * math.sin(T * 7) * v, feet=((-.26, 0), (.24, 0)), hands=((-.62, 2.42), (.92 + .1 * math.sin(T * 9), 1.75 + .5 * v + sh)), look=(.1, .1), brow=-1.2, mouth=None, hair=1, w=17, hr=OWN_HR, elbow=(-1, -1)); h = A(hd['head'])
     m = h + (.12, -.1, -.30); rx, rz = .15 + .05 * v, .03 + .20 * v; O_ = [m + (rx * math.cos(a), 0, rz * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 20)]; c.fill(c.px(O_), CARD); c.path(O_, WH, 14, seed=61)     # he shouts with the real voice
@@ -195,7 +198,7 @@ def grease(c, t):
     line = [w_] + [left * (1 - u) + w_ * u + (.10 * P.ring(T - hit, 4, 3) * math.sin(math.pi * u), 0, 0) for u in np.linspace(.9, .1, 9)] + arc; c.path(np.r_[line, L[1:]], col, 17 / k_ ** .35, seed=3); wheel_ink(c, WC, WR, a, WH, 15 / k_ ** .3)
     s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; pos = np.array([.35, 1.05]) + max(0, adv) * .55; pp = np.stack([np.interp(pos, s_, L[:, j]) for j in range(3)], 1); sl = np.interp(pos, s_, np.arctan2(np.gradient(L[:, 2]), np.gradient(L[:, 0]))); flock(c, np.c_[pp[:, 0] - np.sin(sl) * .46, pp[:, 1], pp[:, 2] + np.cos(sl) * .46, sl], 'phone', .86, col, 14)
     v = np.mean([abs(spin(T - d, hit) - spin(T - d - .05, hit)) for d in np.linspace(-.10, .10, 7)]) / .05; sq = cl(v / 4.5) * (1 - go)                                             # it complains exactly when he pulls
-    for s1 in (-1, 1): [c.path([WC + (s1 * r_ * math.cos(b), 0, r_ * math.sin(b)) for b in np.linspace(.35, 1.0, 8)], RED, 12 * sq, seed=70 + i) for i, r_ in enumerate((1.22, 1.42))]
+    squeak(c, sq)
     if T > DROP:
         k = take('ph_grease'); X = k.at(T - DROP)[k.liq] * (1, 1, 1) + (WC[0], 0, WC[2]); g_ = seg(T, DROP, .12); P.drip(c, X, GRN, 12, .75, h=.13); go > 0 and c.glow(WC, 4, GRN, .4 * go)
     if held:
@@ -205,4 +208,5 @@ def grease(c, t):
 cam(0, 1., d=0)
 for a_, b_ in WIDES[1:]: cam(a_, 1., d=0)
 for a_, b_ in WIDES[:-1]: cam(b_, V.S0, d=0)
+cam(S5, .86, d=0)
 V.CAPY.append((CUT('And so'), CUT1, 1330))

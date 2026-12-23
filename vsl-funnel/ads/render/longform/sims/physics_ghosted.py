@@ -72,8 +72,8 @@ def ghost():
     g = np.random.default_rng(8); H = G.PRE; o = G.S6 - H; T = lambda a: a - o; w = World(g=20, drag=.35, sub=40, maxv=9., sleep=1.0); r = machine(w, 1.03); K = ['phone', 'mail', 'bubble']; Z = 1.04; pg = []
     for i, x in enumerate(np.linspace(-1.9, 1.5, 4)): b = w.body(K[i % 3], (x, .6, 6.55 if i % 3 else 6.75), Z, t0=.45, mu=.8, mass=.8); pg.append(Peg(w, (b[0], b[len(b) // 2]), r, tear=60., comp=1e-5))
     for m in G.MOONS: rain(w, g, T(m) + np.linspace(.18, .55, 4), g.permutation(np.linspace(-1.2, 1.0, 4)), [K[i] for i in g.permutation(3)] + ['phone'], size=Z, z=8.8, v=-8)
-    L0 = r['l'].copy(); n = len(L0); iw = int(np.argmin([np.linalg.norm(A(w.p['x'][i]) - G.WC - (0, 0, G.WR)) for i in r['ids']])); let, snap = T(G.LET), T(G.SNAP)
-    more = lambda t: .62 * ease(seg(t, let, 1.1)) - .66 * min(1, max(0, (t - snap) / .16)) ** 1.3
+    L0 = r['l'].copy(); n = len(L0); iw = int(np.argmin([np.linalg.norm(A(w.p['x'][i]) - G.WC - (0, 0, G.WR)) for i in r['ids']])); let, snap = T(G.LET), T(G.SNAP); top = A(w.p['x'][r['ids'][iw]]); w.pin(r['ids'][iw], lambda t: top)      # the wheel holds the line, so the slack stays where we can see it
+    more = lambda t: .50 * ease(seg(t, let, 1.1)) - .54 * min(1, max(0, (t - snap) / .16)) ** 1.3
     def each(w, t):
         w.rl[iw:n] = L0[iw:] * (1 + more(t)); [p(w) for p in pg]; w.maxv = 22. if t > snap - .1 else 9.
         if t > snap - .05: [p.free(w) for p in pg]
