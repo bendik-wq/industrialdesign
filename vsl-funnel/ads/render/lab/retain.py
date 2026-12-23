@@ -82,8 +82,8 @@ def measure(key, I, w, voice, X):
     step, cell, spots, hold = z(), z(), z(), z()
     for k in range(1, n):
         step[k] = (np.abs(full[k] - full[k - 1]) > 16).mean(); p = max(0, k - 2); cell[k] = (np.abs(G9[k] - G9[p]) > (9 if X else 14)).sum() / 63.; d = np.abs(g[k] - g[k - 1]) > 16
-        if d.mean() > .003 and step[k] < .33:
-            c = (cv2.resize(d.astype(np.float32), (9, rows), interpolation=cv2.INTER_AREA) > .08).astype(np.uint8); m_, lab = cv2.connectedComponents(c, connectivity=8); area = np.array([(lab == j).sum() for j in range(1, m_)]); spots[k] = (area >= max(1, .25 * area.max())).sum() if len(area) else 0
+        if d.mean() > .003 and step[k] < .33 and not (X and abs(np.log(X['size'][k] / X['size'][k - 1])) > .01):      # how far apart the things that move are, in picture widths; a camera move does not count
+            yy, xx = np.nonzero(d); spots[k] = np.hypot(xx.std(), yy.std()) / W
         if X: ref = X['size'][0] if k == 1 else ref; same = abs(np.log(X['size'][k] / ref)) < .22; ref = ref if same else X['size'][k]
         else: same = step[k] < .33
         hold[k] = hold[k - 1] + 1 / FPS if same else 0
@@ -92,7 +92,7 @@ def measure(key, I, w, voice, X):
     for k in range(n): s = 0. if news[k] or k == 0 else s + 1 / FPS; since[k] = s
     bare, over = z(), z()
     if X:
-        wide = X['size'] < 1.4; amount = np.array([(i > 90).mean() for i in X['ink']]); bare = np.where(wide & (amount < .004), 1., 0.); grp = groups(w)
+        wide = X['size'] < 1.2; amount = np.array([(i > 90).mean() for i in X['ink']]); bare = np.where(wide & (amount < .004), 1., 0.); grp = groups(w)
         for k in range(n):
             y = int(X['cap'][k]); on = any(a - .05 <= t[k] < b + .2 for a, b, _ in grp); over[k] = (X['ink'][k][max(0, y - 6):y + 6, 30:150] > 90).mean() if on and wide[k] else 0
     talk = np.array([voice[int(max(0, a - .25) * 20):int((a + .25) * 20) + 1].mean() > .15 if len(voice) > a * 20 else False for a in t]); quiet = z(); s = 0.
@@ -104,7 +104,7 @@ def measure(key, I, w, voice, X):
 def factors(key, m, w):
     t = m['t']; c = lambda v: np.clip(v, 0, 1); st = STORY.get(key, {}); q = np.zeros(len(t), int); L = t[-1] + 1 / FPS
     for a, b, *_ in st.get('open', []): q += (t >= a) & (t < b)
-    F = dict(silent=np.where(t < 10, c((m['first_word'] - .3) / 2.7), 0), crowd=c((m['spots'] - 2.) / 3), nothing=c((m['since'] - 2.5) / 3), flood=c((m['big'] - .55) / .35), fast=c((m['cps'] - 20) / 8), deadair=c((m['quiet'] - .25) / .6) * (m['since'] > .3), same=c((m['hold'] - 7) / 4), empty=np.convolve(m['bare'], np.ones(3) / 3, 'same') if len(t) > 3 else m['bare'], noq=((q == 0) & (t < st['done'] - 3)) * 1. if st else 0 * t, over=(t > st.get('done', 1e9)) * 1.)
+    F = dict(silent=np.where(t < 10, c((m['first_word'] - .3) / 2.7), 0), crowd=c((m['spots'] - .27) / .13), nothing=c((m['since'] - 2.5) / 3), flood=c((m['big'] - .55) / .35), fast=c((m['cps'] - 20) / 8), deadair=c((m['quiet'] - .25) / .6) * (m['since'] > .3), same=c((m['hold'] - 7) / 4), empty=np.convolve(m['bare'], np.ones(3) / 3, 'same') if len(t) > 3 else m['bare'], noq=((q == 0) & (t < st['done'] - 3)) * 1. if st else 0 * t, over=(t > st.get('done', 1e9)) * 1.)
     return F, q
 def risk(F, t, wt=None):
     r = base(t) / base(np.array([20.]))[0]
@@ -127,7 +127,7 @@ def say(a, b, w): return ' '.join(x[2] for x in w if a <= x[0] < b)
 def report(o):
     m, w, t, r = o['m'], o['w'], o['m']['t'], o['r']; st = STORY.get(o['key'], {}); L = o['L']; N = scale() or {}
     print(f"\n{o['key']}  {L:.1f} s   index {r.mean():.0f} (100 = our older reels)   {'story marks: yes' if st else 'story marks: NONE, so questions and payoff are not judged'}")
-    rows = [('first word at', m['first_word'], 's', .5, -1), ('first real change of picture', m['first_news'], 's', 2., -1), ('voice', 100 * m['talk'].mean(), '% of the time', 80, 1), ('words a second', m['wps'], '', None, 0), ('new picture every', L / max(1, (np.diff(m['news'].astype(int)) > 0).sum() + m['cut'].sum()), 's', 4., -1), ('longest stretch with nothing new', m['since'].max(), 's', 4., -1), ('captions over 20 characters a second', 100 * (m['cps'] > 20).mean(), '% of the time', 25, -1), ('movement in 3+ places', 100 * (m['spots'] >= 3).mean(), '% of the time', N.get('crowd', 15), -1), ('drawing under the caption', 100 * (m['over'] > .05).mean(), '% of the time', 3, -1), ('longest time in one framing', m['hold'].max(), 's', 10., -1), ('loop seam (0 same picture, 60 hard cut)', m['seam'], '', 25, -1)]
+    rows = [('first word at', m['first_word'], 's', .5, -1), ('first real change of picture', m['first_news'], 's', 2., -1), ('voice', 100 * m['talk'].mean(), '% of the time', 80, 1), ('words a second', m['wps'], '', None, 0), ('new picture every', L / max(1, (np.diff(m['news'].astype(int)) > 0).sum() + m['cut'].sum()), 's', 4., -1), ('longest stretch with nothing new', m['since'].max(), 's', 4., -1), ('captions over 20 characters a second', 100 * (m['cps'] > 20).mean(), '% of the time', 25, -1), ('movement all over the picture', 100 * (m['spots'] > .33).mean(), '% of the time', max(8., 1.5 * N.get('crowd', 8)), -1), ('drawing under the caption', 100 * (m['over'] > .05).mean(), '% of the time', 3, -1), ('longest time in one framing', m['hold'].max(), 's', 10., -1), ('loop seam (0 same picture, 60 hard cut)', m['seam'], '', 25, -1)]
     for a, v, u, lim, sgn in rows: print(f"  {'ok  ' if lim is None or (v - lim) * sgn >= 0 else 'LOOK'} {a:42s}{v:6.1f} {u}")
     runs = lambda v: ', '.join(f'{a / FPS:.1f}-{(b + 1) / FPS:.1f}' for a, b in spans(v)); bad = m['over'] > .05; bad.any() and print('  caption on top of a drawing at:', runs(bad)); m['bare'].any() and print('  empty dark set at:', runs(m['bare'] > 0))
     if st: print('  open questions: ' + '; '.join(f'{a:.0f}-{b:.0f} {x}' for a, b, x in st['open'])); un = [(a) for a in np.arange(0, st.get('done', L), 1.) if o['q'][min(len(t) - 1, int(a * FPS))] == 0]; print(f"  seconds with no open question: {len(un)}  {[int(x) for x in un]}\n  biggest payoff at {st['payoff']:.1f} s = {st['payoff'] / L:.0%} of the reel; story over at {st['done']:.1f} s, reel ends {L:.1f} s")
@@ -163,6 +163,6 @@ if __name__ == '__main__':
     if a[0] == 'fit': fit(list(zip(a[1::2], a[2::2])))
     elif a[0] == 'normal':                                                 # what is normal: python3 retain.py normal A.mp4 B.mp4 ...
         O = [run(x) for x in a[1:]]; r = [o['r'].mean() for o in O]; k = 1 if scale() is None else None
-        raw = [risk({f: v for f, v in o['F'].items()}, o['m']['t'], weights()).mean() for o in O]; json.dump(dict(risk=float(np.mean(raw)), crowd=float(np.mean([100 * (o['m']['spots'] >= 3).mean() for o in O])), n=len(O)), open(HERE + '/retention_normal.json', 'w')); [print(f"{o['key'][:40]:40s} {o['L']:5.1f} s raw {x:.2f} news every {o['L'] / max(1, (np.diff(o['m']['news'].astype(int)) > 0).sum() + o['m']['cut'].sum()):.1f} s, 3+ places {100 * (o['m']['spots'] >= 3).mean():.0f}%, seam {o['m']['seam']:.0f}, fast captions {100 * (o['m']['cps'] > 20).mean():.0f}%, voice {100 * o['m']['talk'].mean():.0f}%, longest nothing {o['m']['since'].max():.1f} s") for o, x in zip(O, raw)]
+        raw = [risk({f: v for f, v in o['F'].items()}, o['m']['t'], weights()).mean() for o in O]; json.dump(dict(risk=float(np.mean(raw)), crowd=float(np.mean([100 * (o['m']['spots'] > .33).mean() for o in O])), n=len(O)), open(HERE + '/retention_normal.json', 'w')); [print(f"{o['key'][:40]:40s} {o['L']:5.1f} s raw {x:.2f} news every {o['L'] / max(1, (np.diff(o['m']['news'].astype(int)) > 0).sum() + o['m']['cut'].sum()):.1f} s, scattered {100 * (o['m']['spots'] > .33).mean():.0f}%, seam {o['m']['seam']:.0f}, fast captions {100 * (o['m']['cps'] > 20).mean():.0f}%, voice {100 * o['m']['talk'].mean():.0f}%, longest nothing {o['m']['since'].max():.1f} s") for o, x in zip(O, raw)]
     else:
         for x in a: o = run(x, fresh); chart(o); json.dump(dict(t=o['m']['t'].tolist(), risk=o['r'].tolist(), worst=worst(o)), open(D + o['key'] + '.json', 'w')); report(o) if len(a) == 1 else print(f"{o['key'][:40]:40s} {o['L']:5.1f} s  index {o['r'].mean():4.0f}  first 5 s {o['r'][:20].mean():4.0f}  worst " + ', '.join(f"{p[0]:.0f}s {'+'.join(p[2])}" for p in worst(o)))
