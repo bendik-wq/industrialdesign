@@ -304,8 +304,8 @@ def dust(T, w, h):
     for a, b, d, e, f, g, u in _DU:
         z = .35 + d * d * 2.2; x = (a * 1.2 - .1 + .012 * z * math.sin(T * (.12 + .1 * e) + f * 6) + T * .0035 * z * (1 if g > .5 else -1)) % 1.1 - .05; y = (b * 1.2 - T * .004 * z + .01 * math.sin(T * .21 + e * 6)) % 1.1 - .05; r = z * wd / 620; al = (.16 + .2 * e) / (1 + z) * (.6 + .4 * math.sin(T * (.5 + u) + f * 9)); cv2.circle(m, (int(x * w * 16), int(y * h * 16)), int(r * 16), al, -1, cv2.LINE_AA, 4)
     return cv2.GaussianBlur(m, (0, 0), wd / 560)
-def compose(im, m, T, K):
-    """one finished frame: im = footage (BGR uint8), m = his cut-out (float 0..1, same size), T = timeline second, K = size relative to 3840"""
+def compose(im, m, T, K, raw=None):
+    """one finished frame: im = footage (BGR uint8), m = his cut-out (float 0..1, same size), T = timeline second, K = size relative to 3840, raw = the untouched picture if im had work done on it (hair edge): it stays the background in daylight"""
     L = lit(T); h, w = im.shape[:2]; busy = L > .004 or (VERT and WIDE(T) > 0) or any(s['t0'] <= T <= s['t1'] + .45 for s in SHOTS)
     if busy:
         s = max(1, max(w, h) // 960); sw, sh = w // s, h // s; later = []; TS = None; f = SRCF(T); lw, lh = LW, LH; vr = VIEWR(T) if VERT else None; tips, fx = [], []
@@ -313,7 +313,7 @@ def compose(im, m, T, K):
         # the office, seen from the drawings' own camera
         st = room_state(T); cy = [f_ for f_ in fx if f_[0] == 'cam']; yaw = st['yaw'] + .34 * max([f_[1] for f_ in cy] or [0.], key=abs); pit = st['pitch'] + .34 * max([f_[2] for f_ in cy] or [0.], key=abs); kw = dict(yaw=yaw * L, pitch=-pit * L, dolly=st['dolly'] * L, side=st['side'] * L, peel=st['peel']); O = office(); sm, _, _, flats = O.view(f, buf=False, size=(sw, sh), V=vr, **kw); lo, Dp, Nm, _ = O.view(f, size=(lw, lh), V=vr, **kw); wide = WIDE(T) if VERT else 0.
         if wide > 0 and L < .996: day = O.view(f, buf=False, size=(w, h), V=vr, **kw)[0]; y0 = max(0., vr is not None and VIEW(T)[1, 2] * K); q = np.clip((np.arange(h, dtype=np.float32) - y0) / (90 * K), 0, 1) * (1 - wide); q = np.repeat(np.float32(q)[:, None], w, 1); r_ = np.repeat(np.float32(np.clip((y0 + 60 * K - np.arange(h)) / (520 * K), 0, 1))[:, None], w, 1); day = cv2.blendLinear(cv2.GaussianBlur(day, (0, 0), 34 * K), day, r_, 1 - r_) if y0 > 0 else day; base = day if wide >= 1 else cv2.blendLinear(im, day, q, 1 - q)     # above his picture there is only the rebuilt room
-        else: base = im
+        else: base = im if raw is None else raw
         sm = cv2.addWeighted(cv2.GaussianBlur(sm, (0, 0), 1.2 + 5.2 * L), .7 * L, cv2.GaussianBlur(sm, (0, 0), 1.2), 1 - .7 * L, 0)
         O_ = LIFT; dk = cv2.LUT(cv2.transform(sm, _M), _CURVE).astype(np.float32); dk = dk * O_ if O_ != 1 else dk; void = max(st['peel'], st['atom'], *[f_[1] for f_ in fx if f_[0] == 'void'], 0.)
         # light: ink shines by its colour, big masses are held back
