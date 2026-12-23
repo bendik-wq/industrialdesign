@@ -273,3 +273,57 @@ Mostly read as search summaries, not full papers. A star means it is our own con
 23. A match of shapes must carry the meaning too. Swap on the frame where both pictures are the same.
 24. Give the film one physical rule. Show it in frame one, never explain it, never break it.*
 25. Fix by hand what must be exact: the word, the letter, the count. Let the machine try thousands of the rest, and let a person choose between the last two.
+
+
+# The skeptic's verdict (read before building anything above)
+
+**Result: 0 BUILD as written, 5 CHANGE, 5 DROP. Build first: 7, then the first half of 3, then 2.**
+
+The plan is partly out of date. Its "now" picture of bragging is from 02:13. bragging and hope_well were rebuilt at 02:22, and ghosted was committed at 02:30. Several pictures the plan wants to replace are now better than the ones it compared against.
+
+I read the code, looked at the existing stills and ran small read-only checks. I wrote no files and watched nothing as a clip. "Reads as" and "better" are my judgement; the numbers are measured.
+
+## Per technique
+
+1. **The middle that was never there: CHANGE (new slot).** The trick is sound: the raw edge stayed hidden in all 127 frames, including frame 0 and the cut.
+   - **Slot:** keep it out of bragging 0-7 s. That now opens on a $10M tag hanging from a tiny shop, and a still, motel-like strip for 5.3 s is weaker. Save it as the opener of the next film.
+   - **Fixes:** raise the outer ends of the boards so it looks grand. Mute the caption and draw $500K, because at size .84 y = 3000 is on his face and his shirt is under Instagram's buttons. Hold 1.2 s after the reveal; today's cut leaves 0.8 s.
+
+2. **His hand is the gauge: CHANGE.**
+   - **Framing:** do not use size 1.3 with his head at .42. His raised fingertip lands at x = -32, outside the picture. Keep the tested 1.0 / .5 and set the label in two rows.
+   - **Line:** do not glue it to the finger. His hand bobs, so the line would change direction 6 times. `ti.finger` is also typically 19 px off the raw tracking in height at 1080, and the plan's own limit is 12. Let the line only rise, never fall, and freeze it at about 41.46 s. From 41.9 s his hand melts to about 2/3 opacity at the picture edge.
+   - **Test:** it must beat the seller standing on his pile above the market line. The medal at 42.5 s is made from that pile, so the pile has to come back on the cut at 42.46.
+
+3. **Two feet under the door: CHANGE (first half only, about 51.8-55.5 s).** He walks in, the light goes out on "off", and one envelope slides under on "emails".
+   - **Then:** cut inside to today's letterbox scene, where letters pour in and the owner picks one up. The plan's second half has no picture for "keep sending it through".
+   - **Fixes:** the lens looks down 37 degrees, so the door splays like a stage. Use a level camera and shift the picture up. Lower the knob, which now sits at z 9.57 with the frame ending at 9.6. Without it the door is a black slab.
+
+4. **The wall kept count: DROP.** The wall shows 7 while he says, and the reel draws, 10 calls. It is a puzzle nobody explains. The reveal lands on top of "3 MONTHS" and the snap, the reel's biggest moment. The marks change from black to white between shots, hair hides some at 34.75 s, and all of ghosted needs new framing.
+
+5. **The NO that is a YES: DROP.** The reel already turns a NO sign into YES in the owner's hand, and LONG flips into MUCH 3.2 s later. This breaks the plan's own rule of one turning object per reel. `antic` also swings back 9 degrees, just enough to start opening the hidden Y before the turn.
+
+6. **The one in front: CHANGE, and only after 7.** Both are "very many" pictures in the same reel, so build it only if 7 fails or goes elsewhere.
+   - **Start:** at 32.4 s, with the drop on "don't give a f*ck". Leave "see you later" on his face.
+   - **Models:** raise `near` in `B.crowd`. At the end of the rise 131 of the 153 clinics are plus signs, and the front one changes model twice in full view.
+   - **Camera:** stop at about distance 40, not 80, where the first clinic is only 81 px wide. Use almost no yaw, so the line climbs the tall frame.
+   - **Expect:** the second clinic appears at 61% size, so it has to step forward. "Nothing has changed" is not true.
+
+7. **The town that is the number: CHANGE (small), then build.** It fits the reel's main point best: the crowd is the number.
+   - **Spacing:** the doubles filter does not work. 1,579 clinics stand closer than one clinic's width, and 45 white ones stand in or right against the green block. Use a true minimum distance of about 6 units, then find the size for 23,000 again.
+   - **The 150:** keep today's ten streets of fifteen as the pen's first mark. The plan's rows of 28 cannot be counted, and `blend_ink.md` already dropped a version for that reason.
+   - **Distance:** end at 5,200, not 4,700, for a 91 px margin instead of 43.
+   - **Test:** use real clinics. The still used dots.
+
+8. **The cup is two friends: DROP.** The cup reads as an hourglass, the faces need big grey slabs, and the illusion is an old one. It would replace one of the reel's best pictures (10X and the crown shadow). The next shot starts from that same man and shadow, so it would need rebuilding too.
+
+9. **The question pressed into the page: DROP.** Not for technical reasons: it survived the engine's glow and an H.264 test at 2.5 Mbit/s. It takes effort to read, and it is a big, bright, busy block. It also removes the first appearance of the green "?", which carries the whole reel. The slow desk scene it was meant to fix has since been reworked.
+
+10. **Going in circles was a climb: DROP.** Every still reads as a spring, including the plan's best angle. The head filling with envelopes is clear and funny, and carries his 7 and 17.
+
+## Build first
+
+1. **Number 7** in maths, 3-10 s. First test: a 5-second pull-back with real clinics, ending on a 1.2 s hold.
+2. **Number 3, first half**, in ghosted, about 51.8-55.5 s. First test: a silent clip that includes the cut to the letterbox. Someone should say "he is hiding".
+3. **Number 2** in bragging, 39.1-42.5 s. First test: a clip with the rising-only line, side by side with the seller on his pile. If it does not win, leave the reel alone.
+
+Before building, compare each one with the reels as they are now, not with the `now_*.jpg` sheets.
