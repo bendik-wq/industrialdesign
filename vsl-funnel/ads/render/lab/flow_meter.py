@@ -34,6 +34,15 @@ def body(T):
     h = M.head(T); w = max(60., h['right'] - h['left']); cx, top = (h['left'] + h['right']) / 2, h['top']
     def f(x, y): d = np.abs(x - cx); sh = np.clip((y - top - 1.12 * w) / (.35 * w), 0, 1); return (((x - cx) / (.5 * w)) ** 2 + ((y - top - .66 * w) / (.68 * w)) ** 2 < 1) | ((y > top + .95 * w) & (d < .3 * w)) | ((sh > 0) & (d < w * (.45 + .8 * sh)))
     return f
+def _patch():
+    """lettering of lab/type_ink.py goes through its own brush: listen to that too"""
+    t = sys.modules.get('type_ink')
+    if t is None or hasattr(t, '_flow'): return
+    f0 = t._flow = t.stroke
+    def f(c, q, w, col=M.WH, p=1., p0=0., seed=0, boil=1.):
+        if Rec.LOG is not None and p > p0 and len(q) > 1: Rec.LOG.append(('brush', seed, np.asarray(q, float), float(max(0, p0)), float(min(1, p)), float(np.median(w)), col, c.q is not None))
+        return f0(c, q, w, col, p, p0, seed, boil)
+    t.stroke = f
 def _seen(q, p0, p, hid=None):
     """length of the drawn part that can be seen (inside the frame, not behind him), and the middle and length of the whole thing"""
     if len(q) > 60: q = q[np.linspace(0, len(q) - 1, 60).astype(int)]
@@ -42,7 +51,7 @@ def _seen(q, p0, p, hid=None):
     u = np.linspace(p0 * T, p * T, 24); x, y = np.interp(u, L, q[:, 0]), np.interp(u, L, q[:, 1]); k = (x > -20) & (x < M.W + 20) & (y > -20) & (y < M.H + 20); k = k if hid is None else k & ~hid(x, y); return T * (p - p0) * k.mean(), np.array((((q[1:, 0] + q[:-1, 0]) / 2 * d).sum(), ((q[1:, 1] + q[:-1, 1]) / 2 * d).sum())) / T, T
 def look(T):
     """one frame: strokes per shot + the little ink picture + where the drawn world's camera points"""
-    im = np.zeros((M.LH, M.LW, 3), np.uint8); o = []; cam = None; hid = body(T)
+    _patch(); im = np.zeros((M.LH, M.LW, 3), np.uint8); o = []; cam = None; hid = body(T)
     for si, s in enumerate(sorted(M.SHOTS, key=lambda z: z['t0'])):
         if not s['t0'] <= T <= s['t1'] + .4: continue
         e = 1 - M.ease((T - s['t1']) / .4); e = min(e, M.ease((T - s['t0'] + .03) / .34)) if M.lit(s['t0'] - .04) < .5 else e; keep = im.copy() if e < 1 else None; Rec.LOG = []; c = Rec(im, T, K); s['fn'](c, max(0., T - s['t0'])); M.over(im, [(f, a, 1.) for f, a in c.later]); log, Rec.LOG = Rec.LOG, None
