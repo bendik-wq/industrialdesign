@@ -38,14 +38,14 @@ Grades: **A** measured on short video at scale. **B** measured well, on somethin
 **How it becomes real:** after posting, copy the retention curve from Instagram's insights into a CSV (`second,percent`), then `python3 retain.py fit curve.csv NAME ...`. It moves the weights towards what happened. Under about five curves the old weights still dominate, on purpose.
 
 ## What all five drafts taught me
-1. **The words are on screen twice.** Drawn HAVE YOU EVER THOUGHT ABOUT SELLING with the same caption under it. Either the pen says it or the caption does.
-2. **The best picture gets half a second.** The full question in hope_well stands 0.45 s, the BOSS in google_1000 0.7 s. The build gets the time, the result does not. Build faster, hold 1.2 s or more.
+1. **The words are on screen twice.** HOW IS YOUR WEEKEND drawn round his head with the same caption under it. Either the pen says it or the caption does.
+2. **The best picture gets half a second.** The open door in maths stands 0.3 s, the green 4 0.4 s, the BOSS in google_1000 0.9 s. hope_well now holds its key question for 2.5 s and is better for it. The build gets the time, the result does not. Build faster, hold 1.2 s or more.
 3. **Frame 1 is the quietest frame.** An empty sign, a tiny shop, a small wheel. The opening picture should be the finished absurd thing, moving.
-4. **Big crowds go grey.** 23,000 dots on black are invisible on a phone. If the number is the point, the number must be the brightest thing.
+4. **Big crowds turn into carpet.** 23,000 dots are a grey texture on a phone. If the number is the point, write the number, and make it the brightest thing.
 5. **Faces come in lumps.** 6 s of close-up in a row, or none for 38 s. Size should change at least every 9 s.
 
 ## Needs from the engine
 - `vert.mute(t0, t1)`: no caption while the pen writes the same words.
-- Cut-out: keep only the piece that is connected to his head. In hope_well a passer-by is cut out with him (source frames 22065 to 22090).
+- Cut-out: keep only the piece that is connected to his head. In hope_well a passer-by is cut out with him (source frames about 22055 to 22072).
 
 Sources (as found by search): [1](https://arxiv.org/pdf/2301.04945) [2](https://buffer.com/resources/longer-tiktoks-get-more-views-data/) [3](https://www.socialinsider.io/blog/social-media-video-statistics/) [4](https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-for-2025/738034/) [5](https://emplifi.io/resources/facebook-reels-data/) [6](https://research.tilburguniversity.edu/en/publications/moment-to-moment-optimal-branding-in-tv-commercials-preventing-av/) [7](https://www.eurekalert.org/news-releases/983503) [8](https://www.eurekalert.org/news-releases/1055874) [9](https://scholars.cityu.edu.hk/en/publications/the-effects-of-edits-on-arousal-attention-and-memory-for-televisi/) [10](https://iis.seas.harvard.edu/papers/kim14video.pdf) [11](https://up.csail.mit.edu/other-pubs/las2014-pguo-engagement.pdf) [12](https://pmc.ncbi.nlm.nih.gov/articles/PMC6007935) [13](https://www.nature.com/articles/s41562-023-01538-4) [14](https://arxiv.org/abs/2410.00289)
