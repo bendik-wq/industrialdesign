@@ -30,7 +30,7 @@ def _core():
     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', so, src, '-lm'], check=True)
     return ctypes.CDLL(so)
 # what each small thing is made of: particles (x, z) at size 1 and their radius
-MADE = dict(slab=([(x, z) for x in np.linspace(-1.25, 1.25, 9) for z in (-.36, 0, .36)], .19), phone=([(x, z) for x in (-.14, .14) for z in (-.38, -.13, .13, .38)], .145), mail=([(x, z) for x in (-.36, -.12, .12, .36) for z in (-.17, .17)], .165), bubble=([(x, z) for x in (-.33, -.11, .11, .33) for z in (-.13, .13)], .17), call=([(-.38, -.13), (-.25, .06), (-.08, .13), (.08, .13), (.25, .06), (.38, -.13)], .14), ball=([(.13 * math.cos(a), .13 * math.sin(a)) for a in np.arange(5) * 1.2566], .13))
+MADE = dict(slab=([(x, z) for x in np.linspace(-1.25, 1.25, 9) for z in (-.36, 0, .36)], .19), phone=([(x, z) for x in (-.14, .14) for z in (-.38, -.13, .13, .38)], .145), mail=([(x, z) for x in (-.36, -.12, .12, .36) for z in (-.17, .17)], .165), bubble=([(x, z) for x in (-.33, -.11, .11, .33) for z in (-.13, .13)], .17), call=([(-.38, -.13), (-.25, .06), (-.08, .13), (.08, .13), (.25, .06), (.38, -.13)], .14), ball=([(.13 * math.cos(a), .13 * math.sin(a)) for a in np.arange(5) * 1.2566], .13), chair=([(-.275, .47), (-.275, .23), (-.275, 0), (-.02, 0), (.24, 0), (-.275, -.24), (-.275, -.46), (.26, -.24), (.26, -.46)], .10))
 class World:
     def __init__(s, g=20., sub=30, drag=.12, maxv=40., sleep=.12):
         s.g, s.sub, s.drag, s.maxv, s.sleep = np.array((0, 0, -g), float), sub, drag, maxv, sleep; s.p = dict(x=[], w=[], r=[], g=[], t=[], v=[], l=[], m=[]); s.links, s.ropes, s.cl, s.areas, s.tris, s.drv, s.walls, s.liq = [], [], [], [], [], {}, [], []; s.ng = 0; s.wind = np.zeros(3); s.fl = dict(h=.2, k=60., vis=.04, coh=.15); s.sdf = None; s.meta = dict(bodies=[], ropes=[], sheets=[], liquid=[]); s.smu, s.se = .5, .25
@@ -123,7 +123,10 @@ def outline_field(T):
 # ---------------------------------------------------------------- drawing
 CALL = [[(-.50, -.13), (-.47, .02), (-.33, .17), (-.12, .25), (.12, .25), (.33, .17), (.47, .02), (.50, -.13), (.44, -.25), (.27, -.25), (.22, -.14), (.20, -.03), (.08, .03), (-.08, .03), (-.20, -.03), (-.22, -.14), (-.27, -.25), (-.44, -.25), (-.50, -.13)]]
 def rounded(x, z, r, n=4): return [(sx * (x - r) + r * math.cos(a), sz * (z - r) + r * math.sin(a)) for sx, sz, a0 in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in np.linspace(a0, a0 + 1, n) * math.pi / 2] + [(x, z - r)]
-SHAPE = dict(phone=[rounded(.285, .525, .09), [(-.2, .34), (.2, .34), (.2, -.32), (-.2, -.32), (-.2, .34)], [(-.06, -.42), (.06, -.42)]], mail=[rounded(.525, .335, .05), [(-.5, .3), (0, -.06), (.5, .3)]], bubble=[[(-.5, .22), (-.4, .31), (.4, .31), (.5, .22), (.5, -.12), (.4, -.21), (-.05, -.21), (-.26, -.36), (-.24, -.21), (-.4, -.21), (-.5, -.12), (-.5, .22)], [(-.24, .05), (-.23, .05)], [(0, .05), (.01, .05)], [(.24, .05), (.25, .05)]], call=CALL, ball=[[(.26 * math.cos(a) * (1 + .1 * math.sin(a * 5)), .26 * math.sin(a) * (1 + .1 * math.cos(a * 4))) for a in np.linspace(0, 2 * math.pi, 15)], [(-.12, .1), (.03, -.02), (-.03, -.13)], [(.03, -.02), (.14, .08)]])
+def _round(Q): Q = np.asarray(Q, float); a, b = Q[:-1], Q[1:]; R = np.stack([.75 * a + .25 * b, .25 * a + .75 * b], 1).reshape(-1, 2); return [tuple(q) for q in np.r_[R, R[:1]]]     # corner cutting, for closed lines
+HANDSET = _round([(.50 * (x * .50 - z * .87) - .015, .50 * (x * .87 + z * .50) + .06) for x, z in CALL[0]])
+SHAPE = dict(phone=[rounded(.285, .525, .09), HANDSET, [(-.07, -.42), (.07, -.42)]], chair=[[(-.34, .58), (-.21, .58), (-.21, .08), (.33, .08), (.33, -.56), (.20, -.56), (.20, -.06), (-.21, -.06), (-.21, -.56), (-.34, -.56), (-.34, .58)]], mail=[rounded(.525, .335, .05), [(-.5, .3), (0, -.06), (.5, .3)]], bubble=[[(-.5, .22), (-.4, .31), (.4, .31), (.5, .22), (.5, -.12), (.4, -.21), (-.05, -.21), (-.26, -.36), (-.24, -.21), (-.4, -.21), (-.5, -.12), (-.5, .22)], [(-.24, .05), (-.23, .05)], [(0, .05), (.01, .05)], [(.24, .05), (.25, .05)]], call=CALL, ball=[[(.26 * math.cos(a) * (1 + .1 * math.sin(a * 5)), .26 * math.sin(a) * (1 + .1 * math.cos(a * 4))) for a in np.linspace(0, 2 * math.pi, 15)], [(-.12, .1), (.03, -.02), (-.03, -.13)], [(.03, -.02), (.14, .08)]])
+SOLID = dict(phone=1)                                                      # which stroke of a shape is filled with ink
 _SH = {}
 def _boil(kind, v):
     if (kind, v) not in _SH: g = np.random.default_rng(v * 7 + len(kind)); _SH[kind, v] = [np.asarray(z, float) + g.normal(0, .006, (len(z), 2)) for z in SHAPE[kind]]
@@ -136,6 +139,7 @@ def flock(c, P, kind, size=1., col=WH, w=12, order=None, tint=None, paper=CARD, 
         K = c.K * 16
         for i in I:
             k = size[i] * 200 * s[i]; co, si = math.cos(P[i, 3]) * k, math.sin(P[i, 3]) * k; R = np.array(((co, -si), (-si, -co))); cl_ = col if one else col[i]; th = max(1, int(round(w * min(1.6, s[i] * (.55 + .45 * size[i])) * c.K))); Z_ = [np.round((z @ R.T + q[i]) * K).astype(np.int32) for z in _boil(kind[i], (V_ + i) % 3)]; cv2.fillPoly(im, Z_[:1], tuple(float(a + (b - a) * .35 * tint[i]) for a, b in zip(paper, cl_)), cv2.LINE_AA, 4); cv2.polylines(im, Z_[:1], False, cl_, th, cv2.LINE_AA, 4)
+            if kind[i] in SOLID: cv2.fillPoly(im, [Z_.pop(SOLID[kind[i]])], inner or cl_, cv2.LINE_AA, 4)
             if len(Z_) > 1: cv2.polylines(im, Z_[1:], False, (inner or cl_), max(1, int(round(th * .8))), cv2.LINE_AA, 4)
     c._do(f)
     if getattr(type(c), 'LOG', None) is not None:                               # the smoothness meter (flow_meter.py) only reads pen strokes: show it every thing as one
