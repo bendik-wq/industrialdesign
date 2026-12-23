@@ -158,15 +158,17 @@ class View:
     """the camera of the game: world point (x, z) -> frame pixel. k = size, (wx, wz) is shown at room point (rx, rz)"""
     def __init__(s, k=1., w=(0., 0.), r=(0., 0.)): s.k, s.w, s.r = k, np.asarray(w, float), np.asarray(r, float)
     def px(s, P): P = np.asarray(P, float).reshape(-1, 2); q = (P - s.w) * s.k + s.r; return np.c_[M.W / 2 + q[:, 0] * Z, M.H / 2 - q[:, 1] * Z]
-def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apart=None, col=RED):
+def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apart=None, col=RED, mortar=False):
     """many blocks in one go. X = (n, 3) x, z, turn; H = half sizes; tone 0..1 = how bright each one is (0 = not drawn). apart = True where a block may overlap others (flying ones): those are drawn one by one"""
     ok = np.isfinite(X[:, 0]) & (tone > .02); q0 = v.px(X[:, :2]); m = 200 * v.k; ok &= (q0[:, 1] > -m) & (q0[:, 1] < M.H + m) & (q0[:, 0] > -m) & (q0[:, 0] < M.W + m); i = np.flatnonzero(ok)
     if not len(i): return
     n = len(i); co, si = np.cos(X[i, 2]), np.sin(X[i, 2]); hx, hz = H[i, 0] - inset, H[i, 1] - inset; g = _DU2[(i * 7 + seed + c.v * 131) % len(_DU2)] * .010; C_ = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float); L = np.stack([C_[None, :, 0] * hx[:, None], C_[None, :, 1] * hz[:, None]], -1) + g
     def turn(L): x, z = L[..., 0], L[..., 1]; return np.stack([q0[i, 0][:, None] + (co[:, None] * x - si[:, None] * z) * m, q0[i, 1][:, None] - (si[:, None] * x + co[:, None] * z) * m], -1)
     B = turn(L); G_, wd = word(text); s = np.minimum(hz * 1.18, hx * 1.62 / wd); T_ = [turn(np.repeat(a[None], n, 0) * s[:, None, None]) for a in G_]; big = s * m > 9; lv = np.clip(np.round(tone[i] * 12), 1, 12).astype(int); free = np.zeros(n, bool) if apart is None else apart[i]
+    M_ = turn(np.stack([C_[None, :, 0] * (H[i, 0] + .05)[:, None], C_[None, :, 1] * (H[i, 1] + .05)[:, None]], -1)) if mortar else None
     def f(im):
         K = c.K * 16; I = lambda a: np.ascontiguousarray(np.round(a * K).astype(np.int32)); th = max(1, int(round(w * min(2.2, v.k ** .6) * c.K))); B_ = I(B); T2 = [I(a) for a in T_]
+        if mortar: M2 = I(M_); [cv2.fillPoly(im, [M2[k]], mix(dark, col, .045), cv2.LINE_AA, 4) for k in np.flatnonzero(~free)]
         def put(j, l):
             a = l / 12.; j = list(j); cv2.fillPoly(im, [B_[k] for k in j], mix(dark, col, .13 * a), cv2.LINE_AA, 4); cv2.polylines(im, [B_[k] for k in j], True, mix(dark, col, .62 * a), th, cv2.LINE_AA, 4); j = [k for k in j if big[k]]
             if j: cv2.fillPoly(im, [t[k] for k in j for t in T2], mix(dark, col, a), cv2.LINE_AA, 4)
@@ -194,15 +196,19 @@ def body(P):
     return dict(hip=hip, neck=ne, head=hd, sh=sh, kl=_bend(hip, fl, LEG, d), fl=fl, tl=toe(fl, P[:, TL]), kr=_bend(hip, fr, LEG, d), fr=fr, tr=toe(fr, P[:, TR]), el=el, hl=hl, er=er, hr=hr, a2=a2 - sp, sq=P[:, SQ], hair=P[:, [HX, HZ]], d=d, look=P[:, [EYX, EYZ]], lid=P[:, LID], brow=P[:, BROW], mouth=P[:, MOUTH], alpha=P[:, ALPHA])
 def _soft(a, k, b, n=9): u = np.linspace(0, 1, n)[:, None]; q = 2 * k - (a + b) / 2; return (1 - u) ** 2 * a + 2 * u * (1 - u) * (q * .8 + k * .2) + u * u * b
 HAIR = np.array([(.80, .56), (.98, .74), (1.16, 1.02), (1.02, 1.30), (.62, 1.36), (.10, 1.26), (-.45, 1.06), (-.88, .62), (-1.05, .10), (-.86, .30), (-.55, .62), (-.05, .78), (.40, .72)])      # his quiff, in head radii, looking right
-def figure(c, v, P, size=1., col=WH, w=None, at=(0., 0.), paper=CARD, face=True, seed=0):
+HAIRS = {1: None, 2: np.array([(.86, .42), (.90, .80), (.45, 1.10), (-.20, 1.12), (-.80, .78), (-1.06, .20), (-.80, .40), (-.30, .72), (.40, .70)]), 3: np.array([(.62, .72), (.72, 1.34), (.42, 1.12), (.22, 1.50), (-.04, 1.16), (-.34, 1.46), (-.46, 1.02), (-.80, 1.12), (-.74, .66), (-.30, .84), (.20, .88)])}
+def figure(c, v, P, size=1., col=WH, w=None, at=(0., 0.), paper=CARD, face=True, seed=0, hair=0, hold=None):
     """one runner drawn with the pen. P = one row (stand, a run ...), size = body height in world units, `at` = where its own (0, 0) sits in the world"""
     J = body(P); k = size * v.k; m = 200 * k; w = (10.5 * (m / 124) ** .58 if w is None else w); q = {n: v.px(np.asarray(J[n]) * size + np.asarray(at, float))[0] for n in ('hip', 'neck', 'head', 'sh', 'kl', 'fl', 'tl', 'kr', 'fr', 'tr', 'el', 'hl', 'er', 'hr')}; d, sq, al = J['d'][0], J['sq'][0], J['alpha'][0]
     if al <= .02: return q
     cc = col if al >= .99 else mix(paper, col, al); L = lambda *z, k_=1., s=0: c.pen(np.asarray(z, float), cc, w * k_, seed=seed + s, wob=.45)
+    if hold is not None:                                                        # both hands where something has to be carried: (left, right) world points
+        for n, e, h in (('hl', 'el', hold[0]), ('hr', 'er', hold[1])): q[n] = v.px(h)[0]; q[e] = (q['sh'] + q[n]) / 2 + (0, .02 * m)
     L(*_soft(q['sh'], q['el'], q['hl']), k_=.92, s=1); L(*_soft(q['hip'], q['kl'], q['fl']), q['tl'], s=2); L(q['hip'], q['neck'], k_=1.12, s=3); L(*_soft(q['hip'], q['kr'], q['fr']), q['tr'], s=4)
     a = J['a2'][0]; ux, uz = np.array((math.cos(a) * d, math.sin(a) * d)), np.array((math.sin(a), -math.cos(a))); r = RH * m; X = lambda p: q['head'] + np.asarray(p, float).reshape(-1, 2)[:, :1] * ux * r / math.sqrt(sq) + np.asarray(p, float).reshape(-1, 2)[:, 1:] * uz * r * sq      # head frame: x to the face, y up
     t = np.linspace(0, 2 * math.pi, 25); ring = X(np.c_[np.cos(t), np.sin(t)]); c.fill(ring, paper); c.pen(ring, cc, w, seed=seed + 5, wob=.4)
-    lag = J['hair'][0] * (d, 1); g = np.clip((HAIR[:, 1] - .55) / .8, 0, 1)[:, None]; h = HAIR + g * lag; h = np.r_[h, h[:1]]; from_ = _chaikin(h); c.fill(X(from_), cc)
+    lag = J['hair'][0] * (d, 1); shape = HAIR if hair == 0 else HAIRS[hair]
+    if shape is not None: g = np.clip((shape[:, 1] - .55) / .8, 0, 1)[:, None]; h = shape + g * lag; h = np.r_[h, h[:1]]; c.fill(X(_chaikin(h, 2 if hair != 3 else 1)), cc)
     if face and r > 24:
         lk = J['look'][0]; o = max(.08, 1 - J['lid'][0]); ew, eh = .115, .21 * o
         for s in (-1, 1):
@@ -279,13 +285,17 @@ def crowd(c, v, P, size=1., tone=.4, w=None, at=(0., 0.), col=WH, hair=True):
     J = body(P); m = 200 * size * v.k; w = 5.2 * (m / 124) ** .58 if w is None else w; at = np.asarray(at, float); q = {k: (v.px(J[k] * size + at)) for k in ('hip', 'neck', 'head', 'sh', 'kl', 'fl', 'tl', 'kr', 'fr', 'tr', 'el', 'hl', 'er', 'hr')}; tn = np.broadcast_to(tone, n) * J['alpha']; lv = np.clip(np.round(tn * 16), 0, 16).astype(int)
     a, d, sq = J['a2'], J['d'], J['sq'][:, None]; ux, uz = np.c_[np.cos(a) * d, np.sin(a) * d], np.c_[np.sin(a), -np.cos(a)]; r = RH * m; t = np.linspace(0, 2 * math.pi, 13); R = np.c_[np.cos(t), np.sin(t)]; head = q['head'][:, None] + (R[None, :, :1] * ux[:, None] / np.sqrt(sq)[:, None] + R[None, :, 1:] * uz[:, None] * sq[:, None]) * r; lag = J['hair'] * np.c_[d, np.ones(n)]; g = np.clip((HAIR[:, 1] - .55) / .8, 0, 1)[None, :, None]; h = HAIR[None] + g * lag[:, None]; hr = q['head'][:, None] + (h[..., :1] * ux[:, None] + h[..., 1:] * uz[:, None]) * r
     S = [np.stack([q['sh'], q['el'], q['hl']], 1), np.stack([q['hip'], q['kl'], q['fl'], q['tl']], 1), np.stack([q['hip'], q['neck']], 1), np.stack([q['hip'], q['kr'], q['fr'], q['tr']], 1), np.stack([q['sh'], q['er'], q['hr']], 1), head]
+    lo, hi = head.min(1).min(0) - 1.3 * m, head.max(1).max(0) + 1.3 * m
     def f(im):
-        K = c.K * 16; I = [np.round(s * K).astype(np.int32) for s in S]; hh = np.round(hr * K).astype(np.int32); th = max(1, int(round(w * c.K)))
-        for k in np.argsort(lv, kind='stable'):                                  # dim ones first; paper inside every head, so a crowd is people and not a scribble
+        K = c.K * 16; I = [np.round(s * K).astype(np.int32) for s in S]; hh = np.round(hr * K).astype(np.int32); th = max(1, int(round(w * c.K))); x0, y0 = np.maximum(np.floor(lo * c.K).astype(int), 0); x1, y1 = np.minimum(np.ceil(hi * c.K).astype(int), (im.shape[1], im.shape[0]))
+        if x1 - x0 < 2 or y1 - y0 < 2: return
+        L = np.zeros((y1 - y0, x1 - x0, 3), np.uint8); o = np.int32((x0, y0)) * 16
+        for k in np.argsort(lv, kind='stable'):                                  # dim ones first; heads hide who is behind them, so a crowd is people and not a scribble
             l = lv[k]
             if l < 1: continue
-            cc = mix(CARD, col, l / 16.); cv2.polylines(im, [s[k] for s in I[:5]], False, cc, th, cv2.LINE_AA, 4); cv2.fillPoly(im, [I[5][k]], CARD, cv2.LINE_AA, 4); cv2.polylines(im, [I[5][k]], False, cc, th, cv2.LINE_AA, 4)
-            if hair and r * c.K > 3: cv2.fillPoly(im, [hh[k]], cc, cv2.LINE_AA, 4)
+            cc = tuple(v_ * l / 16. for v_ in col); cv2.polylines(L, [s[k] - o for s in I[:5]], False, cc, th, cv2.LINE_AA, 4); l > 2 and cv2.fillPoly(L, [I[5][k] - o], (0, 0, 0), cv2.LINE_AA, 4); cv2.polylines(L, [I[5][k] - o], False, cc, th, cv2.LINE_AA, 4)
+            if hair and r * c.K > 3: cv2.fillPoly(L, [hh[k] - o], cc, cv2.LINE_AA, 4)
+        r_ = im[y0:y1, x0:x1]; cv2.max(r_, L, r_)                                # laid over the room as light: who fades out never turns dark
     c._do(f)
 # ---------------------------------------------------------------- acting: a path becomes steps, poses become moves
 @njit(cache=True)
@@ -333,6 +343,17 @@ def act(row, T, **tracks):
     for n, k in tracks.items():
         add = n.startswith('add_'); i = globals()[(n[4:] if add else n).upper()]; q = keys(T, *k); row[i] = row[i] + q if add else q
     return row
+def blend(P, Q, u):
+    """between two poses, u 0..1"""
+    u = cl(u); o = np.asarray(P, float) * (1 - u) + np.asarray(Q, float) * u; o[DIR] = P[DIR] if u < .5 else Q[DIR]; return o
+def sit(x, z, d=1, **k): """on his bottom, legs out in front"""; return stand(x, z, d, **{**dict(hip=.10, lean=-.12, flx=x + .36 * d, flz=z, frx=x + .29 * d, frz=z, al=.55, bl=.3, ar=-.55, br=-.25), **k})
+def poses(T, *k):
+    """through whole poses: (second, pose[, how long the way into it takes])"""
+    o = np.array(k[0][1], float)
+    for q in k[1:]:
+        t, P = q[:2]; w = q[2] if len(q) > 2 else .3
+        if T > t - w: o = blend(o, P, ease((T - t + w) / w))
+    return o
 def step(T, x, z, *moves):
     """one foot by hand: it stands at (x, z) and is picked up and put down again: moves = (from, to, x, z[, how high])"""
     for m in moves:
@@ -342,18 +363,20 @@ def step(T, x, z, *moves):
         x, z = x1, z1
     return x, z
 # ---------------------------------------------------------------- the level
-def line(c, q, col=WH, w=14, tone=1., seed=0, p=1.):
-    """a drawn line whose brightness may change along the way: q = frame pixels, tone = one number or a function of the distance (0..1)"""
+def line(c, q, col=WH, w=14, tone=1., seed=0, p=1., light=False):
+    """a drawn line whose brightness may change along the way: q = frame pixels, tone = one number or a function of the distance (0..1). light = it only brightens what is there"""
     q = np.asarray(q, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; n = max(4, int(L[-1] / 26)); u = np.unique(np.r_[np.linspace(0, L[-1] * p, n), L[L < L[-1] * p]]); x, y = np.interp(u, L, q[:, 0]), np.interp(u, L, q[:, 1]); ph = seed * 2.399 + c.v * .7; x = x + 1.8 * np.sin(u / 61 + ph) * min(1, w / 9); y = y + 1.8 * np.cos(u / 73 + ph * 2) * min(1, w / 9); ww = w * (1 + .10 * np.sin(u / 97 + ph)); tn = np.array([tone(a / L[-1]) for a in u]) if callable(tone) else np.full(len(u), float(tone))
     dx, dy = np.gradient(x), np.gradient(y); g = np.hypot(dx, dy) + 1e-6; nx, ny = -dy / g * ww / 2, dx / g * ww / 2; A, B = np.c_[x + nx, y + ny], np.c_[x - nx, y - ny]
-    def f(im):
+    def f(im_):
+        im = np.zeros_like(im_) if light else im_; paper = (0, 0, 0) if light else CARD
         k = c.K * 16; a, b = np.round(A * k).astype(np.int32), np.round(B * k).astype(np.int32); v = np.round(tn * 24).astype(int); i = 0
         while i < len(v) - 1:
             j = i + 1
             while j < len(v) - 1 and v[j] == v[i] and j - i < 40: j += 1
-            if v[i] > 0: cv2.fillPoly(im, [np.ascontiguousarray(np.r_[a[i:j + 1], b[i:j + 1][::-1]])], mix(CARD, col, v[i] / 24.), cv2.LINE_AA, 4)
+            if v[i] > 0: cv2.fillPoly(im, [np.ascontiguousarray(np.r_[a[i:j + 1], b[i:j + 1][::-1]])], mix(paper, col, v[i] / 24.), cv2.LINE_AA, 4)
             i = j
-        for i in (0, -1): v[i] > 0 and cv2.circle(im, (int(x[i] * k), int(y[i] * k)), max(1, int(ww[i] / 2 * k)), mix(CARD, col, v[i] / 24.), -1, cv2.LINE_AA, 4)
+        for i in (0, -1): v[i] > 0 and cv2.circle(im, (int(x[i] * k), int(y[i] * k)), max(1, int(ww[i] / 2 * k)), mix(paper, col, v[i] / 24.), -1, cv2.LINE_AA, 4)
+        if light: cv2.max(im_, im, im_)
     c._do(f)
 class Money:
     """a bake of many attempts (sims/game_ink_boss.py): what every block and every runner is doing at any moment, forwards or backwards"""

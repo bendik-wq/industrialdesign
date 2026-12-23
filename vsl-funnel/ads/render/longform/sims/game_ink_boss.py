@@ -3,7 +3,7 @@ import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] 
 import math, time, numpy as np
 import game_ink as G; from game_ink import *
 W, H_, ROWS, PITCH, N = 6.2, .80, 40, .35, 500                              # pit, height of the runner, courses, height of a course, blocks (world units)
-SLOT = np.array((7.30, .93)); G_, VM = 33., 16.
+SLOT = np.array((7.30, 1.25)); G_, VM = 33., 16.
 # when they hit him, in seconds before the last block lies still (the reel adds its own zero): waves of attempts, (centre, how many, spread)
 WAVES = [(-8.90, 1, 0), (-8.20, 1, 0), (-7.60, 2, .06), (-7.05, 3, .09), (-6.50, 5, .11), (-5.90, 10, .13), (-5.20, 26, .15), (-4.60, 52, .17), (-3.45, 100, .19), (-2.55, 100, .18), (-1.55, 100, .17), (-.80, 97, .15), (-.64, 1, 0), (-.52, 1, 0), (-.36, 1, 0)]
 def fall(z0, v0, z1):
