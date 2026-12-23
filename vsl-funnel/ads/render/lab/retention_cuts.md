@@ -4,6 +4,8 @@ Every edge below was checked against the sound (`retention_edges.py`), not the w
 
 **Order of applying:** paste the lists into `stories.py`, make the one-line change under "Needs from the engine", then each designer runs `python3 ../lab/retention_retime.py NAME`.
 
+**One correction after the first version was applied (3c890b1):** in `google_1000`, `(250.12, 251.24)` must be `(250.12, 253.12)`. The old edge cut "Sally" in half. It adds 1.9 s after second 50; `python3 ../lab/retention_retime.py google_1000 --from 3c890b1 T T T` converts seconds.
+
 ## ghosted (62 s -> 64 s)
 
 Cover: **They ghosted me for 3 months**
@@ -126,7 +128,7 @@ hope_well clips=[(908.28, 910.94), (911.16, 913.46), (913.86, 923.80), (924.40, 
 
 </details>
 
-## google_1000 (76 s -> 75 s)
+## google_1000 (76 s -> 77 s)
 
 Cover: **1,000 clinics. Found on Google.**
 
@@ -152,14 +154,14 @@ What changed:
 - ADD 157.10-161.32 "And now with AI, like f*ck, you could probably find this like 10 times faster" and 171.24-172.98 "How do you get the contact details?": the question that makes the phone call necessary.
 - DROP 262.50-264.60 "that's how you get in contact the free way" (false ending) and "you've found the company name".
 - ADD 238.54-246.86 "How else are you going to do it? That's how I did it at first."
-- The receptionist is now one clean exchange: "Hi, this is Sally, how can I help you? And boom. Let me speak to the boss." The old version had four cuts inside words.
+- The receptionist is now one clean exchange: "Hi, this is Sally or this is Jill, how can I help you? And boom. Let me speak to the boss." The old version had four cuts inside words.
 - 701.48-711.60 -> "All you need is their name, their number, their email and a company name, right, and just log this into a sheet." He misspoke ("your name is their name") and said the sheet twice.
 - "necessary", "companies", "that's" were cut in half. Repaired.
 
 For the designer: Shot 1 in `r_google_1000.py` has to start with the pin already becoming a thousand: he says "thousand clinics" at 1.8 s, not 7.4 s. `at('Google', 1)` was "just Google"; that is `at('Google', 0)` now.
 
 ```python
-google_1000 clips=[(115.49, 116.48), (119.155, 120.96), (121.42, 122.08), (122.70, 123.48), (123.94, 125.36), (126.70, 131.84), (132.68, 134.40), (134.71, 136.32), (136.86, 139.60), (140.50, 141.20), (141.50, 144.62), (144.96, 146.46), (147.04, 152.06), (152.88, 155.26), (157.10, 161.32), (171.24, 172.98), (226.22, 228.90), (231.16, 234.56), (235.02, 236.02), (238.54, 240.38), (241.98, 246.86), (247.62, 249.22), (250.12, 251.24), (255.964, 259.13), (702.12, 703.28), (704.93, 710.33), (713.70, 714.44), (715.22, 718.64), (723.43, 730.94), (732.76, 735.62)]
+google_1000 clips=[(115.49, 116.48), (119.155, 120.96), (121.42, 122.08), (122.70, 123.48), (123.94, 125.36), (126.70, 131.84), (132.68, 134.40), (134.71, 136.32), (136.86, 139.60), (140.50, 141.20), (141.50, 144.62), (144.96, 146.46), (147.04, 152.06), (152.88, 155.26), (157.10, 161.32), (171.24, 172.98), (226.22, 228.90), (231.16, 234.56), (235.02, 236.02), (238.54, 240.38), (241.98, 246.86), (247.62, 249.22), (250.12, 253.12), (255.964, 259.13), (702.12, 703.28), (704.93, 710.33), (713.70, 714.44), (715.22, 718.64), (723.43, 730.94), (732.76, 735.62)]
 ```
 
 <details><summary>What he says, clip by clip</summary>
@@ -186,7 +188,7 @@ google_1000 clips=[(115.49, 116.48), (119.155, 120.96), (121.42, 122.08), (122.7
 - 238.54 to 240.38: How else are you going to do it?
 - 241.98 to 246.86: That's how I did it at first. Literally called hundreds of companies directly to their head
 - 247.62 to 249.22: office, to their landline.
-- 250.12 to 251.24: Hi, this is Sally,
+- 250.12 to 253.12: Hi, this is Sally or this is Jill,
 - 255.96 to 259.13: how can I help you? And boom. Let me speak to the boss.
 - 702.12 to 703.28: All you need is
 - 704.93 to 710.33: their name, their number, their email and a company name, right, and just log this into a sheet.
@@ -314,7 +316,7 @@ maths clips=[(1582.28, 1588.66), (1576.55, 1579.95), (1592.20, 1596.48), (1009.1
 
 </details>
 
-## Needs from the engine
+## Needs from the engine (applied in 3c890b1)
 
 `$LF/words.json` guesses word times: in these cuts it is up to 1.1 s wrong, and it loses words at cut edges ("My goal", "It's not working", "Yeah, it is"). Captions and every `at()` inherit that. In `vert.py`, `load()`, replace `w = json.load(open(LF + '/words.json'))` with:
 
