@@ -396,3 +396,5 @@ cam(cut(RGT), 1., .5, d=0)
 # ---- where the drawing says it word for word there is no caption
 for a, b in ((A('hope') - .06, A("it's like") - .05), (HI_ - .02, LAST - .05), (A('just ask', after=DW) - .06, LIT), (HAVE - .06, A("it's a", after=HAVE) - .05)): vert.MUTE.append((a, b))
 ti.KEEP[:] = ['you just feel bad', "because you're", 'just tell like', 'this is how I literally']
+_lit = M.lit; _ONE = {round(t * M.F) for t in (849 / M.F, 1141 / M.F)}       # on these two cuts the light came one frame after the camera
+M.lit = lambda T: _lit(T + 1 / M.F) if round(T * M.F) in _ONE else _lit(T)

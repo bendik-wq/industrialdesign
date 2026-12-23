@@ -30,12 +30,12 @@ POST = [W_('emails', S8c) - .34, W_('emails', S8c) + .10, W_('keep', S8c) - .16]
 OWN, OWN_S, OWN_HR = A((.2, .6, 2.38)), 1.45, .5; OWN_R = OWN_HR * OWN_S; OWN_HEAD = OWN + (0, 0, (2.02 + OWN_HR + .04) * OWN_S)
 # ---------------------------------------------------------------- hard cuts: dark set <-> daylight on the frame of the cut, ink with it
 WIDES = [(-9., CUTQ), (A2, CUT1), (S3, S3b), (S4, S5b), (S5c, S6b), (S8, S9c), (S10, 999.)]
-M.lit = lambda T: 1. if any(a - .012 <= T < b - .012 for a, b in WIDES) else 0.
+M.lit = lambda T: 1. if any(a <= T < b for a, b in WIDES) else 0.
 def scene(a, b, **k):
     """a shot that starts and ends on a cut: full from its first frame, gone on its last. the function gets seconds since a"""
     def d(f):
         def g(c, t):
-            if a - .012 <= c.T < b - .012: f(c, max(0., c.T - a))
+            if a <= c.T < b: f(c, max(0., c.T - a))
         g.__name__ = f.__name__; g = flow.shutter(k['fine'])(g) if k.get('fine') else g; g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
 # ---------------------------------------------------------------- the camera
