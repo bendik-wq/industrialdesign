@@ -101,7 +101,7 @@ def on_the_map(c, t):
     if T > at('how you find') - .2: return
     the_map(c, T); 0 <= T - tCl < 1.4 and c.shock(DW, T - tCl, .5, GRN)
 # ================================================================= 3  through the hole of the pin into the clinic, up to its door; the door is a card, the card turns
-tQ_ = at('How do you get'); tUse = at('Use AI'); tH = at('how you find') - .2; tCo = at('companies'); tHo = at('how do you find'); tO = at('owners'); tPl = at("That's where"); tLi = at('LinkedIn'); C1a, C1b = tHo - .34, tO + .18; tPd = C1b + .66; C2a, C2b = tQ_ - .38, tQ_ + 1.16; C3a, C3b = tUse - .28, tUse + .74
+tQ_ = at('How do you get'); tUse = at('Use AI'); tH = at('how you find') - .2; tCo = at('companies'); tHo = at('how do you find'); tO = at('owners'); tPl = at("That's where"); tLi = at('LinkedIn'); C1a, C1b = tHo - .34, tO + .18; tPd = C1b + .66; C2a, C2b = tQ_ - .38, tQ_ + 1.16; C3a, C3b = tUse - .24, tUse + .74
 S3 = 8.; HC = 1.05 * S3; CL_ = A((0, -14, 0)) + (RG - A((0, -14, 0))) * ((RG[1] + 14 + 8) / (RG[1] + 14)); D0 = CL_[1] + 14; SX0, SZ0 = CL_[0] / D0 * 14, CL_[2] / D0 * 14; CLP = A((0, 0, 0)); DOORW, DOORH = 3.3, 5.2; DRC = A((0, 0, 4.95)); dh = .42 * HC; dw = dh * DOORW / DOORH; DRP = CLP + (0, 0, -HC / 2 + dh / 2 + .02); HOUSE = L.house(.86 * HC, HC) - (0, HC / 2)
 def someone(c, C, h, p, q, R=None, dz=0.):
     """the owner nobody knows yet: a person with a question mark for a face"""
@@ -276,7 +276,7 @@ def let_me_speak_to_the_boss(c, t):
     c.oy = .25 * math.sin(2 * ang) * (tBs - 1 < T < tBs + .3); L.set_turn(c, C, ang, side(sally), side(boss))
 # ================================================================= 9  a wall becomes a row; what is needed drops into it; the row becomes a sheet to the horizon
 ROWW, ROWH = 9.7, 1.75; ROWC = A((0, 0, 5.45)); tN = at('their name'); tNb = at('number', 1); tEm = at('email'); tCm = at('company name'); tLg = at('log this'); tSh = at('sheet'); tAI = tUse + .40
-CELL = [-3.64, -1.21, 1.21, 3.64]; WHAT = [('person', tN + .06, 1.25), ('phone', tNb + .06, 1.30), ('envelope', tEm + .06, 1.25), ('clinic', tCm + .10, 1.22)]; LAYA = lambda T: lerp(-.74, -.98, ease((T - tSh + .3) / .5))
+CELL = [-3.64, -1.21, 1.21, 3.64]; WHAT = [('person', tN + .06, 1.25), ('phone', tNb + .06, 1.30), ('envelope', tEm + .06, 1.25), ('clinic', tCm + .10, 1.22)]; LAYA = lambda T: lerp(-.74, -.98, ease((T - tSh + .46) / .44))
 def the_cells(c, T, C, R, k=1., out=0.):
     for i, x in enumerate((-2.42, 0, 2.42)): p = ease(seg(T, tAll + .42 + .07 * i, .3)) * (1 - out); p > 0 and L.npath(c, A([(x, -.01, ROWH / 2), (x, -.01, -ROWH / 2)]) @ R.T + C, WH, 12, p, seed=340 + i)
     for i, (n, ti, sz) in enumerate(WHAT):
@@ -295,7 +295,7 @@ def the_row_and_the_sheet(c, t):
     T = t + tAll + .34; L.still(c); L.with_him(c, T)
     if T > tAI - .02: return
     e = ease((T - (tAll + .34)) / .7); lay = ease((T - (tLg - .22)) / .7); dip = sum(-.16 * damp2(T - ti) for _, ti, _ in WHAT); C = (WC * (1 - e) + ROWC * e + (0, 0, dip)) * (1 - lay) + A((0, 0, 2.55)) * lay; R = rot(0, LAYA(T) * lay)
-    n = 1000 * L.glide(T, (tLg + .02, 0.), (tSh - .28, .009), (tSh + .16, 1.)) * (1 - ease((T - (tAI - .12)) / .1)); 
+    n = 1000 * L.glide(T, (tLg + .02, 0.), (tSh - .42, .009), (tSh - .02, 1.)) * (1 - ease((T - (tAI - .12)) / .1)); 
     if n > .05: the_rows(c, C, R, n)
     P = A([(x, 0, z) for x, z in L.rect(lerp(WALLW, ROWW, e), lerp(WALLH, ROWH, e))]) @ R.T + C; hero(c, P)
     first_name(c, T, C); fold = ease((T - (tAll + .34)) / .5)
@@ -394,7 +394,7 @@ def one_pin_again(c, t):
     0 <= hit < 1.4 and c.shock(TIP3, hit, .5, GRN); q = ease((T - at('for you') + .15) / .8); q > 0 and txt('1,000 CLINICS', .95).draw(c, (0, 0, 6.55), q, WH)
 # ================================================================= the camera on him
 cam(0, 1.02, d=0); cam(.05, .84, d=tK + .3); cam(tG - .78, 1.0, d=1.0); cam(tM, .95, d=.9); cam(tH - .05, .98, d=1.0); L.closeup(C1a, C1b, .95, .70, .66); cam(tLi - .8, 1.0, d=1.2); cam(tJ - .1, 1.0, d=.85); cam(tDi - .3, 1.06, d=5.5); cam(tLo - .35, .92, d=.95); cam(tTen - .4, .84, d=.7); L.closeup(C2a, C2b, .96, .68, .68)
-cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); L.closeup(C3a, C3b, 1.0, .66, .80); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
+cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); L.closeup(C3a, C3b, 1.0, .66, .80, (.60, .55)); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
 L.lift(.05, 1.5, tK + .3); L.lift(tG - .80, 0., 1.05); L.lift(tLg - .1, 1.0, .9); L.lift(C3a - .14, 0., .56)      # the crane: he sinks a little while the world behind him opens
 HID = L.hide_cuts()
 L.tame(45.2, tAll + .5, .36)                                                      # the line is green enough: a third less of it on the walls

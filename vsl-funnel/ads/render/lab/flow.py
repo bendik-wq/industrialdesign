@@ -92,10 +92,11 @@ def rig(room=.72):
     l0 = M._flow_lit = getattr(M, '_flow_lit', M.lit); M.lit = lambda T: l0(T) * (1 - day(T)) if CLOSE and vert.R['name'] == nm else l0(T)
     if _tame not in M.HOOKS['room']: M.HOOKS['room'].append(_tame); M.HOOKS['ink'].append(_tame_glow)
     vert.view = v; M.VIEW, M.VIEWR = v, r
+LAMP = {}
 CLOSE = []                                    # (in, out, seconds in, seconds out)
-def closeup(a, b, back=1., i=.5, o=.5):
-    """a short close-up in daylight in the middle of drawn shots: at a the camera goes in to his face and the room lights up, at b it comes out again to size `back`. Shots that call with_him() let their drawings pass overhead on the way in and bring them back on the way out"""; import vert; vert.cam(a, vert.S0, d=i); vert.cam(b, back, d=o); CLOSE.append((a, b, i, o))
-def day(T): return max([0.] + [M.ease((T - a - .1 * i) / (.8 * i)) * (1 - M.ease((T - b) / (.75 * o))) for a, b, i, o in CLOSE])
+def closeup(a, b, back=1., i=.5, o=.5, lamp=(.1, .8)):
+    """a short close-up in daylight in the middle of drawn shots: at a the camera goes in to his face and the room lights up, at b it comes out again to size `back`. Shots that call with_him() let their drawings pass overhead on the way in and bring them back on the way out. lamp = when the light comes up on the way in (start, length; parts of i): late, (.62, .5), where the footage cuts his hair off, so the edge stays in the dark"""; import vert; vert.cam(a, vert.S0, d=i); vert.cam(b, back, d=o); CLOSE.append((a, b, i, o)); LAMP[a] = lamp
+def day(T): return max([0.] + [M.ease((T - a - LAMP[a][0] * i) / (LAMP[a][1] * i)) * (1 - M.ease((T - b) / (.75 * o))) for a, b, i, o in CLOSE])
 def with_him(c, T):
     """call at the top of a shot that touches a closeup(): everything it draws is carried by the camera on him, whatever camera the shot itself uses"""
     for a, b, i, o in CLOSE:
