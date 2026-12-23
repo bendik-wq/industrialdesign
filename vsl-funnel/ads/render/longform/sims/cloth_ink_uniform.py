@@ -73,6 +73,9 @@ def ceo(save=True):
 def kite(save=True):
     """the empty shirt on two strings in his real fingers: his hand steers it"""
     a = C.Act(S=U.S2, hook=lambda T: U.kite_top(T) + A(0, 0, .62 * U.S2), g=9., at0=(0, 0, 0)); a.roll = U.kite_roll; a.canopy(U.kite_hands, U.kite_open); a.wind = lambda T: (1.2, 0, 9.); a.gust = .55; a.pose(-9, look=-.12, chin=.10, perk=.15); a.stem = .62; return a.bake('ci_kite', U.tKite, U.tLeap, save=save)
-ALL = dict(boss_a=boss_a, boss_b=boss_b, ceo=ceo, kite=kite)
+def chute(save=True):
+    """the same shirt floats above him; the small man leaps for its sleeves, hangs on, it loses its air on 'nothing', and is full again once the first old head sits in its collar"""
+    a = C.Act(S=U.S3, hook=lambda T: U.shirt_top(T) + A(0, 0, .62 * U.S3), g=12., at0=(0, 0, 0)); a.roll = U.shirt_roll; a.canopy(U.cuffs, U.air); a.wind = lambda T: (.8 * np.sin(T * 1.7), 0, 7.); a.gust = .5; a.pose(-9, chin=.06, perk=.1); return a.bake('ci_chute', U.tLeap + 1., U.tEnd, save=save)
+ALL = dict(titles=lambda: U.fit_titles(), boss_a=boss_a, boss_b=boss_b, ceo=ceo, kite=kite, chute=chute)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()

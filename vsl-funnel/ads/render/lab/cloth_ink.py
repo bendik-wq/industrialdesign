@@ -104,7 +104,7 @@ def _step(x, v, w, sub, dt, g, drag, calm, E, l0, l1, kE, B, b0, b1, kB, N, nd, 
         for t in range(len(T)):
             a, b, c = T[t, 0], T[t, 1], T[t, 2]; ux, uy, uz = x[b, 0] - x[a, 0], x[b, 1] - x[a, 1], x[b, 2] - x[a, 2]; ox, oy, oz = x[c, 0] - x[a, 0], x[c, 1] - x[a, 1], x[c, 2] - x[a, 2]; nx, ny, nz = uy * oz - uz * oy, uz * ox - ux * oz, ux * oy - uy * ox; ar = math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-12; gu = 1.
             if gust > 0: gu = 1 + gust * math.sin(2.1 * x[a, 0] + 1.3 * x[a, 2] - 7.3 * t_) * math.sin(3.3 * x[a, 0] - 2.2 * x[a, 1] - 4.1 * t_ + 1.) + .5 * gust * math.sin(5.1 * x[a, 0] + 2.7 * x[a, 2] - 13.7 * t_)
-            vx, vy, vz = (v[a, 0] + v[b, 0] + v[c, 0]) / 3 - wx * gu, (v[a, 1] + v[b, 1] + v[c, 1]) / 3 - wy * gu, (v[a, 2] + v[b, 2] + v[c, 2]) / 3 - wz * gu; vn = (vx * nx + vy * ny + vz * nz) / ar; pr = pr0[part[t]] + (pr1[part[t]] - pr0[part[t]]) * u; s = (-cd * vn * abs(vn) + pr) * ar * .5 / 3 / ar
+            vx, vy, vz = (v[a, 0] + v[b, 0] + v[c, 0]) / 3 - wx * gu, (v[a, 1] + v[b, 1] + v[c, 1]) / 3 - wy * gu, (v[a, 2] + v[b, 2] + v[c, 2]) / 3 - wz * gu; vn = (vx * nx + vy * ny + vz * nz) / ar; pr = pr0[part[t]] + (pr1[part[t]] - pr0[part[t]]) * u; s = (-cd * (vn * abs(vn) if part[t] != 6 else .03 * vn * abs(vn)) + pr) * ar * .5 / 3 / ar
             lim = .33 * abs(vn) / h / 3 + abs(pr) * ar; s_ = s * ar
             if s_ > lim: s = lim / ar
             if s_ < -lim: s = -lim / ar
@@ -368,7 +368,7 @@ class Take:
         P = np.asarray(P, float); k = (P.tobytes(), layer)
         if k not in s.dec: s.dec[k] = s.G.locate(P, layer)
         i, w = s.dec[k]; return (X[i] * w[..., None]).sum(1)
-    def draw(s, c, T=None, w=15., col=WH, tie=RED, over=(), tag='MANAGER', move=(0, 0, 0), wire=True, folds=True, tone=1., paper=CARD, collar=True, buttons=True, real=None, dress=None):
+    def draw(s, c, T=None, w=15., col=WH, tie=RED, over=(), tag='MANAGER', move=(0, 0, 0), wire=True, folds=True, tone=1., paper=CARD, collar=True, buttons=True, real=None, dress=None, tag_at=(.60, -.76), tag_w=.54):
         """over = sleeves ('l', 'r') that pass in front of him; everything else stays behind him. wire = the hanger it hangs from. real = fn(im) -> mask at the size of im: a real thing (the pipe) that stands in front of the body, but behind tie and sleeves. dress = fn(line, on, X, lw): your own lines on the cloth (lapels, a pocket)"""
         T = c.T if T is None else T; G, S = s.G, s.S; X = s.at(T) + np.asarray(move, float); q, y = c._p(X); iy = 1 / y; W_, H_ = int(M.W * RS), int(M.H * RS); lo = np.maximum(np.floor(q.min(0) * RS).astype(int) - 8, (-60, -60)); hi = np.minimum(np.ceil(q.max(0) * RS).astype(int) + 8, (W_ + 60, H_ + 60)); w_, h_ = hi - lo
         if w_ < 12 or h_ < 12: return None
@@ -428,8 +428,8 @@ class Take:
         wire and s.wire(c, T, lw, col, move); edge(0); folds and s.fold is not None and s.folds(X, T, line, lw * .66, [0])
         if buttons: line(s.on(X, [(.10, z) for z in np.linspace(-.42, -G.length + .06, 40)]), lw * .60, 90, near=None, patch=[0]); a = np.linspace(0, 2 * math.pi, 9); [line(s.on(X, np.c_[.035 * np.cos(a), z + .035 * np.sin(a)]), lw * .55, 92 + j, near=None, patch=[0]) for j, z in enumerate((-1.86, -2.18))]
         if tag:
-            z = c.px(s.on(X, [(.33, -.66), (.87, -.66), (.87, -.86), (.33, -.86)]))
-            if sum(z[i - 1][0] * z[i][1] - z[i][0] * z[i - 1][1] for i in range(4)) > 0: c.fill(z, col); m = z.mean(0); c.words(tag, m + (z - m) * (.90, .74), 1, CARD, fit=True)
+            tx, tz = tag_at; tw = tag_w / 2; z = c.px(s.on(X, [(tx - tw, tz + .37 * tw), (tx + tw, tz + .37 * tw), (tx + tw, tz - .37 * tw), (tx - tw, tz - .37 * tw)])); e_ = [float(np.hypot(*(z[i] - z[i - 1]))) for i in range(4)]
+            if sum(z[i - 1][0] * z[i][1] - z[i][0] * z[i - 1][1] for i in range(4)) > 0 and min(e_) > .10 * max(e_): c.fill(z, col); m = z.mean(0); c.words(tag, m + (z - m) * (.90, .74), 1, CARD, fit=True)
         dress and dress(line, lambda P, l=0: s.on(X, P, l), X, lw)
         if real:
             def hold(im): m = real(im); m is not None and im.__setitem__(slice(None), cv2.blendLinear(kept[0], im, m, 1 - m))

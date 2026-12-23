@@ -35,13 +35,36 @@ def sound(a=0, b=None):
     for p in range(0, len(z) - k, k // 3): r = np.roll(quiet, int(g.integers(k)), 0) * (1 if g.random() < .5 else -1); z[p:p + k] += r * w; e[p:p + k] += w ** 2
     z = (z / np.sqrt(np.maximum(e, .05)))[k // 2:k // 2 + j - i]; f = int(.012 * sr); m = np.ones((j - i, 1), np.float32); m[:f, 0] = np.linspace(0, 1, f); m[-f:, 0] = np.linspace(1, 0, f); q[i:j] = (z * m + q[i:j] * (1 - m) * 0 + .5).clip(-32768, 32767).astype(np.int16); b = V.R['n'] if b is None else b; return q[round(a * 1001 / 24000 * sr):round(b * 1001 / 24000 * sr)], sr
 V.sound = sound
-# ---------------------------------------------------------------- the source is a finished edit: two titles are burned into it. That patch of floor is filled from its own surroundings
-TITLES = [(1472, 1511, (120, 1100)), (1540, 1650, (120, 1425))]
+# ---------------------------------------------------------------- the source is a finished edit: two titles are burned into it, white letters on dark glass. The glass is measured along its edges and taken off again (his jaw behind it is his real jaw); only the letters are filled from their neighbours
+TITLES = [(1470, 1514, (152, 1632, 1070, 1968)), (1538, 1650, (152, 1632, 1395, 1968))]
+_ti = {}
+def titles():
+    if 't' not in _ti: f = V.LF + '/sims/ci_titles.npz'; _ti['t'] = np.load(f, allow_pickle=False) if os.path.exists(f) else None; _ti['z'] = {k: _ti['t'][k] for k in _ti['t'].files} if _ti['t'] is not None else {}
+    return _ti['z']
 def patch(im, f):
-    for a, b, (x0, x1) in TITLES:
-        if a <= f < b:
-            q = im.shape[1] / 3840; X0, X1, Y0, Y1 = (int(v * q) for v in (x0, x1, 1600, 2000)); p = int(110 * q); ax, bx, ay, by = max(0, X0 - p), min(im.shape[1], X1 + p), Y0 - p, min(im.shape[0], Y1 + p); r = im[ay:by, ax:bx]; s = max(1, int(24 * q)); z = cv2.resize(r, (max(8, r.shape[1] // s), max(8, r.shape[0] // s)), interpolation=cv2.INTER_AREA); m = np.zeros(z.shape[:2], np.uint8); m[(Y0 - ay) // s:-(-(Y1 - ay) // s) + 1, (X0 - ax) // s:-(-(X1 - ax) // s) + 1] = 255; z = cv2.GaussianBlur(cv2.inpaint(z, m, 4, cv2.INPAINT_TELEA), (0, 0), 1.1); z = cv2.resize(z, (r.shape[1], r.shape[0]), interpolation=cv2.INTER_CUBIC).astype(np.float32); k = np.zeros(r.shape[:2], np.float32); k[Y0 - ay:Y1 - ay, X0 - ax:X1 - ax] = 1; k = cv2.GaussianBlur(k, (0, 0), 14 * q)[..., None]; k = np.clip(k * 1.6, 0, 1); im = im.copy(); im[ay:by, ax:bx] = (r * (1 - k) + (z + np.random.default_rng(f).normal(0, 2.2, (*z.shape[:2], 1))) * k).clip(0, 255).astype(np.uint8)
+    z = titles()
+    for j, (a, b, (x0, y0, x1, y1)) in enumerate(TITLES):
+        if a <= f < b and f'g{j}' in z and z[f'g{j}'][f - a, 0] < .97:
+            q = im.shape[1] / 3840; X0, Y0, X1, Y1 = (int(round(v * q)) for v in (x0 - 16, y0 - 16, x1 + 16, y1 + 16)); r = im[Y0:Y1, X0:X1].astype(np.float32); h, w = r.shape[:2]; g = z[f'g{j}'][f - a]; glass = cv2.resize(z[f'm{j}'], (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255; let = cv2.resize(z[f'l{j}'], (w, h), interpolation=cv2.INTER_AREA); let = cv2.dilate(let, np.ones((max(3, int(96 * q)), max(1, int(10 * q))), np.uint8)) if f - a < 27 else let; o = (r - g[1:] * glass) / (1 - (1 - g[0]) * glass); o = cv2.GaussianBlur(o, (0, 0), max(.5, 2.2 * q)) * glass + o * (1 - glass); s = max(1, int(6 * q)); k = np.uint8(cv2.dilate(let, np.ones((3, 3), np.uint8)) > 24) * 255; small = cv2.resize(o.clip(0, 255).astype(np.uint8), (w // s, h // s), interpolation=cv2.INTER_AREA); km = np.uint8(cv2.resize(k, (w // s, h // s), interpolation=cv2.INTER_AREA) > 8) * 255; fill = cv2.resize(cv2.GaussianBlur(cv2.inpaint(small, cv2.dilate(km, np.ones((3, 3), np.uint8)), 3, cv2.INPAINT_TELEA), (0, 0), .8), (w, h), interpolation=cv2.INTER_CUBIC).astype(np.float32); m = cv2.GaussianBlur(k, (0, 0), max(.6, 2.5 * q)).astype(np.float32)[..., None] / 255; m = np.clip(m * 1.5, 0, 1); im = im.copy(); im[Y0:Y1, X0:X1] = (o * (1 - m) + fill * m + np.random.default_rng(f).normal(0, 1.6, (h, w, 1)) * glass).clip(0, 255).astype(np.uint8)
     return im
+def fit_titles():
+    """once: where the letters are, and frame by frame how dark the glass is -> $LF/sims/ci_titles.npz"""
+    import matte as L; o = {}
+    for j, (a, b, (x0, y0, x1, y1)) in enumerate(TITLES):
+        x0_, y0_, x1_, y1_ = x0 - 16, y0 - 16, x1 + 16, y1 + 16; rd = L.reader(a, b - a); S = []
+        for f in range(a, b): q = np.frombuffer(rd.stdout.read(L.W * L.H * 3), np.uint8); S.append(q.reshape(L.H, L.W, 3)[y0_ - 24:y1_ + 24, x0_ - 24:x1_ + 24].copy()); 
+        rd.wait(); full = [i for i in range(len(S)) if i > 26]; lum = np.min([cv2.cvtColor(S[i], cv2.COLOR_BGR2GRAY) for i in full[::4]], 0); let = np.uint8(lum > 78) * 255; let = cv2.dilate(let, np.ones((9, 9), np.uint8))[24:-24, 24:-24]; h, w = let.shape; m = np.zeros((h, w), np.uint8); r = 34; cv2.rectangle(m, (16 + r, 16), (w - 16 - r, h - 16), 255, -1); cv2.rectangle(m, (16, 16 + r), (w - 16, h - 16 - r), 255, -1); [cv2.circle(m, (x, y), r, 255, -1, cv2.LINE_AA) for x in (16 + r, w - 16 - r) for y in (16 + r, h - 16 - r)]; rim = cv2.dilate(m, np.ones((11, 11), np.uint8)) - cv2.erode(m, np.ones((11, 11), np.uint8)); let = np.maximum(let, rim); G = []
+        for q in S:
+            q = q.astype(np.float32); d = 14; I, O = [], []
+            for y in (24 + 16, 24 + h - 16): t = -1 if y < 200 else 1; I.append(q[y - t * d, 90:-90]); O.append(q[y + t * d, 90:-90])
+            for x in (24 + 16, 24 + w - 16): t = -1 if x < 400 else 1; I.append(q[90:-90, x - t * d]); O.append(q[90:-90, x + t * d])
+            I, O = np.concatenate(I), np.concatenate(O); best = (1., 0, 0, 0)
+            def fit(k): X, Y = O[k], I[k]; mx, my = X.mean(0), Y.mean(0); t = float(((X - mx) * (Y - my)).sum() / (((X - mx) ** 2).sum() + 1e-6)); return t, my - t * mx
+            k = np.ones(len(I), bool)
+            for _ in range(8): t, c = fit(k); e = np.abs(I - t * O - c).max(1); k = e < max(4., np.median(e) * 1.6)
+            G.append((min(1., max(.05, t)), *c))
+        G = np.array(G, np.float32); lo = np.median(G[-30:] if j else G[28:40], 0); print('title', j, 'light that gets through', lo.round(3), 'start', G[:22, 0].round(2)); G[26:] = lo; o[f'g{j}'], o[f'l{j}'], o[f'm{j}'] = G, let, m
+    np.savez_compressed(V.LF + '/sims/ci_titles.npz', **o)
 _frame = V.frame
 def frame(im, m, T, K): return _frame(patch(im, V.srcf(T)), m, T, K)
 V.frame = frame
@@ -52,10 +75,11 @@ tB = CUT('My response'); tC = CUT("And he couldn't"); tS = HOLD[1]            # 
 tFace = at("I'm your") - .07, at('Why do') - .28                             # his face alone, no ink
 cam(-9, .9, .41, d=0); cam(.85, .9, .74, 1.35); cam(3.1, .9, .66, 1.4)
 cam(tB, .9, .69, d=0); cam(tFace[0], 1.9, .5, d=0); cam(tFace[1], .9, .745, d=0); cam(HOLD[0] - .15, .97, .735, d=1.2)
+tSmile = at("we're doing") - .10, at("I've got more") - 1.05                 # his own smile gets the screen
 tKite, tLeap, tBack, tTeam = CUT('I was destined to go'), CUT('And I took the leap'), CUT("didn't look back"), CUT('when I quit')
-cam(tS, 1.78, .5, d=0); cam(tKite, .92, .665, d=0); cam(tLeap, 1.5, .5, d=0); cam(tLeap + 1.15, .95, .62, d=1.05)
+cam(tS, 1.78, .5, d=0); cam(tKite, .92, .665, d=0); cam(tLeap, 1.62, .5, d=0); cam(tLeap + 1.15, .95, .62, d=1.05); cam(tTeam, .9, .80, d=0); cam(tTeam + .5, .9, .69, 1.6)
 # ---------------------------------------------------------------- light: dusk while the ink is there, daylight for his face. It switches on the frame of a cut
-LIGHT = [(-9., .5, 0), (tFace[0], 0., 0), (tFace[1], .5, 0), (HOLD[0] - .1, .74, .5), (tS, 0., 0), (tKite, .42, 0), (tLeap, 0., 0), (tLeap + 1.3, .5, .9)]
+LIGHT = [(-9., .5, 0), (tFace[0], 0., 0), (tFace[1], .5, 0), (HOLD[0] - .1, .74, .5), (tS, 0., 0), (tKite, .42, 0), (tLeap, 0., 0), (tLeap + 1.2, .5, .9)]
 def lit(T):
     v = 0.
     for t, x, d in LIGHT:
@@ -110,7 +134,8 @@ def board(T):
 # ---------------------------------------------------------------- the shots
 import cloth_ink as C, type_ink as ti
 ti.KEEP += ['It was like a month in', 'I quit my job after', "and he'd start", 'or my lack thereof']
-V.CAPY.append((0, tFace[0], 590)); V.CAPY.append((tFace[1], tS, 590))
+V.CAPY.append((0, tFace[0], 590)); V.CAPY.append((tFace[1], tS, 590)); V.CAPY.append((tKite, tLeap, 590)); V.CAPY.append((tLeap + 1.35, tSmile[0], 590)); V.CAPY.append((tSmile[1], 999, 590))
+tEnd = 1e9
 def cut(a, b):
     """a shot that begins and ends on a cut: full from its first frame, gone on its last"""
     def d(f):
@@ -169,16 +194,108 @@ _kt = {}
 def kite_top(T):
     """the kite follows his hand late, like anything on a string"""
     if 'f' not in _kt:
-        f0, f1 = _tr['k'].seen if 'k' in _tr else (pinched(tKite), _tr['k'].seen)[1]; dt = 1 / 240.; ts = np.arange(tKite - 1.6, tLeap + .2, dt); fo = C.Follow(A(-3.2, 0, -9.6), .62, .52, .9); o = []
-        for t in ts: p = pinched(t); up = ease((t - f0 + .10) / .5); goal = A(p[0] * .62 + .55, 0, p[2] * .45 + 5.05) * up + A(p[0], 0, p[2] - 5.5) * (1 - up); o.append(fo(goal, dt))
+        f0, f1 = _tr['k'].seen if 'k' in _tr else (pinched(tKite), _tr['k'].seen)[1]; dt = 1 / 240.; ts = np.arange(tKite - 1.6, tLeap + .2, dt); fo = C.Follow(A(-3.2, 0, -9.6), .66, .66, .7); o = []
+        for t in ts: p = pinched(t); up = ease((t - f0 + .10) / .5); goal = A(p[0] * .60 + .50, 0, p[2] * .42 + 4.45) * up + A(p[0], 0, p[2] - 5.5) * (1 - up); o.append(fo(goal, dt))
         _kt['f'] = (ts, np.array(o))
     ts, o = _kt['f']; return np.array([np.interp(T, ts, o[:, j]) for j in range(3)])
-def kite_hands(T): p, t = pinched(T), kite_top(T); return p + (t - p) * .40
+def kite_hands(T): p, t = pinched(T), kite_top(T); return p + (t - p) * .33
 def kite_open(T): f0 = (pinched(T), _tr['k'].seen[0])[1]; return flow.land(T - f0 - .30, .30, .14) if T > f0 + .30 else 0.
 def kite_roll(T): p, t = pinched(T), kite_top(T); return .55 * math.atan2(t[0] - p[0] - .9, t[2] - p[2])
 @cut(tKite, tLeap)
 def kite(c, T):
     """the empty shirt on two strings in his real fingers"""
-    k = C.take('ci_kite'); k.draw(c, w=16, wire=False); X = k.at(T); p = pinched(T); G = k.G
+    k = C.take('ci_kite'); k.draw(c, w=16, wire=False, tag_at=(.62, -1.62), tag_w=.62); X = k.at(T); p = pinched(T); G = k.G
     with c.front():
         for g in (-1, 1): a = X[G.cuff[g]].mean(0); m = (a + p) / 2 + A(.10 * g + .05 * math.sin(T * 7 + g), 0, -.10); ti.stroke(c, c.px(C.curve([a, m, p], 8)), np.full(17, 9.), WH, seed=400 + g)
+
+# ---------------------------------------------------------------- the leap: a small drawn him stands on his real fingertip and is thrown up by it
+SM, S3 = 1.02, 1.60                                                         # the small man; the shirt that carries him
+tEnd = CUT('now I own', after=50.); tJump = at('jumped,') + .10; tCatch = tJump + .50; tNone = at('nothing.') + .04; LINE = 1.95 * S3
+PLOP = (at('team.') + .10, at('heads,') + .08, at('there, done') + .06)      # three old heads land
+def tip(T):
+    """the ends of his first two fingers"""
+    if 'f' not in _tr: _tr['f'] = track([8, 12], tJump - .62, tJump + .40, 1.3)
+    x = _tr['f'].seen[0] + .03 - T; return _tr['f'](T) - A(0, 0, 16 * max(0., x))      # (comes up with the hand)
+def air(T):
+    """how much air is in it: 1 wide open"""
+    x = T - tCatch; return .92 + .10 * math.sin(T * 1.7) * (x < 0) + (.10 + .22 * math.exp(-5 * x) * math.sin(11 * x) if x > 0 else 0.) - .62 * ease((T - tNone) / .55) + .62 * flow.land(T - PLOP[0], .20, .14)
+def swing(T):
+    """he hangs like the weight of a clock"""
+    x = T - tCatch; f = ease((T - tNone) / .6) * (1 - ease((T - PLOP[0]) / .6)); return 0. if x < 0 else .40 * math.exp(-.42 * x) * math.sin(2.7 * x) + .05 * math.sin(1.35 * T) * ease(x / 2.) + .10 * f * math.sin(5.2 * T)
+def shirt_top(T):
+    """where the collar floats: alone it drifts; his weight pulls it down with a bounce; on 'nothing' it sinks; every old head gives it a dip, and together they lift it"""
+    x = T - tCatch; z = 5.15 + .10 * math.sin(1.9 * T); hit = lambda t, k: -k * math.exp(-5.5 * (T - t)) * math.sin(11 * (T - t)) if T > t else 0.
+    if x > 0: z -= .95 * (1 - math.exp(-4.2 * x) * math.cos(7.5 * x)) + .05 * x
+    z += -1.35 * ease((T - tNone) / 2.0) + .55 * ease((T - PLOP[0] - .1) / 2.4) + sum(hit(t, k) for t, k in zip(PLOP, (.75, .55, .55))); return A(-.70 + .30 * math.sin(.9 * T + 1.2) * (1 - ease(x / 1.)) - 1.35 * ease(x / 2.2) + .16 * math.sin(.8 * T) * ease(x / 2.), 0, z)
+def man(T):
+    """his hands: on the fingertip, through the air, on the cuffs"""
+    up = A(0, 0, 3.02 * SM); held = lambda t: shirt_top(t) + LINE * A(math.sin(swing(t)), 0, -math.cos(swing(t)))
+    if T >= tCatch: return held(T)
+    if T <= tJump: return tip(T) + up
+    p, q, u = tip(tJump) + up, held(tCatch), (T - tJump) / (tCatch - tJump); return A(p[0] + (q[0] - p[0]) * u, 0, p[2] + (q[2] - p[2]) * (1 - (1 - u) ** 2))
+def cuffs(T):
+    """the sleeves: loose in the wind until he has them"""
+    x = T - tCatch; f = lambda g: shirt_top(T) + A(g * (.95 + .25 * math.sin(2.2 * T + g)) - .15 * math.sin(1.3 * T), .1 * g, -LINE * .93 + .18 * math.sin(2.9 * T + 2 * g)); e = ease((x + .10) / .10); m = man(T) if e > 0 else A(0, 0, 0.); return np.array([f(-1) * (1 - e) + m * e, f(1) * (1 - e) + m * e])
+def shirt_roll(T): f = ease((T - tNone) / .6) * (1 - ease((T - PLOP[0]) / .5)); return -.75 * swing(T) + .10 * math.sin(1.4 * T) * (T < tCatch) + .20 * f + .10 * f * math.sin(4.1 * T)
+def quiff(c, h, r, a, w, col=WH):
+    """his hair: short at the sides, swept up and back from the forehead"""
+    u, v = A(math.cos(a), 0, -math.sin(a)), A(math.sin(a), 0, math.cos(a)); L = lambda P, n=5: C.curve([h + (u * x + v * z) * r for x, z in P], n); P = L([(-.98, -.12), (-1.12, .46), (-.92, 1.02), (-.30, 1.48), (.45, 1.66), (1.10, 1.42), (1.26, 1.00), (.98, .72), (.92, .42), (.66, .66), (.10, .80), (-.42, .62), (-.70, .28), (-.74, -.10), (-.98, -.12)]); c.fill(c.px(P)); c.path(P, col, w, seed=500); [c.path(L(q, 4), col, w * .6, seed=501 + i) for i, q in enumerate((((-.62, .72), (-.05, 1.16), (.86, 1.22)), ((-.84, .34), (-.60, .84), (.02, 1.36))))]
+def him(c, H, sw=0., kick=0., look=(.1, .3), mouth=.3, brow=.4, pockets=(0., 0.), s=SM, w=15, ground=False, squat=0., apart=0.):
+    """the small him, both hands at H. sw = how far he swings, kick = his legs, apart = arms wide, pockets = turned inside out"""
+    with flow.turned(c, H, rot(roll=-sw)):
+        p = H - A(0, 0, 3.02 * s); f = ((-.20, 0.), (.22, 0.)) if ground else ((-.26 - .26 * kick, .10 + .12 * abs(kick)), (.20 + .34 * kick, .02 + .18 * max(0, kick)))
+        q = ti.doll(c, p, s, 1, spine=.02 + .05 * kick, tilt=0., crouch=squat, feet=f, hands=(None, None), look=look, brow=brow, mouth=mouth, hair=0, w=w, hr=.44); quiff(c, A(q['head']), .44 * s, q['turn'], w); sh, hp = A(q['neck']) - A(0, 0, .14) * s, A(q['hip'])
+        for g in (-1, 1):                                                    # his arms go up round his head
+            h = H + A(g * (.11 + .62 * apart), -.05, -.02 - .10 * apart) * s; e = (sh + h) / 2 + A(g * (.60 + .16 * apart), -.05, -.20 - .10 * apart) * s; c.path(C.curve([sh, e, h], 9), WH, w * (.5 + .5 * s), seed=505 + g)
+        for g, u in zip((-1, 1), pockets):
+            if u > .02: a = hp + A(g * .05, -.05, .16) * s; e = back(min(1., u)); L_ = [(0, .10), (.22, .06), (.46, -.18), (.50, -.44), (.34, -.52), (.18, -.40), (.06, -.10), (0, .10)]; z = C.curve([a + A(g * x * e, 0, q_ * e) * s for x, q_ in L_], 4); c.fill(c.px(z), WH); c.path(z, WH, w * .5, seed=510 + g)
+    return q
+_sh = {}
+def shake(T):
+    """his hand holds the camera: the small tremble of the real picture, passed on to ink that floats in the air"""
+    k = V.R['cl'][V._i(T)]; n0, fa, fb, _ = V.R['seg'][k]
+    if k not in _sh:
+        t = (n0 + np.arange(fb - fa)) / F; P = there(float(t[len(t) // 2]), (820, 1250), 15.); a = np.array([W.canvas(x, P[None])[0][0] for x in t]); g = np.exp(-.5 * (np.arange(-40, 41) / 9.) ** 2); g /= g.sum(); m = np.stack([np.convolve(np.pad(a[:, j], 40, 'reflect', reflect_type='odd') if len(a) > 41 else np.pad(a[:, j], 40, 'edge'), g, 'valid') for j in (0, 1)], 1); _sh[k] = np.clip(a - m, -70, 70)
+    i = min(V._i(T) - n0, fb - fa - 1); return _sh[k][max(0, i)]
+
+def old_head(c, p, r, kind, a=0., look=(0., 0.), lid=0., smile=1., w=13, tie=False):
+    """somebody who has been there. 0 white beard and round glasses, 1 big moustache and heavy brows, 2 bun and glasses"""
+    u, v = A(math.cos(a), 0, -math.sin(a)), A(math.sin(a), 0, math.cos(a)); P = lambda L, n=6: C.curve([p + (u * x + v * z) * r for x, z in L], n) if n else A([p + (u * x + v * z) * r for x, z in L]); b = np.linspace(0, 2 * math.pi, 30); O = lambda x, z, q, e=1.: A([p + (u * (x + q * math.cos(t)) + v * (z + q * e * math.sin(t))) * r for t in b])
+    if kind == 2: z = O(0., 1.20, .34); c.fill(c.px(z), WH)
+    head = O(0, 0, 1., 1.06); c.fill(c.px(head)); c.path(head, WH, w, seed=520 + kind)
+    for g in (-1, 1): c.path(P([(g * .98, .22), (g * 1.17, .16), (g * 1.12, -.12), (g * .97, -.10)], 4), WH, w * .8, seed=523 + g)
+    if kind == 0:
+        z = P([(-.96, .02), (-.78, -.34), (-.40, -.30), (0, -.42), (.40, -.30), (.78, -.34), (.96, .02), (.92, -.72), (.52, -1.32), (0, -1.62), (-.52, -1.32), (-.92, -.72), (-.96, .02)], 5); c.fill(c.px(z), WH); c.path(P([(-.24, -.66 + .06 * smile), (0, -.74 - .04 * smile), (.24, -.66 + .06 * smile)], 5), CARD, w * .9, seed=526)
+        for g in (-1, 1): z = P([(g * .98, .30), (g * 1.12, .62), (g * .78, .80), (g * .74, .46), (g * .98, .30)], 4); c.fill(c.px(z), WH)
+    if kind == 1:
+        z = P([(0, -.16), (.34, -.12), (.74, -.40), (.98, -.30), (.62, -.68), (.20, -.58), (0, -.46), (-.20, -.58), (-.62, -.68), (-.98, -.30), (-.74, -.40), (-.34, -.12), (0, -.16)], 5); c.fill(c.px(z), WH); c.path(P([(-.20, -.80 + .03 * smile), (0, -.86), (.20, -.80 + .03 * smile)], 4), WH, w * .6, seed=527)
+        z = P([(-1.02, .46), (-.95, .92), (-.30, 1.16), (.45, 1.14), (.98, .86), (1.02, .46), (1.42, .40), (.3, .52), (-1.02, .46)], 5); c.fill(c.px(z)); c.path(z, WH, w * .9, seed=528)
+    if kind == 2:
+        z = P([(-1.0, .05), (-1.02, .70), (-.42, 1.10), (.42, 1.10), (1.02, .70), (1.0, .05), (.72, .52), (.05, .74), (-.66, .52), (-1.0, .05)], 5); c.fill(c.px(z), WH); c.path(P([(-.30, -.52 + .10 * smile), (0, -.62 - .04 * smile), (.30, -.52 + .10 * smile)], 5), WH, w * .8, seed=529)
+    for i, x in enumerate((-.36, .36)):
+        e = p + (u * (x + look[0] * .09) + v * (.14 + look[1] * .09)) * r
+        if lid > .6: c.path(A([e + (u * q * .15 + v * (.05 - .22 * (1 - (q) ** 2) * .5)) * r for q in np.linspace(-1, 1, 7)]), WH, w * .75, seed=530 + i)
+        else: c.fill(c.px(A([e + (u * math.cos(t) * .095 + v * math.sin(t) * .14 * (1 - lid)) * r for t in b[::3]])), WH)
+        if kind in (0, 2): c.path(O(x, .13, .29), WH, w * .62, seed=532 + i)
+        if kind == 1: c.path(P([(x - .24, .40 + (.05 if i else .12)), (x, .52), (x + .24, .40 + (.12 if i else .05))], 4), WH, w * 1.5, seed=534 + i)
+    if kind in (0, 2): c.path(P([(-.08, .16), (0, .21), (.08, .16)], 3), WH, w * .6, seed=536)
+def heads_on(c, T, k, X, top, axes, S):
+    """each one falls out of the dark, lands, bounces once and sits"""
+    R_ = .47 * S; seats = [(top + axes @ A(0, -.05, .56) * S, 0), (k.on(X, [(-.86, -.13)])[0] + A(0, 0, .43) * S, 1), (k.on(X, [(.86, -.13)])[0] + A(0, 0, .43) * S, 2)]; a0 = math.atan2(axes[0, 2], axes[2, 2])
+    for i, (t, (q, kind)) in enumerate(zip(PLOP, seats)):
+        x = T - t
+        if x < -.42: continue
+        z = 15. * (x * x) + 2.2 * -x if x < 0 else .22 * abs(math.sin(9. * x)) * math.exp(-7 * x); sp = (0, 1.4, -1.4)[i] * max(0, -x); sq = .16 * math.exp(-11 * max(0, x)) * math.cos(20 * x) if x > 0 else 0.; blink = 1. if (T * .9 + i * .37) % 1 < .07 else 0.; old_head(c, q + A(sp, 0, z - .1 * sq), R_ * (1. - .12 * i * 0) * (.92 if i else 1.), kind, a0 + (.07 * math.sin(T * 2.1 + i * 2) if x > .4 else 0), look=(.25 * math.sin(T * 1.3 + i), -.6 if .3 < x < 1.6 else 0.), lid=blink)
+def chute(c, T):
+    k = C.take('ci_chute'); tie = mix(RED, GRN, ease((T - PLOP[0]) / .25)); q = k.draw(c, w=15, wire=False, tag='MANAGER' if T < PLOP[0] else None, tag_at=(.62, -1.62), tag_w=.62, tie=tie); X = k.at(T); H = man(T); on_hand = T < tJump; free = tJump <= T < tCatch; fall = ease((T - tNone) / .5) * (1 - ease((T - PLOP[0]) / .4)); x = T - tCatch
+    kick = math.sin(T * 9.) * .85 * fall + .55 * math.exp(-1.6 * x) * math.sin(7 * x) if x > 0 else 0.; pk = (cl((T - at('money,') - .04) / .22), cl((T - at('savings,') - .04) / .22)); pk = tuple(p * (1 - ease((T - PLOP[0] - .3) / .3)) for p in pk); u = cl((T - tJump) / .52); ap = 1. if on_hand else 1 - ease((u - .55) / .4) if free else 0.
+    him(c, H, swing(T) if x > 0 else 0., .9 * math.sin(math.pi * min(1, u * 1.1)) if free else kick, look=(0., 1. if T > PLOP[0] - .1 or on_hand or free else -.9 if pk[0] > .1 else .1), mouth=.9 if T > PLOP[0] or 0 < x < 1.6 else -.6 if T > at('money,') else .4, brow=.9 if fall > .3 else .2, pockets=pk, ground=on_hand, squat=.42 * ease((T - tJump + .24) / .13) * (1 - ease((T - tJump + .05) / .07)) if on_hand else 0., apart=ap)
+    q and heads_on(c, T, k, X, q['neck'], q['axes'], k.S)
+def with_picture(c, T, tref):
+    """ink that belongs to his picture: it grows and moves with it when the camera pulls back"""
+    v, w = M.VIEW(T), M.VIEW(tref); a = v[0, 0] / w[0, 0]; c.cf = a; c.pp = (float(v[0, 2] - a * w[0, 2] - M.W / 2 * (1 - a)), float(v[1, 2] - a * w[1, 2] - M.H / 2 * (1 - a)))
+@cut(tLeap + 1.1, tTeam)
+@flow.shutter(3)
+def leap(c, T): T < tLeap + 2.4 and with_picture(c, T, tLeap + 2.4); chute(c, T)
+@cut(tTeam, tEnd)
+def team(c, T): d = shake(T); c.pp = (float(d[0]), float(d[1])); chute(c, T); c.pp = (0., 0.)
