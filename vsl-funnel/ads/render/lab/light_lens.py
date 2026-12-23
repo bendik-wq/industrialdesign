@@ -205,11 +205,16 @@ class _Casters:
         for f in ctx['fx']:
             if f[0] == 'll_cast': s.L.append(dict(k='ink', m=f[2], d=f[3], a=[f[1]], b=cv2.BORDER_CONSTANT))
     def soft(s, q, i):
-        while len(q['a']) <= i: j = len(q['a']); g = HI * math.sqrt(SG[j] ** 2 - SG[j - 1] ** 2); a = q['a'][-1]; q['a'].append(cv2.GaussianBlur(a, (0, 0), g, borderType=cv2.BORDER_REPLICATE) if g < 5 else cv2.resize(cv2.GaussianBlur(cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), (0, 0), g / 4, borderType=cv2.BORDER_REPLICATE), (LW * HI, LH * HI), interpolation=cv2.INTER_LINEAR))
+        """copy i of an outline. 0 and 1 are kept at 540 x 960, the softer ones at 270 x 480 and blurred from an even smaller one"""
+        while len(q['a']) <= i:
+            j = len(q['a']); a = q['a'][-1]; g = math.sqrt(SG[j] ** 2 - SG[j - 1] ** 2)
+            if j < 2: a = cv2.GaussianBlur(a, (0, 0), g * HI, borderType=cv2.BORDER_REPLICATE)
+            else: k = 1 if j == 2 else .5 if j == 3 else .25; n = (int(LW * k), int(LH * k)); a = cv2.resize(cv2.GaussianBlur(cv2.resize(a, n, interpolation=cv2.INTER_AREA), (0, 0), g * k, borderType=cv2.BORDER_REPLICATE), (LW, LH), interpolation=cv2.INTER_LINEAR)
+            q['a'].append(a)
         return q['a'][i]
     def air(s, q, i):
         v = q.setdefault('v', {})
-        if i not in v: v[i] = cv2.resize(s.soft(q, i), (LW, LH), interpolation=cv2.INTER_AREA)
+        if i not in v: a = s.soft(q, i); v[i] = cv2.resize(a, (LW, LH), interpolation=cv2.INTER_AREA) if a.shape[1] > LW else a
         return v[i]
 HI = 2                                                                         # outlines that cast shadows are kept at 540 x 960: a lamp close by magnifies them
 KH = np.array([[FD / 8 * HI, 0, LW * HI / 2 - .5], [0, FD / 8 * HI, LH * HI / 2 - .5], [0, 0, 1.]])
@@ -239,9 +244,9 @@ def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
             if q['k'] == 'him' and not lamp['him'] or q['k'] == 'ink' and not lamp['cast']: continue
             mo, d = q['m'], q['d']; mL = mo @ Lp; k_ = 1. if q['k'] == 'ink' else float(sm3((d - mL - .1) / 3.)); mP = mo[0] * rx * Zp + mo[1] * ry * Zp + mo[2] * Zp; t = (d - mP) / np.where(np.abs(mL - mP) < 1e-3, 1e-3, mL - mP); ok = sm3(t / .03) * (t < .995)
             if k_ < .01 or not ok.any(): continue                               # (he is not a paper doll: as a light walks past his side his shadow thins out, it does not switch off)
-            Qz = np.maximum(Zp + t * (Lp[2] - Zp), 1.); s = np.clip(lamp['size'] * t * (FD / 8) / Qz, 0, SG[-1]); lv = np.interp(s, SG, np.arange(len(SG))); see = ok > .05; a, b = int(np.floor(lv[see].min())), int(np.ceil(lv[see].max())); A = (mL - d) * np.eye(3) - np.outer(Lp, mo - d * n); H = KH @ A @ Ki @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1.]]); sh_ = None
+            Qz = np.maximum(Zp + t * (Lp[2] - Zp), 1.); s = np.clip(lamp['size'] * t * (FD / 8) / Qz, 0, SG[-1]); lv = np.interp(s, SG, np.arange(len(SG))); see = ok > .05; a, b = int(np.floor(lv[see].min())), int(np.ceil(lv[see].max())); A = (mL - d) * np.eye(3) - np.outer(Lp, mo - d * n); H = A @ Ki @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1.]]); sh_ = None
             for i in range(a, b + 1):
-                z = cv2.warpPerspective(cast.soft(q, i), H, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=q['b']).astype(np.float32); z = z if a == b else z * up(np.clip(1 - np.abs(lv - i), 0, 1)); sh_ = z if sh_ is None else sh_ + z
+                al_ = cast.soft(q, i); z = cv2.warpPerspective(al_, (KH if al_.shape[1] > LW else KM) @ H, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=q['b']).astype(np.float32); z = z if a == b else z * up(np.clip(1 - np.abs(lv - i), 0, 1)); sh_ = z if sh_ is None else sh_ + z
             v = v * np.maximum(1 - sh_ * up(ok) * (k_ / 255.), 0)
         r[:] = cv2.blendLinear(v, r.copy(), m, 1 - m)
     return acc
