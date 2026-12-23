@@ -9,10 +9,11 @@ The office is 11 flat planes, a drawing is a flat sheet at a known depth, he is 
 | Call | What it does | Where it is used |
 |---|---|---|
 | `LL.ghost(c, y)` + `LL.light()` | **A shadow that lies.** An invisible object throws the shadow of what somebody believes: a tiny shop has the shadow of a tower, a small man has the shadow of a king. Raise the lamp and the shadow shrinks to the truth | 0 to 7 s, 51 to 57 s, 58.6 to 60 s, last second |
-| `LL.light(spot=, haze=)` | **A beam in the air**, cut by him and by the drawings. `LL.click / LL.clunk` are real switch-on and switch-off curves. `reach=` keeps it inside a small space, such as a thought bubble | four lamps going out one by one, 63 to 70 s |
-| `LL.light(him=True)` walking round him | **His shadow walks round the room** like a lighthouse while a line draws itself | ten years, 26.7 to 29 s |
+| `LL.light(spot=, haze=)` | **A beam in the air**, cut by him and by the drawings. `LL.click / LL.clunk` are real switch-on and switch-off curves. `reach=` keeps it inside a small space, such as a thought bubble | three lamps going out one by one, 63 to 66.5 s |
+| `LL.light(him=True)` walking round him | **His shadow walks round the room** like a lighthouse while a line draws itself | an earlier ten-years shot (commit `b5dcd2e`). The ten strips of the tag said it better, so it is free for another reel |
+| `LL.dim(c, .8)` | Everything the lamp does not reach goes darker, so one lamp throws a black shadow | frame 1 |
 | `LL.house(far, mid, near)` + `LL.sun()` | The office's own lights go out in three banks, from the back wall to the ceiling over his head | "ain't no one going to buy it", 14 to 16 s |
-| `LL.lens()` + `with LL.layer(c, y)` | **Rack focus** with real blur discs on drawings and room. He always stays sharp | focus walks from year 1 to year 10, 23 to 24 s; dream price to real offer, 73.7 s |
+| `LL.lens()` + `with LL.layer(c, y)` | **Rack focus** with real blur discs on drawings and room. He always stays sharp | focus walks from year 1 to year 10, 23 to 24 s; from the white tag to the green one in strips, 73.7 s |
 | `LL.level(c, y)` | A laser level: one true height on every surface it meets, with a step at the pillar | "above market rate" |
 | `LL.trail`, `LL.run` | Light painting: where a light has been, thinning and cooling. A line drawn by a moving lamp | payments, the shop in the toilet, the knife |
 | `LL.gloss` | The ink mirrored softly in the pillar and counters | under the big green pile |
@@ -34,9 +35,14 @@ The target was 80 ms at 540x960. Single lamps and the row of lamps make it, the 
 ## Rules learned
 - **One lamp tells the story.** Every shot has one light that moves or switches, on the word. Two moving lights are a disco.
 - A shadow needs **a filled shape**. Thin marker lines throw thin, dirty shadows: use a `ghost` with a solid shape and leave the drawn figure without `cast`.
+- **The shadow is the same object.** Give the ghost the same moving frame as the drawing (`fr` in `delusion`): the shop leans 2 degrees and a whole skyscraper leans. That keeps the first three seconds alive with almost nothing moving.
+- **Black shadows** need two things: `LL.dim`, because a big white drawing lights the room and fills its own shadow, and a very small bulb (`size=.005`), because lit windows blur light into it. Measured in frame 1: 30 grey levels before, 15 after, wall beside it 93.
+- **A drop has three parts**: the weight comes off (the shop falls back), the string goes tight (it is yanked over and hops), it settles at a new, worse angle. Without the first part it is only a move.
+- **A card that turns over** changes sides when it is edge on to the LENS. At the side of the picture that is up to 17 degrees away from 90, and it pops if you use 90.
+- **Same number, other shape**: put both in one picture and nobody has to explain it.
 - Lamp close to the object and low = big shadow above it. 1 to 2 units in front, a little lower than its foot. `size` .02 to .05 for a readable shape, .3 and more for mood.
 - Let a beam start outside the frame or at a drawn lamp. A beam that starts in empty air looks like a pencil.
-- **Something that goes round him**: split it by height on screen, not by depth. Only what is below his chin goes in front (`infront` in `ten_years`); beside and above his head it runs behind him. He leans, and a line that was free in one frame is on his cheek in the next.
+- **Something that goes round him**: split it by height on screen, not by depth. Only what is below his chin goes in front (`infront` in `r_bragging.py` at commit `b5dcd2e`); beside and above his head it runs behind him. He leans, and a line that was free in one frame is on his cheek in the next.
 - White light at a = .8 to 1.2 on the room. Green light almost none (.02 per item): the engine already lights the room from the ink, and a green room looks cheap.
 - **Cut on the jump cut.** `jc(t)` in `r_bragging.py` finds the nearest cut in the footage. A size change one frame beside it shows as a double jump.
 - **`stay(size, t, t, ...)`**: over a jump cut inside a wide shot he moves and the room stays. Without it the pillar jumped 200 px under the drawings.

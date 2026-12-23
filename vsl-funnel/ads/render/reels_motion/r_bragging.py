@@ -1,8 +1,8 @@
 """bragging: "Sellers want $10M for a $500K business". The price tag is the object, light is the storyteller. Cues hang on his words, never on typed seconds.
 TWO BUSINESSES, never mixed up: the little shop ($500K, the deluded price) is flushed away in shot 2 and does not come back; the two-floor firm ($1.5M PROFIT) is the one the ten-year offer is about.
-1 delusion: a tiny shop throws the shadow of a tower, the $10M tag drops, the lamp rises and the shadow shrinks to the truth   2 down the toilet   3 the office lights go out bank by bank round a price nobody wants
-4 the tag is cut into ten by light, the focus walks from this year to the last   5 ten years: a light walks round him and his shadow walks round the room   6 a million a year lifts the seller above the market line, the ten years become a medal
-7 the spotlight, 10X, wow, a crowned shadow   8 the lamp goes, the shadow shrinks, we go into the seller's own thought   9 every other lamp goes out   10 the first picture again, answered."""
+1 delusion: a huge $10M tag hangs from a tiny shop that throws the shadow of a tower; on "they want $10 million" it drops and the shop bounces; the lamp rises and the shadow shrinks to the truth   2 down the toilet   3 the office lights go out bank by bank round a price nobody wants
+4 the tag is cut into ten by light, the focus walks from this year to the last   5 the same ten strips come round him and turn over: each one is $1M   6 a million a year lifts the seller above the market line, the ten years become a medal
+7 the spotlight, 10X, wow, a crowned shadow   8 the lamp goes, the shadow shrinks, we go into the seller's own thought   9 three people say no, each faster than the last, the last lamp dies on "else"; then only his face   10 the whole white $10M and the green one in strips: same number, other shape."""
 import math
 import cv2, numpy as np
 import motion as M
@@ -26,7 +26,7 @@ def tag(c, o, R=None, text='$10M', k=1., col=WH, p=1., tcol=None, w=16, fill=0.,
     """the price tag standing at o. fill 0..1 = hatched green"""
     R = np.eye(3) if R is None else R; o = np.asarray(o, float); fr = lambda x, z: o + R @ np.array((x * k, 0, z * k)); P = outline_(); q = c.px([fr(*a) for a in P]); s = c.scale(o) * min(1.15, .45 + .55 * k); p > .3 and c.fill(q)
     if fill > 0: c.hatch(P, fr, tuple(v * .55 for v in GRN), 12 * k, fill, gap=.2, seed=900)
-    c.outline(q, col, w * s, p, 3); hole and c.pen(c.px([fr(.13 * math.cos(a), TH / 2 - .27 + .13 * math.sin(a)) for a in np.linspace(0, 6.5, 16)]), col, 10 * s, cl(p * 3 - 2), 9)
+    c.outline(q, col, w * s, p, 3); hole and (c.pen(c.px([fr(.13 * math.cos(a), TH / 2 - .27 + .13 * math.sin(a)) for a in np.linspace(0, 6.5, 16)]), col, 10 * s, cl(p * 3 - 2), 9) if k > .6 else c.pen(c.px([fr(-.02, TH / 2 - .30), fr(.02, TH / 2 - .30)]), col, 17 * s, 1., 9))
     if text and ta > 0: LL.decal(c, face(text), c.px([fr(-TW / 2, TH / 2), fr(TW / 2, TH / 2), fr(TW / 2, -TH / 2), fr(-TW / 2, -TH / 2)]), tcol or col, ta)
     return fr
 def string(c, a, b, col=WH, w=9, sag=0., p=1., p0=0., seed=77): a, b = np.asarray(a, float), np.asarray(b, float); c.path([a + (b - a) * u - up * sag * math.sin(u * math.pi) for u in np.linspace(0, 1, 9)], col, w, p, p0, seed=seed)
@@ -49,11 +49,11 @@ def tower(c, o, k=.34, h=1., win=1., fr=None):
         for i in range(n): x = (i - (n - 1) / 2) * .56; d = .15 * win; d > .02 and P.append(Q([(x - d, z), (x - d, z + .30 * win), (x + d, z + .30 * win), (x + d, z)]))
     LL.cut(c, P)
 # ---- the seller
-def man(c, o, s=1., col=WH, arms=((-.3, -.3), (.3, .3)), legs=.2, w=12, R=None, p=1., lean=0., sq=1., seed=0, pts=False):
-    """o = between his feet, 1.95 s tall. arms = (upper, lower) angle of each arm from hanging down, + = to the right. returns the point at his chest"""
+def man(c, o, s=1., col=WH, arms=((-.3, -.3), (.3, .3)), legs=.2, w=12, R=None, p=1., lean=0., sq=1., seed=0, al=1.):
+    """o = between his feet, 1.95 s tall. arms = (upper, lower) angle of each arm from hanging down, + = to the right. al = how long his arms are (lifting something over his head: 1.4). returns the point at his chest"""
     o = np.asarray(o, float); R = np.eye(3) if R is None else R; P = lambda x, z: o + R @ np.array((x * s + lean * z * s, 0, z * s * sq)); hip = (0, .82)
     for i, g in enumerate((-1, 1)): c.path([P(*hip), P(g * legs * .62, .42), P(g * legs, 0)], col, w, p, seed=seed + i)
-    for i, (a, b) in enumerate(arms): e = (.32 * math.sin(a), 1.28 - .32 * math.cos(a)); c.path([P(0, 1.28), P(*e), P(e[0] + .32 * math.sin(b), e[1] - .32 * math.cos(b))], col, w, p, seed=seed + 3 + i)
+    for i, (a, b) in enumerate(arms): e = (.32 * al * math.sin(a), 1.28 - .32 * al * math.cos(a)); c.path([P(0, 1.28), P(*e), P(e[0] + .32 * al * math.sin(b), e[1] - .32 * al * math.cos(b))], col, w, p, seed=seed + 3 + i)
     c.path([P(0, 1.42), P(.01, 1.1), P(*hip)], col, w * 1.1, p, seed=seed + 8); h = [P(x, z) for x, z in _c(0, 1.68, .25)]; p > .4 and c.fill(c.px(h)); c.path(h, col, w, p, seed=seed + 9); return P(0, 1.28)
 
 # ================================================================ the camera
@@ -94,7 +94,7 @@ def delusion(c, t):
     T = t - 1.
     if T >= K1: return
     fr = leaning(T); C = fr(0, 0); grow = ease((T + .5) / 3.); real = ease((T - T500 + .25) / 1.3); L = C + A3(-.42 + .06 * grow, -2.0 + .75 * grow, -.44) * (1 - real) + A3(.6, -5.2, 3.6) * real
-    LL.dim(c, .62 * (1 - .5 * real)); LL.light(c, L, 9, a=lerp(1.25, .6, real), size=.02 + .25 * real, him=False)
+    LL.dim(c, .80 * (1 - .62 * real)); LL.light(c, L, 9, a=lerp(1.2, .6, real), size=.005 + .265 * real, him=False)
     with LL.ghost(c, 0., 1.): tower(c, C, .40 / SK, lerp(.76, .22, real), 1 - real, fr)
     bend = shelf(T); sz = lambda x: EZ - bend * ((5.7 - x) / (5.7 - EX)) ** 2; X = np.linspace(EX, 5.7, 9); top = [A3(x, .1, sz(x)) for x in X]; bot = [A3(x, .1, sz(x) - .2) for x in X[::-1]]
     c.fill(c.px(top + bot)); c.path(top, WH, 13, seed=11); c.path([top[0], bot[-1]] + bot[-2::-1], WH, 11, seed=12)
@@ -316,9 +316,9 @@ def lamps(c, T, S=1., off=None, on0=0., seller=True, draw=1., reach=0.):
     if not seller: return
     # it is he who runs from lamp to lamp with his price over his head, and is left standing in the dark with it
     X = [x - 1.42 for x in LX]; K_ = [(K13 - .75, X[0] - 4.2), (IN_[0], X[0]), (LOFF[0] + .05, X[0]), (IN_[1], X[1]), (LOFF[1] + .04, X[1]), (IN_[2], X[2])]; xs = float(keys(T, *K_)); v = float(keys(T + .04, *K_) - keys(T - .04, *K_)) / .08; w = cl(abs(v) / 2.); ph = xs * 2.5; st = math.sin(ph); yy = 1.2; hop_ = .10 * abs(math.cos(ph)) * w
-    alone = ease((T - LOFF[2] - .02) / .30); sink = ease((T - LOFF[2] - .16) / .42); k = 1 - .52 * alone; col = tuple(q * k for q in WH); a = lerp(2.35, .62, sink); bow_ = .10 * sink
-    man(c, A3(xs, yy, LZ + hop_), SM, col, ((-a, -a - .35 * cl(a - .4) + .25 * sink), (a, a + .35 * cl(a - .4) - .25 * sink)), .2 + .62 * st * w, 14, seed=400, lean=.07 * w - bow_)
-    with LL.layer(c, yy - .2, cast=.6): tag(c, A3(xs, yy - .2, lerp(LZ + 3.62 + hop_, LZ + .72, sink)), rot(roll=.04 * st * w + .05 * sink), '$10M', .50, col, 1., col, 22)
+    alone = ease((T - LOFF[2] - .02) / .30); sink = ease((T - LOFF[2] - .16) / .42); k = 1 - .52 * alone; col = tuple(q * k for q in WH); a, b = lerp(2.22, .62, sink), lerp(2.92, .45, sink); bow_ = .10 * sink
+    man(c, A3(xs, yy, LZ + hop_), SM, col, ((-a, -b), (a, b)), .2 + .62 * st * w, 14, seed=400, lean=.07 * w - bow_, al=1.42)
+    with LL.layer(c, yy - .2, cast=.6): tag(c, A3(xs, yy - .2, lerp(LZ + 3.25 + hop_, LZ + .72, sink)), rot(roll=.04 * st * w + .05 * sink), '$10M', .50, col, 1., col, 22)
 def cloud(c, C, rx, rz, p=1., a=1., w=14):
     """a thought"""
     n = 9; q = []
@@ -337,9 +337,9 @@ def mind(c, t):
         with LL.layer(c, 2., cast=.0):
             a0 = lerp(1.95, .35, ease((T - KM_ - .1) / .7)); b0 = lerp(2.6, .5, ease((T - KM_ - .1) / .7)); ch = man(c, f(MS), 1.6 * Z, WH, ((-a0, -b0), (lerp(a0, .75, th), lerp(b0, -2.75, th))), .2, 16 * min(Z, 1.6), seed=80); medal(c, ch + A3(0, -.1, -.68 * Z), .40 * Z, ch + A3(0, -.1, .2 * Z)); c.path([f(MS + A3(-1.5, 0, -.04)), f(MS + A3(1.5, 0, -.04))], WH, 11, seed=6)
     hd = MS + A3(-.4, 0, 3.15)
-    for i, (dx, dz, rr) in enumerate(((-.28, .18, .11), (-.62, .42, .17))): k = M.back(cl((T - MIND - .12 * i) / .3)) * (1 - ease((g - .15) / .4)); k > .02 and g < .8 and c.path([f(hd + A3(dx + math.cos(a) * rr * k, -.2, dz + math.sin(a) * rr * k)) for a in np.linspace(0, TAU, 14)], WH, 11 * k, seed=510 + i)
+    for i, (dx, dz, rr) in enumerate(((-.10, -.02, .09), (-.34, .16, .13))): k = M.back(cl((T - MIND - .12 * i) / .3)) * (1 - ease((g - .15) / .4)); k > .02 and g < .8 and c.path([f(hd + A3(dx + math.cos(a) * rr * k, -.2, dz + math.sin(a) * rr * k)) for a in np.linspace(0, TAU, 14)], WH, 11 * k, seed=510 + i)
     pc = ease((T - MIND - .12) / .65)
-    if pc > 0: cloud(c, tgt + A3(0, 0, .02 * Z), 2.28 * Z, 1.62 * Z, pc, ease((pc - .4) / .5) * (1 - ease(g * 1.6)), 14 * (1 - ease((g - .45) / .5)))
+    if pc > 0: cloud(c, tgt + A3(-.03 * Z, 0, -.05 * Z), 2.26 * Z, 1.68 * Z, pc, ease((pc - .4) / .5) * (1 - ease(g * 1.6)), 14 * (1 - ease((g - .45) / .5)))
     lamps(c, T, S0_ * Z, A3(tgt[0] - Q0[0] * S0_ * Z, 0, tgt[2] - Q0[2] * S0_ * Z), LOGIC + .1, g > .999, ease((T - LOGIC + .25) / .8), lerp(LH_ * S0_ + .1, 16., max(0, g) ** 2)) if T > LOGIC - .25 else None
 @shot(K13, KF)
 def nobody_else(c, t):
