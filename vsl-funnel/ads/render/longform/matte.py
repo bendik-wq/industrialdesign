@@ -21,6 +21,21 @@ def clean_edge(im, ctx):
     if not len(y): return im
     y0, y1, x0, x1 = y.min(), y.max() + 1, x.min(), x.max() + 1; al = m[y0:y1, x0:x1, None]; I = im[y0:y1, x0:x1].astype(np.float32); Bf = cv2.resize(B, (w, h), interpolation=cv2.INTER_LINEAR)[y0:y1, x0:x1]; lum = np.float32((.114, .587, .299)); li, lb = I @ lum, Bf @ lum; r = ((li - (1 - al[..., 0]) * lb) / np.maximum(al[..., 0], .12) / np.maximum(li, 1.)).clip(.12, 1.); F_ = I * r[..., None]; g = (np.float32(e[y0:y1, x0:x1]) * L)[..., None]; o = im.copy(); o[y0:y1, x0:x1] = (I + (F_ - I) * g + .5).clip(0, 255).astype(np.uint8); return o
 _h = {}
+def hair_gaps(im, m, f, amount=1.):
+    """at the edge of his hair the bright room shines through between the strands, and the cut-out calls it hair (blue glints when the set goes dark). Split those pixels into hair and room, keep only the hair. im, m at any size (16:9), f = source frame -> (im, m)"""
+    if 'h' not in _h: only_him(m, f)
+    H_, W_ = m.shape; q = W_ / 3840; x, top, l, r = _h['h'][min(f, len(_h['h']) - 1)] * q; hw = r - l
+    if hw < 8: return im, m
+    X0, X1, Y0, Y1 = int(max(0, l - hw * .3)), int(min(W_, r + hw * .3)), int(max(0, top - hw * .15)), int(min(H_, top + hw * 1.05))
+    if X1 - X0 < 16 or Y1 - Y0 < 16: return im, m
+    I = im[Y0:Y1, X0:X1].astype(np.float32); a = m[Y0:Y1, X0:X1]; h, w = a.shape; k = max(1., 4 * q); sz = (max(8, round(w / k)), max(8, round(h / k))); u = hw / q / 4 / 300      # fields at the size of a 960 px picture; u = 1 for a head 300 px wide there
+    i = cv2.resize(I, sz, interpolation=cv2.INTER_AREA); al = cv2.resize(a, sz, interpolation=cv2.INTER_AREA); G = lambda v, sg: cv2.GaussianBlur(v, (0, 0), max(.6, sg * u)); lum = np.float32((.114, .587, .299))
+    out = np.float32(al < .04); b1, b2 = G(out, 9), G(out, 40); B1, B2 = G(i * out[..., None], 9) / (b1[..., None] + 1e-4), G(i * out[..., None], 40) / (b2[..., None] + 1e-4); g = np.clip(b1 * 10, 0, 1)[..., None]; B = B1 * g + B2 * (1 - g)
+    dk = np.float32((al > .9) & (i @ lum < 58)); d1 = G(dk, 9); Hc = G(i * dk[..., None], 9) / (d1[..., None] + 1e-4); so = G(np.float32(al > .9), 9); hair = np.clip((d1 / (so + 1e-3) - .3) / .3, 0, 1) * np.clip(so * 25, 0, 1)
+    dist = cv2.distanceTransform(cv2.copyMakeBorder(np.uint8(al > .3), 1, 1, 1, 1, cv2.BORDER_REPLICATE), cv2.DIST_L2, 3)[1:-1, 1:-1] / max(u, .3); band = np.clip((34 - dist) / 14, 0, 1); D = B - Hc; n2 = (D * D).sum(2); far = np.clip((np.sqrt(n2) - 60) / 60, 0, 1); W1 = hair * band * far * np.clip(1.4 - (B[..., 2] - B[..., 0]) / 50, 0, 1)
+    if W1.max() < .02: return im, m
+    up = lambda v: cv2.resize(v, (w, h), interpolation=cv2.INTER_LINEAR); wf = up(W1); on = np.nonzero(wf.ravel() > .02)[0]; at = lambda v: up(v).reshape(h * w, -1)[on]; D, Hc, wf = at(D), at(Hc), wf.ravel()[on]; P = I.reshape(-1, 3)[on]; n2 = (D * D).sum(1) + 1.; e = P - Hc; t = np.clip((e * D).sum(1) / n2, 0, 1); rs = np.sqrt(((e - t[:, None] * D) ** 2).sum(1) / n2)
+    t *= amount * wf * np.clip((t - .02) / .5, 0, 1) * (1 - np.clip((P[:, 2] - P[:, 0] - 14) / 22, 0, 1)) * np.clip(1.6 - rs * 2.5, 0, 1); im = im.copy(); m = m.copy(); I.reshape(-1, 3)[on] = P - t[:, None] * D; im[Y0:Y1, X0:X1] = I.clip(0, 255).astype(np.uint8); a = a.copy(); a.reshape(-1)[on] *= 1 - t; m[Y0:Y1, X0:X1] = a; return im, m      # (a soft shine on his hair is light on him and stays: only what is mostly room goes)
 def only_him(m, f):
     """keep the shape that carries his face, and shapes at his hands; anybody else in the picture goes (m = cut-out at any size, f = source frame)"""
     if 'h' not in _h: _h['h'] = np.load(LF + '/head.npz')['h']; p = [LF + f'/hands_{i}.npz' for i in range(4)]; _h['p'] = np.concatenate([np.load(q)['p'] for q in p]) if all(map(os.path.exists, p)) else None

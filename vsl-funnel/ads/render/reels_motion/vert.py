@@ -74,6 +74,7 @@ def frame(im, m, T, K):
     """im, m = the source picture and his cut-out at any size (16:9)"""
     if LIVE: M.office().live(im, m, T)
     if m is not None: m = alone(m, srcf(T), im)
+    if m is not None and OWN and (g := drawn(T)) > 0: im, m = _mt.hair_gaps(im, m, srcf(T), g)
     if m is not None and wide(T) > 0:                                      # where his hair or a raised hand leaves the top of the picture it melts into the dark instead of ending in a line
         h = m.shape[0]; col = cv2.GaussianBlur(cv2.dilate(m[:max(2, h // 300)].max(0)[None], np.ones((1, m.shape[1] // 14 | 1), np.uint8)), (0, 0), m.shape[1] / 160)[0] * wide(T)
         if col.max() > .02:
@@ -83,6 +84,10 @@ def frame(im, m, T, K):
     if s < .7: im = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); m = None if m is None else cv2.resize(m, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); A = A @ np.diag([2., 2., 1.])
     im = cv2.warpAffine(im, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); busy = needs(T); m = cv2.warpAffine(m, np.float32(A[:2]), sz, flags=cv2.INTER_LINEAR) if busy else None
     im = M.compose(im, m, T, K); return im if any(a <= T < b for a, b in MUTE) else caption(im, T, K)
+def drawn(T):
+    """0..1: how far into (or before the end of) a drawn stretch we are, over 8 frames, so that cut-out work never pops"""
+    if 'need' not in R or R['need'][0] != len(M.SHOTS): q = np.array([needs(i / F) for i in range(R['n'])]); z = np.nonzero(~q)[0]; i = np.arange(R['n']); R['need'] = (len(M.SHOTS), np.ones(R['n']) if not len(z) else np.clip(np.abs(i - z[np.clip(np.searchsorted(z, i), 0, len(z) - 1)]).clip(0, 99), 0, 8) / 8 if len(z) == 1 else np.clip(np.minimum(np.abs(i - z[np.clip(np.searchsorted(z, i), 0, len(z) - 1)]), np.abs(i - z[np.clip(np.searchsorted(z, i) - 1, 0, len(z) - 1)])), 0, 8) / 8)
+    return float(R['need'][1][_i(T)])
 def needs(T): return wide(T) > 0 or M.lit(T) > .004 or any(s['t0'] <= T <= s['t1'] + .45 for s in M.SHOTS)
 GUESTS = [] if OWN else [(22054, 22079)]                                                   # source frames in which somebody walks through the office behind him: the cut-out may only hold his own outline, taken from the clean frames before and after
 _GU = {}
