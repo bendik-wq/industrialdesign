@@ -68,8 +68,8 @@ def rocker():
     wire('chair', A + [[(-.76, -.4, 2.0), (-.76, .4, 2.0)]], k=1.05); box('seat', (.95, .84, .07), (.02, 0, .56), lod=.6); export('rocker')
 @m_
 def storey():
-    T = .1; box('floor', (SW, SD, T), (0, SD / 2, -T / 2)); h = SH - T - .02; box('back', (SW, T, h), (0, SD - T / 2, h / 2)); [box(n, (T, SD - T, h), (s * (SW / 2 - T / 2), (SD - T) / 2, h / 2)) for s, n in ((-1, 'left'), (1, 'right'))]
-    for g, n in ((-1, 'front_l'), (1, 'front_r')): f = box(n, (SW / 2 - .01, T, SH - .02), (g * SW / 4, -T / 2 - .01, SH / 2 - T), org=(g * .5, .5, 0)); cut(f, box('n', (1.1, 1, 1.1), (g * 2.1, 0, 1.3))); bpy.data.objects[f.name].name = n
+    T = .1; box('floor', (SW, SD, T), (0, SD / 2, -T / 2), lod=.8); h = SH - T - .02; box('back', (SW, T, h), (0, SD - T / 2, h / 2)); [box(n, (T, SD - T, h), (s * (SW / 2 - T / 2), (SD - T) / 2, h / 2)) for s, n in ((-1, 'left'), (1, 'right'))]
+    for g, n in ((-1, 'front_l'), (1, 'front_r')): f = box(n, (SW / 2 - .01, T, SH - .02), (g * SW / 4, -T / 2 - .01, SH / 2 - T - .04), org=(g * .5, .5, 0)); cut(f, box('n', (1.1, 1, 1.1), (g * 2.1, 0, 1.3))); bpy.data.objects[f.name].name = n
     lathe('clock', [(.42, 0), (.42, .08)], 24, (1.9, SD - T, 1.55), (pi / 2, 0, 0)); export('storey')
 @m_
 def cap(): prism('roof', [(-SW / 2 - .35, 0), (SW / 2 + .35, 0), (0, 1.55)], SD + .5, (0, SD / 2 - .05, 0)); box('chimney', (.55, .55, 1.1), (1.75, SD * .6, 1.15)); export('cap')

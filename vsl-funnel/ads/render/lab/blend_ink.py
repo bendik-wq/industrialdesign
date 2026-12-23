@@ -214,7 +214,7 @@ def _chain_strokes(P, nv, nf, ni, base, C, Cp, Ca, cpart, clen, clod, nb, ip, up
         for c in range(nch):
             pt = cpart[c]; pr = cprog[j, c] if cprog.shape[0] > 1 else cprog[0, c]; score[c] = 0.; way[c] = 1.; dep[c] = 1.
             if pr <= 0 or hide[pt]: continue
-            a0 = Cp[c]; m = Cp[c + 1] - a0; seen = 0.; tot = 0.; prof = 0.; zz = 0.; n = 0; sub = 8 if m == 2 else 3 if m < 6 else 1; sk = max(1, m // 16)
+            a0 = Cp[c]; m = Cp[c + 1] - a0; seen = 0.; tot = 0.; prof = 0.; zz = 0.; run = best = 0.; n = 0; sub = 16 if m == 2 else 3 if m < 6 else 1; sk = max(1, m // 16)
             for i in range(0, m - 1, sk):
                 p, q = P[o + C[a0 + i]], P[o + C[a0 + i + 1]]; e0, e1 = Ca[a0 + i, 0], Ca[a0 + i, 1]; f0 = fc[j * nf + e0] if e0 >= 0 else -1.; f1 = fc[j * nf + e1] if e1 >= 0 else -1.; dead = cull and closed[pt] and f0 <= 0 and f1 <= 0; pf = min(1., max(0., .5 - 5 * min(f0, f1))); A_ = base + j * nf + e0 if e0 >= 0 else -9; B_ = base + j * nf + e1 if e1 >= 0 else -9
                 for r in range(sub):
@@ -228,9 +228,10 @@ def _chain_strokes(P, nv, nf, ni, base, C, Cp, Ca, cpart, clen, clod, nb, ip, up
                         x_, y_ = gx + dx, gy + dy
                         if 0 <= x_ < ww_ and 0 <= y_ < hh:
                             zq = zb[y_, x_]; ok = ok or zq <= lim or (ib[y_, x_] >= 0 and (ib[y_, x_] == A_ or ib[y_, x_] == B_)); jump = max(jump, (1 / zq if zq > 1e-6 else 1e6) - y)
+                    run = run + 1 if ok else 0.; best = max(best, run)      # a line that only shows as dashes is weak: its solid neighbour takes over
                     if ok: seen += 1; prof += pf * (.1 + .9 * sst((jump - .15) / .5))
             if n: dep[c] = zz / n
-            if seen > 0: score[c] = clen[c] * seen / tot * (1 + 3 * prof / seen) * wmul[c] ** 2 / (1 + clod[c]) * (1 + .55 * ((c * .6180339) % 1.))
+            if seen > 0: score[c] = clen[c] * best / tot * (1 + 3 * prof / seen) * wmul[c] ** 2 / (1 + clod[c]) * (1 + .55 * ((c * .6180339) % 1.))
         # strongest first; a line thins out when a stronger one runs too close beside it on screen
         for c in np.argsort(-score):
             if score[c] <= 0: break

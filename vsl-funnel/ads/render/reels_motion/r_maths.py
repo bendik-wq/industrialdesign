@@ -52,7 +52,7 @@ cam(N1 - .7, .95, d=.8); cam(OUT2, S0, d=0)
 OWN, CUT3, RET = at('owned by'), 20.73, at('retire'); FL = [(at('50'), '50'), (at('60'), '60'), (at('70'), '70')]; SHP = 2.35; T_OPEN = at('year olds') + .12
 @act(OWN - .26, CUT3, blur=3)
 def tall_house(c, T):
-    B.aim(c, (0, 1.7, 3.4), 17.6 - 1.2 * ease((T - T_OPEN) / 2.8), .125, .10 * math.sin((T - OWN) * .55), 3.85); it = []; L = []; N = []; z = -.35; st = B.model('storey')
+    B.aim(c, (0, 1.7, 3.4), 18.6 - 1.2 * ease((T - T_OPEN) / 2.8), .125, .10 * math.sin((T - OWN) * .55), 3.75); it = []; L = []; N = []; z = -.35; st = B.model('storey')
     for k, (a, s) in enumerate(FL):
         a += .04; ld = OWN + .22 if k == 0 else a                                 # the ground floor is there first and gets its number on the word
         if T < ld - .46: continue
@@ -175,7 +175,7 @@ def set_apart(bg, ctx):
     """replaces the room by its panels while they leave. Each one swings off its hinge, turns edge on, shows its pen outline and is gone"""
     import room as R_
     T, K = ctx['T'], ctx['K']
-    if T < T_OFF - .02: return bg
+    if T < T_OFF - .02 or R['name'] != 'maths': return bg
     h, w = bg.shape[:2]; out_ = np.zeros_like(bg); O = M.office(); F2 = np.diag([w / 2160, h / 3840, 1.]) @ M.VIEWR(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)); C = Canvas(out_, T, K, int(T * 4) % 3); pv = np.linalg.inv(O.S)
     for l, q, o, sd, gx, gy in panels() if T < T_OFF + 1.75 else ():
         u = cl((T - T_OFF - o * 1.02) / .55)
