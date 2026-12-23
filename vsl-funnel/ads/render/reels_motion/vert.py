@@ -74,7 +74,7 @@ def frame(im, m, T, K):
     """im, m = the source picture and his cut-out at any size (16:9)"""
     if LIVE: M.office().live(im, m, T)
     if m is not None: m = alone(m, srcf(T), im)
-    if m is not None and OWN and (g := drawn(T)) > 0: im, m = _mt.hair_gaps(im, m, srcf(T), g)
+    if m is not None and OWN and (g := drawn(T)) > 0: im, m = _mt.hair_gaps(im, m, srcf(T), g, M.lit(T))
     if m is not None and wide(T) > 0:                                      # where his hair or a raised hand leaves the top of the picture it melts into the dark instead of ending in a line
         h = m.shape[0]; col = cv2.GaussianBlur(cv2.dilate(m[:max(2, h // 300)].max(0)[None], np.ones((1, m.shape[1] // 14 | 1), np.uint8)), (0, 0), m.shape[1] / 160)[0] * wide(T)
         if col.max() > .02:
