@@ -6,13 +6,16 @@ This folder holds Meta ad creatives in Paramount's own brand (Bebas Neue and Pop
 
 The copy, frameworks, review-loop scores, targeting and pre-launch checks are in [COPY.md](COPY.md).
 
+There's also a condition series: 10 statics, one each for meniscus, ACL, knee arthritis, hip, lower back, neck, shoulder, elbow, plantar heel pain and running. Its research, Meta copy and voice rules are in [CONDITIONS.md](CONDITIONS.md).
+
 ```
 scrape.py             pulls every image off paramountphysiotherapy.com.au -> assets/scraped/
 slots.json            which photo goes in which ad slot
 reviews.json          Google rating shown on the ads (+ optional non-clinical review quotes)
 assets/fonts/         Bebas Neue + Poppins (OFL, self-hosted so renders are deterministic)
-assets/edited/        locally retouched copies of three client photos (git-ignored)
+assets/edited/        locally retouched photo copies: logos / a background arm removed (git-ignored)
 src/creatives-v6.html the final 13 ad frames (v2–v5 kept for the review history)
+src/creatives-cond2.html the 10-frame condition series (cond1 = first draft)
 src/anim.html         the animation (deterministic: renderAt(t)); src/stick.js is the stick-figure engine
 render.mjs            renders stills (PNG) and the animation (MP4 via ffmpeg)
 sheet.py              contact sheet of a render folder
@@ -24,6 +27,7 @@ Rebuild:
 python3 -I scrape.py                 # needs www.paramountphysiotherapy.com.au allowed
 node render.mjs stills v6            # -> out/v6/<creative>/*.png
 python3 -I sheet.py out/v6           # -> out/v6/contact-sheet.png
+node render.mjs stills cond2         # -> out/cond2/<condition>/*.png
 node render.mjs anim                 # -> out/animation/paramount-stickman.mp4
 ```
 

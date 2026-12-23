@@ -227,7 +227,7 @@ Both critics expect **Static 1** to win. Use **Static 3** as the retargeting clo
    - The ads say "Open till 7pm Mon–Thu" and "Open 6 days", which are true under both.
    - Ask the clinic to fix the schema, which Google uses for its listing.
 5. **Referral line:** "No GP referral needed" is true for private physio. The FAQ card's † footnote says Medicare rebates need a GP referral.
-6. **Staff:** only current staff appear (team page, Dec 2026). Photos of a former clinician were excluded.
+6. **Staff:** only current staff appear (team page, Dec 2026). Photos showing a former clinician were excluded. The hands-only knee close-up on card 4-4 (069) comes from the same photo session, with no face visible. Confirm the clinic is happy to use it.
 7. **Text fields:** the copy above follows the same rules as the images. Re-check any edit made in Ads Manager against the voice rules at the top.
 8. **Landing page:** point every ad at the online booking page, not the homepage.
 
