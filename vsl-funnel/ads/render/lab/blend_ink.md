@@ -1,6 +1,6 @@
 # blend_ink: build anything in Blender, the pen draws it
 
-Real 3D geometry (Blender, by script) becomes marker lines with true hidden-line removal and dark paper faces, in the engine's own pen. Nothing is rendered by Blender: it hands over points, faces and motion, numpy/numba draws. 3 to 27 ms a frame at preview size (measured by `vert.py check maths`), 50 to 300 ms at 1080x1920.
+Real 3D geometry (Blender, by script) becomes marker lines with true hidden-line removal and dark paper faces, in the engine's own pen. Nothing is rendered by Blender: it hands over points, faces and motion, numpy/numba draws. 3 to 40 ms a frame at preview size (`vert.py check maths`, machine shared by six), 50 to 300 ms at 1080x1920.
 
 | File | What |
 |---|---|
@@ -28,15 +28,15 @@ B.draw(c, [B.item('shop', p=ease(t / .8), parts=dict(door=B.mat(rot=(0, 0, 1.2 *
 6. Ink is painted as capsules straight into one layer (numba), pixels go to the stroke that covers them most. Same wobble, taper and boil as `Canvas.pen`.
 
 ## Techniques to reuse
-- **`swap`: one thing becomes another.** Build both from the same named parts. The thing hangs apart in the air, the front, door, window and sign turn like a revolving door and come round as the other thing's, walls and roof only change size and tilt, and it closes up as something else. Clinic -> garage -> cafe in 2.3 s. 7 ms a frame. (First version turned every part: too much at once. Only what carries the meaning may turn.)
-- **`crowd`: 23,000 of anything**, near ones with doors and windows, then simple boxes, then a plus sign each. One continuous camera from one clinic to all of them. 23 ms.
-- **Plain to planet**: give the instances their own matrices (`mats=`) and bend the ground (`planet()` in `r_maths.py`). Bend 0 is a field, 1 a globe. 27 ms.
+- **`swap`: one thing becomes another.** Build both from the same named parts. The thing hangs apart in the air, the front, door, window and sign turn like a revolving door and come round as the other thing's, walls and roof only change size and tilt, and it closes up as something else. Clinic -> garage -> cafe in 2.3 s. 7 to 10 ms a frame. (First version turned every part: too much at once. Only what carries the meaning may turn.)
+- **`crowd`: 23,000 of anything**, near ones with doors and windows, then simple boxes, then a plus sign each. One continuous camera from one clinic to all of them. 23 to 36 ms.
+- **Plain to planet**: give the instances their own matrices (`mats=`) and bend the ground (`planet()` in `r_maths.py`). Bend 0 is a field, 1 a globe. 27 to 40 ms.
 - **`window`: the picture is a place.** Draw a real 3D scene inside a frame. From the front it is a flat drawing; when the camera moves, it turns out to be deep.
 - **`along`**: a rope, pipe or knot along any curve. A tangle that pulls itself straight is one `lerp` between two curves.
 - **Cutaway houses**: open the front with `parts`, numbers painted across the two doors open with them.
 - **People from `skin()`**: 18 joints and radii, subdivided, only the outline drawn. They look hand-drawn, not like 3D.
 - **Collapse**: build the thing out of parts that do not overlap, knock one foot out, then tip the hidden floor backwards so the rubbish falls behind what stays.
-- **The room as panels** (`set_apart` in `r_maths.py`): the office photo is cut into about 40 panels, each with its true plane; they get a pen outline, turn edge on and leave. The last pillar lies down and is a minus sign.
+- **The room as panels** (`set_apart` in `r_maths.py`): the office photo is cut into 64 panels, each with its true plane; they get a pen outline, turn edge on and leave. The last pillar lies down and is a minus sign.
 
 ## The reel `maths`, shot by shot
 | Shot | Picture |
