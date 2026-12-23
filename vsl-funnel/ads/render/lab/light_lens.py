@@ -8,6 +8,7 @@ IN A SHOT  (c = Canvas, positions in room units, y into the room, y<0 = in front
                                                                      spot = (target point, half angle in degrees[, softness]);  haze = how much the air shows the beam. It is cut by his outline and by the drawings
   with LL.layer(c, y=2., cast=1.): c.say(...)                          a sheet of ink at depth y. cast = it throws a shadow. blur = px at 4K (else taken from LL.lens). R = the sheet is turned. mirror = z of a dark floor it is mirrored in
                                                                      reach = the light stops there (a lamp inside a thought bubble stays inside it)
+  LL.dim(c, .5)                                                        everything the lamp does not reach gets darker: shadows twice as black
   LL.lens(c, y, a=.35)                                                focus distance and aperture for the rest of the shot: layers and the room go soft with true circles of confusion. He is never touched
   LL.house(c, far=1, mid=1, near=1)                                   the office's own lights in three banks (1 = daylight as filmed). Use in a dim=1 shot. LL.clunk(t, t_off) gives a lamp's real switch-off curve
   LL.level(c, z, col, p)                                              a laser level: one height marked on every real surface it meets. z = metres in the room, see LL.wall().z_of
@@ -61,6 +62,7 @@ D_ = 1.6
 def house(c, far=1., mid=1., near=1., a=1.): _office(); c.fx.append(('ll_house', (far * a, mid * a, near * a)))
 def clunk(t, off, tail=.11): """1 while a lamp is on; at `off` it drops in two frames and the filament cools"""; x = t - off; return 1. if x <= 0 else (1 - .72 * cl(x / .07)) * math.exp(-max(0, x - .03) / tail)
 def click(t, on, tail=.16): """0, then a lamp warming up from `on`"""; x = t - on; return 0. if x <= 0 else 1 - math.exp(-x / tail) * (1 + .15 * math.sin(x * 26))
+def dim(c, a=.5): """the rest of the room gets darker, so that the one lamp of this shot throws a really dark shadow (0 = as it is, 1 = black without the lamp)"""; a > .01 and (_office(), c.fx.append(('ll_dim', a)))
 def board(c, name, p=1., tone=(40, 46, 41)): p > .01 and (_office(), c.fx.append(('ll_board', name, p, tone)))
 def gloss(c, a=.5): """the ink is mirrored softly in the painted pillar and the shiny counters"""; a > .01 and c.fx.append(('ll_gloss', a))
 def _rgba(q, c, K, size):
@@ -259,7 +261,7 @@ def on_room(bg, ctx):
     if not my: return bg
     w, h = ctx['size']; s = max(1, max(w, h) // 960); sw, sh = w // s, h // s; O = _office(); T, L = ctx['T'], ctx['L']; PL = planes(T, *_cam_sway(ctx)); alb = O.ll.get((sw, sh))
     if alb is None or not PL: return bg
-    lamps = [f[1] for f in my if f[0] == 'll_lamp']; hs = [f[1] for f in my if f[0] == 'll_house']; cast = ctx['ll_cast'] = _Casters(ctx); al = cv2.LUT(alb, LIN)
+    lamps = [f[1] for f in my if f[0] == 'll_lamp']; hs = [f[1] for f in my if f[0] == 'll_house']; cast = ctx['ll_cast'] = _Casters(ctx); al = cv2.LUT(alb, LIN); k = max([f[1] for f in my if f[0] == 'll_dim'] or [0.]) * L; bg = cv2.convertScaleAbs(bg, alpha=1 - k) if k > .01 else bg
     for _, name, p, tone in (f for f in my if f[0] == 'll_board'):              # one real surface turns into a blackboard, from the bottom up
         for l in PL:
             if l['name'] != name: continue
