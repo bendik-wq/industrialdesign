@@ -84,6 +84,14 @@ def rig(room=.72):
     def v(T): q = v0(T); z = lifted(T) if vert.R['name'] == nm else 0.; return q if z == 0 else np.array([[1, 0, 0], [0, 1, z * 200.], [0, 0, 1]]) @ q
     def r(T): q = r0(T); z = lifted(T) if vert.R['name'] == nm else 0.; return q if z == 0 else np.array([[1, 0, 0], [0, 1, z * 200. * room], [0, 0, 1]]) @ q
     vert.view = v; M.VIEW, M.VIEWR = v, r
+def hide_cuts(a=.055, d=.9, close=1.45):
+    """call last in a reel file. Every cut in his take that has no camera move over it gets a small one, already running when the cut comes, in the direction in which his head changes size there: the jump reads as the camera's. Returns the cuts it covered"""
+    import vert; R = vert.R; h = np.load(M.LF + '/head.npz')['h']; w = h[:, 3] - h[:, 2]; K = sorted(vert.CAM); o = []
+    for n0, fa, fb, _ in R['seg'][1:]:
+        t = n0 / M.F; p = [k for k in K if k[0] <= t]; q = [k for k in K if k[0] > t]; s = vert.camera(t)[0]
+        if (p and t < p[-1][0] + p[-1][3] * .8) or (q and q[0][0] - t < .3) or s > close: continue
+        f0 = R['fr'][n0 - 1]; g = np.nanmedian(w[fa:fa + 6]) / max(1., np.nanmedian(w[max(0, f0 - 6):f0 + 1])); k = 1 + a * (1 if g >= 1 else -1); s1 = s * k if .8 < s * k < 1.3 else s / k; x = vert.camera(t)[1]; vert.CAM.append((t - d * .42, s1, x, d)); o.append((round(t, 2), round(g, 2), round(s1, 2)))
+    return o
 # ---------------------------------------------------------------- many small drawings that stand in depth
 def field(c, strokes, P, size, col=WH, w=13, a=1., fill=True, order=None, wmin=1.):
     """the same small drawing (list of (x, z) strokes, foot at z=0) standing at every point of P. size and a (how bright) may be arrays. Far ones first. About 15 ms per 1,000"""
@@ -121,9 +129,10 @@ def shutter(k=4):
     return deco
 # ---------------------------------------------------------------- small helpers that every reel needs
 def still(c): """no built-in drift: the shot's own camera is exact, so the next shot can take over to the pixel"""; c.oR = np.eye(3)
-def ride(c, T, s0=1., k=1.):
-    """the drawings travel with his picture when the camera goes in or out (true dolly: what stands beside him grows and leaves the frame with him). s0 = the size of the shot it was designed for"""
-    v = M.VIEW(T); a = (v[0, 0] / s0) ** k; y0 = v[1, 2] + 640 * v[0, 0]; h0 = 3840 - 2160 * s0 + 640 * s0; c.cam((0, 0, 0), 0, 0, a); yb = (y0 - M.H / 2) - (h0 - M.H / 2) * a; c.cp = c.cp + np.array((0, 0, yb / (M.Z * a)))
+def ride(c, T, t0, k=1.):
+    """the drawings travel with his picture when the camera goes in or out (true dolly: what stands beside him grows and leaves the frame with him). starts at reel second t0, nothing changes before it. k below 1 = they stand further back and move less"""
+    if T <= t0: return
+    v, w = M.VIEW(T), M.VIEW(t0); a = (v[0, 0] / w[0, 0]) ** k; y0 = v[1, 2] + 640 * v[0, 0]; h0 = w[1, 2] + 640 * w[0, 0]; c.cam((0, 0, 0), 0, 0, a); yb = (y0 - M.H / 2) - (h0 - M.H / 2) * a; c.cp = c.cp + np.array((0, 0, yb / (M.Z * a)))
 @contextlib.contextmanager
 def only_above(c, z, y=0.):
     """what is drawn inside cannot be seen below height z (behind a counter, out of a slot, under the edge of a frame)"""
