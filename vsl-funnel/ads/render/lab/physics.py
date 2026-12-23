@@ -13,6 +13,15 @@ import cv2, numpy as np
 LAB = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (LAB + '/../longform',) if p not in sys.path]
 import motion as M; from motion import *
 LF = M.LF; WORK = LF + '/lab/physics'; A = np.array
+def calm(X, r=.07, n=6, passes=2, hide=16.3, z=2):
+    """a stack that lies still really lies still: every track (time, things, values) is averaged with its neighbours in time, but only with those it agrees with (within r), so landings and throws stay as sharp as they were and nothing lags. X[..., z] above `hide` = not there yet"""
+    X = np.asarray(X, np.float32); r = np.broadcast_to(np.asarray(r, np.float32), X.shape[-1:])
+    for _ in range(passes):
+        S_, W_ = X * 0, np.zeros(X.shape[:2] + (1,), np.float32)
+        for k in range(-n, n + 1):
+            i = np.clip(np.arange(len(X)) + k, 0, len(X) - 1); d = X[i] - X; w = np.exp(-k * k / (2 * (n / 2.) ** 2) - ((d / r) ** 2).sum(-1, keepdims=True)) * ((X[i, :, z:z + 1] > hide) == (X[:, :, z:z + 1] > hide)); S_ += X[i] * w; W_ += w
+        X = S_ / W_
+    return X
 # ---------------------------------------------------------------- the solver
 _I, _D = ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_double); _F = ctypes.POINTER(ctypes.c_float); ci, cd = ctypes.c_int, ctypes.c_double
 class _S(ctypes.Structure): _fields_ = [('n', ci), ('x', _D), ('v', _D), ('w', _D), ('r', _D), ('grp', _I), ('on', _I), ('lock', _I), ('mu', _D), ('nd', ci), ('di', _I), ('dl', _D), ('dc', _D), ('dtear', _D), ('dyield', _D), ('dalive', _I), ('nr', ci), ('rs', _I), ('ri', _I), ('rl', _D), ('rc', _D), ('nc', ci), ('cs', _I), ('ci', _I), ('cr', _D), ('ck', _D), ('cq', _D), ('na', ci), ('as_', _I), ('ai', _I), ('aA', _D), ('ac', _D), ('nk', ci), ('ki', _I), ('k0', _D), ('k1', _D), ('g', cd * 3), ('drag', cd), ('wind', cd * 3), ('nt', ci), ('ti', _I), ('sw', ci), ('sh', ci), ('s0', _F), ('s1', _F), ('sx', cd), ('sz', cd), ('sc', cd), ('sy0', cd), ('sy1', cd), ('svx', cd), ('svz', cd), ('smu', cd), ('se', cd), ('nb', ci), ('b', _D), ('maxv', cd), ('sleep', cd), ('sub', ci), ('dt', cd), ('load', _D), ('nf', ci), ('fi', _I), ('fh', cd), ('frho', cd), ('fk', cd), ('fvis', cd), ('fcoh', cd)]
@@ -74,10 +83,13 @@ class World:
                 a_ = fld or s.sdf(t); fld = s.sdf(t + 1 / F); st.sh, st.sw = a_[0].shape; keep.append((a_, fld)); st.s0, st.s1 = a_[0].ctypes.data_as(_F), fld[0].ctypes.data_as(_F); st.sx, st.sz, st.sc = a_[1]; st.sy0, st.sy1 = -.5, 1.6; st.svx, st.svz = a_[2]; st.smu, st.se = s.smu, s.se
             core.step(ctypes.byref(st)); del keep[60:]
         s.X = X; s.alive_ = A(al); return X
-    def save(s, name, **more):
+    def save(s, name, still=.07, **more):
+        """still = movements smaller than this (units) are taken for trembling and averaged away; 0 keeps every shiver"""
         B = s.meta['bodies']; X = s.X; P = np.zeros((len(X), len(B), 4), np.float32); own = {q['ids'][0]: q for q in s.cl}
         for k, (i, n, size, t0, kind, m) in enumerate(B):
             q = X[:, i:i + n]; c = q.mean(1); R = A(own[i]['r']); d = q - c[:, None]; an = np.unwrap(np.arctan2((R[:, 0] * d[..., 2] - R[:, 2] * d[..., 0]).sum(1), (R[:, 0] * d[..., 0] + R[:, 2] * d[..., 2]).sum(1))); co, si = np.cos(an), np.sin(an); P[:, k, :3] = c - np.stack([co * m[0] - si * m[2], 0 * co, si * m[0] + co * m[2]], 1); P[:, k, 3] = an
+        if still and len(B): Q = P[..., [0, 1, 3, 2]]; P = calm(Q, (still, 9, still * 1.8, still), z=3, hide=40)[..., [0, 1, 3, 2]]
+        if still: X = calm(X, still * .6, hide=16.3)
         keep = np.ones(X.shape[1], bool)
         for i, n, size, t0, kind, m in B: keep[i:i + n] = own[i]['k'] < .9
         new = np.cumsum(keep) - 1; os.makedirs(LF + '/sims', exist_ok=True); np.savez_compressed(f'{LF}/sims/{name}.npz', X=np.int16(np.clip(X[:, keep] * 2000, -32767, 32767)), P=P, kind=A([b[4] for b in B] or ['']), size=A([b[2] for b in B] or [0.]), t0=A([b[3] for b in B] or [0.]), body=A([(new[b[0]], b[1]) for b in B] or [(0, 0)]), ropes=A([(new[a], n) for a, n in s.meta['ropes']] or [(0, 0)]), sheets=A([(new[a], u, v, t) for a, u, v, t in s.meta['sheets']] or [(0, 0, 0, 0)]), liquid=new[s.meta['liquid']] if s.meta['liquid'] else A([], int), lt=A(s.p['t'])[s.meta['liquid']] if s.meta['liquid'] else A([]), **more); print('baked', name, X.shape, f'{os.path.getsize(f"{LF}/sims/{name}.npz") / 1e6:.1f} MB')
@@ -143,7 +155,8 @@ class Peg:
         for l in s.L: w.alive[l] = 0
         s.on = [True] * len(s.on)
 def rope_ink(c, X, col=WH, w=15, seed=3, p=1., p0=0.):
-    """a cable: one long stroke"""; c.path(X, col, w, p, p0, seed=seed)
+    """a cable: one long stroke, tiny kinks ironed out"""
+    X = np.asarray(X, float); k = np.array((1, 2, 3, 2, 1.)) / 9; Q = X.copy(); Q[2:-2] = np.stack([np.convolve(X[:, i], k, 'valid') for i in range(3)], 1); c.path(Q, col, w, p, p0, seed=seed)
 def wheel_ink(c, pos, R, turn, col=WH, w=15, p=1., spokes=6, seed=11):
     """a pulley wheel seen from the front: double rim, spokes, hub. turn in radians"""
     pos = np.asarray(pos, float); q = lambda r, a: pos + (r * math.cos(a), 0, r * math.sin(a)); ring = lambda r, n=40: [q(r, a + turn) for a in np.linspace(math.pi / 2, math.pi / 2 - 2 * math.pi, n)]

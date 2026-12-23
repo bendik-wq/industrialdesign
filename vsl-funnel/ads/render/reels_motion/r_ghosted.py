@@ -1,6 +1,6 @@
 """They ghosted me for 3 months. One line runs from his hand, over a squeaky wheel, to an owner's shop. Calls, texts and emails sit on it as real weight. It hangs dead for three months; then the owner picks up and it snaps taut.
 Physics: ../lab/physics.py, baked by ../longform/sims/physics_ghosted.py (python3 physics_ghosted.py [name])."""
-import vert as V, motion as M
+import vert as V, motion as M, flow
 from motion import *; from motion import _c, _r
 from vert import at, end, cam                                              # (motion has an at() of its own)
 import physics as P; from physics import A, flock, take, rope_ink, wheel_ink
@@ -32,7 +32,7 @@ def scene(a, b, **k):
     def d(f):
         def g(c, t):
             if a - .012 <= c.T < b - .012: f(c, max(0., c.T - a))
-        g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
+        g.__name__ = f.__name__; g = flow.shutter(k['fine'])(g) if k.get('fine') else g; g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
 # ---------------------------------------------------------------- props
 def shop(c, pos=SHOP, s=1., col=WH, lit=0., w=14, p=1., tip=0., peek=0., look=(-.6, .2), ground=True, dy=0.):
@@ -93,7 +93,7 @@ def shop4(T):
     """the shop: dragged over its corner, and at last off its ledge -> (dx, dz, tip)"""
     x = T - OVER; a = tip4(min(T, OVER)); return (0., 0., a) if x <= 0 else (-1.5 * x - 1.2 * x * x, -22. * max(0, x - .06) ** 2, a + 1.2 * x + 3.6 * x * x)
 def tie4(T): dx, dz, a = shop4(T); return tie(a) + (dx, 0, dz)
-@scene(S4, S5 + .45)
+@scene(S4, S5 + .75, fine=3)
 def pile_on(c, t):
     k = take('ph_pile'); t += PRE; X = k.at(t); T = c.T; hz = A((0, 0, 7 * into(seg(T, S5 - .12, .45), 2))); bracket(c, WC + hz); wheel_ink(c, WC + hz, WR, k.turn(t)); up = .62 * ease(seg(T, wMuch - .15, .3)) + .38 * ease(seg(T, wMore[0] + .12, .16)) ; ds = shop4(T); age = t - k.t0; pz = k.pose(t); col = [mix(WH, G, .62 * ease((a - 1.) / .8)) for a in age]; back_ = np.nonzero(pz[:, 1] > .9)[0]; flock(c, pz, k.kind, k.size, col, 15, order=back_); shop(c, SHOP + (ds[0], 0, ds[1]), tip=ds[2], peek=up, ground=False, look=(-1., -.2 + .9 * math.sin(T * 3.1) * (T < wMore[0]))); c.path([SHOP + (x, 0, 0) for x in (-1.35, 1.5)], WH, 14, 1 - ease(seg(T, S5, .3)), seed=21); rope_ink(c, X[k.rope(0)] + hz, WH, 17)
     flock(c, pz, k.kind, k.size, col, 15, order=np.nonzero(pz[:, 1] <= .9)[0])     # what has landed goes quiet, the new ones shine
@@ -116,7 +116,7 @@ def sink_in(c, t):
     dr_ = out(seg(T, S5 + .22, .40)); c.path(q(FACE_), col, 17, dr_, seed=1); c.path(q(SKULL_), col, 17, dr_, seed=2); L_ = q(lid); lift < .4 and c.fill(c.px(q(np.r_[lid])), CARD, 0.); c.path(L_[::-1], col, 17, dr_, seed=3)
     e = q(A([(-1.03, .02)]))[0]; op = ease(seg(T, GETS + .04, .14)); c.fill(c.px([e + (-.34, -.01, -.34), e + (.40, -.01, -.34), e + (.40, -.01, .36), e + (-.34, -.01, .36)])); c.path([e + (.24 * math.cos(a), -.02, .17 * math.sin(a) * (op if a > 0 else 1.)) for a in np.linspace(-math.pi, 0, 12)] + ([e + (.24 * math.cos(a), -.02, .19 * op * math.sin(a)) for a in np.linspace(0, math.pi, 12)] if op > 0 else []), col, 14, dr_, seed=5)
     if op > .3: z = c.px([e + (-.06, -.03, .0)]); c.pen([z[0], z[0] + (1, 1)], col, 34 * op, seed=6)
-    b = 1 + .15 * math.exp(-10 * max(0, T - HITS[n - 1])) if n else 1.; n and c.say(str(n), (-3.35, .5, 4.7), 2.1 * b * (.4 + .6 * out(seg(T, HITS[0], .12))), out(seg(T, HITS[0] - .01, .12)), mix(WH, GRN, ease(seg(T, HITS[-1], .2))))
+    a7, a17 = W_('7') - .06, W_('17') - .04; T < a17 and c.say('7', (-3.35, .5, 4.7), 2.1, ease(seg(T, a7, .24)), WH, e=ease(seg(T, a17 - .34, .26))); c.say('17', (-3.35, .5, 4.7), 2.1, ease(seg(T, a17, .34)), mix(WH, GRN, full))
 # ---------------------------------------------------------------- 6  "getting ghosted for three months ... and then all of a sudden: well f*ck, man"
 def moon(c, p, r, col=WH, tilt=-.5, cut=.55):
     """a crescent: the sickle we all draw"""
@@ -135,7 +135,7 @@ def ghosted(c, t):
     bracket(c); wheel_ink(c, WC, WR, k.turn(u)); shop(c, col=mix(mix(WH, G, .8 * dead), GRN, go), lit=go * (1 - ease(seg(T, ZT[0] + .04, .30))), peek=ease(seg(T, SNAP + .02, .12)) * (1 - ease(seg(T, ZT[0] - .14, .14))), look=(-1, .3)); go > 0 and c.glow(SHOP + (0, 0, 1), 5, GRN, .45 * go); go > 0 and c.shock(TIE, T - SNAP, .5, GRN)
     rope_ink(c, X[k.rope(0)], mix(mix(WH, G, .35 * dead), GRN, go), 17); age = u - k.t0; flock(c, pz, k.kind, k.size, [mix(mix(WH, G, .62 * ease((a - 1.) / .8) * (1 - go)), WH, go) for a in age], 15)
 # ---------------------------------------------------------------- 7  "you've been spam calling me for the past three months": all of it comes down on the owner
-import type_ink, flow; flow.shutter()
+import type_ink
 @scene(ZT[0] + .01, S6b)
 def owner_buried(c, t):
     T = c.T; k = take('ph_owner'); u = T - (S7 - .2); pz = k.pose(u); z_, q_ = zoomed(T); z7 = z_ / 10.4 / (1 + .75 * seg(T, ZT[0], ZT[1] - ZT[0]) ** 3); z7 < .999 and P.zoom_in(c, (0, 4.9), q_, z7)
@@ -147,7 +147,7 @@ def owner_buried(c, t):
     flock(c, pz, k.kind, k.size, col, 15, order=fr)
 # ---------------------------------------------------------------- 8  "man, you are so resilient, you're so persistent"
 PH = [P.fine([(x / .57 + .5, z / 1.05 + .5) for x, z in P.SHAPE['phone'][i]], n) for i, n in ((0, 70), (1, 50), (2, 6))]
-@scene(S8, S9 + .30)
+@scene(S8, S9 + .30, fine=4)
 def resilient(c, t):
     k = take('ph_soft'); u = t + PRE; X = k.at(u); a, nx, nz = (int(v) for v in k.more['soft']); T = c.T; ok = ease(seg(T, HARD[1] + .30, .25)); off = ease(seg(T, OFF, .12)); ringing = ok * (1 - off) * ease(seg(T, W_('I', S8, 0), .2)) * ease(.5 + 1.3 * math.sin((T - HARD[1]) * 7.5)); lc = mix(GRN, G, off); rope_ink(c, X[k.rope(0)], lc, 17); L = X[a:a + nx * nz] + (.05 * ringing * math.sin(T * 60), 0, 0); q = [P.skin(L, nx, nz, z) for z in PH]; c.fill(c.px(q[0]), mix(CARD, GRN, .22 * ok * (1 - off))); ok > 0 and c.glow(L.mean(0), 4, GRN, .35 * ok * (1 - off))
     for i, z in enumerate(q): c.path(z, mix(mix(WH, GRN, ok), G, off), 18 if i == 0 else 14, seed=i)
