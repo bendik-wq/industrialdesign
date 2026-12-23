@@ -75,11 +75,11 @@ tB = CUT('My response'); tC = CUT("And he couldn't"); tS = HOLD[1]            # 
 tFace = at("I'm your") - .07, at('Why do') - .28                             # his face alone, no ink
 cam(-9, .9, .41, d=0); cam(.85, .9, .74, 1.35); cam(3.1, .9, .66, 1.4)
 cam(tB, .9, .69, d=0); cam(tFace[0], 1.9, .5, d=0); cam(tFace[1], .9, .745, d=0); cam(HOLD[0] - .15, .97, .735, d=1.2)
-tSmile = at("we're doing") - .10, at("I've got more") - 1.05                 # his own smile gets the screen
+tOwn = CUT('now I own', after=50.); tSmile = at("we're doing") - .10, at("I've got more") - 1.05                 # his own smile gets the screen
 tKite, tLeap, tBack, tTeam = CUT('I was destined to go'), CUT('And I took the leap'), CUT("didn't look back"), CUT('when I quit')
-cam(tS, 1.78, .5, d=0); cam(tKite, .92, .665, d=0); cam(tLeap, 1.62, .5, d=0); cam(tLeap + 1.15, .95, .62, d=1.05); cam(tTeam, .9, .80, d=0); cam(tTeam + .5, .9, .69, 1.6)
+cam(tS, 1.78, .5, d=0); cam(tKite, .92, .665, d=0); cam(tLeap, 1.62, .5, d=0); cam(tLeap + 1.15, .95, .62, d=1.05); cam(tTeam, .9, .80, d=0); cam(tTeam + .5, .9, .69, 1.6); cam(tOwn, .95, .64, d=0); cam(tSmile[0], 1.86, .5, d=0); cam(tSmile[1], .95, .64, d=0)
 # ---------------------------------------------------------------- light: dusk while the ink is there, daylight for his face. It switches on the frame of a cut
-LIGHT = [(-9., .5, 0), (tFace[0], 0., 0), (tFace[1], .5, 0), (HOLD[0] - .1, .74, .5), (tS, 0., 0), (tKite, .42, 0), (tLeap, 0., 0), (tLeap + 1.2, .5, .9)]
+LIGHT = [(-9., .5, 0), (tFace[0], 0., 0), (tFace[1], .5, 0), (HOLD[0] - .1, .74, .5), (tS, 0., 0), (tKite, .42, 0), (tLeap, 0., 0), (tLeap + 1.2, .5, .9), (tTeam, .58, 0), (tOwn - .75, .86, .5), (tOwn, .5, 0), (tSmile[0], 0., 0), (tSmile[1], .5, 0)]
 def lit(T):
     v = 0.
     for t, x, d in LIGHT:
@@ -299,3 +299,27 @@ def with_picture(c, T, tref):
 def leap(c, T): T < tLeap + 2.4 and with_picture(c, T, tLeap + 2.4); chute(c, T)
 @cut(tTeam, tEnd)
 def team(c, T): d = shake(T); c.pp = (float(d[0]), float(d[1])); chute(c, T); c.pp = (0., 0.)
+
+# ---------------------------------------------------------------- the last picture answers the first: the same shirt, in the same place, as big as then. Now there is a head in it, and it holds up his two clinics
+import blend_ink as B
+S4 = 2.5; tOne, tTwo, tMore, tBoil = at('own', after=52.), at('two', after=52.), at('more deals') + .06, at('boil.')
+QUIET = (118, 124, 124)
+def house(c, base, k, yaw, lit=0., p=1., quiet=False, tilt=0.):
+    """a clinic standing on base (room point), k = size"""
+    B.draw(c, [B.item('clinic', pos=base, rot=(0, tilt, yaw), scale=k, p=p, col=QUIET if quiet else None, dim=.8 if quiet else 1., pc=dict(window=mix(WH, GRN, lit), door=mix(WH, GRN, lit)) if not quiet else {})], w=12, key=('h', round(float(base[0]), 3), quiet))
+def steam(c, p, T, a):
+    """something is cooking"""
+    for i in range(3):
+        u = np.linspace(0, 1, 14); ph = (T * .55 + i / 3) % 1; z = [p + A((.20 * (i - 1) + .13 * math.sin(6.5 * v + T * 3 + i * 2) * (.3 + v)), 0, .15 + (ph * .35 + v * .85)) for v in u]; c.path(z, mix(CARD, WH, .75 * a * math.sin(math.pi * ph) ** .5), 9, seed=600 + i)
+def giant(c, T):
+    k = C.take('ci_giant'); X = k.at(T); wr = k.ch('wr', T); G = k.G; S = k.S; q = k.draw(c, w=16, wire=False, tag=None, tie=GRN); O, R = q['neck'], q['axes']; a = math.atan2(R[0, 2], R[2, 2]); more = T - tMore
+    x1, x2 = ease((T - tOne + .02) / .20), ease((T - tTwo + .02) / .20); lk = (-.7 if tOne - .1 < T < tTwo - .12 or tSmile[1] + .1 < T < tMore - .3 else .7 if tTwo - .1 < T < tTwo + .5 else .25, .9 if T > tMore - .25 else .15 if T < tTwo + .5 else -.7)
+    if more > -.36:
+        z = 15. * more ** 2 if more < 0 else .16 * abs(math.sin(9 * more)) * math.exp(-6 * more); h = O + R @ A(0, -.05, .56 + .50) * S + A(0, 0, z); house(c, h, .30, .35, quiet=True, tilt=.05 * math.sin(4 * T) * (more > .2)); more > 0 and steam(c, h + A(.18, -.1, 1.16), T, ease((T - tBoil + .25) / .4))
+    old_head(c, O + R @ A(0, -.05, .56) * S, .47 * S, 0, a, look=lk, lid=1. if (T * .8) % 1 < .05 else 0., w=16)
+    for g, x, yw, sd in ((0, x1, .38, -1), (1, x2, -.38, 1)):
+        if x > .01: house(c, wr[g] + A(0, -.05, .16 * S), .50 * (.6 + .4 * x), yw, lit=ease((T - tSmile[0]) / .1), p=x)
+@cut(tOwn, tSmile[0])
+def two_clinics(c, T): giant(c, T)
+@cut(tSmile[1], 999.)
+def on_the_boil(c, T): giant(c, T)

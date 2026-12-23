@@ -76,6 +76,15 @@ def kite(save=True):
 def chute(save=True):
     """the same shirt floats above him; the small man leaps for its sleeves, hangs on, it loses its air on 'nothing', and is full again once the first old head sits in its collar"""
     a = C.Act(S=U.S3, hook=lambda T: U.shirt_top(T) + A(0, 0, .62 * U.S3), g=12., at0=(0, 0, 0)); a.roll = U.shirt_roll; a.canopy(U.cuffs, U.air); a.wind = lambda T: (.8 * np.sin(T * 1.7), 0, 7.); a.gust = .5; a.pose(-9, chin=.06, perk=.1); return a.bake('ci_chute', U.tLeap + 1., U.tEnd, save=save)
-ALL = dict(titles=lambda: U.fit_titles(), boss_a=boss_a, boss_b=boss_b, ceo=ceo, kite=kite, chute=chute)
+def giant(save=True):
+    """the same shirt with a head in it: comes up behind him and holds up his two clinics, one on each cuff"""
+    S = U.S4; H = Rise(-1.9); H += [(U.tOwn + .02, 3.68, .50)]; a = C.Act(S=S, at0=(0, 0, 0)); x0 = -1.08; a.stand(lambda T: (A(x0, 1.0, 1.32 - 1.78 * S), H(T) + sum(-.10 * np.exp(-6 * (T - t)) * np.sin(13 * (T - t)) for t in (U.tMore,) if T > t))); w = at
+    a.pose(-9, arm_l=(-1.0, -.12, -1.95), arm_r=(1.0, -.12, -1.95), breath=1.15, nod=.03)
+    L = lambda t, z, d=.22: a.pose(t, d=d, arm_l=(-1.02, -.42, z), pole_l=(-.55, .05, -1.)); Rr = lambda t, z, d=.22: a.pose(t, d=d, arm_r=(1.34, -.42, z), pole_r=(.45, .05, -1.))
+    L(U.tOne - .22, -.10); a.pose(U.tOne - .10, look=-.35, lean=-.03); Rr(U.tTwo - .22, .22); a.pose(U.tTwo - .10, look=.35, lean=.03); a.pose(w('clinics,') + .15, d=.3, look=.22, chin=.22, lean=0.)
+    for i, t in enumerate(np.arange(U.tTwo + .8, U.tMore - .4, .85)): s_ = 1 if i % 2 else -1; L(t, -.10 + .07 * s_, .7); Rr(t, .22 - .07 * s_, .7)
+    a.pose(U.tSmile[1] + .1, d=.3, look=-.28, chin=.10); a.pose(U.tMore - .3, d=.25, look=0., chin=-.05, shrug_l=.06, shrug_r=.06); [a.pose(U.tMore + .25 + .36 * i, d=.30, tilt=.07 if i % 2 == 0 else -.06, lean=.025 if i % 2 else -.025) for i in range(4)]
+    return a.bake('ci_giant', U.tOwn, V.R['len'], save=save)
+ALL = dict(giant=giant, titles=lambda: U.fit_titles(), boss_a=boss_a, boss_b=boss_b, ceo=ceo, kite=kite, chute=chute)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()
