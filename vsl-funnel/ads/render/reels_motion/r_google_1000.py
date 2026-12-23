@@ -394,7 +394,10 @@ def one_pin_again(c, t):
     0 <= hit < 1.4 and c.shock(TIP3, hit, .5, GRN); q = ease((T - at('for you') + .15) / .8); q > 0 and txt('1,000 CLINICS', .95).draw(c, (0, 0, 6.55), q, WH)
 # ================================================================= the camera on him
 cam(0, 1.02, d=0); cam(.05, .84, d=tK + .3); cam(tG - .78, 1.0, d=1.0); cam(tM, .95, d=.9); cam(tH - .05, .98, d=1.0); L.closeup(C1a, C1b, .95, .70, .66); cam(tLi - .8, 1.0, d=1.2); cam(tJ - .1, 1.0, d=.85); cam(tDi - .3, 1.06, d=5.5); cam(tLo - .35, .92, d=.95); cam(tTen - .4, .84, d=.7); L.closeup(C2a, C2b, .96, .68, .68)
-cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); L.closeup(C3a, C3b, 1.0, .66, .80, (.60, .55)); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
+cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, vert.S0, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); L.closeup(C3a, C3b, 1.0, .66, .80, (.60, .55)); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
 L.lift(.05, 1.5, tK + .3); L.lift(tG - .80, 0., 1.05); L.lift(tLg - .1, 1.0, .9); L.lift(C3a - .14, 0., .56)      # the crane: he sinks a little while the world behind him opens
 HID = L.hide_cuts()
 L.tame(45.2, tAll + .5, .36)                                                      # the line is green enough: a third less of it on the walls
+# ================================================================ captions: silent where the drawing already says the very words, on his shirt where the ceiling behind them is white
+vert.MUTE.append((at('Josh Li Clinic') - .06, end('founder') + .12)); vert.MUTE.append((at('how can I help') - .06, end('help you?') + .1))
+vert.CAPY.append((at('How else') - .3, at('Literally called') - .06, 2960.))

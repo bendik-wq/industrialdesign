@@ -26,7 +26,7 @@ def load(name, design=True):
             words += [((n0 + x[0] * F - fa) / F, (n0 + min(x[1], b_) * F - fa) / F, fix.get(x[2], x[2])) for x in q if a_ - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b_]
     h = np.load(LF + '/head.npz')['h']; fr = np.array(fr); hx = np.zeros(len(fr)); md = np.zeros(len(fr))
     for n0, fa, fb, i in seg: q = h[fa:fb, 0]; k = np.hanning(49); sm = np.convolve(np.pad(q, 24, 'edge'), k / k.sum(), 'valid'); hx[n0:n0 + fb - fa] = sm; md[n0:n0 + fb - fa] = np.median(q)
-    R.update(name=name, fr=fr, cl=np.array(cl), seg=seg, words=words, n=len(fr), len=len(fr) / F, hx=hx, md=md, top=h[fr, 1], title=st['title']); CAM.clear(); MUTE.clear(); CAPY.clear(); M.SHOTS.clear(); M.ROOM.clear(); M.PUSH.clear()
+    R.update(_h=h, name=name, fr=fr, cl=np.array(cl), seg=seg, words=words, n=len(fr), len=len(fr) / F, hx=hx, md=md, top=h[fr, 1], title=st['title']); CAM.clear(); MUTE.clear(); CAPY.clear(); M.SHOTS.clear(); M.ROOM.clear(); M.PUSH.clear()
     M.SRCF, M.CLIP0, M.VIEW, M.VIEWR, M.WIDE = srcf, lambda T: R['seg'][R['cl'][_i(T)]][1], view, viewr, wide
     if design:
         import importlib
@@ -66,10 +66,12 @@ def viewr(T):
     x = camera(T)[1]; i = _i(T); hx = (x * 2160 - v[0, 2]) / s; r = S0 * (s / S0) ** .55; hz = v[1, 2] + 760 * s; return np.array([[r, 0, x * 2160 - hx * r], [0, r, hz - 760 * r], [0, 0, 1.]])
 def frame(im, m, T, K):
     """im, m = the source picture and his cut-out at any size (16:9)"""
-    if m is not None and wide(T) > 0:                                      # he leans in and his hair leaves the top of the picture: let it melt into the dark instead of ending in a line
-        n = max(4, int(im.shape[0] * .055)); cut = np.clip(1 - R['top'][_i(T)] / 60., 0, 1) * wide(T)
-        if cut > .02: g = np.linspace(0, 1, n, dtype=np.float32)[:, None]; g = g * g * (3 - 2 * g); m = m.copy(); m[:n] *= 1 - cut + cut * g
     if m is not None: m = alone(m, srcf(T), im)
+    if m is not None and wide(T) > 0:                                      # where his hair or a raised hand leaves the top of the picture it melts into the dark instead of ending in a line
+        h = m.shape[0]; col = cv2.GaussianBlur(cv2.dilate(m[:max(2, h // 300)].max(0)[None], np.ones((1, m.shape[1] // 14 | 1), np.uint8)), (0, 0), m.shape[1] / 160)[0] * wide(T)
+        if col.max() > .02:
+            hd = np.load(LF + '/head.npz')['h'][srcf(T)] * m.shape[1] / 3840 if '_h' not in R else R['_h'][srcf(T)] * m.shape[1] / 3840; m = m.copy(); x = np.arange(m.shape[1]); his = np.clip((x - hd[2]) / 20 + 1, 0, 1) * np.clip((hd[3] - x) / 20 + 1, 0, 1); y = np.arange(int(h * .17), dtype=np.float32)[:, None]     # a short fade in his hair, a long one along an arm
+            g = np.clip(y / (h * (.055 * his + .165 * (1 - his)))[None], 0, 1); g = g * g * (3 - 2 * g); m[:len(y)] *= (1 - col[None] * (1 - g)).astype(np.float32)
     v = view(T); k = 3840 / im.shape[1]; A = np.diag([K, K, 1.]) @ v @ np.diag([k, k, 1.]); sz = (int(2160 * K), int(3840 * K)); s = A[0, 0]
     if s < .7: im = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); m = None if m is None else cv2.resize(m, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); A = A @ np.diag([2., 2., 1.])
     im = cv2.warpAffine(im, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); busy = needs(T); m = cv2.warpAffine(m, np.float32(A[:2]), sz, flags=cv2.INTER_LINEAR) if busy else None
