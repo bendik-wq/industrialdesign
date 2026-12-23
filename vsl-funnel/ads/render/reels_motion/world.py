@@ -1,5 +1,5 @@
 """Ink that stands in the real, moving place. The camera is in his hand, solve.py knows where it was in every frame, and everything drawn inside `with W.on(c):` is nailed to the world: it slides, turns and grows with the street exactly as the real walls do.
-    python3 world.py fit [units]           after solve.py join: finds which way is up (from the upright edges in the pictures), sets the size (median background = `units` away, default 20) -> $LF/world.json
+    python3 world.py fit [units]           after solve.py join (solve.py all does it): finds which way is up (from the upright edges in the pictures), sets the size (median background = `units` away, default 20) -> $LF/world.json
     python3 world.py show T,T,T OUT.jpg    the ground grid and the upright axis drawn into the real pictures (T = reel seconds): they must not slide
 World axes: x right, y away from the lens at the start of the run, z up; 1 unit = 200 canvas px when it stands 11 to 14 units away (about 25 cm). Origin = under the first camera at its height (z = 0 is eye height of the lens).
 In a shot:
@@ -101,12 +101,13 @@ def upright(r, d, RUN, n=14):
         sc = w[np.abs(N @ v) < .012].sum(); best = max(best, (sc, v), key=lambda q: q[0])
     k = np.abs(N @ best[1]) < .015; v = np.linalg.svd(N[k] * w[k, None])[2][2] if k.sum() > 4 else best[1]; v = v if v @ g > 0 else -v; return v, float(np.degrees(np.arccos(np.clip(v @ g, -1, 1)))), int(k.sum())
 if __name__ == '__main__':
-    st = json.load(open(LF + '/story.json')); RUN = [(a + o, b + o) for a, b, o in st["src"]]
+    st = json.load(open(LF + '/story.json')); RUN = [tuple(map(int, q)) for q in np.load(LF + '/world.npz')['sub']]
     if sys.argv[1] == 'fit':
         un = float(sys.argv[2]) if len(sys.argv) > 2 else 20.; d = np.load(LF + '/world.npz'); J = {}
         for r, (a, b) in enumerate(RUN):
-            if not (d['pr'] == r).any(): continue
-            up, tilt, n = upright(r, d, RUN); f = int(a + np.argmax(d['ok'][a:b])); R, t = d['R'][f], d['t'][f]; C = -R.T @ t; fw = R[2]; y = fw - up * (fw @ up); y /= np.linalg.norm(y); x = np.cross(y, up); A = np.stack([x, y, up], 1); X = d['pts'][d['pr'] == r]; z = (X @ R.T + t)[:, 2]; s = float(np.median(z[z > 0]) / un); J[r] = dict(A=A.tolist(), o=C.tolist(), s=s); print('run', r, f'up from {n} upright edges, {tilt:.1f} degrees from the frame\'s own; 1 unit = {s:.3f} of the solve')
+            if not (d['pr'] == r).any():                                     # a camera that stood still: a plain stage in front of it
+                f = a + (b - a) // 2; R = d['R'][f]; A = R.T @ np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]); J[r] = dict(A=A.tolist(), o=[0, 0, 0], s=1.); print('scene', r, 'still camera: x right, y away, z up from the middle picture; stand things 8 to 25 units away'); continue
+            up, tilt, n = upright(r, d, RUN); f = int(a + np.argmax(d['ok'][a:b])); R, t = d['R'][f], d['t'][f]; C = -R.T @ t; fw = R[2]; y = fw - up * (fw @ up); y /= np.linalg.norm(y); x = np.cross(y, up); A = np.stack([x, y, up], 1); X = d['pts'][d['pr'] == r]; z = (X @ R.T + t)[:, 2]; s = float(np.median(z[z > 0]) / un); J[r] = dict(A=A.tolist(), o=C.tolist(), s=s); print('scene', r, f'up from {n} upright edges, {tilt:.1f} degrees from the frame\'s own; 1 unit = {s:.3f} of the solve')
         json.dump(J, open(LF + '/world.json', 'w'), indent=1)
     elif sys.argv[1] == 'show':
         os.environ['VERT'] = '1'; import vert, motion as M, pv; vert.load(st['name'], design=False); W = get(); I = []
@@ -116,5 +117,5 @@ if __name__ == '__main__':
                 q, y = W.src(T, P); [cv2.line(im, tuple(int(v / 4 * 16) for v in q[i]), tuple(int(v / 4 * 16) for v in q[i + 1]), col, w, cv2.LINE_AA, 4) for i in range(len(q) - 1) if y[i] > .5 and y[i + 1] > .5 and np.abs(q[i]).max() < 2e4 and np.abs(q[i + 1]).max() < 2e4]
             for k in range(-20, 21, 4): line(np.array([(k, y, zg) for y in np.linspace(2, 60, 40)]), (90, 230, 90)); line(np.array([(x, k + 24, zg) for x in np.linspace(-30, 30, 40)]), (90, 230, 90))
             for x in (-8, 0, 8): line(np.array([(x, 20, z) for z in np.linspace(zg, zg + 16, 20)]), (60, 80, 255), 2)
-            k = m[..., None] * .75; im = (im * k + im * (1 - k)).astype(np.uint8); cv2.putText(im, f'{T:.2f} run {W.runs[f]} err {W.err[f]:.2f}', (8, 24), 0, .7, (255, 255, 255), 2); I.append(cv2.resize(im, (720, 405), interpolation=cv2.INTER_AREA))
+            k = m[..., None] * .75; im = (im * k + im * (1 - k)).astype(np.uint8); cv2.putText(im, f'{T:.2f} scene {W.runs[f]} err {W.err[f]:.2f}', (8, 24), 0, .7, (255, 255, 255), 2); I.append(cv2.resize(im, (720, 405), interpolation=cv2.INTER_AREA))
         I += [I[0] * 0] * (-len(I) % 3); cv2.imwrite(sys.argv[3], np.vstack([np.hstack(I[i:i + 3]) for i in range(0, len(I), 3)]))
