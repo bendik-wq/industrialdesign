@@ -124,6 +124,11 @@ def still(c): """no built-in drift: the shot's own camera is exact, so the next 
 def ride(c, T, s0=1., k=1.):
     """the drawings travel with his picture when the camera goes in or out (true dolly: what stands beside him grows and leaves the frame with him). s0 = the size of the shot it was designed for"""
     v = M.VIEW(T); a = (v[0, 0] / s0) ** k; y0 = v[1, 2] + 640 * v[0, 0]; h0 = 3840 - 2160 * s0 + 640 * s0; c.cam((0, 0, 0), 0, 0, a); yb = (y0 - M.H / 2) - (h0 - M.H / 2) * a; c.cp = c.cp + np.array((0, 0, yb / (M.Z * a)))
+@contextlib.contextmanager
+def only_above(c, z, y=0.):
+    """what is drawn inside cannot be seen below height z (behind a counter, out of a slot, under the edge of a frame)"""
+    j = int(np.clip(c.px((0, y, z))[0, 1] * c.K, 0, c.im.shape[0])); keep = c.im[j:].copy(); yield; c.im[j:] = keep
+def flat(k): """squash everything drawn inside turned() to k of its height: a set that folds shut"""; return np.diag([1., 1., max(k, 1e-3)])
 def above(P, z0):
     """the pieces of a line that stick out above height z0 (something coming up out of a slot)"""
     P = np.asarray(P, float); P = resample(P, max(60, len(P))); ok = P[:, 2] > z0; o = []; i = 0

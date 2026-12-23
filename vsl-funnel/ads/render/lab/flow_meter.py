@@ -120,7 +120,8 @@ def measure(T0, T1, progress=False):
                 a = prev[i]
                 if a['l'] > 220 and not edge(a['box']): u = _newink(im, pim, a['box']); u[0] > .45 and popout.append((min(a['l'], u[1]), a['m'], a['key']))
             for L_, nm in ((popin, 'appears'), (popout, 'vanishes')):
-                s = sum(x[0] for x in L_)
+                s = min(sum(x[0] for x in L_), _newink(pim, im, (0, 0, M.W, M.H))[1] if nm == 'appears' else _newink(im, pim, (0, 0, M.W, M.H))[1])      # things that lie on top of each other count once
+                if s <= 420: continue
                 if s > 420: m = sum(np.array(x[1]) * x[0] for x in L_) / s; ev.append(dict(t=T, kind='POP', sev=min(9., s / 420), txt=f"{s:.0f} px of ink {nm} in one frame", where=m, who=max(L_, key=lambda x: x[0])[2]))
             if G:
                 g0 = np.array([g[0] for g in G]); g1 = np.array([g[1] for g in G]); g2 = np.array([g[2] for g in G]); sp = np.hypot(*g1.T); vis[k] = float((sp * g2).sum() / g2.sum()); big[k] = float(np.percentile(np.repeat(sp, np.maximum(1, (g2 / 60).astype(int))), 90)); q = (sp > 12) & (g0[:, 0] > 0) & (g0[:, 0] < M.W) & (g0[:, 1] > 0) & (g0[:, 1] < M.H); S.append(_groups(g0[q], g1[q], g2[q]) if q.sum() > 1 else [])
@@ -190,6 +191,7 @@ def measure(T0, T1, progress=False):
         a = np.diff(np.r_[0, s])
         for k in range(2, n - 1):
             if cut[k] or cut[k - 1] or cut[min(n - 1, k + 1)]: continue
+            if nm != 'his picture' and vis[k] < .25 * max(s[k], s[k - 1]): continue                                 # the shot swapped cameras but the ink did not jump
             if nm != 'his picture' and any(abs((f0 + k) / F - z) < .06 for q in M.SHOTS for z in (q['t0'], q['t1'])) and s[k] > 3 * max(s[k - 1], s[k + 1]): continue
             if s[k] > th and s[k] > 3.2 * max(s[k - 1], s[k + 1], 2): ev.append(dict(t=(f0 + k) / F, kind='CAMERA', sev=3., txt=f'{nm} jumps {s[k]:.0f} px in one frame', where=None, who=None))
             elif abs(a[k]) > th and abs(a[k]) > .6 * max(s[k], s[k - 1]) and not s[k] > 3.2 * max(s[k - 1], s[k + 1], 2) and not s[k - 1] > 3.2 * max(s[k - 2], s[k], 2): ev.append(dict(t=(f0 + k) / F, kind='CAMERA', sev=1.5, txt=f"{nm} {'starts' if a[k] > 0 else 'stops'} hard ({abs(a[k]):.0f} px per frame per frame)", where=None, who=None))
