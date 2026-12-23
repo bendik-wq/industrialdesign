@@ -15,7 +15,7 @@ FONT = HERE + '/../../remotion/public/fonts/Inter-700.ttf'; CEN = {'fucking': 'f
 R = {}; CAM = []; CAPY = []
 def cam(t, s, x=.5, d=.8): """from reel second t the camera moves in d seconds to size s (1.78 = close, 1.35 = half, 1.0 = wide with 8 units of set above him, .84 = far) with his head at x (0..1 across). d=0 cuts"""; CAM.append((t, s, x, d))
 def load(name, design=True):
-    w = json.load(open(LF + '/words.json')); st = stories.REELS[name]; fr, cl, seg, words = [], [], [], []
+    RW = json.load(open(HERE + '/../lab/retention_words.json')).get(name); w = RW or json.load(open(LF + '/words.json')); st = stories.REELS[name]; fix = {} if RW else {**stories.FIX, **st.get('fix', {})}; fr, cl, seg, words = [], [], [], []
     for i, (a, b) in enumerate(st['clips']):                               # tighten long breaths inside a clip
         q = [x for x in w if a - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b]; c = [[a, b]]
         for x, y in zip(q, q[1:]):
@@ -23,7 +23,7 @@ def load(name, design=True):
             if y[0] - x[1] > .62: c[-1][1] = x[1] + .16; c.append([y[0] - .12, b])
         for a_, b_ in c:
             fa, fb = round(a_ * F), round(b_ * F); n0 = len(fr); fr += range(fa, fb); cl += [len(seg)] * (fb - fa); seg.append((n0, fa, fb, i))
-            words += [((n0 + x[0] * F - fa) / F, (n0 + min(x[1], b_) * F - fa) / F, {**stories.FIX, **st.get('fix', {})}.get(x[2], x[2])) for x in q if a_ - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b_]
+            words += [((n0 + x[0] * F - fa) / F, (n0 + min(x[1], b_) * F - fa) / F, fix.get(x[2], x[2])) for x in q if a_ - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b_]
     h = np.load(LF + '/head.npz')['h']; fr = np.array(fr); hx = np.zeros(len(fr)); md = np.zeros(len(fr))
     for n0, fa, fb, i in seg: q = h[fa:fb, 0]; k = np.hanning(49); sm = np.convolve(np.pad(q, 24, 'edge'), k / k.sum(), 'valid'); hx[n0:n0 + fb - fa] = sm; md[n0:n0 + fb - fa] = np.median(q)
     R.update(name=name, fr=fr, cl=np.array(cl), seg=seg, words=words, n=len(fr), len=len(fr) / F, hx=hx, md=md, top=h[fr, 1], title=st['title']); CAM.clear(); M.SHOTS.clear(); M.ROOM.clear(); M.PUSH.clear()
