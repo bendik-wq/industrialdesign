@@ -132,6 +132,9 @@ def tumble(X0, V0, H, t0, tl, pw, walls, seconds, goal, g=33., rate=96, sub=4, f
             r = P[i, 0]; rest[i] = rest[i] + dt if V[i, 0] ** 2 + V[i, 1] ** 2 + (V[i, 2] * r) ** 2 < .05 else 0.
     return out, hit
 
+def settle(*a, **k):
+    """tumble() for a few loose boxes without goals: X0, V0, H, walls, seconds -> (frames, n, 3)"""
+    X0, V0, H, walls, sec = a; n = len(X0); T, _ = tumble(np.asarray(X0, float), np.asarray(V0, float), np.asarray(H, float), np.zeros(n), np.ones(n), np.ones(n), np.asarray(walls, float), sec, np.zeros((n, 3)), **{**dict(up=0., damp=.2), **k}); T[0] = np.asarray(X0, np.float32); return T
 def courses(n, W, rows, h, seed=0, gap=.014, wild=.12):
     """a wall of n boxes in even courses: k and k + 1 to a course by turns, no two alike. -> goal (n, 3) and half sizes, from the bottom up"""
     g = np.random.default_rng(seed); k = [(n * (r + 1)) // rows - (n * r) // rows for r in range(rows)]; G_, H = [], []
@@ -158,13 +161,13 @@ class View:
     """the camera of the game: world point (x, z) -> frame pixel. k = size, (wx, wz) is shown at room point (rx, rz)"""
     def __init__(s, k=1., w=(0., 0.), r=(0., 0.)): s.k, s.w, s.r = k, np.asarray(w, float), np.asarray(r, float)
     def px(s, P): P = np.asarray(P, float).reshape(-1, 2); q = (P - s.w) * s.k + s.r; return np.c_[M.W / 2 + q[:, 0] * Z, M.H / 2 - q[:, 1] * Z]
-def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apart=None, col=RED, mortar=False):
+def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apart=None, col=RED, mortar=False, full=1.18):
     """many blocks in one go. X = (n, 3) x, z, turn; H = half sizes; tone 0..1 = how bright each one is (0 = not drawn). apart = True where a block may overlap others (flying ones): those are drawn one by one"""
     ok = np.isfinite(X[:, 0]) & (tone > .02); q0 = v.px(X[:, :2]); m = 200 * v.k; ok &= (q0[:, 1] > -m) & (q0[:, 1] < M.H + m) & (q0[:, 0] > -m) & (q0[:, 0] < M.W + m); i = np.flatnonzero(ok)
     if not len(i): return
     n = len(i); co, si = np.cos(X[i, 2]), np.sin(X[i, 2]); hx, hz = H[i, 0] - inset, H[i, 1] - inset; g = _DU2[(i * 7 + seed + c.v * 131) % len(_DU2)] * .010; C_ = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float); L = np.stack([C_[None, :, 0] * hx[:, None], C_[None, :, 1] * hz[:, None]], -1) + g
     def turn(L): x, z = L[..., 0], L[..., 1]; return np.stack([q0[i, 0][:, None] + (co[:, None] * x - si[:, None] * z) * m, q0[i, 1][:, None] - (si[:, None] * x + co[:, None] * z) * m], -1)
-    B = turn(L); G_, wd = word(text); s = np.minimum(hz * 1.18, hx * 1.62 / wd); T_ = [turn(np.repeat(a[None], n, 0) * s[:, None, None]) for a in G_]; big = s * m > 9; lv = np.clip(np.round(tone[i] * 12), 1, 12).astype(int); free = np.zeros(n, bool) if apart is None else apart[i]
+    B = turn(L); G_, wd = word(text); s = np.minimum(hz * full, hx * (1.62 if full < 1.3 else 1.8) / wd); T_ = [turn(np.repeat(a[None], n, 0) * s[:, None, None]) for a in G_]; big = s * m > 9; lv = np.clip(np.round(tone[i] * 12), 1, 12).astype(int); free = np.zeros(n, bool) if apart is None else apart[i]
     M_ = turn(np.stack([C_[None, :, 0] * (H[i, 0] + .05)[:, None], C_[None, :, 1] * (H[i, 1] + .05)[:, None]], -1)) if mortar else None
     def f(im):
         K = c.K * 16; I = lambda a: np.ascontiguousarray(np.round(a * K).astype(np.int32)); th = max(1, int(round(w * min(2.2, v.k ** .6) * c.K))); B_ = I(B); T2 = [I(a) for a in T_]
@@ -216,9 +219,9 @@ def figure(c, v, P, size=1., col=WH, w=None, at=(0., 0.), paper=CARD, face=True,
             if o > .15: c.fill(X(np.c_[e[0] + ew * np.cos(t), e[1] + eh * np.sin(t)]), cc)
             else: c.pen(X([e + (-.15, 0), e + (0, -.05), e + (.15, 0)]), cc, w * .62, seed=seed + 7, wob=.3)
             b = J['brow'][0]
-            if abs(b) > .05 and r > 40: y = e + (0, .36); c.pen(X([y + (-.17, .10 * b * s), y + (.17, -.10 * b * s)]), cc, w * .62, seed=seed + 8 + s, wob=.3)
+            if abs(b) > .05 and r > 40: y = e + (0, .37 + .05 * (b < 0)); c.pen(X([y + (-.12, .085 * b * s), y + (.12, -.085 * b * s)]), cc, w * .42, seed=seed + 8 + s, wob=.3)
         u = J['mouth'][0]
-        if abs(u) > .05 and r > 40: y = np.array((.36 + lk[0] * .14, -.56)); c.pen(X([y + (-.17, .09 * u), y + (0, -.06 * u), y + (.17, .09 * u)]), cc, w * .62, seed=seed + 11, wob=.3)
+        if abs(u) > .05 and r > 62: y = np.array((.36 + lk[0] * .14, -.56)); c.pen(X([y + (-.17, .09 * u), y + (0, -.06 * u), y + (.17, .09 * u)]), cc, w * .62, seed=seed + 11, wob=.3)
     L(*_soft(q['sh'], q['er'], q['hr']), k_=.92, s=6); return q
 def _chaikin(P, n=2):
     for _ in range(n): a, b = P[:-1], P[1:]; q = np.empty((2 * len(a), 2)); q[0::2], q[1::2] = .75 * a + .25 * b, .25 * a + .75 * b; P = np.r_[q, q[:1]]
