@@ -408,7 +408,7 @@ _MEM = {}
 def _pal(cols): return np.array(cols, np.float64)
 def solve(c, items, w=14., fog=(1e3, 2e3, 1.), wmin=3.6, wmax=2.2, tol=.03, cull=True):
     """geometry -> buffers + capsules for this camera. Everything that does not depend on the picture size, so it is kept for the next pass of the same frame"""
-    A = np.ascontiguousarray(c.cr @ c.oR); b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2, M.H / 2; h, wd = int(round(M.H * RS)), int(round(M.W * RS)); zb = np.zeros((h, wd), np.float64); ib = np.full((h, wd), -1, np.int32); base = 0; J = []; mk = [i for i in items if 'marks' in i]
+    A = np.ascontiguousarray(c.cr @ c.oR); b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2 + c.pp[0], M.H / 2 + c.pp[1]; h, wd = int(round(M.H * RS)), int(round(M.W * RS)); zb = np.zeros((h, wd), np.float64); ib = np.full((h, wd), -1, np.int32); base = 0; J = []; mk = [i for i in items if 'marks' in i]
     for it in items:
         if 'marks' in it: continue
         m = model(it['name']); V, PM = m.verts(it['t'], it['verts']); PM = np.tile(np.eye(3, 4), (m.np, 1, 1)) if PM is None else PM.copy(); IM = np.ascontiguousarray(it['M'], np.float64); ni = len(IM); hide = np.zeros(m.np, np.bool_)
@@ -468,7 +468,7 @@ def look(c, eye, at, fov=1., roll=0.):
 def crowd(c, P, names, yaw=0., scale=1., p=1., dim=1., near=(26., 70., 230.), size=4., mark=.2, seed=None, col=None, fog=(60., 420., .4), mats=None, wmark=5, **kw):
     """one world of N copies, only the near ones detailed: names = models from rich to simple, near = distances at which the next simpler one takes over; past the last one each is a small plus.
     returns (items for draw(), number on screen)"""
-    P = np.asarray(P, float); n = len(P); A = c.cr @ c.oR; b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); d = P @ A.T + b; sc = np.broadcast_to(np.asarray(scale, float), n); pp = np.broadcast_to(np.asarray(p, float), n); dm = np.broadcast_to(np.asarray(dim, float), n); F = M.Z * M.D * c.cf; y = np.maximum(d[:, 1], .1); x_, z_ = d[:, 0] / y * F, d[:, 2] / y * F; m = size * sc / y * F * 1.3; on = (d[:, 1] > -size) & (np.abs(x_) < M.W / 2 + m) & (np.abs(z_) < M.H / 2 + m) & (pp > 0) | (d[:, 1] > -size) & (d[:, 1] < size * 2) & (pp > 0); e = d[:, 1] / sc / c.cf; I = []; lo = -1e9; sd = zlib.crc32(names[0].encode()) % 97 if seed is None else seed; ya = np.broadcast_to(yaw, n)
+    P = np.asarray(P, float); n = len(P); A = c.cr @ c.oR; b = c.cr @ (c.oP - c.oR @ c.oP - c.cp); d = P @ A.T + b; sc = np.broadcast_to(np.asarray(scale, float), n); pp = np.broadcast_to(np.asarray(p, float), n); dm = np.broadcast_to(np.asarray(dim, float), n); F = M.Z * M.D * c.cf; y = np.maximum(d[:, 1], .1); x_, z_ = d[:, 0] / y * F + c.pp[0], d[:, 2] / y * F - c.pp[1]; m = size * sc / y * F * 1.3; on = (d[:, 1] > -size) & (np.abs(x_) < M.W / 2 + m) & (np.abs(z_) < M.H / 2 + m) & (pp > 0) | (d[:, 1] > -size) & (d[:, 1] < size * 2) & (pp > 0); e = d[:, 1] / sc / c.cf; I = []; lo = -1e9; sd = zlib.crc32(names[0].encode()) % 97 if seed is None else seed; ya = np.broadcast_to(yaw, n)
     for nm, hi in zip(names, near):
         k = np.flatnonzero(on & (e >= lo) & (e < hi)); lo = hi
         if len(k): T = places(P[k], ya[k], sc[k]) if mats is None else mats[k]; it = item(nm, at=T, p=pp[k], dim=dm[k], col=col, **kw); it['seed'] = sd + k * 7.3; I.append(it)

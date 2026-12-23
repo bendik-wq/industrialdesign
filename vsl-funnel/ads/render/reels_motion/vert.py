@@ -9,13 +9,16 @@ os.environ['VERT'] = '1'; HERE = os.path.dirname(os.path.abspath(__file__)); sys
 import cv2, json, numpy as np
 import motion as M; from motion import ease, lerp, shot
 import stories
-cv2.setNumThreads(1); LF, F = M.LF, M.F; HEADF = 352                       # final.wav frame = clean frame + 352 (the film's intro)
+cv2.setNumThreads(1); LF, F = M.LF, M.F; HEADF = int(os.environ.get('HEADF', 352))     # final.wav frame = clean frame + 352 (the sellers film's intro); 0 for a reel with its own folder (shoot.py)
+OWN = json.load(open(LF + '/story.json')) if os.path.exists(LF + '/story.json') else None; import stage; LIVE = stage.KIND == 'live'; M.DRIFT = 0. if LIVE else 1.
 S0 = 1.78                                                                  # canvas px per source px when his picture fills the frame
 FONT = HERE + '/../../remotion/public/fonts/Inter-700.ttf'; CEN = {'fucking': 'f*cking', 'fuck': 'f*ck', 'fucked': 'f*cked', 'shit': 'sh*t', 'shitty': 'sh*tty'}
 R = {}; CAM = []; CAPY = []
 def cam(t, s, x=.5, d=.8): """from reel second t the camera moves in d seconds to size s (1.78 = close, 1.35 = half, 1.0 = wide with 8 units of set above him, .84 = far) with his head at x (0..1 across). d=0 cuts"""; CAM.append((t, s, x, d))
 def load(name, design=True):
-    RW = json.load(open(HERE + '/../lab/retention_words.json')).get(name); w = RW or json.load(open(LF + '/words.json')); st = stories.REELS[name]; fix = {} if RW else {**stories.FIX, **st.get('fix', {})}; fr, cl, seg, words = [], [], [], []
+    if OWN and OWN['name'] == name: RW = json.load(open(LF + '/words_exact.json')).get(name) if os.path.exists(LF + '/words_exact.json') else None; w = RW or json.load(open(LF + '/words.json')); st = dict(title=OWN['title'], clips=[c[:2] for c in OWN['clips']])
+    else: RW = json.load(open(HERE + '/../lab/retention_words.json')).get(name); w = RW or json.load(open(LF + '/words.json')); st = stories.REELS[name]
+    fix = {} if RW else {**stories.FIX, **st.get('fix', {})}; fr, cl, seg, words = [], [], [], []
     for i, (a, b) in enumerate(st['clips']):                               # tighten long breaths inside a clip
         q = [x for x in w if a - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b]; c = [[a, b]]
         for x, y in zip(q, q[1:]):
@@ -62,10 +65,11 @@ def view(T):
     y0 = 3840 - 2160 * s; return np.array([[s, 0, x * 2160 - hx * s], [0, s, y0 + (z - 1) * 900 * (1 - w)], [0, 0, 1.]])
 def viewr(T):
     v = view(T); s = v[0, 0]
-    if s >= S0: return v
+    if s >= S0 or LIVE: return v
     x = camera(T)[1]; i = _i(T); hx = (x * 2160 - v[0, 2]) / s; r = S0 * (s / S0) ** .55; hz = v[1, 2] + 760 * s; return np.array([[r, 0, x * 2160 - hx * r], [0, r, hz - 760 * r], [0, 0, 1.]])
 def frame(im, m, T, K):
     """im, m = the source picture and his cut-out at any size (16:9)"""
+    if LIVE: M.office().live(im, m, T)
     if m is not None: m = alone(m, srcf(T), im)
     if m is not None and wide(T) > 0:                                      # where his hair or a raised hand leaves the top of the picture it melts into the dark instead of ending in a line
         h = m.shape[0]; col = cv2.GaussianBlur(cv2.dilate(m[:max(2, h // 300)].max(0)[None], np.ones((1, m.shape[1] // 14 | 1), np.uint8)), (0, 0), m.shape[1] / 160)[0] * wide(T)
@@ -77,7 +81,7 @@ def frame(im, m, T, K):
     im = cv2.warpAffine(im, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); busy = needs(T); m = cv2.warpAffine(m, np.float32(A[:2]), sz, flags=cv2.INTER_LINEAR) if busy else None
     im = M.compose(im, m, T, K); return im if any(a <= T < b for a, b in MUTE) else caption(im, T, K)
 def needs(T): return wide(T) > 0 or M.lit(T) > .004 or any(s['t0'] <= T <= s['t1'] + .45 for s in M.SHOTS)
-GUESTS = [(22054, 22079)]                                                   # source frames in which somebody walks through the office behind him: the cut-out may only hold his own outline, taken from the clean frames before and after
+GUESTS = [] if OWN else [(22054, 22079)]                                                   # source frames in which somebody walks through the office behind him: the cut-out may only hold his own outline, taken from the clean frames before and after
 _GU = {}
 def alone(m, f, im):
     for a, b in GUESTS:
@@ -127,7 +131,13 @@ def sound(a=0, b=None):
     """his voice for reel frames a..b, cut to the sample, 6 ms fades at the joins -> int16 (n, ch), rate"""
     w = wave.open(LF + '/final.wav'); sr, ch = w.getframerate(), w.getnchannels(); assert w.getsampwidth() == 2; o = []; pos = lambda f: round((f + HEADF) * 1001 / 24000 * sr); t0 = 0
     for n0, fa, fb, _ in R['seg']:
-        n = round((n0 + fb - fa) * 1001 / 24000 * sr) - round(n0 * 1001 / 24000 * sr); w.setpos(pos(fa)); q = np.frombuffer(w.readframes(n), np.int16).reshape(-1, ch).astype(np.float32); k = int(.006 * sr); r = np.linspace(0, 1, k)[:, None]; q = q.copy(); q[:k] *= r; q[-k:] *= r[::-1]; o.append(q)
+        n = round((n0 + fb - fa) * 1001 / 24000 * sr) - round(n0 * 1001 / 24000 * sr)
+        if OWN: k = int(.016 * sr); p0 = pos(fa); w.setpos(max(0, p0 - k)); q = np.frombuffer(w.readframes(n + 2 * k), np.int16).reshape(-1, ch).astype(np.float32); q = np.pad(q, ((max(0, k - p0), 0), (0, 0)))[:n + 2 * k]; q = np.pad(q, ((0, n + 2 * k - len(q)), (0, 0))); r = np.sin(np.linspace(0, np.pi / 2, 2 * k))[:, None]; q = q.copy(); q[:2 * k] *= r; q[-2 * k:] *= r[::-1]; o.append((q, k)); continue
+        w.setpos(pos(fa)); q = np.frombuffer(w.readframes(n), np.int16).reshape(-1, ch).astype(np.float32); k = int(.006 * sr); r = np.linspace(0, 1, k)[:, None]; q = q.copy(); q[:k] *= r; q[-k:] *= r[::-1]; o.append(q)
+    if OWN:
+        z = np.zeros((sum(len(q) - 2 * k for q, k in o) + 2 * o[0][1], ch), np.float32); p = 0
+        for q, k in o: z[p:p + len(q)] += q; p += len(q) - 2 * k
+        o = [z[o[0][1]:-o[0][1]]]
     o = np.concatenate(o); b = R['n'] if b is None else b; return o[round(a * 1001 / 24000 * sr):round(b * 1001 / 24000 * sr)].clip(-32768, 32767).astype(np.int16), sr
 def wav(path, a=0, b=None): q, sr = sound(a, b); w = wave.open(path, 'wb'); w.setnchannels(q.shape[1]); w.setsampwidth(2); w.setframerate(sr); w.writeframes(q.tobytes()); w.close()
 def proxies(a, n):

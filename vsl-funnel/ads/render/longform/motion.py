@@ -14,6 +14,8 @@ CLIP0 = lambda T: 0                           # first source frame of the runnin
 VIEW = lambda T: np.eye(3)                    # source pixels -> canvas pixels, him
 VIEWR = lambda T: np.eye(3)                   # the same for the room behind him (moves less than he does: true parallax)
 WIDE = lambda T: 0.                           # 0 = the raw picture is the background, 1 = the rebuilt room is
+LIFT = 1.                                     # how much light the dark set keeps; a dim garage needs more than a white office (stage.json "lift")
+DRIFT = 1.                                    # the drawn world's slow breathing; 0 where ink is nailed to real streets (stage.py, kind live)
 HOOKS = dict(room=[], ink=[], final=[])       # finishing passes f(img, ctx) -> img: room = before the ink, ink = after it and still behind him, final = everything. ctx: T K L size depth normal matte light lamps fx plate him
 WH, GRN, RED, CARD = (248, 252, 252), (128, 226, 70), (62, 74, 255), (19, 15, 12)      # BGR, the only colours: white = the thing, green = yes/money/gain, red = no/loss, card = dark paper
 SHOTS, PUSH = [], []; FX = os.environ.get('FX', '1') == '1'
@@ -75,12 +77,12 @@ def head(t):
     if VERT: v = VIEW(t); a = np.array((v[0, 0] * a[0] + v[0, 2], v[1, 1] * a[1] + v[1, 2], v[0, 0] * a[2] + v[0, 2], v[0, 0] * a[3] + v[0, 2]))
     return dict(x=float(a[0]), top=float(a[1]), left=float(a[2]), right=float(a[3]), y=float(a[1] + (a[3] - a[2]) * .75))
 class Canvas:
-    def __init__(s, im, T, K, v=None): s.im, s.T, s.K, s.v, s.later, s.q, s.n, s.tips = im, T, K, int(T * 4) % 3 if v is None else v, [], None, 0, []; s.fx = []; s.orbit(); s.cam(); s.nofront = False
+    def __init__(s, im, T, K, v=None): s.im, s.T, s.K, s.v, s.later, s.q, s.n, s.tips = im, T, K, int(T * 4) % 3 if v is None else v, [], None, 0, []; s.fx = []; s.pp = (0., 0.); s.k1 = 0.; s.orbit(); s.cam(); s.nofront = False
     # -- camera for the drawings (his footage never moves with it: that is what makes the parallax)
     def cam(s, pos=(0, 0, 0), yaw=0., pitch=0., fov=1.): s.cp, s.cr, s.cf = np.array((pos[0], pos[1] - D, pos[2]), float), rot(yaw, pitch).T, fov
     def orbit(s, yaw=0., pitch=0., pivot=(0, 3., -.4)):
         """swing the whole drawn world round a point behind him while he stays put (bullet time, or a slow drift)"""
-        s.oy, s.op_ = yaw + .02 * math.sin(s.T * .41), pitch + .007 * math.sin(s.T * .29 + 1); s.oR = rot(yaw=yaw + .02 * math.sin(s.T * .41), pitch=pitch + .007 * math.sin(s.T * .29 + 1)); s.oP = np.array(pivot, float)
+        s.oy, s.op_ = yaw + .02 * DRIFT * math.sin(s.T * .41), pitch + .007 * DRIFT * math.sin(s.T * .29 + 1); s.oR = rot(yaw=s.oy, pitch=s.op_); s.oP = np.array(pivot, float)
     # -- finishing effects, applied to the room and the ink, never to him
     def cam3(s, pos): """room point -> x right, y down, z away from the lens"""; d = ((np.asarray(pos, float) - s.oP) @ s.oR.T + s.oP - s.cp) @ s.cr.T; return np.array((d[0], -d[2], d[1]))
     def shock(s, pos, age, amp=1., col=WH):
@@ -97,7 +99,7 @@ class Canvas:
     def px(s, p):
         """room points -> frame pixels"""; return s._p(p)[0]
     def _p(s, p):
-        d = ((np.asarray(p, float).reshape(-1, 3) - s.oP) @ s.oR.T + s.oP - s.cp) @ s.cr.T; y = np.maximum(d[:, 1], .4); k = D / y * s.cf; return np.stack([W / 2 + d[:, 0] * Z * k, H / 2 - d[:, 2] * Z * k], 1), y
+        d = ((np.asarray(p, float).reshape(-1, 3) - s.oP) @ s.oR.T + s.oP - s.cp) @ s.cr.T; y = np.maximum(d[:, 1], .4); k = D / y * s.cf; k = k * (1 + s.k1 * np.minimum(1.2, (d[:, 0] ** 2 + d[:, 2] ** 2) / y ** 2)) if s.k1 else k; return np.stack([W / 2 + s.pp[0] + d[:, 0] * Z * k, H / 2 + s.pp[1] - d[:, 2] * Z * k], 1), y
     def scale(s, p): """how big a unit looks at p, 1 = full size"""; return float(D / s._p(p)[1][0] * s.cf)
     @contextlib.contextmanager
     def front(s):
@@ -281,7 +283,7 @@ _DU = np.random.default_rng(11).random((46, 7))
 ROOM = []                                     # (from, to, fn(T) -> dict(peel=, yaw=, pitch=, dolly=, side=, atom=)): what the office itself is doing, set in acts/moves.py
 _R = {}
 def office():
-    if 'r' not in _R: import room; _R['r'] = room.Room()
+    if 'r' not in _R: import stage; _R['r'] = stage.make(); globals()['LIFT'] = float(stage.ST.get('lift', 1.)) if stage.ST else 1.
     return _R['r']
 def room_state(T):
     d = dict(peel=0., yaw=0., pitch=0., dolly=0., side=0., atom=0.)
@@ -313,7 +315,7 @@ def compose(im, m, T, K):
         if wide > 0 and L < .996: day = O.view(f, buf=False, size=(w, h), V=vr, **kw)[0]; y0 = max(0., vr is not None and VIEW(T)[1, 2] * K); q = np.clip((np.arange(h, dtype=np.float32) - y0) / (90 * K), 0, 1) * (1 - wide); q = np.repeat(np.float32(q)[:, None], w, 1); r_ = np.repeat(np.float32(np.clip((y0 + 60 * K - np.arange(h)) / (520 * K), 0, 1))[:, None], w, 1); day = cv2.blendLinear(cv2.GaussianBlur(day, (0, 0), 34 * K), day, r_, 1 - r_) if y0 > 0 else day; base = day if wide >= 1 else cv2.blendLinear(im, day, q, 1 - q)     # above his picture there is only the rebuilt room
         else: base = im
         sm = cv2.addWeighted(cv2.GaussianBlur(sm, (0, 0), 1.2 + 5.2 * L), .7 * L, cv2.GaussianBlur(sm, (0, 0), 1.2), 1 - .7 * L, 0)
-        dk = cv2.LUT(cv2.transform(sm, _M), _CURVE).astype(np.float32); void = max(st['peel'], st['atom'], *[f_[1] for f_ in fx if f_[0] == 'void'], 0.)
+        O_ = LIFT; dk = cv2.LUT(cv2.transform(sm, _M), _CURVE).astype(np.float32); dk = dk * O_ if O_ != 1 else dk; void = max(st['peel'], st['atom'], *[f_[1] for f_ in fx if f_[0] == 'void'], 0.)
         # light: ink shines by its colour, big masses are held back
         light = np.clip(I.astype(np.float32) - 26, 0, 255); ink = np.minimum(1, light.max(2) / 60)
         for x, y, wd, col in tips: cv2.circle(light, (int(x / 8), int(y / 8)), max(2, int(wd / 5)), tuple(float(v) * 2.2 for v in col), -1, cv2.LINE_AA)

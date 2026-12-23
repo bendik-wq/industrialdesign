@@ -4,7 +4,7 @@
     python3 retention_edges.py snap A B              best edges for a clip that should hold the words between A and B
 Time in $LF/final.wav = clean time + 14.681 s. Needs $LF/env.sh."""
 import json, os, sys, wave, numpy as np
-LF = os.environ['LF']; HERE = os.path.dirname(os.path.abspath(__file__)); OFF = 352 * 1001 / 24000; HOP = .005
+LF = os.environ['LF']; HERE = os.path.dirname(os.path.abspath(__file__)); OFF = int(os.environ.get('HEADF', 352)) * 1001 / 24000; HOP = .005
 def env():
     p = LF + '/lab/retention/env.npy'
     if not os.path.exists(p):
