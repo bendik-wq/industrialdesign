@@ -65,7 +65,8 @@ def stroke(c, q, w, col=WH, p=1., p0=0., seed=0, boil=1.):
         k = c.K * 16; a, b = np.round(A * k).astype(np.int32), np.round(B * k).astype(np.int32); m = 14
         for i in range(0, n - 1, m): j = min(n, i + m + 2); cv2.fillPoly(im, [np.ascontiguousarray(np.r_[a[i:j], b[i:j][::-1]])], col, cv2.LINE_AA, 4)          # short pieces, so a stroke may cross itself
         for i in (0, -1): cv2.circle(im, (int(x[i] * k), int(y[i] * k)), max(1, int(ww[i] / 2 * k)), col, -1, cv2.LINE_AA, 4)
-    c._do(f)
+    c._do(f); LOG = getattr(type(c), 'LOG', None)                          # lab/flow_meter.py listens here
+    if LOG is not None: LOG.append(('pen', seed, q, float(p0), float(min(1, p)), float(np.mean(w)), col, c.q is not None))
     if .02 < p < .985 and T * p > 40: c.tips.append((*tip, 14, col))
 class Text:
     """a line of writing made of strokes. size = cap height in units. .w = width, .L = letters: dict(ch, x (left edge), adv, i, word, S=[(P, w)])"""
@@ -192,7 +193,8 @@ def _eye(c, q, r, look, lid=0., wide=1., col=WH, mood=1.):
     r = r * wide
     if lid > .86:
         u = np.linspace(-1, 1, 9); c.pen(np.c_[q[0] + u * r * 1.05, q[1] + mood * r * .5 * (1 - u * u) - mood * r * .1], col, r * .42, seed=3); return
-    a = np.linspace(0, 2 * pi, 26); e = np.c_[np.cos(a), np.sin(a)]; c.fill(q + e * r * 1.24, CARD); z = e.copy(); z[:, 1] = np.maximum(z[:, 1], -1 + 2 * lid); c.fill(q + z * r, col); p = np.array((look[0], -look[1])) * r * .46; pp = e * r * .47 + p; pp[:, 1] = np.maximum(pp[:, 1], r * (-1 + 2 * lid)); c.fill(q + pp, CARD)
+    a = np.linspace(0, 2 * pi, 26); e = np.c_[np.cos(a), np.sin(a)]; z = e.copy(); z[:, 1] = np.maximum(z[:, 1], -1 + 2 * lid); c.fill(q + z * r * 1.24, CARD); c.fill(q + z * r, col); p = np.array((look[0], -look[1])) * r * .46; pp = e * r * .47 + p; pp[:, 1] = np.maximum(pp[:, 1], r * (-1 + 2 * lid)); c.fill(q + pp, CARD)
+    if lid > .12: h = math.sqrt(max(0, 1 - (-1 + 2 * lid) ** 2)); c.pen([(q[0] - r * h * 1.12, q[1] + r * (-1 + 2 * lid)), (q[0] + r * h * 1.12, q[1] + r * (-1 + 2 * lid))], col, r * .3, seed=4)
 def aitch(c, pos, s=1., look=(0, 0), lid=0., wide=1., brow=.5, browz=0., mouth=.5, open_=0., bow=0., sq=1., lean=0., dist=None, S=.8, lift=.3, leg=.42, hands=None, col=WH, R=None, d=1, p=1., eyes=1., toe=False, yaw=0., feet=None, arms=.5):
     """THE CHARACTER: the letter H. Its two uprights carry the eyes, its crossbar is the mouth. Every line in this story starts with it (HOPE, HI, HOW, HAVE).
     pos = the ground under it. s = cap height. look = where it looks (-1..1). brow + worried, - sure. mouth -1..1. bow = bends over (radians, to its front d). sq = squash/stretch. dist = distance walked (moves the feet). leg = length of the legs (0 = just the letter). hands = [(x, z) or None, ...] targets in units of s from the feet. returns useful points"""
@@ -217,7 +219,7 @@ def aitch(c, pos, s=1., look=(0, 0), lid=0., wide=1., brow=.5, browz=0., mouth=.
             if h is None: continue
             a = tf([((.2, .66)[i], .40)])[0]; A = limb(a, h, max(arms, math.hypot(*(np.array(h) - a)) * 1.03), (1 if i == 0 else -1)); dr(A, .062, 30 + i); Hn.append(rm(np.array([h]))[0])
     return dict(eyes=E, hands=Hn, top=rm(tf([(.42, 1.3)]))[0], head=rm(tf([(.42, .6)]))[0])
-def doll(c, pos, s=1., d=1, spine=0., tilt=0., crouch=0., feet=((-.22, 0), (.22, 0)), hands=((-.5, .95), (.5, .95)), look=(0, 0), brow=0., lid=0., mouth=None, tie=False, hair=0, col=WH, w=15, elbow=(1, -1), sit=False, eyes=True, back_=None, hr=.33):
+def doll(c, pos, s=1., d=1, spine=0., tilt=0., crouch=0., feet=((-.22, 0), (.22, 0)), hands=((-.5, .95), (.5, .95)), look=(0, 0), brow=0., lid=0., mouth=None, tie=False, hair=0, col=WH, w=15, elbow=(1, -1), sit=False, eyes=True, back_=None, hr=.42):
     """a person in a dozen lines, 3.1 units tall at s=1. spine = curl of the back (+ hangs forward to d), tilt = the head on its neck, crouch lowers the hips, hands and feet are targets from the ground point (x to its front). hair 1 = tidy parting (owner), 2 = a loose strand (sender). back_ = fn called after the legs and before the body, to put something behind it"""
     pos = np.asarray(pos, float); hipz = 1.02 - crouch; hip = np.array((-.10 * abs(spine) * 1.2, hipz)); th = np.linspace(0, 1, 8); ang = spine * th; st = np.c_[np.sin(ang), np.cos(ang)] * (1.0 / 7); sp = hip + np.r_[[(0, 0)], np.cumsum(st[1:], 0)]; ne = sp[-1]; a2 = spine + tilt; hd = ne + np.array((sn(a2), cs(a2))) * (hr + .04)
     rm = lambda P: np.asarray(pos) + np.c_[np.asarray(P)[:, 0] * s * d, np.zeros(len(P)), np.asarray(P)[:, 1] * s]; W_ = w * (.5 + .5 * s); L = lambda P, k=1., sd=0: c.path(rm(np.asarray(P, float)), col, W_ * k, seed=sd)
@@ -231,14 +233,14 @@ def doll(c, pos, s=1., d=1, spine=0., tilt=0., crouch=0., feet=((-.22, 0), (.22,
     a = np.linspace(.4, .4 + 2 * pi, 30); H_ = hd + np.c_[np.cos(a), np.sin(a)] * hr; c.fill(c.px(rm(H_))); L(H_, 1, 48); u, v = np.array((cs(a2), -sn(a2))), np.array((sn(a2), cs(a2)))
     if hair == 1: L([hd + v * hr * .98 - u * hr * .55, hd + v * hr * 1.18 + u * .02, hd + v * hr * .82 + u * hr * .72], .9, 50); L([hd + v * hr * .98 - u * hr * .55, hd + v * hr * .55 - u * hr * .92], .9, 51)
     if hair == 2: L([hd + v * hr * 1.0, hd + v * hr * 1.35 + u * .10, hd + v * hr * 1.22 + u * .30], .75, 50); L([hd + v * hr * 1.0 - u * .06, hd + v * hr * 1.42 - u * .02], .7, 51)
-    if tie: t = sh + (.02, -.04); L([t, t + (.07, -.14), t + (.02, -.52), t + (-.06, -.42), t + (0, -.14)], .75, 52)
+    if tie: t = sh + (.03, -.02); q = np.array([t, t + (.12, -.16), t + (.16, -.60), t + (.04, -.72), t + (-.04, -.58), t + (.02, -.16), t]); c.fill(c.px(rm(q)), RED if tie == 2 else CARD); L(q, .7, 52)
     if eyes:
-        for i, x in enumerate((-.02, .20)):
-            e = hd + u * (x + look[0] * .06) + v * (.05 + look[1] * .07)
-            if lid > .8: L([e - u * .055 + v * .01, e - v * .025, e + u * .055 + v * .01], .7, 53 + i)
-            else: c.fill(c.px(rm([e + np.array((cs(b) * .042, sn(b) * .058 * (1 - lid))) for b in np.linspace(0, 6.28, 12)])), col)
-            if brow: g = 1 if i == 0 else -1; b = e + v * .15; L([b - u * .07 - v * brow * .045 * g, b + u * .07 + v * brow * .045 * g], .62, 55 + i)
-        if mouth is not None: m = hd - v * .15 + u * .10; L([m - u * .09 + v * mouth * .05, m - v * mouth * .03, m + u * .09 + v * mouth * .05], .65, 57)
+        for i, x in enumerate((-.10, .20)):
+            e = hd + u * (x + look[0] * .10) + v * (.02 + look[1] * .10)
+            if lid > .8: L([e - u * .08 + v * .02, e - v * .03, e + u * .08 + v * .02], .75, 53 + i)
+            else: c.fill(c.px(rm([e + np.array((cs(b) * .055, sn(b) * .085 * (1 - lid))) for b in np.linspace(0, 6.28, 12)])), col)
+            if brow: g = 1 if i == 0 else -1; b = e + v * .19; L([b - u * .095 - v * brow * .06 * g, b + u * .095 + v * brow * .06 * g], .7, 55 + i)
+        if mouth is not None: m = hd - v * .20 + u * (.05 + look[0] * .08); L([m - u * .11 + v * mouth * .06, m - v * mouth * .05, m + u * .11 + v * mouth * .06], .7, 57)
     return dict(hands=[None if h is None else rm([h])[0] for h in hands], head=rm([hd])[0], neck=rm([ne])[0], hip=rm([hip])[0])
 def marker(c, tip, ang=.9, s=1., col=RED, ln=2.6, lift=0.):
     """the visible pen, nib on `tip` (room point); ang = lean from upright to the right. lift raises it off the paper"""
@@ -295,3 +297,47 @@ def s_cam(c): return (c.cp - c.oP) @ c.oR + c.oP                              # 
 def _fillh(c, Q, col):
     def f(im): cv2.fillPoly(im, [np.ascontiguousarray(np.round(q * c.K * 16).astype(np.int32)) for q in Q], col, cv2.LINE_AA, 4)
     c._do(f)
+# ------------------------------------------------------------------ 7  plain captions, native look, better manners (drop-in for vert.caption)
+_WEAK = set("a an the of to and or but with for in on at from by as is are was were am i i'm we we're you your you've my it's its it that this these those how what if so just about because have has had like".split())
+def caption_groups(words, cen=None, most=22, cuts=(), keep=()):
+    """lines of 2 to 5 words cut where he breathes or where the sense breaks, never leaving 'of' or 'well' alone on screen. cuts = seconds of the clip cuts (never read across one), keep = phrases that must stay whole: [(from, to, [(word, from, to), ...])]"""
+    import re; cen = cen or {}; W = []; fix = lambda x: re.sub(r"[A-Za-z']+", lambda k: cen.get(k[0].lower(), k[0]), x)
+    for a, b, w in words:
+        w = w.strip()
+        if w[0] in ',-%' and W: W[-1] = (W[-1][0], b, W[-1][2] + w); continue
+        W.append((a, b, w))
+    n = len(W); stop = lambda i: bool(re.search(r'[.?!]$', W[i][2])); best = [0.] + [1e9] * n; frm = [0] * (n + 1); nm = [re.sub(r"[^a-z0-9$]", '', x[2].lower()) for x in W]; no = set()
+    for q in keep: q = [re.sub(r"[^a-z0-9$]", '', x.lower()) for x in q.split()]; no |= {i + k for i in range(n - len(q) + 1) if nm[i:i + len(q)] == q for k in range(1, len(q))}
+    hard = lambda k: W[k + 1][0] - W[k][1] > .5 or W[k + 1][0] - W[k][0] > .95 or stop(k) or any(W[k][0] + .02 < z <= W[k + 1][0] + .06 for z in cuts)
+    for j in range(1, n + 1):
+        for i in range(max(0, j - 5), j):
+            g = W[i:j]; t = ' '.join(x[2] for x in g); c = 0.
+            if j - i > 1 and (len(t) > most or any(hard(k) for k in range(i, j - 1))): continue
+            last = re.sub(r"[^a-z']", '', g[-1][2].lower()); end_ = j == n or hard(j - 1); dur = (W[j][0] if j < n else g[-1][1] + .4) - g[0][0]
+            c += 1.0 + .012 * (len(t) - 16) ** 2 * (len(t) < 16) + 2.2 * (last in _WEAK and not end_) - .6 * (g[-1][2][-1] in ',.?!') + 9. * max(0, .6 - dur) + 5. * sum(min(.3, W[k + 1][0] - W[k][1]) for k in range(i, j - 1)) + 1.2 * (j - i == 1 and not (end_ and (i == 0 or hard(i - 1)))) + 4 * (j in no) + .4 * sum(W[k][2][-1] == ',' for k in range(i, j - 1))
+            if best[i] + c < best[j]: best[j], frm[j] = best[i] + c, i
+    o = []; j = n
+    while j > 0: o.append((frm[j], j)); j = frm[j]
+    o = o[::-1]; G = []
+    for k, (i, j) in enumerate(o):
+        nx = W[o[k + 1][0]][0] if k + 1 < len(o) else W[-1][1] + .6; a = max(0., W[i][0] - .05); a = 0. if a < .3 else a; b = W[j - 1][1] + .45; b = nx - .05 if nx - b < .3 else b; ws = [(fix(x[2]), x[0], x[1]) for x in W[i:j]]; ws[-1] = (ws[-1][0].rstrip('.,'), *ws[-1][1:]); G.append((a, b, ws))
+    return G
+def captions(V, soon=.42, notes=(), keep=('see you later', 'you know')):
+    """vert.caption = type_ink.captions(vert). Same font, size and place as before. What changed: lines break on sense, words he has not said yet wait at `soon` strength and come up as he says them, so the eye rides his voice, and the shadow is tight.
+    notes = [('John', nth)]: that word gets crossed out by the pen the moment he drops it"""
+    C = {}
+    def caption(im, T, K):
+        if C.get('n') != V.R['name']: C.clear(); C.update(n=V.R['name'], g=caption_groups(V.R['words'], V.CEN, cuts=[a / M.F for a, *_ in V.R['seg'][1:]], keep=keep))
+        for a, b, ws in C['g']:
+            if not a <= T < b: continue
+            key = (a, K)
+            if key not in C:
+                from PIL import Image, ImageDraw, ImageFont; ft = ImageFont.truetype(V.FONT, round(116 * K)); sp = ft.getlength(' '); w, h = im.shape[1], int(280 * K); x = (w - sum(ft.getlength(t) for t, *_ in ws) - sp * (len(ws) - 1)) / 2; A, X = [], []
+                for t, *_ in ws: q = Image.new('L', (w, h)); ImageDraw.Draw(q).text((x, h / 2), t, font=ft, fill=255, anchor='lm'); A.append(np.asarray(q, np.float32) / 255); X.append((x, x + ft.getlength(t))); x += ft.getlength(t) + sp
+                q = np.max(A, 0); sh = np.clip(cv2.GaussianBlur(q, (0, 0), 7 * K) * .85 + cv2.GaussianBlur(q, (0, 0), 20 * K) * .7, 0, .62); C[key] = (A, sh[..., None], X)
+            A, sh, X = C[key]; al = np.max([m * (soon + (1 - soon) * ease((T - t0 + .05) / .10)) for m, (_, t0, _) in zip(A, ws)], 0)[..., None]; y = int(np.clip(V.capy(T) * K - al.shape[0] / 2, 0, im.shape[0] - al.shape[0])); im = im.copy(); r = im[y:y + al.shape[0]].astype(np.float32) * (1 - sh); im[y:y + al.shape[0]] = (r * (1 - al) + 255 * al + .5).astype(np.uint8)
+            for (t, t0, t1), (x0, x1) in zip(ws, X):
+                if any(t.lower().strip(',.?!') == q.lower() for q in notes) and T > t1: p = ease((T - t1) / .16); c = M.Canvas(im, T, K); u = np.linspace(0, 1, 14); stroke(c, np.c_[x0 - 10 * K + (x1 - x0 + 20 * K) * u, y + al.shape[0] / 2 + (6 - 10 * u + 5 * np.sin(u * 6)) * K] / K, np.full(14, 17.), RED, p)
+            break
+        return im
+    return caption
