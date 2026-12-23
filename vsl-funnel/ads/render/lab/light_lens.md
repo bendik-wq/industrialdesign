@@ -44,14 +44,19 @@ The target was 80 ms at 540x960. Single lamps and the row of lamps make it, the 
 - Hang every cue on a word with `at()`, never on a typed second. The story cut changed halfway through and only a few lines had to move.
 
 ## Checking light
-`flow_meter.py` does not see light. What found the real faults: average brightness of 24 room tiles per frame, looking for a tile that jumps in one frame. It found a lamp passing through the ceiling (62 grey levels in one frame; lamps now glide along under it). After that: no there-and-back flicker above 3 grey levels in the windows I tested, apart from the footage's own jump cuts and the edge of the tower's shadow sweeping up at 75.5 s (6). Tested: 3.2 to 5.6, 14 to 15.9, 27.2 to 28.7, 51 to 52.4, 58.6 to 59.8, 62.1 to 64.7, 74.8 to 76 s. Not the whole reel.
-Run `flow_meter.py` between two cuts (`flow_meter.py bragging 48.5 56.8`). Over a hard cut it counts the new picture as a POP, which drags the score down for no reason.
+`flow_meter.py` does not see light. What found the real faults: `lab/light_lens_check.py bragging 26.8 29.5` (average brightness of 24 room tiles per frame, looking for a tile that jumps and jumps back). It found two things the eye missed on stills:
+- a lamp passing through the ceiling: 62 grey levels in one frame. Lamps now glide along under it;
+- nine knife cuts with nine short lamps: a flicker of 20 grey levels. Now one lamp sweeps along all nine.
+
+Every drawn part of the reel has been checked: nothing goes there and back by more than 1 to 5 grey levels (5 = the lit windows of the tower sweeping past at 75.5 s), except 7 at 27.78 s, which is the jump cut in the footage. Single big steps are the switch-offs, on purpose.
+Run `flow_meter.py` between two cuts (`flow_meter.py bragging 48.5 56.8`). Over a hard cut it counts the new picture as a POP, which drags the score down for no reason. Scores that way: 86 to 100, ten shots.
 
 ## Tried and dropped
 - `echo()` (long exposure of a whole drawing): 26 copies of a tag make a net of lines, and it costs 100 ms and more. Trails of two or three points read better. It still works, use it for simple shapes.
 - Mirror image in a dark floor (`layer(mirror=)`): pretty, but it lands exactly under the captions.
 - Reflections in the back windows and the low wall: correct, and invisible. Drawings above eye level reflect out of the frame. Only the pillar shows anything.
 - Frosted or refracting glass as a transition: not built. No line in this reel asks for it.
+- A lamp per event. Several short lamps close together always flicker.
 - Four slow axes at once (tag, light, shadow, camera): messy. The camera now holds still while the light moves.
 
 ## Needs from the engine

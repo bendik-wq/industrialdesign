@@ -147,9 +147,10 @@ def structure(c, t):
             with LL.layer(c, p[1], cast=.9 * (1 - near)):
                 l = 1. if i == 0 else ease((T - CUT(i - 1)) / .3); r = 1. if i == 9 else ease((T - CUT(i)) / .3); fr = slice_(c, i, p, R, KS, col, l, r); tp = fr(0, max(z for _, z in slicepoly(i)) - .02); string(c, tp + A3(0, 0, TOP - tp[2] + p[1] * .7), tp, w=7, seed=700 + i)
         c.sort([(b[0], lambda b=b: one(*b)) for b in B])
+    kn = seg(T, CUT(0) - .1, CUT(8) + .45 - CUT(0)); LL.light(c, A3(O[0] + lerp(-1, 1, kn) * w * .45, -1.4, O[2] + .3), 6, LL.WARM, .42 * ease((T - CUT(0) + .3) / .45) * (1 - ease((T - CUT(8) - .15) / .7)), .4, him=False, cast=False)     # one lamp for all nine cuts: nine would flicker
     for j in range(9):                                                          # the knife is a point of light
         e = (T - CUT(j)) / .3
-        if 0 < e < 1.5: x = O[0] + (-TW / 2 + SW * (j + 1)) * KS; LL.run(c, [A3(x, .8, O[2] + KS * TH / 2 + .35), A3(x, .8, O[2] - KS * TH / 2 - .35)], e, WH, 13, tail=.5, lamp=.5 * (1 - ease((e - .8) / .5)), r=6, him=False, ink=False)
+        if 0 < e < 1.5: x = O[0] + (-TW / 2 + SW * (j + 1)) * KS; LL.run(c, [A3(x, .8, O[2] + KS * TH / 2 + .35), A3(x, .8, O[2] - KS * TH / 2 - .35)], e, WH, 13, tail=.5, lamp=0, ink=False)
     for i in range(10):                                                         # the focus walks from this year to the last one
         f = ease((T - FOC + .12 - .08 * i) / .3); b = B[i][0]
         if f > 0:
@@ -270,11 +271,11 @@ def lamps(c, T, S=1., off=None, on0=0., seller=True, draw=1., reach=0.):
     for i, x in enumerate(LX):
         last = i == 3; on = LL.click(T, on0 + .09 * i) * (LL.clunk(T, LOFF[i]) if not last else 1.); k = .16 + .84 * on; cc = tuple(v * k + 12 * (1 - k) for v in mix(WH, GRN, g * last)); d = lambda a, b=.35: cl((draw * 1.6 - a) / .6) if draw < 1 else 1.
         LL.light(c, P(x, LH_ + .1, y - .3), 7 * S, mix(LL.WARM, tuple(v * .6 + 90 for v in GRN), g * last), 1.5 * on * (1 + .5 * g * last), .22 * S, him=False, spot=(P(x, 0, y + .1), 12.5), haze=.95 / max(S, .5), steps=12, cast=False, reach=reach)
-        c.path([P(x, 9.6 if S > .99 else LH_ + 1.25), P(x, LH_ + .6)], cc, 7, d(0), seed=300 + i); c.path([P(x - .42, LH_), P(x - .16, LH_ + .55), P(x + .16, LH_ + .55), P(x + .42, LH_), P(x - .42, LH_)], cc, 11 * max(S, .6), d(.1), seed=310 + i)
+        c.path([P(x, lerp(LH_ + 1.25, 9.8, ease((S - .5) / .5))), P(x, LH_ + .6)], cc, 7, d(0), seed=300 + i); c.path([P(x - .42, LH_), P(x - .16, LH_ + .55), P(x + .16, LH_ + .55), P(x + .42, LH_), P(x - .42, LH_)], cc, 11 * max(S, .6), d(.1), seed=310 + i)
         no = ease((T - LOFF[i] + .40) / .24) if not last else 0.; shake = .09 * math.sin((T - LOFF[i]) * 24) * bump(T - LOFF[i] + .38, .4) if not last else 0.; take = ease((T - TAKE + .28) / .3) if last else 0.; a = lerp(lerp(.32, 1.45, no), 2.1, take); b = .3 * no + .5 * take
         man(c, P(x + shake, LZ), 1.08 * S, cc, ((-a, -a - b), (a, a + b)), .2, 13 * max(S, .55), seed=320 + i * 14, p=d(.2))
     if seller:                                                                  # it is he who walks from lamp to lamp with his price over his head
-        X = [x - 1.18 for x in LX]; K_ = [(K13 - .2, X[0] - 2.6), (LOFF[0] - .45, X[0]), (LOFF[0] + .06, X[0]), (LOFF[1] - .30, X[1]), (LOFF[1] + .06, X[1]), (LOFF[2] - .35, X[2]), (LOFF[2] + .1, X[2]), (TAKE - .28, X[3])]; xs = float(keys(T, *K_)); v = float(keys(T + .04, *K_) - keys(T - .04, *K_)) / .08; w = cl(abs(v) / 1.5); st = math.sin(xs * 4.6); yy = 1.2; give = ease((T - TAKE + .12) / .3); hop_ = .05 * abs(math.cos(xs * 4.6)) * w; col = mix(WH, GRN, g)
+        X = [x - 1.18 for x in LX]; K_ = [(K13 - .2, X[0] - 3.5), (LOFF[0] - .45, X[0]), (LOFF[0] + .06, X[0]), (LOFF[1] - .30, X[1]), (LOFF[1] + .06, X[1]), (LOFF[2] - .35, X[2]), (LOFF[2] + .1, X[2]), (TAKE - .28, X[3])]; xs = float(keys(T, *K_)); v = float(keys(T + .04, *K_) - keys(T - .04, *K_)) / .08; w = cl(abs(v) / 1.5); st = math.sin(xs * 4.6); yy = 1.2; give = ease((T - TAKE + .12) / .3); hop_ = .05 * abs(math.cos(xs * 4.6)) * w; col = mix(WH, GRN, g)
         a = lerp(2.35, .35, ease((T - TAKE - .12) / .4)); h = man(c, A3(xs, yy, LZ + hop_), 1.08, WH, ((-a, -a - .35 * cl(a - .4)), (a, a + .35 * cl(a - .4))), .2 + .34 * st * w, 13, seed=400, lean=.05 * w)
         with LL.layer(c, yy - .2, cast=.6): tag(c, A3(lerp(xs, LX[3], give), yy - .2, LZ + 3.02 + hop_ + .28 * bump(T - TAKE + .12, .32)), rot(roll=.03 * st * w), '$10M', .44, col, 1., col, 22, fill=g)
 def cloud(c, C, rx, rz, p=1., a=1., w=14):
@@ -297,7 +298,7 @@ def mind(c, t):
     hd = MS + A3(-.4, 0, 3.15)
     for i, (dx, dz, rr) in enumerate(((-.28, .18, .11), (-.62, .42, .17))): k = M.back(cl((T - MIND - .12 * i) / .3)) * (1 - ease((g - .15) / .4)); k > .02 and g < .8 and c.path([f(hd + A3(dx + math.cos(a) * rr * k, -.2, dz + math.sin(a) * rr * k)) for a in np.linspace(0, TAU, 14)], WH, 11 * k, seed=510 + i)
     pc = ease((T - MIND - .2) / .75)
-    if pc > 0: cloud(c, tgt + A3(0, 0, -.08 * Z), 2.0 * Z, 1.3 * Z, pc, ease((pc - .4) / .5) * (1 - ease(g * 1.6)), 14 * (1 - .9 * ease((g - .5) / .4)))
+    if pc > 0: cloud(c, tgt + A3(0, 0, -.08 * Z), 2.0 * Z, 1.3 * Z, pc, ease((pc - .4) / .5) * (1 - ease(g * 1.6)), 14 * (1 - ease((g - .45) / .5)))
     lamps(c, T, S0_ * Z, A3(tgt[0] - Q0[0] * S0_ * Z, 0, tgt[2] - Q0[2] * S0_ * Z), LOGIC + .1, False, ease((T - LOGIC + .25) / .8), lerp(LH_ * S0_ + .1, 16., max(0, g) ** 2)) if T > LOGIC - .25 else None
 @shot(K13, K14)
 def nobody_else(c, t):
