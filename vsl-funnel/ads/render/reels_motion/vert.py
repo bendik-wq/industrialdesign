@@ -11,6 +11,7 @@ import motion as M; from motion import ease, lerp, shot
 import stories
 cv2.setNumThreads(1); LF, F = M.LF, M.F; HEADF = int(os.environ.get('HEADF', 352))     # final.wav frame = clean frame + 352 (the sellers film's intro); 0 for a reel with its own folder (shoot.py)
 OWN = json.load(open(LF + '/story.json')) if os.path.exists(LF + '/story.json') else None; import stage; LIVE = stage.KIND == 'live'; M.DRIFT = 0. if LIVE else 1.
+if OWN: import matte as _mt; M.HOOKS['him'].append(_mt.clean_edge)
 S0 = 1.78                                                                  # canvas px per source px when his picture fills the frame
 FONT = HERE + '/../../remotion/public/fonts/Inter-700.ttf'; CEN = {'fucking': 'f*cking', 'fuck': 'f*ck', 'fucked': 'f*cked', 'shit': 'sh*t', 'shitty': 'sh*tty'}
 R = {}; CAM = []; CAPY = []
@@ -84,6 +85,7 @@ def needs(T): return wide(T) > 0 or M.lit(T) > .004 or any(s['t0'] <= T <= s['t1
 GUESTS = [] if OWN else [(22054, 22079)]                                                   # source frames in which somebody walks through the office behind him: the cut-out may only hold his own outline, taken from the clean frames before and after
 _GU = {}
 def alone(m, f, im):
+    if OWN: import matte; return matte.only_him(m, f)
     for a, b in GUESTS:
         if a < f < b:
             import pv
@@ -187,9 +189,13 @@ if __name__ == '__main__':
             print(f"{s['t0']:6.1f}-{s['t1']:6.1f} {s['name'][:24]:24s} {np.mean(ms) if ms else 0:4.0f} ms  moving {np.mean([v > .0008 for v in mv]) if mv else 0:4.0%}  longest freeze {still / 6:.1f}s  gap before {s['t0'] - last:.1f}s", *warn); last = s['t1']
     elif mode in ('render', 'hq'):
         """hq NAME T,T OUT.jpg = full-size stills; render NAME W/N = every cut a piece, resumable"""
-        keep = sys.argv; sys.argv = ['film_long', 'none']; import film_long as L; sys.argv = keep; mt = L.Matte(); SW, SH = L.W, L.H
+        if OWN: import matte as L; mt = L.Matte()
+        else: keep = sys.argv; sys.argv = ['film_long', 'none']; import film_long as L; sys.argv = keep; mt = L.Matte()
+        SW, SH = L.W, L.H
         def matte(im):
-            m = mt(im); sk = L.skin(im); miss = (sk > 0) & (cv2.resize(m, (480, 270), interpolation=cv2.INTER_AREA) < .6)
+            m = mt(im)
+            if OWN: return m
+            sk = L.skin(im); miss = (sk > 0) & (cv2.resize(m, (480, 270), interpolation=cv2.INTER_AREA) < .6)
             if cv2.morphologyEx(miss.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).sum() > 250: q = cv2.GaussianBlur(cv2.dilate(sk, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.6); m = np.maximum(m, cv2.resize(q, (SW, SH), interpolation=cv2.INTER_CUBIC).clip(0, 1))
             return m
         def run(n0, f0, n, warm=0):

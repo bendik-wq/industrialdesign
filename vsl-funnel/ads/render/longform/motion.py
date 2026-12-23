@@ -16,7 +16,7 @@ VIEWR = lambda T: np.eye(3)                   # the same for the room behind him
 WIDE = lambda T: 0.                           # 0 = the raw picture is the background, 1 = the rebuilt room is
 LIFT = 1.                                     # how much light the dark set keeps; a dim garage needs more than a white office (stage.json "lift")
 DRIFT = 1.                                    # the drawn world's slow breathing; 0 where ink is nailed to real streets (stage.py, kind live)
-HOOKS = dict(room=[], ink=[], final=[])       # finishing passes f(img, ctx) -> img: room = before the ink, ink = after it and still behind him, final = everything. ctx: T K L size depth normal matte light lamps fx plate him
+HOOKS = dict(him=[], room=[], ink=[], final=[])       # finishing passes f(img, ctx) -> img: room = before the ink, ink = after it and still behind him, final = everything. ctx: T K L size depth normal matte light lamps fx plate him
 WH, GRN, RED, CARD = (248, 252, 252), (128, 226, 70), (62, 74, 255), (19, 15, 12)      # BGR, the only colours: white = the thing, green = yes/money/gain, red = no/loss, card = dark paper
 SHOTS, PUSH = [], []; FX = os.environ.get('FX', '1') == '1'
 def shot(t0, t1, blur=False, dim=1.):
@@ -356,6 +356,7 @@ def compose(im, m, T, K):
             if sk or wk:
                 mp_ = lambda a, b: cv2.resize(np.float32((a * 8 + b) * K + (K * 4 - .5)), (w, h), interpolation=cv2.INTER_LINEAR); bg = cv2.remap(bg, mp_(xx, dx), mp_(yy, dy), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         for f_ in HOOKS['ink']: bg = f_(bg, ctx)
+        for f_ in HOOKS['him']: im = f_(im, ctx)
         im = cv2.blendLinear(im, bg, m, 1 - m)
         if FX:                                                                  # coloured light from the drawings catches the edge of him that faces it (never white: that would be an outline)
             a = cv2.resize(m, (lw, lh), interpolation=cv2.INTER_AREA); g = cv2.GaussianBlur(light, (0, 0), 15); g = np.maximum(0, g - g.min(2, keepdims=True) * 1.05); rim = a * np.clip(1 - cv2.GaussianBlur(a, (0, 0), 6), 0, 1); kiss = (g * (rim * 2.6 + a * .10)[..., None]).clip(0, 90)
