@@ -86,3 +86,10 @@ def export(name, objs=None, seconds=0, deform=False, camera=False, reverse=False
         A = np.array(A, np.float32); A = A[::-1] if reverse else A; d['VA' if deform else 'MA'] = A.astype(np.float16) if deform and np.abs(A).max() < 60 else A
         if camera: d['cam'] = np.array(C, np.float32)
     os.makedirs(OUT, exist_ok=True); np.savez_compressed(f'{OUT}/bi_{name}.npz', **d); print(f"bi_{name}: {len(objs)} parts, {nv} points, {np_} faces, {len(d['T'])} triangles, {n} frame(s), {os.path.getsize(f'{OUT}/bi_{name}.npz') // 1024} KB")
+def physics(gravity=-9.81):
+    """switch rigid bodies on; then solid(o) for things that fall, solid(o, still=True) for floors and pushers (which may be keyframed)"""
+    s = bpy.context.scene; s.gravity = (0, 0, gravity); bpy.ops.rigidbody.world_add(); w = s.rigidbody_world; w.collection = bpy.data.collections.new('rb'); w.substeps_per_frame = 12; w.solver_iterations = 30
+def solid(o, still=False, shape='CONVEX_HULL', mass=1., friction=.6, bounce=.1, hide=False):
+    bpy.context.scene.rigidbody_world.collection.objects.link(o); r = o.rigid_body; r.type = 'PASSIVE' if still else 'ACTIVE'; r.collision_shape = shape; r.mass = mass; r.friction = friction; r.restitution = bounce; r.use_margin = True; r.collision_margin = .004; r.kinematic = still; o.hide_render = hide; return o
+def centre(o):
+    """pivot to the middle of the part (physics needs it)"""; o = o if o.type == 'MESH' else apply(o); m = o.data; n = len(m.vertices); v = np.empty(n * 3, np.float32); m.vertices.foreach_get('co', v); c = Vector(v.reshape(-1, 3).mean(0).tolist()); m.transform(Matrix.Translation(-c)); o.location = o.matrix_world @ c; bpy.context.view_layer.update(); return o

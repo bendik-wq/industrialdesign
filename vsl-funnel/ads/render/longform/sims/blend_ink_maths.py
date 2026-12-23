@@ -110,5 +110,43 @@ def strand():
 def sign(): plus('sign', .52, .32, .14, (0, 0, 0), col='g'); export('sign')
 @m_
 def bar(): box('bar', (1.04, .14, .32), col='g'); export('bar')
+@m_
+def stander():
+    """someone standing in a doorway, facing the lens; feet at the origin"""
+    J = [(0, 0, .92), (0, 0, 1.3), (0, 0, 1.68), (0, 0, 1.86), (.15, 0, .86), (.17, 0, .46), (.18, 0, .06), (.2, -.16, .03), (-.15, 0, .86), (-.17, 0, .46), (-.18, 0, .06), (-.2, -.16, .03), (.29, 0, 1.64), (.42, 0, 1.28), (.4, -.1, .95), (-.29, 0, 1.64), (-.42, 0, 1.28), (-.4, -.1, .95)]
+    person('man', J, seated()[1], [.2, .2, .2, .09, .13, .1, .08, .07, .13, .1, .08, .07, .1, .08, .065, .1, .08, .065], (0, 0, 2.16), .28); export('stander')
+def cog(name, r, n, loc, d=.24, **kw):
+    P = []
+    for i in range(n):
+        for a, q in ((-.30, .84), (-.17, 1.), (.17, 1.), (.30, .84)): t = (i + a) * 2 * pi / n; P.append((r * q * math.cos(t), r * q * math.sin(t)))
+    g = prism(name, P, d, loc, **kw); cut(g, lathe('h', [(r * .24, -1), (r * .24, 1)], 20, loc, (pi / 2, 0, 0))); bpy.data.objects[g.name].name = name; return bpy.data.objects[name]
+def smarts(sim=True):
+    """far too much machinery on top of one simple sum. z = 0 is the top of the slab it stands on"""
+    A = []; add = lambda o, n: (setattr(o, 'name', n), A.append(o))[1]
+    c = box('calc', (1.7, 1.0, 1.5), (-1.45, 0, .75)); k = [box('k', (.26, .1, .2), (-1.45 + x * .42, -.52, .22 + z * .32)) for x in (-1, 0, 1) for z in range(3)] + [box('k', (1.25, .1, .3), (-1.45, -.52, 1.24))]; add(join('calc', [c] + k, lod=.3), 'calc')
+    add(box('foot', (1.5, .9, .5), (1.35, 0, .25)), 'foot'); add(cog('cog1', .72, 10, (.95, -.7, 1.02), col='g'), 'cog1'); add(cog('cog2', .5, 7, (2.02, -.7, .92)), 'cog2'); add(box('post', (1.0, .9, 1.0), (1.5, 0, 1.01)), 'post')
+    add(box('plank1', (5.0, 1.1, .16), (0, 0, 1.6)), 'plank1')
+    b = lathe('boiler', [(.1, 0), (.62, 0), (.7, .12), (.7, 1.15), (.45, 1.42), (.2, 1.5), (.2, 1.72)], 28, (1.4, 0, 1.68)); g = lathe('g', [(.27, 0), (.27, .1)], 20, (1.4, -.66, 2.35), (pi / 2, 0, 0)); add(join('boiler', [b, g]), 'boiler')
+    add(join('pipes', [tube('p', [(x, 0, 1.7), (x, 0, 2.5 + h), (x + .12, 0, 2.95 + h), (x + .5, 0, 3.0 + h), (.52, 0, 3.0 + h)], .11, smooth=False, res=3) for x, h in ((-2.0, .0), (-1.5, -.32), (-1.0, -.64))] + [box('pb', (1.5, .6, .3), (-1.5, 0, 1.83))]), 'pipes')
+    add(box('plank2', (4.4, 1.1, .16), (.1, 0, 3.28)), 'plank2')
+    n = box('n', (2.1, .16, 1.6), (-.85, 0, 4.2)); z = [(-1.7, 3.7), (-1.4, 4.1), (-1.15, 3.85), (-.8, 4.45), (-.5, 4.15), (-.05, 4.8)]; add(join('chart', [n, tube('l', [(x, -.12, y) for x, y in z], .045, smooth=False, res=2)], crease=50), 'chart')
+    add(box('foot2', (1.3, .8, .28), (1.35, 0, 3.51)), 'foot2'); add(cog('cog3', .82, 11, (1.3, -.1, 4.5)), 'cog3')
+    add(box('plank3', (3.4, 1.0, .15), (.1, 0, 5.16)), 'plank3'); add(lathe('funnel', [(.12, 0), (.12, .4), (.68, 1.0), (.68, 1.12)], 24, (-.75, 0, 5.24), col='g'), 'funnel')
+    add(tube('spring', [(.75 + .3 * math.cos(a), .3 * math.sin(a), 5.3 + a * .035) for a in np.linspace(0, 2 * pi * 4, 60)], .05, res=2), 'spring'); add(ball('bulb', .34, (.75, 0, 6.5), n=3), 'bulb')
+    A = [centre(o) for o in A]
+    if sim:
+        physics(-23); solid(box('slab', (5.4, 1.4, .6), (0, 0, -.301)), True, 'BOX', hide=True); [solid(o, mass=.4 if o.name in ('spring', 'bulb') else 1.) for o in A]
+        for o in A: o.rigid_body.collision_collections = [o.name != 'cog2', o.name == 'cog2'] + [False] * 18
+        p = solid(box('push', (.3, .8, .8), (.0, 0, .62)), True, 'BOX', hide=True); key(p, 'location', (0, (.05, 0, .62)), (.10, (.4, 0, .62)), (.34, (3.4, 0, .5)), (.6, (9, 0, .4)))      # one foot is knocked out from under it
+        q = solid(box('push2', (.3, .8, .7), (0, 0, -9), ), True, 'BOX', hide=True); key(q, 'location', (0, (.3, 0, -9)), (.74, (.3, 0, -9)), (.76, (.3, 0, .7)), (1.25, (-7, 0, .5)))                # and what is left is swept off the other side
+    return A
+@m_
+def slab(): box('slab', (5.6, 1.5, 1.05), (0, 0, -.525)); export('slab')
+@m_
+def billboard():
+    """stands on the ridge of the clinic"""
+    box('board', (4.7, .14, 1.55), (0, .5, H_ + G_ + 1.35)); join('struts', [tube('s', [(x, .5, H_ + G_ - .9), (x, .5, H_ + G_ + .6)], .05, smooth=False, res=2) for x in (-1.3, 1.3)] + [tube('s', [(x, 2.4, H_ + G_ - .7), (x, .58, H_ + G_ + 1.6)], .05, smooth=False, res=2) for x in (-1.3, 1.3)]); export('billboard')
+@m_
+def machine(): A = smarts(); export('machine', A, seconds=2.6)
 if __name__ == '__main__':
     for n in sys.argv[1:] or MODELS: new(); MODELS[n]()
