@@ -158,7 +158,8 @@ def structure(c, t):
             with LL.layer(c, b[1]): c.say(str(i + 1), b + A3(0, -.05, -KS * TH / 2 - .48), .66, f, GRN)
 # ================================================================ 5  over ten years: a light walks round him, and his shadow walks round the room
 def ring(a): s_ = math.sin(a); return A3(4.5 * math.cos(a), 2.6 + 6.6 * s_, 2.2 + 8.0 * s_)            # it passes under his chin, never over his face
-PH = lambda i: math.radians(-27 + 26 * i); W0, W1 = K7 + .1, at('only', 0, K7) - .05
+PH = lambda i: math.radians(-27 + 26 * i); FA, FB = math.radians(-55.4), math.radians(235.4); infront = lambda a: a < FA or a > FB     # only the part across his chest is in front of him; beside and above his chin it runs behind him, however he leans
+W0, W1 = K7 + .1, at('only', 0, K7) - .05
 @shot(K7 - .42, K8)
 def ten_years(c, t):
     T = K7 - .42 + t
@@ -167,15 +168,15 @@ def ten_years(c, t):
     LL.light(c, L + (0, -.2, .3), 9, a=1.15 * on, size=.22, him=True)
     def part(front):
         with (c.front() if front else LL.layer(c, 0)):
-            j = [i for i, q in enumerate(P) if (q[1] < .2) == front]; g = np.split(np.array(j, int), np.flatnonzero(np.diff(j) > 1) + 1) if j else []
+            j = [i for i, x in enumerate(aa) if infront(x) == front or infront(aa[max(0, i - 1)]) == front]; g = np.split(np.array(j, int), np.flatnonzero(np.diff(j) > 1) + 1) if j else []
             for z in g:
                 if len(z) > 1: c.path([P[i] for i in z], WH, 9, seed=5)
             for i in sorted(range(10), key=lambda i: -ring(PH(i))[1]):
                 q = ring(PH(i))
-                if (q[1] < .2) != front: continue
+                if infront(PH(i)) != front: continue
                 up_ = ease((a - PH(i) + .12) / .75)
                 if up_ > .02: b = [q + A3(x * up_, 0, z * up_) for x, z in ((-.46, 0), (-.46, 1.35), (.46, 1.35), (.46, 0))]; d = c.px(b); c.fill(d); sc = c.scale(q); c.outline(d, WH, 13 * sc * up_, 1., i); c.words(str(i + 1), c.px([q + A3(x * up_, -.02, z * up_) for x, z in ((-.36, 1.2), (.36, 1.2), (.36, .15), (-.36, .15))]), 1., WH, fit=True)
-            if on > .02 and (L[1] < .2) == front: LL.trail(c, lambda x: ring(max(math.radians(-96), a - (1 - x) * .9)), 1., 1., 26, LL.WARM, 1.2 * on, 30)
+            if on > .02: lo, hi = (FA, FB) if not front else (math.radians(-96), FA) if a < 2 else (FB, 9.); LL.trail(c, lambda x: ring(min(hi, max(lo, math.radians(-96), a - (1 - x) * .9))), 1., 1., 26, LL.WARM, 1.2 * on, 30)
     part(False); T15 = W1 - .02
     if T > T15:
         with LL.layer(c, 1.5, cast=.8): firm(c, A3(-1.75, 1.5, 2.3), 1.45, WH, 15, ease((T - T15) / .75))

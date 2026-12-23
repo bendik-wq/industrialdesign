@@ -36,6 +36,7 @@ The target was 80 ms at 540x960. Single lamps and the row of lamps make it, the 
 - A shadow needs **a filled shape**. Thin marker lines throw thin, dirty shadows: use a `ghost` with a solid shape and leave the drawn figure without `cast`.
 - Lamp close to the object and low = big shadow above it. 1 to 2 units in front, a little lower than its foot. `size` .02 to .05 for a readable shape, .3 and more for mood.
 - Let a beam start outside the frame or at a drawn lamp. A beam that starts in empty air looks like a pencil.
+- **Something that goes round him**: split it by height on screen, not by depth. Only what is below his chin goes in front (`infront` in `ten_years`); beside and above his head it runs behind him. He leans, and a line that was free in one frame is on his cheek in the next.
 - White light at a = .8 to 1.2 on the room. Green light almost none (.02 per item): the engine already lights the room from the ink, and a green room looks cheap.
 - **Cut on the jump cut.** `jc(t)` in `r_bragging.py` finds the nearest cut in the footage. A size change one frame beside it shows as a double jump.
 - **`stay(size, t, t, ...)`**: over a jump cut inside a wide shot he moves and the room stays. Without it the pillar jumped 200 px under the drawings.
