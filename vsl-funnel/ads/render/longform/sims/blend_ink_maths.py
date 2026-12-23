@@ -130,12 +130,12 @@ def smarts(sim=True):
     add(join('pipes', [tube('p', [(x, 0, 1.7), (x, 0, 2.5 + h), (x + .12, 0, 2.95 + h), (x + .5, 0, 3.0 + h), (.52, 0, 3.0 + h)], .11, smooth=False, res=3) for x, h in ((-2.0, .0), (-1.5, -.32), (-1.0, -.64))] + [box('pb', (1.5, .6, .3), (-1.5, 0, 1.83))]), 'pipes')
     add(box('plank2', (4.4, 1.1, .16), (.1, 0, 3.28)), 'plank2')
     n = box('n', (2.1, .16, 1.6), (-.85, 0, 4.2)); z = [(-1.7, 3.7), (-1.4, 4.1), (-1.15, 3.85), (-.8, 4.45), (-.5, 4.15), (-.05, 4.8)]; add(join('chart', [n, tube('l', [(x, -.12, y) for x, y in z], .045, smooth=False, res=2)], crease=50), 'chart')
-    add(box('foot2', (1.3, .8, .28), (1.35, 0, 3.51)), 'foot2'); add(cog('cog3', .82, 11, (1.3, -.1, 4.5)), 'cog3')
+    add(box('foot2', (1.3, .8, .28), (1.35, 0, 3.51)), 'foot2'); add(cog('cog3', .82, 11, (1.3, -.72, 4.36)), 'cog3')
     add(box('plank3', (3.4, 1.0, .15), (.1, 0, 5.16)), 'plank3'); add(lathe('funnel', [(.12, 0), (.12, .4), (.68, 1.0), (.68, 1.12)], 24, (-.75, 0, 5.24), col='g'), 'funnel')
-    add(tube('spring', [(.75 + .3 * math.cos(a), .3 * math.sin(a), 5.3 + a * .035) for a in np.linspace(0, 2 * pi * 4, 60)], .05, res=2), 'spring'); add(ball('bulb', .34, (.75, 0, 6.5), n=3), 'bulb')
+    add(tube('spring', [(.75 + .3 * math.cos(a), .3 * math.sin(a), 5.3 + a * .035) for a in np.linspace(0, 2 * pi * 4, 60)], .05, res=2), 'spring'); add(ball('bulb', .34, (.75, 0, 6.6), n=3), 'bulb')
     A = [centre(o) for o in A]
     if sim:
-        physics(-23); sl = solid(box('slab', (5.4, 1.5, .6), (0, 0, -.301), org=(0, -.5, .5)), True, 'BOX', hide=True); key(sl, 'rotation_euler', (0, (0, 0, 0)), (.42, (0, 0, 0)), (.78, (-1.25, 0, 0))); [solid(o, mass=.4 if o.name in ('spring', 'bulb') else 1.) for o in A]
+        physics(-23); sl = solid(box('slab', (5.4, 1.5, .6), (0, 0, -.301), org=(0, -.5, .5)), True, 'CONVEX_HULL', hide=True); key(sl, 'rotation_euler', (0, (0, 0, 0)), (.42, (0, 0, 0)), (.78, (-1.25, 0, 0))); [solid(o, mass=.4 if o.name in ('spring', 'bulb') else 1.) for o in A]
         for o in A: o.rigid_body.collision_collections = [o.name != 'cog2', o.name == 'cog2'] + [False] * 18
         p = solid(box('push', (.3, .8, .8), (.0, 0, .62)), True, 'BOX', hide=True); key(p, 'location', (0, (.05, 0, .62)), (.10, (.4, 0, .62)), (.34, (3.4, 0, .5)), (.6, (9, 0, .4)))      # one foot is knocked out from under it, then the floor tips back and the rubbish falls down behind the sum
     return A

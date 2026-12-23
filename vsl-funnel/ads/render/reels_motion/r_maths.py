@@ -26,8 +26,8 @@ T_NEED, T_100, T_150, T_23 = at('I only need'), at('a hundred', after=at('I only
 RW = np.random.default_rng(5).uniform(0, .22, len(FLD)); D_ME = np.hypot(COL_ * 1.1, ROW_)
 @act(-1, OUT1)
 def one_to_all(c, T):
-    a = ease((T - T_NEED + .25) / 1.75); b = ease((T - T_23 + .1) / 2.1); d = math.exp(lerp(lerp(math.log(11.6), math.log(104), a), math.log(330), b)) * (1 - .035 * math.sin(pi * cl(T / 3.2) / 2))
-    B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(3.35, -.2, a), -.6, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
+    a = ease((T - T_NEED + .25) / 1.75); b = ease((T - T_23 + .1) / 2.1); d = math.exp(lerp(lerp(math.log(14.), math.log(104), a), math.log(330), b)) * (1 - .035 * math.sin(pi * cl(T / 3.2) / 2))
+    B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(4.25, -.2, a), -.6, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
     t_on = np.where(ROW_ < 10, T_100 - .3 + .42 * D_ME / 12, T_150 - .05 + .05 * (ROW_ - 10)) + RW * .5; t_on[ME] = -9; on = np.clip((T - t_on) / .26, 0, 1); I = []
     k = MINE & (on > 0)
     if a > 0: g = on[k] * ease((T - T_NEED - .2) / .7); B.pools(c, FLD[k] + (0, -1., 0), 5.5, GRN, .42 * g)
@@ -43,9 +43,9 @@ cam(0, 1.02, d=0); cam(T_NEED - .2, .84, d=2.); cam(CUT1, .84, d=0); cam(OUT1, S
 N1, N2, N3 = at('no matter'), at('industry'), at('you go into'); OUT2 = 14.06
 @act(N1 - .35, OUT2)
 def any_industry(c, T):
-    B.aim(c, (0, 1.6, 1.75), 12.4 - .5 * ease((T - N1) / 2.4), .30, 0, 4.5); yaw = -.42 + .34 * math.sin((T - N1) * .9)
+    B.aim(c, (0, 1.6, 1.75), 13.4 - .6 * ease((T - N1) / 2.4), .30, 0, 4.65); yaw = -.42 + .34 * math.sin((T - N1) * .9)
     k1 = ease((T - N1 - .02) / .42) * (1 - ease((T - N2 + .28) / .42)); u1 = sg(T, N1 + .3, N2 - .0); k2 = ease((T - N3 + .06) / .30) * (1 - ease((T - N3 - .40) / .33)); u2 = sg(T, N3 + .06, N3 + .55); sw = N3 - .06
-    a, b, u, k = ('kit_clinic', 'kit_garage', u1, .75 * k1) if T < sw else ('kit_garage', 'kit_cafe', u2, .72 * k2); A, C = B.swap(a, b, u, k)
+    a, b, u, k = ('kit_clinic', 'kit_garage', u1, .62 * k1) if T < sw else ('kit_garage', 'kit_cafe', u2, .6 * k2); A, C = B.swap(a, b, u, k)
     B.draw(c, [B.item(n, rot=(0, 0, yaw), parts=q, p=ease((T - N1 + .4) / .4)) for n, q in ((a, A), (b, C)) if any(v is not None for v in q.values())], w=16, wmin=4.6); c.void(.7)
 cam(N1 - .45, .95, d=.5); cam(OUT2, S0, d=0); away(N1 - .4, OUT2 + .2, .6)
 # ================================================================ 3  behind the doors: 50, 60, 70, one on each floor, waiting
@@ -76,7 +76,7 @@ TIP = [(-.2, (7.5, -7.)), (.16, (-3.1, -.35)), (.52, (3.1, -.3)), (.62, (.7, 1.2
 def cat(P, u): P = np.asarray(P, float); n = len(P) - 1; i = min(n - 1, int(u * n)); f = u * n - i; p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(n, i + 2)]; return .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
 @act(TP - .75, CUT4)
 def paint_it(c, T):
-    t = T - TP; o = ease((T - TW + .15) / 1.35); arr = back((t + .72) / .5, .8); B.aim(c, EA + (0, 0, .1), lerp(14.6, 10.6, o), lerp(0, .06, o), .36 * o, lerp(4.75, 4.45, o)); E = EA + (0, 0, -11 * (1 - arr)); s = lambda a, b: cl((t - a) / (b - a))
+    t = T - TP; o = ease((T - TW + .15) / 1.35); arr = back((t + .72) / .5, .8); B.aim(c, EA + (0, 0, .1), lerp(14.6, 11.6, o), lerp(0, .06, o), .36 * o, lerp(4.75, 4.7, o)); E = EA + (0, 0, -11 * (1 - arr)); s = lambda a, b: cl((t - a) / (b - a))
     B.draw(c, [B.item('easel', pos=E)], w=15, key='e'); q = c.px([E + (x * PW / 2, .0, z * PH_ / 2) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))])
     c.fill(q)
     with B.window(c, q):
@@ -159,37 +159,53 @@ def smarts(c, T):
     if arr > .5: c.words('2 + 2 = 4', c.px([S + (x * 2.4, -.77, -.525 + z * .43) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]), ease((T - AR + .5) / .45), GRN, fit=True)
     c.void(.6)
 cam(AR - .9, .95, d=.6); cam(AR + .5, .84, d=3.); cam(CUT8, S0, d=0); away(AR - .8, CUT8 + .1, .8)
-# ================================================================ 9  "it's minus": the office itself is taken away, piece by piece, until one white pillar is left; it lies down and is a minus. "it's addition": a second one drops across it. That's it: the sign from the first picture
-T_EZ, T_MIN, T_ADD, T_IT = at('simple', after=58), at('minus'), at('addition'), at("that's it"); PT = T_MIN - .42; HANG = 4.5; BAR = (840., 258.); _O = {}
-def office_state(T):
-    """takes the pillar out of the set once it moves on its own (called by the engine before every look at the room)"""
-    O = M.office(); _O.setdefault('all', list(O.L)); _O.setdefault('o', {l['name']: l['o'] for l in O.L}); last = T > CUT8
-    for l in O.L if len(O.L) == len(_O['all']) else _O['all']: l['o'] = 9. if last and l['name'] == 'pillar' else _O['o'][l['name']]
-    O.L = [l for l in _O['all'] if not (last and T >= PT and l['name'] == 'pillar')]
-    return dict(peel=ease((T - T_EZ + .05) / 1.55)) if last else {}
-M.ROOM.append((-99, 999, office_state))
-def bar_(cx, cy, a, L, w): d = np.array((math.cos(a), math.sin(a))) * L / 2; n = np.array((-math.sin(a), math.cos(a))) * w / 2; m = np.array((cx, cy)); return np.array([m - d - n, m - d + n, m + d + n, m + d - n])        # start of the bar, its two sides, end
-def pillars(T):
-    """the real pillar's place and shape at second T, and the second one -> [(quad in frame pixels, brightness)]"""
-    O = M.office(); l = next(q for q in _O['all'] if q['name'] == 'pillar'); P = l['poly'][[0, 1, 3, 4]]; q = (VR := M.VIEWR(T)) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)) @ np.vstack([P.T, np.ones(4)]); N_ = (q[:2] / q[2]).T[[0, 1, 2, 3]]; N_ = np.array([N_[1], N_[0], N_[3], N_[2]])
-    y1 = 1920 - HANG * 200; e = ease((T - PT) / .5); wob = .05 * math.exp(-max(0, T - PT - .5) * 6) * math.sin(max(0, T - PT - .5) * 20) * (T > PT + .5); c0 = N_.mean(0); a0 = math.atan2(*(N_[2] + N_[3] - N_[0] - N_[1])[::-1]); L0 = np.hypot(*(N_[2] + N_[3] - N_[0] - N_[1])) / 2; w0 = np.hypot(*(N_[0] - N_[1])); R0 = bar_(*c0, a0, L0, w0); R = bar_(lerp(c0[0], 1080, e), lerp(c0[1], y1, e), a0 * (1 - e) + pi * 0 + wob, L0 * (BAR[0] / L0) ** e, lerp(w0, BAR[1], e)); o = [R + (N_ - R0) * (1 - e)]
-    if T > T_ADD - .3: h = drop(T, T_ADD + .02, .3, 12.); o.append(bar_(1080, y1 - 200 * h, pi / 2, *BAR))
-    return o
-INKED = lambda T: ease((T - T_ADD - .12) / .55)
-def real_bars(bg, ctx):
+# ================================================================ 9  "it's minus": the office itself is taken away, panel by panel, until one white pillar is left; it lies down and is a minus. "it's addition": a second one drops across it. That's it: the sign from the first picture
+T_EZ, T_MIN, T_ADD, T_IT = at('simple', after=58), at('minus'), at('addition'), at("that's it"); PT = T_MIN - .46; T_OFF = T_EZ + .02; HANG = 4.5; BAR = (900., 276.); CELL = 420.; _P = {}
+def panels():
+    """the set cut into panels: [(layer, quad on the plate, order 0..1, seed)], far and high ones first, the pillar kept apart"""
+    if 'p' not in _P:
+        O = M.office(); o = []; k = O.k
+        for li, l in enumerate(O.L):
+            if l['name'] == 'pillar': _P['pillar'] = l; continue
+            P = l['poly']; x0, y0 = np.maximum(P.min(0), (-650, -1050)); x1, y1 = np.minimum(P.max(0), (5300, 4640)); nx, ny = max(1, round((x1 - x0) / 900)), max(1, round((y1 - y0) / 760)); al = l['tex'][..., 3]
+            for i in range(nx):
+                for j in range(ny):
+                    q = np.array([(x0 + (x1 - x0) * (i + a) / nx, y0 + (y1 - y0) * (j + b) / ny) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]); t = np.int32(np.clip(q * k + 180, 0, (al.shape[1] - 1, al.shape[0] - 1))); s_ = al[t[0, 1]:t[2, 1], t[0, 0]:t[2, 0]]
+                    if s_.size and (s_ > 100).mean() > .04: o.append((li, l, q, (q[:, 0].mean() - 2300) / 2300, (q[:, 1].mean() - 2300) / 2300, len(o)))
+        r = np.random.default_rng(4).random(len(o)); key = np.argsort(np.argsort([-.9 * a[3] + .25 * a[4] + .5 * r[i] for i, a in enumerate(o)])) / (len(o) - 1); _P['p'] = [(a[1], a[2], key[i], a[5], a[3], a[4]) for i, a in enumerate(o)]       # sweeps from the right toward the pillar on the left
+    return _P['p']
+def set_apart(bg, ctx):
+    """replaces the room by its panels while they leave. Each one swings off its hinge, turns edge on, shows its pen outline and is gone"""
+    import room as R_
     T, K = ctx['T'], ctx['K']
-    if not (PT <= T and T > CUT8) or INKED(T) >= 1: return bg
-    l = next(q for q in _O['all'] if q['name'] == 'pillar'); O = M.office(); S = np.linalg.inv(O.S); P = l['poly'][[1, 0, 4, 3]]; src = (S @ np.vstack([P.T, np.ones(4)])); src = np.float32((src[:2] / src[2]).T); y0, y1 = src[:, 1].min(), src[:, 1].max(); src[2:, 1] = y0 + (y1 - y0) * .62; h, w = bg.shape[:2]; bg = bg.copy()
-    for q in pillars(T):
-        H = cv2.getPerspectiveTransform(src, np.float32(q) * K); im = cv2.warpPerspective(l['tex'][..., :3], H, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.int32(np.round(q * K * 16))], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255; bg = cv2.blendLinear(im, bg, m, 1 - m)
-    k = INKED(T); return bg if k <= 0 else cv2.addWeighted(bg, 1 - k, np.full_like(bg, 0), k, 0)
-M.HOOKS['room'].append(real_bars)
+    if T < T_OFF - .02: return bg
+    h, w = bg.shape[:2]; out_ = np.zeros_like(bg); O = M.office(); F2 = np.diag([w / 2160, h / 3840, 1.]) @ M.VIEWR(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)); C = Canvas(out_, T, K, int(T * 4) % 3); pv = np.linalg.inv(O.S)
+    for l, q, o, sd, gx, gy in panels() if T < T_OFF + 1.75 else ():
+        u = cl((T - T_OFF - o * 1.02) / .55)
+        if u >= 1: continue
+        g = np.random.default_rng(sd + 3); e = u * u * (3 - 2 * u); X = (R_.KI @ np.vstack([q.T, np.ones(4)])); X = (X / (l['n'] @ X)).T; c = X.mean(0); ax = np.array((g.uniform(-.4, .4), 1., g.uniform(-.2, .2))) if g.random() < .5 else np.array((1., g.uniform(-.4, .4), g.uniform(-.2, .2))); ax /= np.linalg.norm(ax); an = 1.62 * e * (1 if g.random() < .5 else -1); K_ = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); Rm = np.eye(3) + math.sin(an) * K_ + (1 - math.cos(an)) * K_ @ K_
+        Y = (X - c) @ Rm.T * (1 - .25 * e) + c + np.array((gx * 5, gy * 5 - 3.5, 5.)) * e * e
+        if (Y[:, 2] < 2).any(): continue
+        d = F2 @ R_.KC @ Y.T; d = np.float32((d[:2] / d[2]).T); x0, y0 = np.maximum(np.floor(d.min(0)).astype(int) - 1, 0); x1, y1 = np.minimum(np.ceil(d.max(0)).astype(int) + 2, (w, h))
+        if x1 - x0 < 1 or y1 - y0 < 1: continue
+        s_ = pv @ np.vstack([q.T, np.ones(4)]); s_ = np.float32((s_[:2] / s_[2]).T); H = cv2.getPerspectiveTransform(s_, d - np.float32((x0, y0))); im = cv2.warpPerspective(l['tex'], H, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR); m = np.zeros((y1 - y0, x1 - x0), np.uint8); cen = d.mean(0); dd = d + (d - cen) / (np.linalg.norm(d - cen, axis=1, keepdims=True) + 1e-3) * (1.2 if u == 0 else .3) - (x0, y0); cv2.fillConvexPoly(m, np.int32(np.round(dd * 16)), 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255 * (im[..., 3].astype(np.float32) / 255); out_[y0:y1, x0:x1] = cv2.blendLinear(im[..., :3].copy(), out_[y0:y1, x0:x1].copy(), m, 1 - m)
+        if u > .02: C.outline(d / K, tuple(v * min(1, u * 5) for v in WH), 10, 1, sd)
+    bars(out_, T, K); return out_
+def bar_(cx, cy, a, L, w): d = np.array((math.cos(a), math.sin(a))) * L / 2; n = np.array((-math.sin(a), math.cos(a))) * w / 2; m = np.array((cx, cy)); return np.array([m - d - n, m - d + n, m + d + n, m + d - n])        # start of the bar, its two sides, end
+INKED = lambda T: ease((T - T_ADD - .10) / .5)
+def bars(im, T, K):
+    """the real pillar: standing, tipping over, lying as a minus, and the second one that makes it a plus"""
+    k = INKED(T)
+    if k >= 1: return
+    O = M.office(); l = _P['pillar']; P = l['poly'][[1, 0, 4, 3]]; q = M.VIEWR(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)) @ np.vstack([P.T, np.ones(4)]); N_ = (q[:2] / q[2]).T; e = ease((T - PT) / .52); w_ = max(0, T - PT - .5); wob = .06 * math.exp(-w_ * 6) * math.sin(w_ * 20); y1 = 1920 - HANG * 200; ax = (N_[2] + N_[3] - N_[0] - N_[1]) / 2; c0, a0, L0, w0 = N_.mean(0), math.atan2(ax[1], ax[0]), np.hypot(*ax), np.hypot(*(N_[0] - N_[1])); R = bar_(lerp(c0[0], 1080, e), lerp(c0[1], y1, e), a0 * (1 - e) + wob, L0 * (BAR[0] / L0) ** e, lerp(w0, BAR[1], e)) + (N_ - bar_(*c0, a0, L0, w0)) * (1 - e); Q = [(R, e)]
+    if T > T_ADD - .32: Q.append((bar_(1080, y1 - 200 * drop(T, T_ADD, .32, 12.), pi / 2, *BAR), 1.))
+    s_ = np.linalg.inv(O.S) @ np.vstack([P.T, np.ones(4)]); s_ = (s_[:2] / s_[2]).T; up = lambda v, side: s_[0 + side] * (1 - v) + s_[3 - side] * v; h, w = im.shape[:2]
+    for q, e in Q:                                                          # lying down it is cut from the cleanest stretch of white
+        a, b, i = lerp(0, .40, e), lerp(1, .60, e), .2 * e; A0, A1, B0, B1 = up(a, 0), up(a, 1), up(b, 0), up(b, 1); src = np.float32([A0 + (A1 - A0) * i, A1 - (A1 - A0) * i, B1 - (B1 - B0) * i, B0 + (B1 - B0) * i]); x = cv2.warpPerspective(l['tex'][..., :3], cv2.getPerspectiveTransform(src, np.float32(q) * K), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); x = cv2.convertScaleAbs(x, alpha=lerp(1, 1.06, e)); m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.int32(np.round(q * K * 16))], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255 * (1 - k); im[:] = cv2.blendLinear(x, im, m, 1 - m); e > .02 and Canvas(im, T, K, int(T * 4) % 3).outline(q, tuple(v * min(1, e * 3) * (1 - k) for v in WH), 12, 1, 3)
+M.HOOKS['room'].append(set_apart)
 @shot(T_EZ, 99, dim=0.)
 def plus_left(c, t):
-    T = c.T
-    if T < PT + .3: return
-    k = INKED(T); c.cam()
+    T = c.T; k = INKED(T)
     if k <= 0: return
-    s = 840 / 200 / 1.04; c.orbit(0, 0); b = 1 + .05 * math.exp(-max(0, T - T_ADD - .02) * 7) * math.sin((T - T_ADD) * 24)
-    B.draw(c, [B.item('sign', pos=(0, 0, HANG), rot=(0, 0, .16 * math.sin((T - T_ADD - .1) * .8) * ease((T - T_ADD - .5) / 1.)), scale=s * b, p=k, tint=.0)], w=19); c.rays((0, 0, HANG), .45 * k); c.glow((0, -.5, HANG), 4., GRN, .4 * k)
+    c.cam(); s = BAR[0] / 200 / 1.04; B.draw(c, [B.item('sign', pos=(0, 0, HANG), rot=(0, 0, .20 * math.sin((T - T_ADD - .5) * .8) * ease((T - T_ADD - .5) / .8)), scale=s, p=k, tint=.35 * k)], w=27); c.glow((0, -.5, HANG), 4., GRN, .4 * k)
 cam(T_EZ - .15, 1., d=.6)
