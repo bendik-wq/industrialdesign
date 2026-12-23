@@ -1,8 +1,8 @@
 """HOPE_WELL. The polite sentence is a character: the letter H. Its uprights carry the eyes, its crossbar is the mouth. HOPE you've been well, HI, HOW are you, HOW is your weekend, HAVE you ever thought about selling: every line he says starts with it.
 It climbs out of the envelope, bows, pads itself until it is wrapped round him, tiptoes, gets struck out word by word, and stands up straight as the only line that was needed. The green ? is the real question: hidden at first, carried in the open at the end."""
-import contextlib, math, os
+import math, os
 import numpy as np
-import motion as M, vert, type_ink as ti
+import motion as M, vert, flow, type_ink as ti
 from motion import *
 from type_ink import Text, aitch, doll, marker, strike, stroke, gait, limb, pop, bend, squash
 A, E, cam = vert.at, vert.end, vert.cam; pi, sn, cs = math.pi, math.sin, math.cos
@@ -14,11 +14,11 @@ SC = []
 def cut(t, d=.2):
     """a camera cut belongs on the clip cut: same frame, or the jump shows"""
     q = min((n0 / M.F for n0, *_ in vert.R['seg']), key=lambda x: abs(x - t)); return q if abs(q - t) < d else t
-def scene(a, b, cin=True, cout=True):
-    """a shot that may begin and end on a hard camera cut: then the dark set is simply there on the first frame, and gone on the next one"""
+def scene(a, b, cin=True, cout=True, fine=0):
+    """a shot that may begin and end on a hard camera cut: then the dark set is simply there on the first frame, and gone on the next one. fine = extra shutter pictures for very fast ink (flow.shutter)"""
     a, b = (cut(a) if cin and a > 0 else a), (cut(b) if cout else b)
     def d(f):
-        SC.append((a, b, cin, cout)); g = lambda c, t: None if (c.T < a - 1e-3 and cin) or (c.T >= b - 1e-3 and cout) else f(c, c.T); g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .5 if cin else a, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
+        SC.append((a, b, cin, cout)); h = lambda c, t: f(c, c.T); h.__name__ = f.__name__; h = flow.shutter(fine)(h) if fine else h; g = lambda c, t: None if (c.T < a - 1e-3 and cin) or (c.T >= b - 1e-3 and cout) else h(c, t); g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .5 if cin else a, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
 def lit(t):
     v = 0.; S = sorted(SC)
@@ -104,15 +104,17 @@ HI_, HOW1, HOW2, LAST = A('hi,'), A('how are'), A('how is'), A('all that'); FGT 
 def run(T):
     if LAST - .26 < T < FGT + .08: x = (T - LAST + .26) / (FGT - LAST + .34); return lerp(mid(4, 7) + .4, RP.len + .42, x * x * (3 - 2 * x))     # one steady pull, no whip
     return keys(T, (HI_ - .60, -6.6), (HI_ + .10, mid(0, 0) - .3), (HOW1 - .24, mid(0, 0) + .1), (HOW1 + .24, mid(1, 3)), (HOW2 - .30, mid(1, 3) + .35), (HOW2 + .36, mid(4, 7)), (LAST - .26, mid(4, 7) + .4), (LAST, mid(4, 7) + .4), (FGT, RP.len + .42), (FGT + 3, RP.len + .42))
-@scene(HI_ - .62, A('This is 80') - .02, cin=False)
+@scene(HI_ - .62, A('This is 80') - .02, cin=False, fine=3)
 def s03_wrapped_round_him(c, T):
+    hoop(c, T, 'back'); ti.front_blur(c, lambda t: hoop(c, t, 'front'), 14 if abs(run(T + .02) - run(T - .02)) > .05 or T > HIT else 1)
+def hoop(c, T, side):
     m = run(T); tight = 1 - .07 * ease((T - LAST) / .8) - .02 * bump(T, FGT - .1, .3); P = ring(tight); K_ = P.len / RP.len; cen = np.array((0, 0, -.3)); s0 = TOP - m; hitx = np.array((-3.6, -6.2)); lim = TOP + RP.len * .26
     def place(l, dy=0.):
         u = (s0 + l['x'] + l['adv'] / 2); 
         if u > lim: return None                                 # it comes in over his shoulder, not all at once
         return np.mod(u, RP.len) * K_
     f_ = ti.onpath(P, 0., up=lambda X, t_: (X - cen) * (1, .35, 1), loop=True)
-    for side in ('back', 'front'):
+    if 1:
         def shape(l):
             u = place(l)
             if u is None: return None
@@ -126,21 +128,18 @@ def s03_wrapped_round_him(c, T):
             else: q = q + (0, 0, .05 * sn(T * 5 + l['x'] * .8))
             return q
         def only(l): return None if l['i'] == 0 or shape(l) is None else {}
-        def paint(): RT.draw(c, shape=g, f=only, seed=300)
-        if side == 'front':
-            with c.front(): paint()
-        else: paint()
+        RT.draw(c, shape=g, f=only, seed=300)
     # the H leads; when everything behind it has gone it hangs there a moment, then notices
     l = RT.L[0]; u = place(l)
     if u is not None:
         X, t_ = P.at(np.array([u])); X, t_ = X[0], t_[0]; U = X - cen; a = math.atan2(U[0], U[2]); fall = max(0., T - HIT - .44); hang = ease((T - HIT - .08) / .14); L = look(T, (HI_ + .1, (.2, -.9)), (HI_ + .6, (-.3, -.9)), (HOW1, (.9, .2)), (LAST, (.9, 0)), (LAST + .5, (0, -.9)), (HIT + .04, (0, -.9)), (HIT + .14, (.9, -.5)), (HIT + .26, (.9, -.5)), (HIT + .36, (0, 0)))
-        with c.front() if X[1] < 0 else contextlib.nullcontext(): aitch(c, X + (0, 0, -26 * fall * fall), RT.size, look=L, brow=1. - .2 * hang, browz=hang, wide=1 + .28 * hang, mouth=lerp(.8, -.7, hang), leg=0, R=rot(roll=a), lid=blink(T, HI_ + .5, HOW1 - .15), sq=1 + .5 * min(1, fall * 5))
+        if (X[1] < 0) == (side == 'front'): aitch(c, X + (0, 0, -26 * fall * fall), RT.size, look=L, brow=1. - .2 * hang, browz=hang, wide=1 + .28 * hang, mouth=lerp(.8, -.7, hang), leg=0, R=rot(roll=a), lid=blink(T, HI_ + .5, HOW1 - .15), sq=1 + .5 * min(1, fall * 5))
 cam(HI_ - 1.0, 1., d=.8); cam(cut(A("This is 80") - .02), .84, d=0)
 # ================================================================ 4  80, 90 per cent of the corporate world: ten rows of ceiling, nine of them say the same thing
 _CEIL = {}
 def ceiling(): return _CEIL.setdefault('s', ti.Surface('ceiling_r', (620, -150), (1700, -150)))
 CW = Text("HOPE YOU'VE BEEN WELL", .70, -.03); EIGHT, NINE, OFW = A('80'), A('90'), A('corporate'); CWQ = Text('?', .98)
-def row(i): """row 0 is the far one, row 9 is right above us: where its baseline runs on the ceiling"""; return -5.45 + .94 * i
+def row(i): """row 0 is the far one, row 9 is right above us: where its baseline runs on the ceiling"""; return -5.12 + .90 * i
 @scene(A('This is 80') - .02, A('Most people', 1) - .04, cout=False)
 def s04_the_whole_ceiling(c, T):
     S = ceiling(); t0 = A('This is 80') - .02; x = -.55; c.orbit(yaw=lerp(-.16, .16, ease((T - t0 + .6) / 3.8))); quiet = ease((T - OFW + .25) / .5)
@@ -167,7 +166,7 @@ def toes(c, curl=0., dz=0.):
 PEOP, STEP, TOE = A('Most people', 1), A('step'), A('toes.'); SNK = [PEOP + .92 + .40 * i for i in range(3)]; STR = .66; LANDS = PEOP + .24
 def sneak(T, lag=0.): """how far they have crept: move, hold, move"""; return 6.15 * ease((T - PEOP - .08 - lag) / .92) + STR * sum(ease((T - a - lag) / .30) for a in SNK)
 AFR = A("I'm afraid"); CLOSE = cut(A("I'm afraid"))
-@scene(PEOP - .42, CLOSE, cin=False)
+@scene(PEOP - .42, CLOSE, cin=False, fine=2)
 def s05_on_tiptoe(c, T):
     hit = TOE + .02; ow = T - hit; curl = 0. if ow < 0 else ease(ow / .10) * (1 + .35 * math.exp(-5 * ow) * cs(30 * ow)) * (1 - .55 * ease((ow - .5) / .5)); u = cl((T - PEOP + .40) / .64); toes(c, curl, 7.6 * (1 - u ** 1.7)); ground(c, Z5, -4.7, 4.7, ease((T - PEOP + .05) / .3), 11); c.shock((0, 0, Z5), T - LANDS, .55)
     s = 1.42; lg = .46; X0 = 6.95; gap = (0, 1.02, 1.93, 2.76); wob = ease((T - STEP + .5) / .4) * (ow < 0)
@@ -195,21 +194,20 @@ _TH = {}
 def threads():
     if not _TH: _TH['a'] = ti.Thread.join(ti.Thread(ROW1, (0, 0, Z1), skip=(0,)), ti.Thread(ROW2, (0, 0, Z2))); _TH['b'] = ti.Thread(JA, (0, 0, ZJ))
     return _TH['a'], _TH['b']
-@scene(DW, LIT)
+@scene(DW, LIT, fine=3)
 def s06_struck_out(c, T):
-    a_, b_ = threads(); prog = lambda T: (lambda x: .35 * x + .65 * x * x * (3 - 2 * x))(cl((T - UNR) / (ASKED - UNR))); u = prog(T); nib = None; sp = [ease((T - a) / d) for a, d in zip(ST, SD)]
+    a_, b_ = threads(); prog = lambda T: (lambda x: .35 * x + .65 * x * x * (3 - 2 * x))(cl((T - UNR) / (ASKED - UNR))); u = prog(T)
+    # the hand: one unbroken movement through all four strikes, looping back between them; the red follows its nib
+    QS = [strike_pts(*box(w), i) for i, w in enumerate(ORDER)]; KP = [(cut(DW) - .10, (6.2, -.02, 6.6), (-6, 0, 0))]
+    for q, a, d in zip(QS, ST, SD): v = (q[-1] - q[0]) / d * .95; KP += [(a, q[0], v), (a + d, q[-1], v)]
+    nib = ti.through(T, KP + [(UNR, b_.q[0], (0, 0, -3.))]); sp = [0. if T <= a else 1. if T >= a + d else cl((nib[0] - q[0, 0]) / (q[-1, 0] - q[0, 0])) for q, a, d in zip(QS, ST, SD)]
     flinch = {w: bump(T, ST[i] + SD[i] * .4, .42) for i, w in enumerate(ORDER)}
     if u <= 0: polite(c, lambda w, n, l, r: dict(sq=1 - .20 * flinch[w], bend=.10 * flinch[w]))
     ends = ti.rewrite(c, a_, b_, u, WH, WH, sag=.9, t=T, bow=(-.6, -.5, -.6), thin=.085) if u > 0 else None
     # the red lines: crossed on the word he stresses, then they let go
-    for i, w in enumerate(ORDER):
-        x0, x1, z = box(w); p = sp[i]; go = ease((T - UNR + .06 - .05 * (3 - i)) / .30)
-        if p > 0 and go < 1: P0_ = np.linspace(0, 1, 26); q = strike_pts(x0, x1, z, i); k = Z * .15; stroke(c, c.px(q), k * (1.08 - .3 * P0_), RED, p, go, seed=500 + i)
-        if 0 < p < 1: nib = strike_pts(x0, x1, z, i)[int(round(p * 25))]
-    if nib is None:
-        KP = [(cut(DW) - .06, (5.6, -.02, 6.4))]
-        for i, w in enumerate(ORDER): x0, x1, z = box(w); q = strike_pts(x0, x1, z, i); KP += [(ST[i], q[0]), (ST[i] + SD[i], q[-1])]
-        KP += [(UNR, b_.q[0])]; nib = keys(T, *[(a, tuple(p)) for a, p in KP])
+    for i, q in enumerate(QS):
+        p = sp[i]; go = ease((T - UNR + .06 - .05 * (3 - i)) / .30)
+        if p > 0 and go < 1: stroke(c, c.px(q), Z * .15 * (1.08 - .3 * np.linspace(0, 1, 26)), RED, p, go, seed=500 + i)
     if u > 0: nib = np.mean([b_.at(b_.len * prog(T + d)) for d in np.linspace(-.09, .09, 9)], 0)          # the hand is steadier than the ink
     land = ASKED + .10; pz, pu, page = leap(T, land - .34, (HX, 0, Z1), (0, -.1, ZJ + JA.size * 1.02), .34, .55); up = ease((T - land + .30) / .3)
     air = ti.pop(T, land, .3)[1]; staff = ease((T - ASKED - .06) / .40); hp = np.array((1.42, -.1, ZJ + JA.size + .05)); nb = nib * (1 - staff) + hp * staff + np.array((0, 0, 1.1 * sn(pi * staff)))
@@ -280,7 +278,7 @@ def s10_the_question(c, T):
         return g
     Q1.draw(c, (0, 0, ZQ[0]), f=f(0, 0), seed=0); Q2.draw(c, (0, 0, ZQ[1]), f=f(3, 4), seed=100)
     xs = -.62; a = QT[5]
-    if T > a - .10: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 else dict(R=rot(pitch=1.45 * (1 - stand(T, a - .06 + .02 * l['i'], .34)) + 1.5 * dn(8 + l['i'])), wk=(.2 + .8 * ease((T - a + .06 - .02 * l['i']) / .16)) * (1 - .85 * dn(8 + l['i']))), w=13)
+    if T > a - .10: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 or T < a - .06 + .02 * l['i'] else dict(p=.05 + .95 * ease((T - a + .06 - .02 * l['i']) / .22), R=rot(pitch=1.45 * (1 - stand(T, a - .06 + .02 * l['i'], .34)) + 1.5 * dn(8 + l['i'])), wk=(.2 + .8 * ease((T - a + .06 - .02 * l['i']) / .16)) * (1 - .85 * dn(8 + l['i']))), w=13)
     answer(c, T); k, sq = pop(T, a + .12, .4, .35); w = ease((T - FOLD - .05) / .34)
     # the ? goes where the H goes
     go = keys(T, (WALK, 0.), (WALK + .56, 2.05), (BYE + .16, 2.25), (BYE + .56, 5.6)); back_ = ease((T - OH + .10) / .20); dash = seg(T, MORE - .06, .44); hx = HNO[0] - go if T < OH - .2 else lerp(lerp(-7.2, -4.75, back_), -.62, dash * dash * (3 - 2 * dash)); qx = lerp(xs + Q3.w / 2 + .62, HNO[0] + 1.05, w) - go * (1 if T < OH - .2 else 0)
@@ -299,7 +297,7 @@ def answer(c, T):
     s = 1.34; x = 2.95 + 4.2 * (1 - ar); up = back(seg(T, NO - .04, .28), 2.); fl = ease((T - YES + .14) / .34); no_ = bump(T, NO + .05, .9) * sn(T * 17) * .16; yes_ = bump(T, YES + .06, .34) + bump(T, YES + .42, .34); ground(c, Z11, lerp(4.7, -4.7, ease((T - NO + .6) / .5)), 4.7)
     owner(c, x, Z11, s, T, d=-1, nod=.55 * yes_ + no_, look_=(.9, 0), brow=lerp(-.7, .3, fl), mouth=lerp(-.6, .8, fl), hand2=(1.02, 1.86 + .05 * yes_), spine=.03); ce = np.array((x - 2.05, -.05, 6.35 + .10 * yes_)); hd = np.array((x - 1.02 * s, -.05, Z11 + 1.86 * s)); foot = hd + (0, 0, -.45)
     if up > 0:
-        th = pi * fl; R = rot(yaw=th) @ rot(pitch=1.5 * (1 - up)); fr = math.cos(th) > 0; cc = RED if fr else GRN; w, h = 1.42, .80; ce = foot + (np.array((-1.0, 0, 1.62)) + (0, 0, .06 * yes_)); c.path([foot, foot + np.array((-1.0, 0, .86))], WH, 14, seed=30); pts = np.array([(-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)]) @ R.T + ce; q = c.px(pts); c.fill(q); c.pen(np.r_[q, q[:1]], cc, 16, seed=31); TX = NOT if fr else YEST; Rt = R if fr else R @ rot(yaw=pi); TX.draw(c, ce + Rt @ np.array((0, -.02, -.52)), R=Rt, col=cc, seed=400)
+        th = pi * fl; R = rot(yaw=th) @ rot(pitch=1.5 * (1 - up)); fr = math.cos(th) > 0; cc = RED if fr else GRN; gr = min(1., .15 + 1.1 * max(0, up)); w, h = 1.42 * gr, .80 * gr; ce = foot + (np.array((-1.0, 0, 1.62)) + (0, 0, .06 * yes_)); c.path([foot, foot + np.array((-1.0, 0, .86))], WH, 14, seed=30); pts = np.array([(-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)]) @ R.T + ce; q = c.px(pts); c.fill(q); c.pen(np.r_[q, q[:1]], cc, 16, seed=31); TX = NOT if fr else YEST; Rt = R if fr else R @ rot(yaw=pi); TX.draw(c, ce + Rt @ np.array((0, -.02, -.52 * gr)), R=Rt, col=cc, seed=400, f=lambda l: dict(k=gr, d=((l['x'] + l['adv'] / 2 - TX.w / 2) * (gr - 1), 0, .54 * (gr - 1))))
 NOT, YEST = Text('NO', 1.08), Text('YES', 1.08)
 cam(cut(CASH), 1., d=0); cam(cut(A("it's a", after=HAVE)), vert.S0, d=0); cam(cut(IFNO), 1., d=0); cam(cut(HLONG), vert.S0, d=0)
 # ================================================================ 12  the same envelope: now there is somebody at the other end of it, and we are back at the start

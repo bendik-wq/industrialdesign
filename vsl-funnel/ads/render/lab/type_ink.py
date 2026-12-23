@@ -188,6 +188,21 @@ class Surface:
                 q2, _ = s.px(c, P * (squeeze, 1) + (u + k.get('du', 0.) + .01, v + k.get('dv', 0.))); q3, _ = s.px(c, P * (squeeze, 1) + (u + k.get('du', 0.), v + k.get('dv', 0.) + .01)); J = np.hypot(((q2 - q) * n).sum(1), ((q3 - q) * n).sum(1)) * 100
                 stroke(c, q, w * J * wk, k.get('col', col), cl((pp * tot - a) / t[j]), cl((q0 * tot - a) / t[j]), seed + l['i'] * 7 + j); a += t[j]
     def line(s, c, uv, col=WH, w=.06, p=1., p0=0., seed=0): q, sc = s.px(c, uv); stroke(c, q, np.full(len(q), w) * sc, col, p, p0, seed)
+def front_blur(c, draw, n=14, shut=.55):
+    """the engine only blurs what is behind him. draw(T) paints something that passes IN FRONT of him; this gives it the same shutter"""
+    if n < 2 or c.K < .2:
+        with c.front(): draw(c.T)
+        return
+    keep, Q, T0 = c.q, [], c.T; x = c.T * M.F
+    if not -.002 <= x - round(x) < .07: return                                 # of the engine's own eight shutter pictures only the middle one keeps what lies in front
+    T0 = round(x) / M.F
+    for j in range(n): c.q = []; draw(T0 + ((j + .5) / n - .5) * shut / M.F); Q.append(c.q)
+    c.q = keep
+    def f(im):
+        acc = np.zeros(im.shape, np.uint16)
+        for q in Q: k = im.copy(); [g(k, *a) for g, a in q]; acc += k
+        im[:] = (acc // n).astype(np.uint8)
+    c.later.append((f, ()))
 # ------------------------------------------------------------------ 5  acting: feet that do not slide, a letter with a face, two people
 def gait(dist, S=.9, off=0., st=.58, lift=.3):
     """one foot of a walker who has travelled dist: (x of the foot relative to the body, height). planted feet stay exactly where they were put down"""
@@ -234,7 +249,7 @@ def walker(c, ch, pos, s=1., feet=((-.2, 0.), (.2, 0.)), leg=.42, sq=1., bow=0.,
     def tf(P): P = np.asarray(P, float) - (adv / 2, 0.); P = squash(P, sq); P = bend(P * (d, 1), bow, .12, .95) * (d, 1); return P + np.c_[P[:, 1] * lean, np.zeros(len(P))] + (0, h0)
     def dr(P, w, sd): q, y = c._p(pos + np.c_[P[:, 0], np.zeros(len(P)), P[:, 1]] * s); k = np.clip(M.D / y * c.cf, .05, 4.) * M.Z * s; stroke(c, q, np.broadcast_to(w, len(P)) * k, col, seed=seed + sd)
     for i, f in enumerate(feet):
-        x = adv * (.34 if i == 0 else .62); al = np.concatenate([P for P, _ in S]); z = al[np.abs(al[:, 0] - x) < .12]; hip = tf([(x, (z[:, 1].min() if len(z) else lo) + .03)])[0]; f = np.asarray(f, float); L_ = limb(hip, f, max(leg + .10, math.hypot(*(hip - f)) * 1.02), -d); dr(np.r_[L_, [f + ((.06 * d, -.10) if toe else (.17 * d, 0.))]], .075, 60 + i)
+        x = adv * ({'P': (.30, .40), 'F': (.30, .40), 'Y': (.36, .46), 'T': (.44, .54), 'V': (.40, .50)}.get(ch, (.34, .62))[i]); al = np.concatenate([P for P, _ in S]); z = al[np.abs(al[:, 0] - x) < .10]; hip = tf([(x, (z[:, 1].min() if len(z) and ch not in 'PFTYV' else lo) + .03)])[0]; f = np.asarray(f, float); L_ = limb(hip, f, max(leg + .10, math.hypot(*(hip - f)) * 1.02), -d); dr(np.r_[L_, [f + ((.06 * d, -.10) if toe else (.17 * d, 0.))]], .075, 60 + i)
     for j, (P, w) in enumerate(S): dr(tf(P), w, j)
 def doll(c, pos, s=1., d=1, spine=0., tilt=0., crouch=0., feet=((-.22, 0), (.22, 0)), hands=((-.5, .95), (.5, .95)), look=(0, 0), brow=0., lid=0., mouth=None, tie=False, hair=0, col=WH, w=15, elbow=(1, -1), sit=False, eyes=True, back_=None, hr=.42):
     """a person in a dozen lines, 3.1 units tall at s=1. spine = curl of the back (+ hangs forward to d), tilt = the head on its neck, crouch lowers the hips, hands and feet are targets from the ground point (x to its front). hair 1 = tidy parting (owner), 2 = a loose strand (sender). back_ = fn called after the legs and before the body, to put something behind it"""
@@ -266,6 +281,12 @@ def marker(c, tip, ang=.9, s=1., col=RED, ln=2.6, lift=0.):
 def strike(c, x0, x1, z, p, y=-.02, col=RED, w=.15, seed=0, wild=1.):
     """a line through words from x0 to x1, with the speed and overshoot of a hand; returns the nib"""
     u = np.linspace(0, 1, 26); g = np.random.default_rng(seed + 3); a, b = g.uniform(-.07, .07, 2) * wild; X = np.c_[x0 - .16 + u * (x1 - x0 + .36), np.full(26, y), z + a * (1 - u) + b * u + .035 * np.sin(u * 7 + seed)]; q, d = c._p(X); k = np.clip(M.D / d * c.cf, .05, 4) * M.Z; stroke(c, q, w * k * (1.08 - .3 * u), col, p, seed=seed); i = p * 25; return np.array([np.interp(i, range(26), X[:, j]) for j in range(3)])
+def through(t, K):
+    """a hand that never stops dead: position at t on a smooth path through K = [(second, point, velocity), ...]"""
+    if t <= K[0][0]: return np.array(K[0][1], float)
+    for (a, p, v), (b, q, w) in zip(K, K[1:]):
+        if t < b: h = b - a; u = (t - a) / h; p, q, v, w = (np.asarray(z, float) for z in (p, q, v, w)); return (1 + 2 * u) * (1 - u) ** 2 * p + u * (1 - u) ** 2 * h * v + u * u * (3 - 2 * u) * q + u * u * (u - 1) * h * w
+    return np.array(K[-1][1], float)
 def pop(t, a, d=.34, k=.28):
     """arrival of a thing with weight: (scale, squash). small, overshoots tall, lands flat, settles"""
     x = (t - a) / d
