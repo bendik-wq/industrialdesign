@@ -390,7 +390,7 @@ def caption_groups(words, cen=None, most=22, cuts=(), keep=()):
     for q in keep:
         q = [re.sub(r"[^a-z0-9$]", '', x.lower()) for x in q.split()]
         for i in range(n - len(q) + 1):
-            if nm[i:i + len(q)] == q: no |= {i + k for k in range(1, len(q))}; whole.add((i, i + len(q)))
+            if nm[i:i + len(q)] == q: no |= {i + k for k in range(1, len(q))}; len(q) > 3 and whole.add((i, i + len(q)))
     hard = lambda k: W[k + 1][0] - W[k][1] > .5 or W[k + 1][0] - W[k][0] > .95 or stop(k) or any(W[k][0] + .02 < z <= W[k + 1][0] + .06 for z in cuts)
     for j in range(1, n + 1):
         for i in range(max(0, j - 5), j):

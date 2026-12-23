@@ -230,6 +230,7 @@ def owner(c, x, z, s, T, ear=True, d=-1, nod=0., look_=(.3, 0), brow=0., mouth=N
     return O
 CAST = [(-.55, dict(tash=True)), (1.78, dict(hair=1, tie=True)), (4.05, dict(hair=3))]                 # John, Jimmy (our busy owner), Jill
 FOOT = [x + .60 * S7 for x, _ in CAST]                                                               # where each one's own cord meets the line on the floor
+def comes_up(T, a, d=.42): """out of the floor: gathers way, a little too high, sits down"""; x = cl((T - a) / d); return ease(x * 1.3) + .06 * sn(pi * cl((x - .56) / .44))
 def caller(c, k, z, T, rise=1., lift=1., nod=0., tilt=0., look_=(0, 0), brow=0., mouth=None, hand2=(.30, .98), lid=0., s=S7, x=None, phone=True):
     """one of the three, up out of the floor with a phone. rise 0..1 comes up, lift 0..1 brings the phone to the ear"""
     x = CAST[k][0] if x is None else x; O = doll(c, (x, .1, z - 3.35 * s * (1 - rise)), s, -1, spine=.04 + nod * .22, tilt=tilt + nod * .30, hands=(('ear' if lift >= 1 else (-.54 - .16 * sn(pi * lift), lerp(1.20, 2.28, lift))) if phone else (-.30, .98), hand2), look=look_, brow=brow, mouth=mouth, elbow=(1, -1), lid=lid, **CAST[k][1])
@@ -241,18 +242,18 @@ def phone_line(c, T, x, q=1., ring=0., pulse=()):
     """from his real thumb, curly up the left side, then along the floor to x. q 0..1 = how much of the way up is there. pulse = [(-1..0 on the way up, else x on the floor, colour)]"""
     h = ti.finger(T, 4); h = np.array((-4.4, .2, -2.4)) if h is None else h + (.05, .2, -.08); a = np.linspace(pi, pi / 2, 9); U = [h, h + (-.10, 0, .5), (min(-4.86, h[0]), .2, -.5), (-4.95, .2, 1.9), *[(-4.40 + .55 * cs(b), .2, Z7 - .55 + .55 * sn(b)) for b in a]]; up = float(np.linalg.norm(np.diff(np.array(U, float), axis=0), axis=1).sum()); fx = np.linspace(-4.38, 5.3, 90); fl = np.c_[fx, np.full(90, .2), Z7 + ring * .085 * np.sin(fx * 11 - T * 75) * np.exp(-((fx - x) / 1.1) ** 2) * (fx < x)]
     pos = lambda v: up * (1 + v) if v < 0 else up + max(0., v + 4.40); return ti.wire(c, np.r_[np.array(U, float), fl], up * q if q < 1 else up + x + 4.40, coil=(1.15, up - .75), n=9, r=.19, w=13, pulse=[(up * (1 + v) if on else up + v + 4.40, k) for v, on, k in pulse])
-@scene(HI2, LOOK_ - .11)
+@scene(HI2, LOOK_ - .11, fine=2)
 def s07_the_call(c, T):
-    x0 = -1.35; x = keys(T, (HI2 + .24, -4.40), (HI2 + 1.15, -2.55), (AMI, -2.45), (AMI + .80, x0), (JOHN - .11, x0), (JOHN + .02, FOOT[0]), (JIMMY - .12, FOOT[0]), (JIMMY + .01, FOOT[1]), (JILL - .12, FOOT[1]), (JILL + .01, FOOT[2]), (WHO + .42, FOOT[2]), (WHO + .66, FOOT[1])); q = ease((T - HI2 + .06) / .34); ring = bump(T, AMI + .46, .34) + bump(T, AMI + .92, .34)
+    x0 = -1.35; x = keys(T, (HI2 + .24, -4.40), (HI2 + 1.15, -2.55), (AMI, -2.45), (AMI + .80, x0), (JOHN - .26, x0), (JOHN - .02, FOOT[0]), (JIMMY - .26, FOOT[0]), (JIMMY - .02, FOOT[1]), (JILL - .26, FOOT[1]), (JILL - .02, FOOT[2]), (WHO + .42, FOOT[2]), (WHO + .66, FOOT[1])); q = ease((T - HI2 + .06) / .34); ring = bump(T, AMI + .46, .34) + bump(T, AMI + .92, .34)
     # what is said runs along the line: white from the owner, green from him
     def run_(a, d, k, back_=False): v = cl((T - a) / d); v = 1 - v if back_ else v; L = 5.6 + FOOT[1] + 4.40; w = v * L; return (w / 5.6 - 1, True, k) if w < 5.6 else (w - 5.6 - 4.40, False, k)
     PU = [run_(a, d, k, b) for a, d, k, b in ((YEAH + .02, .42, WH, True), (A('it is') + .02, .42, WH, True), (GREAT - .02, .5, GRN, False), (A('fantastic.') - .05, .5, GRN, False)) if 0 < T - a < d]
     names = (JOHN, JIMMY, JILL); drop = WHO + .34; n = bump(T, YEAH + .02, .36) + bump(T, A('it is') + .02, .40) + .5 * bump(T, GREAT + .30, .4); talk = float(YEAH < T < YEAH + .80)
     with flow.only_above(c, Z7, .1):
         for k in (0, 1, 2):
-            a = names[k] - .05
+            a = names[k] - .16
             if T < a: continue
-            up = back(seg(T, a, .30), 1.5); lift = ease((T - a - .16) / .22); gone = 0. if k == 1 else cl((T - drop - .05 * k) / .30) ** 2; bl = blink(T, a + .62, WHO + .14 + .07 * k)
+            up = comes_up(T, a); lift = ease((T - a - .24) / .22); gone = 0. if k == 1 else cl((T - drop - .05 * k) / .30) ** 2; bl = blink(T, a + .62, WHO + .14 + .07 * k)
             if gone >= 1: continue
             others = keys(T, (a + .30, .0), (JIMMY + .06, 0.), (JIMMY + .22, -1. if k < 1 else 0.), (JILL + .06, -1. if k < 1 else 0.), (JILL + .22, -1. if k < 2 else 0.), (WHO + .02, -1. if k < 2 else 0.), (WHO + .16, .95)) if k < 2 else keys(T, (JILL + .30, 0.), (WHO + .02, 0.), (WHO + .16, .95))
             if k == 1: caller(c, k, Z7, T, up, lift, nod=n, look_=(others, -.1 - .1 * n), brow=lerp(-.55, .35, ease((T - GREAT) / .25)), mouth=.5 * sn(T * 24) if talk else lerp(-.35, .8, ease((T - GREAT + .05) / .3)), hand2=(lerp(.30, .82, ease((T - YEAH) / .25)), lerp(.98, 1.25, ease((T - YEAH) / .25))), lid=bl)
@@ -349,11 +350,11 @@ def thought(c, x, z, t, sq=1., seed=0):
     if k > 0:
         a = np.linspace(0, 2 * pi, 90); n = 9; w, h = 1.36 * k / math.sqrt(q), .54 * k * q; bump_ = 1 + .075 * np.abs(np.sin(a * n / 2)) ** .8; P = np.c_[x + w * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .72 * bump_, np.full(90, 0.), z + h * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .80 * (1 + 1.6 * (bump_ - 1))]; c.fill(c.px(P)); c.path(P, WH, 13, seed=seed + 2)
         if k > .5: SB.draw(c, (x - .14, -.02, z - .22), col=WH, seed=seed + 10, f=lambda l: dict(k=k)); question(c, (x + SB.w / 2 + .04, -.02, z - .23), .52 * k)
-@scene(WBO - .11, THEIR - .06)
+@scene(WBO - .11, THEIR - .06, fine=2)
 def s11_only_me(c, T):
-    z0 = 2.45; s = 1.12; on = [THO - .10 + .13 * i for i in range(3)]; ground(c, z0); ups = (WBO - .10, A('owner', after=WBO) - .06, A("hasn't") - .06); side = [keys(T, (SELL + .04, 0.), (SELL + .16, g)) for g in (.95, -.95, -.95)]; X = (-3.15, 0., 3.15)
+    z0 = 2.45; s = 1.12; on = [THO - .10 + .13 * i for i in range(3)]; ground(c, z0); ups = (WBO - .16, A('owner', after=WBO) - .12, A("hasn't") - .12); side = [keys(T, (SELL + .04, 0.), (SELL + .16, g)) for g in (.95, -.95, -.95)]; X = (-3.15, 0., 3.15)
     for k in (0, 1, 2):
-        i = (1, 0, 2)[k]; t = T - on[k]; up = back(seg(T, ups[k], .30), 1.5)
+        i = (1, 0, 2)[k]; t = T - on[k]; up = comes_up(T, ups[k], .40)
         if up <= 0: continue
         with flow.only_above(c, z0, .1): doll(c, (X[k], .1, z0 - 3.2 * s * (1 - up)), s, 1, spine=.0, tilt=.03 * sn(T * 1.3 + k), feet=((-.20, 0), (.16, 0)), hands=((-.36, 1.0), (.36, 1.0)), elbow=(1, -1), look=(side[k], .55 * bump(T, on[k] + .04, .5)), brow=.15 + .6 * ease((T - SELL - .04) / .12), mouth=lerp(.05, -.30, ease((T - SELL - .04) / .12)), lid=blink(T, ups[k] + .62, SELL + .02), **CAST[i][1])
         if t > 0: thought(c, X[k], z0 + 4.36, t, seed=500 + 30 * k)
@@ -376,7 +377,7 @@ def s12_how_long_how_much(c, T):
     flip_row(c, T, tap, ZH[1]); xq = lerp(LG.w, MU.w, ease((T - tap - .15) / .3)) / 2 - .55 + .42; k, sq = pop(T, LONG + .06, .36, .3); question(c, (xq, 0, ZH[1]), 2.05 * k, sq=sq * (1 + .16 * bump(T, tap + .26, .34))) if k > 0 else None
     hx, hz = (-LG.w / 2 - .55 + .45 - HH[0]) / 1.62, (ZH[1] + 1.95 - ZH[0] - .35 * reach * (T < tap + .05)) / 1.62
     aitch(c, HH, 1.62, look=look(T, (LONG + .30, (0, -.5)), (LONG + .5, (.1, -.9)), (HOW2_ - .30, (.1, -.9)), (HOW2_ - .16, (-.7, -.9)), (tap + .12, (-.7, -.9)), (tap + .34, (.5, -.9)), (tap + .62, (0, -.35))), brow=-.3, browz=.35 * bump(T, tap + .1, .7), mouth=.6, open_=.45 * float(flow.voice(T, .02)), leg=0, lean=-.10 * reach, sq=1 - .06 * reach, hands=[(hx, hz, reach), None], arms=.5, lid=blink(T, HLONG + .72, tap + .30))
-cam(cut(HLONG), .84, d=0)
+cam(cut(HLONG), .88, .45, d=0)          # (a little to the left: his take is framed so far right here that a lamp at the edge of the ceiling would show)
 # ================================================================ 13  the same envelope: now there is somebody at the other end of it, and we are back at the start
 RGT, NOW, CONV = RGT_, A('now', after=HLONG), A('conversation.'); END = vert.R['len']; X12 = 4.05
 def chat(c, q, d, k, col=WH):
@@ -391,7 +392,7 @@ def s13_the_conversation(c, T):
         L = (lerp(.85, -.35, home), lerp(.10, -.10, home)); aitch(c, (ex + lerp(-.45, 0, home) * sc_, 0, z + (.95 + .55 * hi) * sc_ + .04 * sn(T * 2.1)), 2.15 * sc_, look=L, brow=lerp(-.25, 1., home), browz=.35 * mine, mouth=lerp(.75, .2, home), open_=.5 * mine, leg=0, lid=blink(T, NOW + .62), lean=.05 * hi + .05 * mine)
         if hi > .12: question(c, (ex + 1.18, .05, z + 2.75 * sc_ - 1.9 * (1 - hi) + .22 * mine), 1.75, sq=1 + .10 * mine)
     envelope(c, (ex, 0, z), sc_, 1., inside)
-cam(cut(RGT), 1., d=0)
+cam(cut(RGT), 1., .5, d=0)
 # ---- where the drawing says it word for word there is no caption
 for a, b in ((A('hope') - .06, A("it's like") - .05), (HI_ - .02, LAST - .05), (A('just ask', after=DW) - .06, LIT), (HAVE - .06, A("it's a", after=HAVE) - .05)): vert.MUTE.append((a, b))
 ti.KEEP[:] = ['you just feel bad', "because you're", 'just tell like', 'this is how I literally']
