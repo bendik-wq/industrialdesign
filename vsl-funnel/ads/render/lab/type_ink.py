@@ -137,8 +137,11 @@ class Thread:
             Q.append(t.q); W.append(t.w)
         o.q, o.w = np.concatenate(Q), np.concatenate(W); o.s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(o.q, axis=0), axis=1))]; o.len = o.s[-1]; return o
     def at(s, a): return np.array([np.interp(a, s.s, s.q[:, i]) for i in range(3)])
-    def part(s, a, b): i = (s.s >= a) & (s.s <= b); return s.q[i], s.w[i], s.s[i]
-def _runs(c, q, w, col, wk, seed):
+    def part(s, a, b):
+        """the stretch from a to b: points, pressure, and which stroke of the writing each point belongs to (so a stroke keeps its own wobble while its neighbours leave)"""
+        if not hasattr(s, 'id'): on = s.w > .004; s.id = np.cumsum(on & ~np.r_[False, on[:-1]])
+        i = (s.s >= a) & (s.s <= b); return s.q[i], s.w[i], s.id[i]
+def _runs(c, q, w, col, wk, seed, id=None):
     """draw a line whose pressure goes to zero in places (pen in the air)"""
     if len(q) < 2: return
     on = w > .004; i = 0; Q, y = c._p(q); sc = np.clip(M.D / y * c.cf, .05, 4.) * M.Z * wk; n = len(q)
@@ -146,11 +149,11 @@ def _runs(c, q, w, col, wk, seed):
         if not on[i]: i += 1; continue
         j = i
         while j + 1 < n and on[j + 1]: j += 1
-        if j - i >= 1: stroke(c, Q[i:j + 1], (w * sc)[i:j + 1], col, seed=seed + i % 97)
+        if j - i >= 1: stroke(c, Q[i:j + 1], (w * sc)[i:j + 1], col, seed=seed + (int(id[i]) if id is not None else i % 97))
         i = j + 1
 def rewrite(c, A, B, u, col=WH, col2=None, sag=1.6, thin=.07, t=0., bow=(0, -1.2, 0), lag=.0):
     """the ink of thread A runs out of its letters, along one live line, and writes B. u 0..1. Nothing is added: the same line says it again, shorter. returns the two ends of the live line (room points)"""
-    a = A.len * cl(u * 1.0) ; b = B.len * cl((u - lag) / (1 - lag)) if lag < 1 else 0.; col2 = col2 or col; q, w, _ = A.part(a, A.len); _runs(c, q, w, col, 1., 3); q, w, _ = B.part(0, b); _runs(c, q, w, col2, 1., 51)
+    a = A.len * cl(u * 1.0) ; b = B.len * cl((u - lag) / (1 - lag)) if lag < 1 else 0.; col2 = col2 or col; q, w, n = A.part(a, A.len); _runs(c, q, w, col, 1., 600, n); q, w, n = B.part(0, b); _runs(c, q, w, col2, 1., 700, n)
     if 0 < u < 1:
         P, Q_ = np.mean([A.at(min(A.len, max(0, a + k))) for k in (-.5, -.25, 0, .25, .5)], 0), B.at(b); d = np.linalg.norm(Q_ - P); v = np.linspace(0, 1, 44)[:, None]; mid = (P + Q_) / 2 + np.array(bow) * sag; X = (1 - v) ** 2 * P + 2 * v * (1 - v) * mid + v * v * Q_
         # what has just left a letter still remembers its curls, then the pull straightens it
@@ -159,7 +162,7 @@ def rewrite(c, A, B, u, col=WH, col2=None, sag=1.6, thin=.07, t=0., bow=(0, -1.2
     return None
 def pull(c, A, a, to, col=WH, thin=.07, t=0., curl=1., slack=0.):
     """unravel: the first a units of thread A have been pulled out toward room point `to`; the rest still stands. a may grow past A.len (then the last end flies after it)"""
-    to = np.asarray(to, float); q, w, _ = A.part(a, A.len); _runs(c, q, w, col, 1., 3); P = A.at(min(a, A.len)); 
+    to = np.asarray(to, float); q, w, n = A.part(a, A.len); _runs(c, q, w, col, 1., 600, n); P = A.at(min(a, A.len)); 
     if a <= 0: return P
     gone = max(0., a - A.len); D_ = np.linalg.norm(to - P); n = 60; v = np.linspace(min(1., gone / max(D_, 1e-3)), 1, n)[:, None]
     if v[0, 0] >= 1: return to

@@ -5,7 +5,7 @@ import numpy as np
 import motion as M, vert, flow, type_ink as ti
 from motion import *
 from type_ink import Text, aitch, doll, marker, strike, stroke, gait, limb, pop, bend, squash
-A, E, cam = vert.at, vert.end, vert.cam; pi, sn, cs = math.pi, math.sin, math.cos
+A, E = vert.at, vert.end; cam = lambda t, s, x=.5, d=.8: vert.cam(t if d else t - .4 / M.F, s, x, d); pi, sn, cs = math.pi, math.sin, math.cos
 bump = lambda t, a, d, k=1.: k * math.sin(pi * cl((t - a) / d)) ** 2                    # out and home
 def blink(t, *at_, d=.16): return max([0.] + [math.sin(pi * cl((t - a) / d)) for a in at_])
 def look(t, *k): v = keys(t, *k); return float(v[0]), float(v[1])
@@ -295,7 +295,7 @@ def answer(c, T):
     """the owner and his two-sided sign"""
     ar = ease((T - NO + .26) / .38)
     if ar <= 0: return
-    s = 1.34; x = 2.95 + 4.2 * (1 - ar); up = back(seg(T, NO, .26), 2.); fl = ease((T - YES + .14) / .34); no_ = bump(T, NO + .05, .9) * sn(T * 17) * .16; yes_ = bump(T, YES + .06, .34) + bump(T, YES + .42, .34); ground(c, Z11, lerp(4.7, -4.7, ease((T - NO + .6) / .5)), 4.7)
+    s = 1.34; x = 2.95 + 4.2 * (1 - ar); x_ = seg(T, NO - .08, .42); up = ease(x_ * 1.35) + .09 * sn(pi * cl((x_ - .62) / .38)); fl = ease((T - YES + .14) / .34); no_ = bump(T, NO + .05, .9) * sn(T * 17) * .16; yes_ = bump(T, YES + .06, .34) + bump(T, YES + .42, .34); ground(c, Z11, lerp(4.7, -4.7, ease((T - NO + .6) / .5)), 4.7)
     owner(c, x, Z11, s, T, d=-1, nod=.55 * yes_ + no_, look_=(.9, 0), brow=lerp(-.7, .3, fl), mouth=lerp(-.6, .8, fl), hand2=(1.02, 1.86 + .05 * yes_), spine=.03); ce = np.array((x - 2.05, -.05, 6.35 + .10 * yes_)); hd = np.array((x - 1.02 * s, -.05, Z11 + 1.86 * s)); foot = hd + (0, 0, -.45)
     if up > 0:
         th = pi * fl; R = rot(yaw=th) @ rot(pitch=1.5 * (1 - up)); fr = math.cos(th) > 0; cc = RED if fr else GRN; gr = min(1., .15 + 1.1 * max(0, up)); w, h = 1.42 * gr, .80 * gr; ce = foot + (np.array((-1.0, 0, 1.62)) + (0, 0, .06 * yes_)); c.path([foot, foot + np.array((-1.0, 0, .86))], WH, 14, seed=30); pts = np.array([(-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)]) @ R.T + ce; q = c.px(pts); c.fill(q); c.pen(np.r_[q, q[:1]], cc, 16, seed=31); TX = NOT if fr else YEST; Rt = R if fr else R @ rot(yaw=pi); TX.draw(c, ce + Rt @ np.array((0, -.02, -.52 * gr)), R=Rt, col=cc, seed=400, f=lambda l: dict(k=gr, d=((l['x'] + l['adv'] / 2 - TX.w / 2) * (gr - 1), 0, .54 * (gr - 1))))
@@ -310,7 +310,7 @@ def chat(c, q, d, k, col=WH):
 def s12_the_conversation(c, T):
     home = ease((T - END + .60) / .46); hi = ease((T - cut(RGT) + .05) / .3) * (1 - home); z = 3.0; e_ = 1 - home; sc_ = lerp(.88, 1, home); ex = -1.55 * e_; mine = max(0., sn((T - NOW + .02) * 9.5)) * (NOW - .02 < T < NOW + .31); his = max(0., sn((T - NOW - .36) * 9.5)) * (NOW + .36 < T < NOW + .69) + max(0., sn((T - CONV - .20) * 9.5)) * (CONV + .20 < T < CONV + .53)
     ox = 3.35 + 4.2 * home + 3.4 * (1 - ease((T - cut(RGT) + .06) / .34)); nod = bump(T, NOW + .30, .4) + bump(T, CONV + .15, .45)
-    O = owner(c, ox, z, 1.48, T, d=-1, nod=.6 * nod, look_=(.95, .3), brow=.35, mouth=.8, hand2=(.75, 1.35 + .35 * his), spine=.02); chat(c, O['head'] + np.array((-.74, -.1, -.10)), -1, his); ground(c, z, ex - 2.9 * sc_, 5.6 + 2 * home, 1.)
+    O = owner(c, ox, z, 1.48, T, d=-1, nod=.6 * nod, look_=(.95, .3), brow=.35, mouth=.8, hand2=(.75, 1.35 + .35 * his), spine=.02); chat(c, O['head'] + np.array((-.74, -.1, -.10)), -1, his); ground(c, z, ex - 2.7 * sc_, lerp(5.6, 2.6, home), 1.)
     def inside():
         L = (lerp(.85, -.35, home), lerp(.10, -.10, home)); aitch(c, (ex + lerp(-.45, 0, home) * sc_, 0, z + (.95 + .55 * hi) * sc_ + .04 * sn(T * 2.1)), 2.15 * sc_, look=L, brow=lerp(-.25, 1., home), browz=.35 * mine, mouth=lerp(.75, .2, home), open_=.5 * mine, leg=0, lid=blink(T, NOW + .62), lean=.05 * hi + .05 * mine)
         if hi > .12: question(c, (ex + 1.18, .05, z + 2.75 * sc_ - 1.9 * (1 - hi) + .22 * mine), 1.75, sq=1 + .10 * mine)
