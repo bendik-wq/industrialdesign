@@ -41,7 +41,7 @@ def _office():
     """remember the plain picture of the empty room each time the engine renders it (its colours are what our lamps light up)"""
     O = M.office()
     if not hasattr(O, 'll'):
-        f = O.view; O.ll = {}
+        f = O.ll_view = O.view; O.ll = {}
         def view(*a, **k):
             r = f(*a, **k)
             if not k.get('buf', True): O.ll = {k.get('size'): r[0]}
@@ -186,6 +186,12 @@ def level(c, y, col=M.WH, w=9, p=1., a=1., only=None):
     for i, (nm, p0, p1) in enumerate(o): u = cl((p * tot - p0[0]) / max(1., p1[0] - p0[0])); c.pen([p0, p0 + (p1 - p0) * .5, p1], tuple(v * a for v in col), w, u, seed=70 + i, wob=.4)
     return o
 # ---- finishing: room
+_DAY = {}
+def _day(O, PL, f, size, V):
+    """the office by day at full size (400 ms). The camera is on a tripod: while every corner of the set stays within a quarter of a pixel the last one is used again"""
+    q = np.concatenate([l['poly'] for l in PL]) * (size[0] / M.W); o = _DAY.get(size)
+    if o is None or o[0].shape != q.shape or np.abs(o[0] - q).max() > .25: _DAY[size] = o = (q, O.ll_view(f, buf=False, size=size, V=V)[0])
+    return o[1]
 def _cam_sway(ctx): cy = [f for f in ctx['fx'] if f[0] == 'cam']; return max([f[1] for f in cy] or [0.], key=abs), max([f[2] for f in cy] or [0.], key=abs)
 _G = {}
 def _grid(n, w, h):
@@ -208,6 +214,11 @@ class _Casters:
 HI = 2                                                                         # outlines that cast shadows are kept at 540 x 960: a lamp close by magnifies them
 KH = np.array([[FD / 8 * HI, 0, LW * HI / 2 - .5], [0, FD / 8 * HI, LH * HI / 2 - .5], [0, 0, 1.]])
 KM = np.array([[FD / 8, 0, LW / 2 - .5], [0, FD / 8, LH / 2 - .5], [0, 0, 1.]])
+def _under(p, PL, g=2.4):
+    """a lamp that travels up to the ceiling glides along under it instead of going through (which would switch the ceiling off in one frame)"""
+    for l in PL:
+        if l['name'][:7] == 'ceiling': k = np.linalg.norm(l['n']); d = (1 - l['n'] @ p) / k; e = d if d > 2 * g else g + max(0., d) ** 2 / (4 * g); p = p - l['n'] / k * (e - d)
+    return p
 def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
     """how much of a lamp reaches every visible point of the room: float32 (sh, sw). vals(P, n) instead of a lamp for other per-surface maps"""
     acc = np.zeros((sh, sw), np.float32); Ki = np.array([[M.W / sw / FD, 0, (.5 * M.W / sw - M.W / 2) / FD], [0, M.H / sh / FD, (.5 * M.H / sh - M.H / 2) / FD], [0, 0, 1.]]); g = 8; gw, gh = sw // g + 2, sh // g + 2
@@ -218,6 +229,7 @@ def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
         cw, ch = max(2, w // g), max(2, h // g); X, Y = np.meshgrid(np.linspace(x0 + w / cw / 2, x1 - w / cw / 2, cw, dtype=np.float32), np.linspace(y0 + h / ch / 2, y1 - h / ch / 2, ch, dtype=np.float32)); rx, ry = X * np.float32(Ki[0, 0]) + np.float32(Ki[0, 2]), Y * np.float32(Ki[1, 1]) + np.float32(Ki[1, 2]); n = l['n']; Zp = 1 / np.maximum(n[0] * rx + n[1] * ry + n[2], 1e-3); Zp = np.minimum(Zp, 120.).astype(np.float32); up = lambda a: cv2.resize(np.float32(a), (w, h), interpolation=cv2.INTER_LINEAR)
         if vals is not None: v = up(vals(rx * Zp, ry * Zp, Zp, l)); r = acc[y0:y1, x0:x1]; r[:] = cv2.blendLinear(v, r.copy(), m, 1 - m); continue
         Lp = lamp['p']; dx, dy, dz = Lp[0] - rx * Zp, Lp[1] - ry * Zp, Lp[2] - Zp; d2 = dx * dx + dy * dy + dz * dz + 1e-3; d1 = np.sqrt(d2); nn = -n / np.linalg.norm(n); nl = np.clip((nn[0] * dx + nn[1] * dy + nn[2] * dz) / d1, 0, 1); E = (.05 + .95 * nl) / (1 + d2 / (lamp['r'] ** 2))
+        if lamp.get('flat'): E = np.ones_like(E)
         if lamp.get('reach'): E = E * (1 - sm3((d1 - lamp['reach']) / (.12 * lamp['reach']) + .5))
         if lamp['spot'] is not None: ax, c0, c1 = lamp['spot']; E = E * sm3((-(dx * ax[0] + dy * ax[1] + dz * ax[2]) / d1 - c0) / (c1 - c0))
         r = acc[y0:y1, x0:x1]
@@ -225,12 +237,12 @@ def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
         v = up(E)
         for q in cast.L:
             if q['k'] == 'him' and not lamp['him'] or q['k'] == 'ink' and not lamp['cast']: continue
-            mo, d = q['m'], q['d']; mL = mo @ Lp; mP = mo[0] * rx * Zp + mo[1] * ry * Zp + mo[2] * Zp; t = (d - mP) / np.where(np.abs(mL - mP) < 1e-3, 1e-3, mL - mP); ok = sm3(t / .03) * (t < .995)
-            if not ok.any(): continue
+            mo, d = q['m'], q['d']; mL = mo @ Lp; k_ = 1. if q['k'] == 'ink' else float(sm3((d - mL - .1) / 3.)); mP = mo[0] * rx * Zp + mo[1] * ry * Zp + mo[2] * Zp; t = (d - mP) / np.where(np.abs(mL - mP) < 1e-3, 1e-3, mL - mP); ok = sm3(t / .03) * (t < .995)
+            if k_ < .01 or not ok.any(): continue                               # (he is not a paper doll: as a light walks past his side his shadow thins out, it does not switch off)
             Qz = np.maximum(Zp + t * (Lp[2] - Zp), 1.); s = np.clip(lamp['size'] * t * (FD / 8) / Qz, 0, SG[-1]); lv = np.interp(s, SG, np.arange(len(SG))); see = ok > .05; a, b = int(np.floor(lv[see].min())), int(np.ceil(lv[see].max())); A = (mL - d) * np.eye(3) - np.outer(Lp, mo - d * n); H = KH @ A @ Ki @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1.]]); sh_ = None
             for i in range(a, b + 1):
                 z = cv2.warpPerspective(cast.soft(q, i), H, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=q['b']).astype(np.float32); z = z if a == b else z * up(np.clip(1 - np.abs(lv - i), 0, 1)); sh_ = z if sh_ is None else sh_ + z
-            v = v * np.maximum(1 - sh_ * up(ok) * (1 / 255.), 0)
+            v = v * np.maximum(1 - sh_ * up(ok) * (k_ / 255.), 0)
         r[:] = cv2.blendLinear(v, r.copy(), m, 1 - m)
     return acc
 _NB = {}
@@ -253,15 +265,15 @@ def on_room(bg, ctx):
         if lamps:
             E = [np.zeros((sh, sw), np.float32) for _ in range(3)]
             for q in lamps:
-                v = _light_on_planes(ctx, PL, q, cast, sw, sh); k = q['a'] * L
+                q = q if q['spot'] is not None else dict(q, p=_under(q['p'], PL)); v = _light_on_planes(ctx, PL, q, cast, sw, sh); k = q['a'] * L
                 for i in range(3): cv2.scaleAdd(v, k * float(LIN[int(q['col'][i])]), E[i], E[i])
             k = 1.5 / (1 + cv2.max(cv2.max(E[0], E[1]), E[2]) * .25); E = cv2.merge([cv2.multiply(e, k) for e in E]); lin = cv2.multiply(al + .008, E)
             o = bg if s == 1 else cv2.resize(bg, (sw, sh), interpolation=cv2.INTER_AREA); n = cv2.convertScaleAbs(cv2.sqrt(cv2.add(cv2.LUT(o, LIN), lin)), alpha=255); bg = n if s == 1 else cv2.add(bg, cv2.resize(cv2.subtract(n, o), (w, h), interpolation=cv2.INTER_LINEAR))
         if hs:                                                                  # the office's own lights, in three banks from the back wall to the ceiling over his head
-            f3 = np.max(hs, 0); val = lambda X, Y, Z, l: (lambda a, b: a * f3[0] + (1 - a) * (1 - b) * f3[1] + (1 - a) * b * f3[2])(sm3((Z / DEEP - 19.6) / 3.), sm3((16.6 - Z / DEEP) / 2.6)); g = _light_on_planes(ctx, PL, None, None, sw, sh, val); day = O.ll.get((w, h)) if s == 1 else O.view(M.SRCF(T), buf=False, size=(w, h), V=ctx['view'])[0]; g = g if s == 1 else cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR); al_ = day.astype(np.float32) / 255; o = bg.astype(np.float32) / 255
+            f3 = np.max(hs, 0); val = lambda X, Y, Z, l: (lambda a, b: a * f3[0] + (1 - a) * (1 - b) * f3[1] + (1 - a) * b * f3[2])(sm3((Z / DEEP - 19.6) / 3.), sm3((16.6 - Z / DEEP) / 2.6)); g = _light_on_planes(ctx, PL, None, None, sw, sh, val); day = O.ll.get((w, h)) if s == 1 else _day(O, PL, M.SRCF(T), (w, h), ctx['view'])
             for f in my:                                                        # by day a drawing takes light away instead of giving it
-                if f[0] == 'll_sun': v = _light_on_planes(ctx, PL, dict(f[1], r=1e4), cast, sw, sh); n = _light_on_planes(ctx, PL, dict(f[1], r=1e4, him=False, cast=False), cast, sw, sh); k = 1 - f[1]['a'] * (1 - v / np.maximum(n, 1e-3)).clip(0, 1); g = g * (k if s == 1 else cv2.resize(k, (w, h), interpolation=cv2.INTER_LINEAR))
-            bg = np.minimum(cv2.sqrt(o * o * (1 - np.minimum(g, 1))[..., None] + al_ * al_ * g[..., None]) * 255 + .5, 255).astype(np.uint8)
+                if f[0] == 'll_sun' and g.max() > .02: g *= 1 - f[1]['a'] * (1 - _light_on_planes(ctx, PL, dict(f[1], r=1e4, flat=True), cast, sw, sh))
+            g = cv2.sqrt(cv2.min(cv2.max(g, 0.), 1.)); g = g if s == 1 else cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR); bg = cv2.blendLinear(day, bg, g, 1 - g)
     for f in my:
         if f[0] == 'll_gloss': bg = _gloss(bg, ctx, PL, f[1])
     f = [f for f in my if f[0] == 'll_lens']
@@ -271,15 +283,15 @@ def sun(c, pos, a=.6, size=1.2): """daylight has a direction: drawings (and he) 
 GL = dict(pillar=(.5, 3.), cabinet=(.8, 1.4), low_wall=(.8, 1.4), windows_l=(1., .8), windows_r=(1., .8), floor=(.7, 2.))
 def _gloss(bg, ctx, PL, a):
     """the drawings mirrored in the real surfaces: reflect the ink's plane through the wall, one matrix each"""
-    I = np.clip(ctx['light'], 0, 255).astype(np.uint8); h, w = bg.shape[:2]; acc = np.zeros((LH, LW, 3), np.float32); Ki = np.linalg.inv(KM); d = M.D + 1.5
+    I = np.clip(ctx['light'], 0, 255).astype(np.uint8); h, w = bg.shape[:2]; acc = np.zeros((LH, LW, 3), np.uint8); Ki = np.linalg.inv(KM); d = M.D + 1.5
     for i, l in enumerate(PL):
-        q = np.round(l['poly'] / 8 * 16).astype(np.int32)
-        if l['name'] in GL:
-            r, bl = GL[l['name']]; n = l['n']; k = 1 / np.linalg.norm(n); N = n * k; m = np.array((0, 0, 1.)) - 2 * N[2] * N; d_ = d - 2 * k * N[2] * 1.; # Q = Q' - 2 (N.Q' - k) N  ->  Q.z = d  is the plane m . Q' = d - 2 k N.z
-            Hh = np.eye(3) - 2 * np.outer(N, N - k * m / d_); z = cv2.warpPerspective(I, KM @ Hh @ Ki, (LW, LH), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP).astype(np.float32); z = cv2.GaussianBlur(z, (0, 0), bl * 1.2, sigmaY=bl * 3)
-        else: r, z = 0., np.zeros_like(acc)
-        mk = np.zeros((LH, LW), np.uint8); cv2.fillPoly(mk, [q], 255, cv2.LINE_AA, 4); mk = mk.astype(np.float32)[..., None] / 255; acc = acc * (1 - mk) + z * r * mk
-    return cv2.add(bg, cv2.resize((acc * a * .5).clip(0, 255).astype(np.uint8), (w, h), interpolation=cv2.INTER_LINEAR))
+        if l['name'] not in GL: continue
+        mk = np.zeros((LH, LW), np.uint8); cv2.fillPoly(mk, [np.round(l['poly'] / 8 * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); [cv2.fillPoly(mk, [np.round(f['poly'] / 8 * 16).astype(np.int32)], 0, cv2.LINE_AA, 4) for f in PL[i + 1:]]
+        x, y, ww, hh = cv2.boundingRect(mk)
+        if ww * hh < 60: continue
+        r, bl = GL[l['name']]; n = l['n']; k = 1 / np.linalg.norm(n); N = n * k; m = np.array((0, 0, 1.)) - 2 * N[2] * N; d_ = d - 2 * k * N[2]      # Q = Q' - 2 (N.Q' - k) N  ->  Q.z = d  is the plane m . Q' = d - 2 k N.z
+        Hh = np.eye(3) - 2 * np.outer(N, N - k * m / d_); z = cv2.warpPerspective(I, KM @ Hh @ Ki @ np.array([[1, 0, x], [0, 1, y], [0, 0, 1.]]), (ww, hh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP); z = cv2.GaussianBlur(z, (0, 0), bl * 1.2, sigmaY=bl * 3); acc[y:y + hh, x:x + ww] = cv2.add(acc[y:y + hh, x:x + ww], cv2.multiply(z, cv2.merge([mk[y:y + hh, x:x + ww]] * 3), scale=r * a * .5 / 255))
+    return cv2.add(bg, cv2.resize(acc, (w, h), interpolation=cv2.INTER_LINEAR)) if acc.any() else bg
 def _roomfocus(bg, ctx, zf, A):
     """the empty room through the same lens: three soft copies mixed by true distance"""
     h, w = bg.shape[:2]; s = max(1, w // 540); q = bg if s == 1 else cv2.resize(bg, (w // s, h // s), interpolation=cv2.INTER_AREA); D = cv2.GaussianBlur(ctx['depth'] * DEEP, (0, 0), 1.5); r = np.minimum(A * np.abs(1 / zf - 1 / np.minimum(D, 80)) * FD * .5 * D_ / 4, 16) * L_(ctx); S = (0., 2.5, 7., 16.); P = [q] + [None] * 3; f = q
@@ -296,7 +308,7 @@ def on_ink(bg, ctx):
     cast = ctx.get('ll_cast') or _Casters(ctx); gw, gh = LW // 2, LH // 2; rx, ry = _grid(0, gw, gh); Dp = cv2.resize(ctx['depth'], (gw, gh), interpolation=cv2.INTER_AREA) * DEEP; acc = np.zeros((gh, gw, 3), np.float32); ink = [(q['d'] / max(q['m'][2], .2), cv2.resize(cast.air(q, 1), (gw, gh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255) for q in cast.L if q['k'] == 'ink']
     for q in H_:
         Lp = q['p']; n = q['steps']; z0, z1 = max(6., Lp[2] - 9), min(52., Lp[2] + 16)
-        if q['spot'] is not None: R_ = 15 * math.sqrt(max(1e-4, 1 / q['spot'][1] ** 2 - 1)); e_ = 15 * q['spot'][0][2]; z0, z1 = max(6., Lp[2] - R_ + min(0, e_)), min(52., Lp[2] + R_ + max(0, e_))      # only the slices the beam can reach
+        if q['spot'] is not None: rl = min(15., q['reach'] * 1.1 or 15.); R_ = rl * math.sqrt(max(1e-4, 1 / q['spot'][1] ** 2 - 1)); e_ = rl * q['spot'][0][2]; z0, z1 = max(6., Lp[2] - R_ + min(0, e_)), min(52., Lp[2] + R_ + max(0, e_))      # only the slices the beam can reach
         u = np.linspace(-1, 1, n) if q['spot'] is not None else np.linspace(-.8, 1, n); bend = np.sinh(3.4 * u) / math.sinh(3.4); S = Lp[2] + np.where(u < 0, (Lp[2] - z0) * bend / (1. if q['spot'] is not None else .5), (z1 - Lp[2]) * bend); dS = np.gradient(S); tot = np.zeros((gh, gw), np.float32); wh = np.sqrt(rx * rx + ry * ry + 1)
         for s, ds in zip(S, dS):                                                # slices of air, thin ones near the lamp where the beam is narrow
             dx, dy, dz = rx * s - Lp[0], ry * s - Lp[1], s - Lp[2]; d2 = dx * dx + dy * dy + dz * dz + .6; f = np.minimum(1, np.clip((Dp - s) / ds + .5, 0, 1)) / (1 + d2 / (q['r'] ** 2)) / (1 + .10 * d2 if q['spot'] is None else .10 + .125 * (d2 - .58))       # a beam is brightest where it leaves the lamp
@@ -308,7 +320,7 @@ def on_ink(bg, ctx):
                 if not 0 < t < .99: continue
                 k = (1 - t) * s / zq; g = FD / 16; bx, by = t * Lp[0] / zq * g, t * Lp[1] / zq * g; sg = max(q['size'] * t * (FD / 8) / zq, ds * t * np.hypot(Lp[0], Lp[1]) / zq * 20 * .35); i = int(np.clip(np.interp(sg, SG, np.arange(len(SG))) + .5, 1, 4)); mq = cast.air(o, i)
                 # mask pixel = centre + 2 (k (p - centre) + b)
-                f = f * (1 - cv2.warpAffine(mq, np.float32([[2 * k, 0, LW / 2 - .5 + 2 * (bx - k * (gw / 2 - .5))], [0, 2 * k, LH / 2 - .5 + 2 * (by - k * (gh / 2 - .5))]]), (gw, gh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=o['b']).astype(np.float32) / 255)
+                k_ = 1. if o['k'] == 'ink' else float(sm3((zq - Lp[2] - .1) / 3.)) if Lp[2] < zq else float(sm3((Lp[2] - zq - .1) / 3.)); f = f * (1 - k_ * cv2.warpAffine(mq, np.float32([[2 * k, 0, LW / 2 - .5 + 2 * (bx - k * (gw / 2 - .5))], [0, 2 * k, LH / 2 - .5 + 2 * (by - k * (gh / 2 - .5))]]), (gw, gh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=o['b']).astype(np.float32) / 255)
             for zq, a in ink:
                 if s > zq: f = f * (1 - a)
             tot += f * ds

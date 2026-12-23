@@ -12,6 +12,7 @@ from vert import at, end, cam, S0, R as REEL
 import light_lens as LL
 up = np.array((0, 0, 1.)); TAU = 2 * math.pi; A3 = lambda *p: np.array(p, float)
 bump = lambda x, d=.4, h=1.: h * math.sin(cl(x / d) * math.pi)
+def fall(x, v, a): """height above the resting place, x seconds before the string goes tight (x < 0): a real fall, faster and faster"""; return -v * x - .5 * a * x * x
 def catch(x, v=22., w=9., k=2.6): """something falling that a string stops: how far below its resting place it is, x seconds after the string goes tight"""; return v / w * math.exp(-k * x) * math.sin(w * x) if x > 0 else 0.
 # ---- the tag
 TW, TH, CH = 4.6, 2.5, .62; _F = {}
@@ -76,8 +77,8 @@ def delusion(c, t):
     with LL.ghost(c, 0., 1.): tower(c, SH, .40, lerp(1., .22, real), 1 - real)
     with LL.layer(c, 0.): shop(c, SH, 1.)
     TT = T10 + .02; P = A3(-2.25, 1.2, 9.9); x = T - TT; L0 = 4.35                       # the tag drops in, the string goes tight on "$10"
-    if x > -.32:
-        dz = -catch(x, 15, 8.5, 2.3) if x > 0 else -15 * x - 4.9 * 2 * x * x * -1; a = .075 * math.exp(-.5 * max(0, x)) * math.sin(2.6 * x) ; o = P + A3(-L0 * math.sin(a), 0, -L0 * math.cos(a) + dz)
+    if x > -.72:
+        dz = -catch(x, 15, 8., 2.3) if x > 0 else fall(x, 15, 14); a = .075 * math.exp(-.5 * max(0, x)) * math.sin(2.6 * x) ; o = P + A3(-L0 * math.sin(a), 0, -L0 * math.cos(a) + dz)
         with LL.layer(c, 1.2, cast=.9): string(c, P + (0, 0, .6), o + rot(roll=a) @ A3(0, 0, TH / 2 - .14)); tag(c, o, rot(roll=a))
     c.say('$500K', SH + (.75, 0, .5), .62, ease((T - T500 - .05) / .6), WH, align='l')
 # ================================================================ 2  down the toilet
@@ -132,7 +133,7 @@ def structure(c, t):
     if T < K5 or T >= K6: return
     O = A3(0, 1., 5.05); w = TW * KS; TOP = 10.4
     near = ease((T - GO) / 1.4); foc = ease((T - FOC) / .9); LL.lens(c, lerp(lerp(1., -3.4, near), 17.7, foc ** 1.4), .24 * ease((T - GO - .2) / 1.))
-    B = []; x = T - K5 - .1; ent = catch(x, 9, 8, 2.8) if x > 0 else 9 * x - 14 * x * x
+    B = []; x = T - K5 - .1; ent = catch(x, 9, 8, 2.8) if x > 0 else -fall(x, 9, 18)
     for i in range(10):
         dn = [ease((T - CUT(j) - .22) / .3) for j in range(9)]; off = .055 * (sum(dn[:i]) - sum(dn[i:])); m = (-TW / 2 + SW * (i + .5)) * KS; p0 = O + A3(m + off, 0, -ent); u = ease((T - GO - .045 * (9 - i)) / 1.25); q = queue(i); mid = (p0 + q) / 2 + A3(0, 1.5, .55); p = (1 - u) ** 2 * p0 + 2 * u * (1 - u) * mid + u * u * q
         x = T - CUT(max(0, min(i, 8))) - .3; sw = .05 * math.exp(-1.6 * x) * math.sin(5.2 * x) if x > 0 else 0.; p = p + A3(0, 1.6 * sw * 3, 0); B.append((p, i, rot(yaw=.35 * math.sin(math.pi * u), roll=sw * .5)))
@@ -155,7 +156,7 @@ def structure(c, t):
             k = _w[i]
             with LL.layer(c, b[1]): c.say(str(i + 1), b + A3(0, -.05, -KS * TH / 2 - .48), .66, f, GRN)
 # ================================================================ 5  over ten years: a light walks round him, and his shadow walks round the room
-def ring(a): s_ = math.sin(a); return A3(4.5 * math.cos(a), 2.6 + 6.6 * s_, 2.35 + 7.55 * s_)            # it passes under his chin, never over his face
+def ring(a): s_ = math.sin(a); return A3(4.5 * math.cos(a), 2.6 + 6.6 * s_, 2.2 + 8.0 * s_)            # it passes under his chin, never over his face
 PH = lambda i: math.radians(-27 + 26 * i); W0, W1 = K7 + .1, at('only', 0, K7) - .05
 @shot(K7 - .42, K8)
 def ten_years(c, t):
@@ -174,9 +175,9 @@ def ten_years(c, t):
                 up_ = ease((a - PH(i) + .12) / .75)
                 if up_ > .02: b = [q + A3(x * up_, 0, z * up_) for x, z in ((-.46, 0), (-.46, 1.35), (.46, 1.35), (.46, 0))]; d = c.px(b); c.fill(d); sc = c.scale(q); c.outline(d, WH, 13 * sc * up_, 1., i); c.words(str(i + 1), c.px([q + A3(x * up_, -.02, z * up_) for x, z in ((-.36, 1.2), (.36, 1.2), (.36, .15), (-.36, .15))]), 1., WH, fit=True)
             if on > .02 and (L[1] < .2) == front: LL.trail(c, lambda x: ring(max(math.radians(-96), a - (1 - x) * .9)), 1., 1., 26, LL.WARM, 1.2 * on, 30)
-    part(False); T15 = W1 - .02; g = spring(T - T15, .62, 8)
+    part(False); T15 = W1 - .02
     if T > T15:
-        with LL.layer(c, 1.5, cast=.8): firm(c, A3(-1.75, 1.5, 2.3 - 5.8 * (1 - g)), 1.45, WH, 15)
+        with LL.layer(c, 1.5, cast=.8): firm(c, A3(-1.75, 1.5, 2.3), 1.45, WH, 15, ease((T - T15) / .75))
     x = at('half', 0, K7) - .4; c.say('$1.5M', A3(1.55, 1.5, 3.62), .95, ease((T - x) / .7), WH); c.say('profit', A3(1.55, 1.5, 2.62), .62, ease((T - at('profit.') + .05) / .5), WH)
     part(True)
 # ================================================================ 6  a million a year: every payment slides under the seller and lifts him, past what the market pays; then ten payments become one medal
@@ -193,7 +194,7 @@ def every_year(c, t):
     if T >= K10: return
     X = PX; y = 2.4; col = GRN; n = sum(ease((T - PAY(i)) / .3) for i in range(10)); conv = ease((T - BRAG + .85) / .75); g = 1.; hi = ease((T - ABOVE) / .5) * (1 - conv); zt = step_z(T); m = A3(X, y, zt); MM = m + A3(0, -.05, 2.55)
     lv = ease((T - at('got', 0, K9) + .1) / .8) * (1 - ease((T - BRAG + .9) / .5)); spot = LL.click(T, at('rights.', 0, K9) - .04) * 1
-    LL.light(c, A3(X + 1.6, -1.5, lerp(1., 4.4, n / 10)), 7, tuple(v * .6 + 80 for v in GRN), .045 * n * (1 - .75 * conv), .5, him=False); LL.gloss(c, .5)
+    LL.light(c, A3(X + 1.6, -1.5, lerp(1., 4.4, n / 10)), 7, tuple(v * .6 + 80 for v in GRN), .02 * n * (1 - .75 * conv), .5, him=False); LL.gloss(c, .5)
     if lv > 0: lp = LL.level(c, MK * (LL.wall(c, 'pillar').z0) / 14, WH, 10, lv, .95)
     for i in range(10):
         d = T - PAY(i)
@@ -244,7 +245,7 @@ def tenx(c, t):
     LL.light(c, MS + A3(-.35 - .15 * math.sin(T * .7), -2.6, .35), 9, LL.WARM, 1.25 * foot, .03, him=False)
     if foot > .02:
         with LL.ghost(c, 2., foot): ego(c, MS + A3(0, 0, hop_), 1.6, arms, ease((T - X10 - .1) / .4))
-    with LL.layer(c, 2., cast=.8):
+    with LL.layer(c, 2.):
         ch = man(c, MS + A3(0, 0, hop_), 1.6, WH, arms, .2, 16, sq=breathe, seed=80); medal(c, ch + A3(0, -.1, -.68), .40, ch + A3(0, -.1, .2))
     c.path([MS + A3(-1.5, 0, -.04), MS + A3(1.5, 0, -.04)], WH, 11, ease((T - K11 - .02) / .5), seed=6)
     LL.gloss(c, .6 * foot)
@@ -262,7 +263,7 @@ def tenx(c, t):
         u = T - w_ + .06
         if u > 0: k = M.back(cl(u / .36), 1.8); c.say('wow', A3(x, yy, z), s_ * k, 1., WH, rot(roll=-r_))
 # ================================================================ 8  what the seller thinks when the lamp is off him: the shadow shrinks to his real size, and we go into his thought
-LX = [-3.0, -.6, 1.8, 4.2]; LZ = .05; LH_ = 5.6; LOFF = [at('business', 0, K13), at('price', 0, K13), at('else.', 0, K13)]; TAKE = at('taken'); Q0 = A3(.4, 0, 2.95); CL_ = A3(-2.0, 1.4, 6.05); S0_ = .37
+LX = [-3.0, -.6, 1.8, 4.2]; LZ = .05; LH_ = 5.6; LOFF = [at('business', 0, K13), at('price', 0, K13), at('else.', 0, K13)]; TAKE = at('taken'); Q0 = A3(.4, 0, 2.95); CL_ = A3(-2.0, 1.4, 6.05); S0_ = .345
 def lamps(c, T, S=1., off=None, on0=0., seller=True, draw=1., reach=0.):
     """four buyers under four lamps. S, off = the row seen small, inside a thought"""
     off = A3(0, 0, 0) if off is None else off; y = 2.; P = lambda x, z, yy=y: A3(x * S + off[0], yy, z * S + off[2]); g = ease((T - TAKE) / .4)
@@ -294,9 +295,9 @@ def mind(c, t):
         with LL.layer(c, 2., cast=.0):
             a0 = lerp(1.95, .35, ease((T - KM_ - .1) / .7)); b0 = lerp(2.6, .5, ease((T - KM_ - .1) / .7)); ch = man(c, f(MS), 1.6 * Z, WH, ((-a0, -b0), (lerp(a0, .75, th), lerp(b0, -2.75, th))), .2, 16 * min(Z, 1.6), seed=80); medal(c, ch + A3(0, -.1, -.68 * Z), .40 * Z, ch + A3(0, -.1, .2 * Z)); c.path([f(MS + A3(-1.5, 0, -.04)), f(MS + A3(1.5, 0, -.04))], WH, 11, seed=6)
     hd = MS + A3(-.4, 0, 3.15)
-    for i, (dx, dz, rr) in enumerate(((-.28, .18, .11), (-.62, .42, .17))): k = M.back(cl((T - MIND - .12 * i) / .3)); k > .02 and g < .8 and c.path([f(hd + A3(dx + math.cos(a) * rr * k, -.2, dz + math.sin(a) * rr * k)) for a in np.linspace(0, TAU, 14)], WH, 11 * k, seed=510 + i)
+    for i, (dx, dz, rr) in enumerate(((-.28, .18, .11), (-.62, .42, .17))): k = M.back(cl((T - MIND - .12 * i) / .3)) * (1 - ease((g - .15) / .4)); k > .02 and g < .8 and c.path([f(hd + A3(dx + math.cos(a) * rr * k, -.2, dz + math.sin(a) * rr * k)) for a in np.linspace(0, TAU, 14)], WH, 11 * k, seed=510 + i)
     pc = ease((T - MIND - .2) / .75)
-    if pc > 0: cloud(c, tgt, 1.95 * Z, 1.2 * Z, pc, ease((pc - .4) / .5) * (1 - ease(g * 1.6)), 14 * (1 - .9 * ease((g - .5) / .4)))
+    if pc > 0: cloud(c, tgt + A3(0, 0, -.08 * Z), 2.0 * Z, 1.3 * Z, pc, ease((pc - .4) / .5) * (1 - ease(g * 1.6)), 14 * (1 - .9 * ease((g - .5) / .4)))
     lamps(c, T, S0_ * Z, A3(tgt[0] - Q0[0] * S0_ * Z, 0, tgt[2] - Q0[2] * S0_ * Z), LOGIC + .1, False, ease((T - LOGIC + .25) / .8), lerp(LH_ * S0_ + .1, 16., max(0, g) ** 2)) if T > LOGIC - .25 else None
 @shot(K13, K14)
 def nobody_else(c, t):
@@ -316,8 +317,8 @@ def second_best(c, t):
     with LL.ghost(c, 0., low): tower(c, SF, .42, lerp(.24, 1., low), low)
     with LL.layer(c, 0.): firm(c, SF, .95, WH, 13)
     x = T - BEST; k = .62; P = A3(-2.0, -.4, 3.6); u = T - SEC + .05
-    if u > -.75:
-        dz = -catch(u, 11, 9, 2.6) if u > 0 else -11 * u
+    if u > -.85:
+        dz = -catch(u, 16, 9.5, 2.6) if u > 0 else fall(u, 16, 17)
         with LL.layer(c, -.4, cast=.0):
             string(c, P + A3(0, 0, 8), P + A3(0, 0, dz + k * 1.42 * (TH / 2 - .14))); o2 = P + A3(0, 0, dz)
             for i in range(10): slice_(c, i, o2 + A3((-TW / 2 + SW * (i + .5)) * k * 1.42 + (i - 4.5) * .03, 0, 0), np.eye(3), k * 1.42, GRN, 1., 1., 1., 10, fill=ease((T - BEST - .04 * i) / .25))
