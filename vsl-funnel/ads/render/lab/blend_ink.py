@@ -478,16 +478,22 @@ def crowd(c, P, names, yaw=0., scale=1., p=1., dim=1., near=(26., 70., 230.), si
 def aim(c, sub, dist, up=0., yaw=0., z=0., x=0., fov=1.):
     """camera at `dist` from the point `sub`, `up` radians above it and `yaw` round it, tilted so that the point sits (x, z) units from the middle of the frame (z = 4.5 is above his head)"""
     s = np.asarray(sub, float); d = np.array((math.sin(yaw) * math.cos(up), math.cos(yaw) * math.cos(up), -math.sin(up))); e = s - d * dist; c.cam((e[0], e[1] + M.D, e[2]), yaw=-yaw + math.atan(x / M.D / fov), pitch=-up - math.atan(z / M.D / fov), fov=fov)
-def swap(A, C, u, k, lag=.35, spin=math.pi):
-    """one thing becomes another: both are built from the same named parts. Every part turns on its own axis and shows the other thing's part once it stands edge on. u 0..1 the change, k how far the parts hang apart -> two parts= dictionaries (A, C)"""
+def swap(A, C, u, k, lag=.35, yaw=0., calm=('left', 'right', 'back', 'floor', 'roof_a', 'roof_b'), roll={}):
+    """one thing becomes another: both are built from the same named parts. The parts hang apart; those that carry the meaning (front, door, window, sign) turn like a revolving door and come round as the other thing's part; the `calm` ones only change size (and tilt by roll[name]).
+    u 0..1 the change, k how far the parts hang apart, yaw = how the whole thing is turned on stage -> two parts= dictionaries (A, C)"""
     a, b = model(A), model(C); out = []
     for m in (a, b):
-        if not hasattr(m, 'mid'): m.mid = np.array([m.V[m.vp == i].mean(0) for i in range(m.np)])
-    names = sorted(set(a.names) | set(b.names)); n = len(names); o = {nm: i / max(1, n - 1) for i, nm in enumerate(names)}
-    for m, side in ((a, 0), (b, 1)):
-        q = {}; cen = m.mid.mean(0)
+        if not hasattr(m, 'ext'): m.mid = np.array([(m.V[m.vp == i].min(0) + m.V[m.vp == i].max(0)) / 2 for i in range(m.np)]); m.ext = np.array([np.ptp(m.V[m.vp == i], axis=0) for i in range(m.np)])
+    names = sorted(set(a.names) | set(b.names)); n = len(names); o = {nm: i / max(1, n - 1) for i, nm in enumerate(names)}; half = math.pi / 2 - yaw; ca, cb = a.mid.mean(0), b.mid.mean(0)
+    for m, w, side, cen in ((a, b, 0, ca), (b, a, 1, cb)):
+        q = {}
         for i, nm in enumerate(m.names):
-            v = min(1., max(0., (u * (1 + lag) - o[nm] * lag))); v = v * v * (3 - 2 * v); vis = v < .5 if side == 0 else v >= .5; q[nm] = None if not vis else mat(pos=(m.mid[i] - cen) * k, rot=(0, 0, (v - side) * spin), piv=m.mid[i])
+            v = min(1., max(0., (u * (1 + lag) - o[nm] * lag))); v = v * v * (3 - 2 * v)
+            if not (v < .5 if side == 0 else v >= .5): q[nm] = None; continue
+            off = (m.mid[i] - cen) * k
+            if nm in calm and nm in w.names:
+                j = w.names.index(nm); e = v if side == 0 else 1 - v; to = (w.mid[j] - (cb if side == 0 else ca)) * k + w.mid[j] - m.mid[i]; r = roll.get(nm, 0.); sc = np.ones(3) if r else 1 + (w.ext[j] / m.ext[i] - 1) * e; q[nm] = mat(pos=off * (1 - e) + to * e, rot=rot3(0, r * (v if side == 0 else v - 1), 0) @ np.diag(sc), piv=m.mid[i])
+            else: q[nm] = mat(pos=off, rot=(0, 0, v * 2 * half if side == 0 else (v - 1) * 2 * (math.pi - half)), piv=m.mid[i])
         out.append(q)
     return out
 def along(name, C, r, n=260, m=10):

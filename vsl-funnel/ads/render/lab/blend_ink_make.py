@@ -32,6 +32,11 @@ def tube(name, pts, r=.05, cyclic=False, smooth=True, res=4, loc=(0, 0, 0), rot=
     c = bpy.data.curves.new(name, 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = res; c.use_fill_caps = True; c.resolution_u = 6; s = c.splines.new('NURBS' if smooth and len(pts) > 2 else 'POLY'); s.points.add(len(pts) - 1)
     for i, (p, q) in enumerate(zip(s.points, pts)): p.co = (*q, 1); p.radius = radii[i] if radii else 1
     s.use_cyclic_u = cyclic; s.use_endpoint_u = not cyclic; s.order_u = min(4, len(pts)); return put(bpy.data.objects.new(name, c), loc, rot, parent, **{'crease': 62, **kw})
+def wire(name, lines, parent=None, **kw):
+    """single pen strokes in space, no thickness: chair legs, struts, whiskers. lines = [[points], [points], ...]"""
+    V, E = [], []
+    for L in lines: E += [(len(V) + i, len(V) + i + 1) for i in range(len(L) - 1)]; V += [tuple(q) for q in L]
+    m = bpy.data.meshes.new(name); m.from_pydata(V, E, []); m.update(); return put(bpy.data.objects.new(name, m), parent=parent, **kw)
 def skin(name, V, E, R, sub=2, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, **kw):
     """a soft body grown on a stick skeleton (skin + subdivision): people, animals, hands"""
     m = bpy.data.meshes.new(name); m.from_pydata([tuple(v) for v in V], [tuple(e) for e in E], []); o = put(bpy.data.objects.new(name, m), loc, rot, parent, **kw); k = o.modifiers.new('s', 'SKIN'); k.use_smooth_shade = True; L = m.skin_vertices[0].data

@@ -26,8 +26,8 @@ T_NEED, T_100, T_150, T_23 = at('I only need'), at('a hundred', after=at('I only
 RW = np.random.default_rng(5).uniform(0, .22, len(FLD)); D_ME = np.hypot(COL_ * 1.1, ROW_)
 @act(-1, OUT1, at_=T_NEED - .8, dark=.9)
 def one_to_all(c, T):
-    a = ease((T - T_NEED + .25) / 1.75); b = ease((T - T_23 + .1) / 2.1); d = math.exp(lerp(lerp(math.log(14.), math.log(104), a), math.log(330), b)) * (1 - .035 * math.sin(pi * cl(T / 3.2) / 2))
-    B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(4.25, -.2, a), -.6, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
+    a = ease((T - T_NEED + .25) / 1.75); b = ease((T - T_23 + .1) / 2.1); d = math.exp(lerp(lerp(math.log(14.), math.log(96), a), math.log(330), b)) * (1 - .035 * math.sin(pi * cl(T / 3.2) / 2))
+    B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(4.25, .75, a), -.4, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
     t_on = np.where(ROW_ < 10, T_100 - .3 + .42 * D_ME / 12, T_150 - .05 + .05 * (ROW_ - 10)) + RW * .5; t_on[ME] = -9; on = np.clip((T - t_on) / .26, 0, 1); I = []
     k = MINE & (on > 0)
     if a > 0: g = on[k] * ease((T - T_NEED - .2) / .7); B.pools(c, FLD[k] + (0, -1., 0), 5.5, GRN, .42 * g)
@@ -45,25 +45,25 @@ N1, N2, N3 = at('no matter'), at('industry'), at('you go into'); OUT2 = 14.06
 def any_industry(c, T):
     B.aim(c, (0, 1.6, 1.75), 13.4 - .6 * ease((T - N1) / 2.4), .30, 0, 4.65); yaw = -.42 + .34 * math.sin((T - N1) * .9)
     k1 = ease((T - N1 - .02) / .42) * (1 - ease((T - N2 + .28) / .42)); u1 = sg(T, N1 + .3, N2 - .0); k2 = ease((T - N3 + .06) / .30) * (1 - ease((T - N3 - .40) / .33)); u2 = sg(T, N3 + .06, N3 + .55); sw = N3 - .06
-    a, b, u, k = ('kit_clinic', 'kit_garage', u1, .62 * k1) if T < sw else ('kit_garage', 'kit_cafe', u2, .6 * k2); A, C = B.swap(a, b, u, k)
+    a, b, u, k = ('kit_clinic', 'kit_garage', u1, .62 * k1) if T < sw else ('kit_garage', 'kit_cafe', u2, .6 * k2); A, C = B.swap(a, b, u, k, yaw=yaw, roll=dict(roof_a=.6435, roof_b=-.6435) if T < sw else {})
     B.draw(c, [B.item(n, rot=(0, 0, yaw), parts=q, p=ease((T - N1 + .4) / .4)) for n, q in ((a, A), (b, C)) if any(v is not None for v in q.values())], w=16, wmin=4.6)
 cam(N1 - .7, .95, d=.8); cam(OUT2, S0, d=0)
 # ================================================================ 3  behind the doors: 50, 60, 70, one on each floor, waiting
 OWN, CUT3, RET = at('owned by'), 20.73, at('retire'); FL = [(at('50'), '50'), (at('60'), '60'), (at('70'), '70')]; SHP = 2.35; T_OPEN = at('year olds') + .12
-@act(OWN - .12, CUT3, blur=3)
+@act(OWN - .26, CUT3, blur=3)
 def tall_house(c, T):
-    B.aim(c, (0, 1.7, 3.4), 17.6 - 1.2 * ease((T - T_OPEN) / 2.8), .05, .10 * math.sin((T - OWN) * .55), 3.85); it = []; L = []; N = []; z = -.35; st = B.model('storey')
+    B.aim(c, (0, 1.7, 3.4), 17.6 - 1.2 * ease((T - T_OPEN) / 2.8), .125, .10 * math.sin((T - OWN) * .55), 3.85); it = []; L = []; N = []; z = -.35; st = B.model('storey')
     for k, (a, s) in enumerate(FL):
         a += .04; ld = OWN + .22 if k == 0 else a                                 # the ground floor is there first and gets its number on the word
-        if T < ld - .42: continue
-        h = drop(T, ld, .42, 10.); z0 = z + k * SHP; op = 1.95 * B.sst((T - T_OPEN - .13 * k) / .8); F_ = {q: B.mat(rot=(0, 0, g * op), piv=st.piv[st.names.index(q)]) for q, g in (('front_l', -1), ('front_r', 1))}; f = 1 if k % 2 else -1; glow = ease((T - RET - .02 - .09 * k) / .3)
+        if T < ld - .46: continue
+        h = drop(T, ld, .46, 13.); z0 = z + k * SHP; op = 1.95 * B.sst((T - T_OPEN - .13 * k) / .8); F_ = {q: B.mat(rot=(0, 0, g * op), piv=st.piv[st.names.index(q)]) for q, g in (('front_l', -1), ('front_r', 1))}; f = 1 if k % 2 else -1; glow = ease((T - RET - .02 - .09 * k) / .3)
         it.append(B.item('storey', pos=(0, 0, z0 + h), parts=F_, seed=k * 5, hide=() if op > .02 else ('clock',)))
         if op > .02:
             ro = .13 * math.sin((T - T_OPEN) * 2 * pi / 1.5 + k * .9) * (1 - .85 * glow); it.append(B.item('rocker', pos=(f * .5 + 1.5 * ro * f, 1.75, z0), rot=B.rot3(0, 0, 0 if f > 0 else pi) @ B.rot3(0, ro, 0), scale=.94, w=.9, seed=k * 3)); L.append(B.lamp(c, (-f * 1.8, .9, z0 + 1.9), 2.8, GRN, .5 * glow, room=k == 1))
         for ch, g in zip(s, (-1, 1)):                                        # the number is painted across the two doors and opens with them
             R = F_['front_l' if g < 0 else 'front_r']; N.append((ch, np.array([(x * .62 + g * .56, -.12, q * .72 + 1.2) for x, q in ((-1, 1), (1, 1), (1, -1), (-1, -1))]) @ R[:, :3].T + R[:, 3] + (0, 0, z0 + h), a - .1 if k == 0 else -9))
     top = FL[-1][0] + .2
-    if T > top - .4: it.append(B.item('cap', pos=(0, 0, z + 3 * SHP + drop(T, top, .4, 8.))))
+    if T > top - .42: it.append(B.item('cap', pos=(0, 0, z + 3 * SHP - .1 + drop(T, top, .42, 10.))))
     if it: B.draw(c, it, w=14, lamps=L)
     eye = c.oP + (c.cp - c.oP) @ c.oR
     for ch, P, tw in N:
@@ -86,7 +86,7 @@ def paint_it(c, T):
 cam(TP - 1.15, 1., d=.85); cam(TW - .1, .92, d=1.4); cam(CUT4, S0, d=0)
 # ================================================================ 5  thousands, if not millions, waiting: one shop, a plain of shops, a planet of shops, and down again to a single door
 PR = 105.; n_ = 1150; g_ = np.arange(1, n_) + .5; PHI = np.arccos(1 - 2 * g_ / n_); PA = g_ * pi * (3 - 5 ** .5); KIND = np.random.default_rng(9).integers(0, 3, n_ - 1); TWI = np.random.default_rng(8).uniform(-.5, .5, n_ - 1); DOOR = .3
-T_TH, T_MI, T_WA, T_CO = at('there are thousands'), at('millions'), at('waiting for you'), at('contact them'); CUT5 = 39.96; KN = [T_CO - .30, T_CO - .06]
+T_TH, T_MI, T_WA, T_CO = at('there are thousands'), at('millions'), at('waiting for you'), at('contact them'); CUT5 = 39.96; KN = [T_CO - .46, T_CO - .21]
 def planet(bend, turn):
     """shops spread evenly round the pole: bend 0 = flat plain, 1 = a globe -> (n, 3, 4), up"""
     r = PR / max(bend, 1e-3); s = PR * PHI; a = PA + turn; t = np.minimum(s / r, pi); d = np.stack([np.cos(a), np.sin(a), 0 * a], 1); up = d * np.sin(t)[:, None] + np.array((0, 0, 1.)) * np.cos(t)[:, None]; P = d * (r * np.sin(t))[:, None]; P[:, 2] = -r * (1 - np.cos(t)); f = np.array((0, 1., 0)) - up * up[:, 1:2]; f /= np.linalg.norm(f, axis=1, keepdims=True) + 1e-9; x = np.cross(f, up); c, q = np.cos(TWI)[:, None], np.sin(TWI)[:, None]; return np.stack([x * c + f * q, f * c - x * q, up, P], 2), up
@@ -101,7 +101,7 @@ def one_of_millions(c, T):
     lp = []; near_ = i > .4
     if i <= .02: it.append(B.item('kit_cafe', rot=(0, 0, -.3 * (1 - ease((T - T_TH) / 1.2))), p=ease((T - T_TH + .4) / .45)))
     else:                                                                   # the shop at the top of the world has a proper door by now
-        kn = [T - k for k in KN]; sw = -1.0 * ease((T - KN[0] + .42) / .3) if T < KN[0] else -.7 * math.sin(pi * cl(kn[0] / (KN[1] - KN[0]))) ** .8 if T < KN[1] else 0.; op = 1.4 * B.sst((T - T_CO - .06) / .42); sh = sum(math.exp(-k * 13) * math.sin(k * 60) for k in kn if k > 0) * .05
+        kn = [T - k for k in KN]; sw = -1.0 * ease((T - KN[0] + .42) / .3) if T < KN[0] else -.7 * math.sin(pi * cl(kn[0] / (KN[1] - KN[0]))) ** .8 if T < KN[1] else 0.; op = 1.4 * B.sst((T - T_CO + .10) / .40); sh = sum(math.exp(-k * 13) * math.sin(k * 60) for k in kn if k > 0) * .05
         m = B.model('bigdoor'); leaf = B.mat(rot=(0, 0, op), pos=(sh, 0, 0), piv=m.piv[m.names.index('leaf')]); H4 = lambda A: np.vstack([A, (0, 0, 0, 1)]); pt = dict(leaf=leaf, knob=leaf, slot=leaf, boss=leaf, ring=(H4(leaf) @ H4(B.mat(rot=(sw, 0, 0), piv=(0, -.16, 3.72))))[:3]); it.append(B.item('bigdoor', scale=DOOR, parts=pt, pc=dict(knob=GRN)))
         if op > .02: g = min(1, op); lp = [B.lamp(c, (0, 1.0, .9), 2.2, GRN, 1.0 * g)]; c.rays((0, 1.0, .9), .45 * g); c.fill(c.px([(x * DOOR * 1.49, .1, z * DOOR) for x, z in ((-1, 4.96), (1, 4.96), (1, .04), (-1, .04))]), mix(CARD, GRN, .62 * g)); it.append(B.item('stander', pos=(.06, .62, 0), scale=.52, w=1.1))
     B.draw(c, it, w=16, fog=(500, 1500, .5), wmin=lerp(4.6, 6.2, o * (1 - i)), lamps=lp, tol=.012 if near_ else .03, wmax=lerp(2.2, 1.12, i))
@@ -145,7 +145,7 @@ AR, SM, IN_, FALL = at('arithmetic'), at('smarts'), at('came into business'), at
 BLD = dict(calc=AR - .1, foot=AR + .32, post=AR + .46, cog1=AR + .60, cog2=AR + .74, plank1=AR + 1.02, boiler=SM - .12, pipes=SM + .1, plank2=SM + .42, chart=SM + .68, foot2=SM + .92, cog3=SM + 1.06, plank3=IN_ + .02, funnel=IN_ + .2, spring=IN_ + .36, bulb=IN_ + .54)
 @act(AR - .75, CUT8, blur=2)
 def smarts(c, T):
-    g = ease((T - AR) / 3.4); zb = 1.85; B.aim(c, (0, 2, zb), lerp(11.8, 14.7, g), .03, .06 * math.sin((T - AR) * .6), lerp(3.1, 1.72, g)); arr = back((T - AR + .72) / .4, 1.1); S = np.array((0, 2., zb - 7 * (1 - arr))); m = B.model('machine'); s0 = SM + .5; sw = .03 * max(0, T - s0) * math.sin((T - FALL) * 2 * pi / .95) if T < FALL else 0.; pt, pp = {}, {}; tau = max(0, T - FALL) * 1.15; sh = np.eye(4); sh[0, 2] = sw
+    g = ease((T - AR) / 3.4); zb = 1.85; B.aim(c, (0, 2, zb), lerp(11.8, 15.6, g), .03, .06 * math.sin((T - AR) * .6), lerp(3.2, 1.98, g)); arr = back((T - AR + .72) / .4, 1.1); S = np.array((0, 2., zb - 7 * (1 - arr))); m = B.model('machine'); s0 = SM + .5; sw = .03 * max(0, T - s0) * math.sin((T - FALL) * 2 * pi / .95) if T < FALL else 0.; pt, pp = {}, {}; tau = max(0, T - FALL) * 1.15; sh = np.eye(4); sh[0, 2] = sw
     for i, n in enumerate(m.names):
         a = BLD[n]; v = back((T - a) / .34, 1.2)
         if T < a: pt[n] = None; continue

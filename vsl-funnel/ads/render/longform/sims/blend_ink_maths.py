@@ -64,13 +64,12 @@ def seated(lean=0.):
 def rocker():
     """a rocking chair with its owner, facing +x; it touches the floor at the origin and rocks about y"""
     J, E, R, h = seated(); o = [tuple(np.array(p) + (0, 0, .74)) for p in J]; person('man', o, E, R, np.array(h) + (0, 0, .74)); A = []
-    for y in (-.4, .4):
-        rk = [(1.5 * math.sin(a), y, 1.5 - 1.5 * math.cos(a)) for a in np.linspace(-.72, .62, 14)]; A += [tube('c', rk, .045, res=2), tube('c', [(-.36, y, .05), (-.4, y, .62), (-.72, y, 1.95)], .045, smooth=False, res=2), tube('c', [(.5, y, .08), (.46, y, 1.02)], .045, smooth=False, res=2), tube('c', [(-.5, y, 1.0), (.62, y, 1.02)], .05, smooth=False, res=2)]
-    A += [box('c', (.95, .84, .07), (.02, 0, .56)), tube('c', [(-.72, -.4, 1.95), (-.72, .4, 1.95)], .06, smooth=False, res=2)]; join('chair', A, crease=62); export('rocker')
+    for y in (-.4, .4): A += [[(1.5 * math.sin(a), y, 1.5 - 1.5 * math.cos(a)) for a in np.linspace(-.72, .62, 16)], [(-.36, y, .05), (-.4, y, .62), (-.56, y, 1.3), (-.76, y, 2.0)], [(.5, y, .08), (.47, y, 1.02)], [(-.5, y, 1.02), (.1, y, 1.05), (.64, y, 1.0)]]
+    wire('chair', A + [[(-.76, -.4, 2.0), (-.76, .4, 2.0)]], k=1.05); box('seat', (.95, .84, .07), (.02, 0, .56), lod=.6); export('rocker')
 @m_
 def storey():
-    T = .1; box('floor', (SW, SD, T), (0, SD / 2, -T / 2)); box('back', (SW, T, SH), (0, SD - T / 2, SH / 2)); [box(n, (T, SD - T, SH), (s * (SW / 2 - T / 2), (SD - T) / 2, SH / 2)) for s, n in ((-1, 'left'), (1, 'right'))]
-    for g, n in ((-1, 'front_l'), (1, 'front_r')): f = box(n, (SW / 2 - .01, T, SH), (g * SW / 4, -T / 2, SH / 2), org=(g * .5, .5, 0)); cut(f, box('n', (1.1, 1, 1.1), (g * 2.1, 0, 1.3))); bpy.data.objects[f.name].name = n
+    T = .1; box('floor', (SW, SD, T), (0, SD / 2, -T / 2)); h = SH - T - .02; box('back', (SW, T, h), (0, SD - T / 2, h / 2)); [box(n, (T, SD - T, h), (s * (SW / 2 - T / 2), (SD - T) / 2, h / 2)) for s, n in ((-1, 'left'), (1, 'right'))]
+    for g, n in ((-1, 'front_l'), (1, 'front_r')): f = box(n, (SW / 2 - .01, T, SH - .02), (g * SW / 4, -T / 2 - .01, SH / 2 - T), org=(g * .5, .5, 0)); cut(f, box('n', (1.1, 1, 1.1), (g * 2.1, 0, 1.3))); bpy.data.objects[f.name].name = n
     lathe('clock', [(.42, 0), (.42, .08)], 24, (1.9, SD - T, 1.55), (pi / 2, 0, 0)); export('storey')
 @m_
 def cap(): prism('roof', [(-SW / 2 - .35, 0), (SW / 2 + .35, 0), (0, 1.55)], SD + .5, (0, SD / 2 - .05, 0)); box('chimney', (.55, .55, 1.1), (1.75, SD * .6, 1.15)); export('cap')
@@ -78,7 +77,7 @@ def cap(): prism('roof', [(-SW / 2 - .35, 0), (SW / 2 + .35, 0), (0, 1.55)], SD 
 @m_
 def easel():
     w, h = 7.2, 5.2; b = box('board', (w, .16, h), (0, .1, 0)); cut(b, box('q', (w - .5, .2, h - .5), (0, -.04, 0))); bpy.data.objects[b.name].name = 'board'; box('shelf', (w * .5, .34, .14), (0, -.05, -h / 2 - .07))
-    for x0, y0, x1, y1, n in ((-.5, .6, -2.5, .7, 'leg1'), (.5, .6, 2.5, .7, 'leg2'), (0, .7, 0, 2.6, 'leg3')): tube(n, [(x0, y0, h / 2 + .7), (x1, y1, -h / 2 - 4.5)], .09, smooth=False, res=2)
+    for x0, y0, x1, y1, n in ((-.5, .6, -2.5, .7, 'leg1'), (.5, .6, 2.5, .7, 'leg2'), (0, .7, 0, 2.6, 'leg3')): wire(n, [[(x0, y0, h / 2 + .7), (x1, y1, -h / 2 - 4.5)]], k=1.3)
     export('easel')
 @m_
 def brush(): lathe('tip', [(.02, 0), (.15, .16), (.19, .42), (.15, .62)], 16, col='g', k=1.1); lathe('metal', [(.16, .62), (.16, .98)], 16); lathe('handle', [(.13, .98), (.19, 1.5), (.13, 2.6), (.08, 3.9), (.1, 4.1), (.02, 4.2)], 16); export('brush')
@@ -98,8 +97,8 @@ def palm():
 def deckchair():
     """a deckchair with somebody in it who has stopped working, facing +x"""
     A = []
-    for y in (-.42, .42): A += [tube('c', [(-.95, y, 1.35), (.75, y, .02)], .045, smooth=False, res=2), tube('c', [(-.6, y, .02), (.95, y, .85)], .045, smooth=False, res=2)]
-    A += [tube('c', [(x, -.42, z), (x, .42, z)], .045, smooth=False, res=2) for x, z in ((-.95, 1.35), (.95, .85))]; join('frame', A, crease=62)
+    for y in (-.42, .42): A += [[(-.98, y, 1.38), (.75, y, .02)], [(-.6, y, .02), (.98, y, .87)]]
+    wire('frame', A + [[(x, -.42, z), (x, .42, z)] for x, z in ((-.98, 1.38), (.98, .87))], k=1.35)
     pr = [(-.93, 1.33), (-.55, .82), (-.12, .5), (.3, .48), (.93, .84)]; mesh('sling', [(x, y, z) for x, z in pr for y in (-.38, .38)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(4)], lod=.5, crease=60)
     J = [(-.05, 0, .72), (-.35, 0, .95), (-.62, 0, 1.22), (-.72, 0, 1.36), (.05, .15, .7), (.55, .17, .98), (1.0, .17, .72), (1.2, .17, .8), (.05, -.15, .7), (.55, -.17, .98), (1.05, -.17, .8), (1.25, -.17, .9), (-.6, .25, 1.2), (-.92, .42, 1.42), (-.92, .12, 1.66), (-.6, -.25, 1.2), (-.92, -.42, 1.42), (-.92, -.12, 1.66)]; E = seated()[1]; person('man', J, E, seated()[2], (-.8, 0, 1.62)); export('deckchair')
 @m_
@@ -144,7 +143,7 @@ def slab(): box('slab', (5.6, 1.5, 1.05), (0, 0, -.525)); export('slab')
 @m_
 def billboard():
     """stands on the ridge of the clinic"""
-    box('board', (4.7, .14, 1.55), (0, .5, H_ + G_ + 1.35)); join('struts', [tube('s', [(x, .5, H_ + G_ - .9), (x, .5, H_ + G_ + .6)], .05, smooth=False, res=2) for x in (-1.3, 1.3)] + [tube('s', [(x, 2.4, H_ + G_ - .7), (x, .58, H_ + G_ + 1.6)], .05, smooth=False, res=2) for x in (-1.3, 1.3)]); export('billboard')
+    box('board', (4.7, .14, 1.55), (0, .5, H_ + G_ + 1.35)); wire('struts', [[(x, .5, H_ + G_ - .9), (x, .5, H_ + G_ + .62)] for x in (-1.3, 1.3)]); export('billboard')
 @m_
 def machine(): A = smarts(); export('machine', A, seconds=2.6)
 if __name__ == '__main__':
