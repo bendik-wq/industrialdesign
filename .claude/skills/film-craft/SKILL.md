@@ -135,6 +135,18 @@ What it buys, and when to use it:
 
 **Rules learned:** an effect is the consequence of something in the picture, never decoration. Nothing touches his face. Check room against live picture (under 2 px), no pose steps between cuts, every frame scanned for errors, then one sheet with two frames of every shot before the 4K render. Make a one-minute preview with sound first; it takes five minutes and shows the whole idea.
 
+## Any footage is a stage (selfie, tour, walk, office): one folder per reel
+
+The set no longer needs a locked camera. One reel = one folder `R/NAME/` made by `reels_motion/shoot.py` (recipes in `shoots.json`), `. env.sh NAME`, then design in `r_NAME.py` as before. The brief for each designer is `lab/BRIEF2.md`; the research behind it `lab/FRONTIER.md` and `lab/FRONTIER2.md`.
+
+1. **Cut from the original, whole, once.** Shared Drive files count every partial read against a daily limit: download the file completely, cut the used moments (plus 16 frames each side) into `clean.mp4`, delete the source. `shoot.py cut`, `px` (small copy + cut-out), `words` (his exact words with times).
+2. **Know him in every frame:** `face.py` (478 points, works in any framing), hands. `only_him` keeps the shape that carries his face and hands, passers-by drop out.
+3. **Camera on a stand or gimbal** ("plate"): `platebuild.py track`, `plate`, `grid` rebuild the empty room; write 3 to 6 true planes into `stage.json`. **Camera in his hand** ("live"): `solve.py all` finds the real 3D camera path while ignoring him (half a pixel error on a 960 picture is normal), several scenes per take. Then ink is nailed to the world: `W.on(c)` on any wall or floor, `W.behind(c, mask)` behind a real pipe or roof.
+4. **Light:** daylight, dusk (`dim=.5`, best for handheld), dark set. Above the picture the room goes on and melts into dark; the room closes behind his head by itself.
+5. **Hair is where cut-outs die.** The engine splits every strand from the bright room behind it, lifts window glare off black hair and calms the rim as the set goes dark. The tracked face outline is never touched. Always look at one `hq` frame per place, at full size, against a black drawing.
+6. **Keep his pauses.** Only gaps over a second are trimmed. They are where the picture acts.
+7. **Sources that are already edited** may carry burned-in titles: look at the whole clip before choosing it.
+
 ## Motion reels, 60 to 80 seconds (`vsl-funnel/ads/render/reels_motion/` and `lab/`)
 
 The current best level. Five worked examples: `r_hope_well.py`, `r_bragging.py`, `r_maths.py`, `r_google_1000.py`, `r_ghosted.py`. This replaces section 9 for footage where the room has been rebuilt as a set.
