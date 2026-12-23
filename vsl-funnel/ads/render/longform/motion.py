@@ -7,7 +7,14 @@ LAYERS        everything is drawn behind him, unless inside   with c.front(): ..
 import contextlib, hashlib, json, math, os, sys, zlib
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../depth']
-LF = os.environ.get('LF', '.'); F = 24000 / 1001; W, H, Z, D = 3840, 2160, 200., 14.
+LF = os.environ.get('LF', '.'); F = 24000 / 1001; VERT = os.environ.get('VERT') == '1'; W, H, Z, D = (*((2160, 3840) if VERT else (3840, 2160)), 200., 14.); LW, LH = W // 8, H // 8
+# vertical reels (VERT=1, see ../reels_motion/vert.py): the canvas is 2160x3840, he stands at the bottom of a tall set. These hooks tell the engine where the footage comes from and where it sits
+SRCF = lambda T: round(T * F)                 # moment -> frame of the source footage
+CLIP0 = lambda T: 0                           # first source frame of the running clip (nothing may look back across a cut)
+VIEW = lambda T: np.eye(3)                    # source pixels -> canvas pixels, him
+VIEWR = lambda T: np.eye(3)                   # the same for the room behind him (moves less than he does: true parallax)
+WIDE = lambda T: 0.                           # 0 = the raw picture is the background, 1 = the rebuilt room is
+HOOKS = dict(room=[], ink=[], final=[])       # finishing passes f(img, ctx) -> img: room = before the ink, ink = after it and still behind him, final = everything. ctx: T K L size depth normal matte light lamps fx plate him
 WH, GRN, RED, CARD = (248, 252, 252), (128, 226, 70), (62, 74, 255), (19, 15, 12)      # BGR, the only colours: white = the thing, green = yes/money/gain, red = no/loss, card = dark paper
 SHOTS, PUSH = [], []; FX = os.environ.get('FX', '1') == '1'
 def shot(t0, t1, blur=False, dim=1.):
@@ -64,7 +71,9 @@ def head(t):
     """his head in frame pixels at timeline second t: dict(x centre, top, left, right, y about his eyes)"""
     global _HEAD
     if _HEAD is None: _HEAD = np.load(LF + '/head.npz')['h']
-    a = _HEAD[int(min(len(_HEAD) - 1, max(0, round(t * F))))]; return dict(x=float(a[0]), top=float(a[1]), left=float(a[2]), right=float(a[3]), y=float(a[1] + (a[3] - a[2]) * .75))
+    a = _HEAD[int(min(len(_HEAD) - 1, max(0, SRCF(t))))]
+    if VERT: v = VIEW(t); a = np.array((v[0, 0] * a[0] + v[0, 2], v[1, 1] * a[1] + v[1, 2], v[0, 0] * a[2] + v[0, 2], v[0, 0] * a[3] + v[0, 2]))
+    return dict(x=float(a[0]), top=float(a[1]), left=float(a[2]), right=float(a[3]), y=float(a[1] + (a[3] - a[2]) * .75))
 class Canvas:
     def __init__(s, im, T, K, v=None): s.im, s.T, s.K, s.v, s.later, s.q, s.n, s.tips = im, T, K, int(T * 4) % 3 if v is None else v, [], None, 0, []; s.fx = []; s.orbit(); s.cam(); s.nofront = False
     # -- camera for the drawings (his footage never moves with it: that is what makes the parallax)
@@ -210,11 +219,12 @@ def wake(T, n=9):
         p = np.concatenate([np.load(f'{LF}/hands_{i}.npz')['p'] for i in range(4)])[:, :, [0, 5, 9, 17]].mean(2); v = np.full_like(p, np.nan)
         for h in (0, 1): d = np.stack([p[1:, h] - p[:-1, k] for k in (0, 1)]); l = np.where(np.isnan(d[..., 0]), 1e9, np.hypot(d[..., 0], d[..., 1])); b = l.argmin(0); q = d[b, np.arange(len(b))]; q[l.min(0) > 620] = np.nan; v[1:, h] = q
         _H = (p, v)
-    f = round(T * F); o = []
+    f = SRCF(T); o = []; v = VIEW(T) if VERT else None; f0 = CLIP0(T)
     for k in range(n):
-        if 0 <= f - k < len(_H[0]):
+        if f0 <= f - k < len(_H[0]):
             for h in (0, 1):
                 x, y, a, b = *_H[0][f - k, h], *_H[1][f - k, h]
+                if v is not None: x, y, a, b = v[0, 0] * x + v[0, 2], v[1, 1] * y + v[1, 2], v[0, 0] * a, v[1, 1] * b
                 if np.isfinite(a) and a * a + b * b > 900: g = .8 ** k * (1 - .1 * k); o.append((float(x), float(y), float(a) * g, float(b) * g))
     return o
 _S = {}
@@ -279,7 +289,7 @@ def room_state(T):
         if a <= T <= b:
             for k, v in f(T).items(): d[k] = max(d[k], v) if k in ('peel', 'atom') else d[k] + v
     return d
-def _small(T, tips=None, fx=None): q = np.zeros((270, 480, 3), np.uint8); draw(q, T, .125, tips=tips, fx=fx); return q
+def _small(T, tips=None, fx=None): q = np.zeros((LH, LW, 3), np.uint8); draw(q, T, .125, tips=tips, fx=fx); return q
 _AT = np.random.default_rng(21).random((5200, 8))
 def atoms(img, D, u, T):
     """the office crumbles into specks that drift toward the lens, far things first; u 0..1. Run backwards it builds itself again"""
@@ -288,24 +298,26 @@ def atoms(img, D, u, T):
     return o
 def dust(T, w, h):
     """a few specks of dust hanging in the dark room, near ones large and soft"""
-    m = np.zeros((h, w), np.float32)
+    m = np.zeros((h, w), np.float32); wd = w * 3840 / W
     for a, b, d, e, f, g, u in _DU:
-        z = .35 + d * d * 2.2; x = (a * 1.2 - .1 + .012 * z * math.sin(T * (.12 + .1 * e) + f * 6) + T * .0035 * z * (1 if g > .5 else -1)) % 1.1 - .05; y = (b * 1.2 - T * .004 * z + .01 * math.sin(T * .21 + e * 6)) % 1.1 - .05; r = z * w / 620; al = (.16 + .2 * e) / (1 + z) * (.6 + .4 * math.sin(T * (.5 + u) + f * 9)); cv2.circle(m, (int(x * w * 16), int(y * h * 16)), int(r * 16), al, -1, cv2.LINE_AA, 4)
-    return cv2.GaussianBlur(m, (0, 0), w / 560)
+        z = .35 + d * d * 2.2; x = (a * 1.2 - .1 + .012 * z * math.sin(T * (.12 + .1 * e) + f * 6) + T * .0035 * z * (1 if g > .5 else -1)) % 1.1 - .05; y = (b * 1.2 - T * .004 * z + .01 * math.sin(T * .21 + e * 6)) % 1.1 - .05; r = z * wd / 620; al = (.16 + .2 * e) / (1 + z) * (.6 + .4 * math.sin(T * (.5 + u) + f * 9)); cv2.circle(m, (int(x * w * 16), int(y * h * 16)), int(r * 16), al, -1, cv2.LINE_AA, 4)
+    return cv2.GaussianBlur(m, (0, 0), wd / 560)
 def compose(im, m, T, K):
     """one finished frame: im = footage (BGR uint8), m = his cut-out (float 0..1, same size), T = timeline second, K = size relative to 3840"""
-    L = lit(T); h, w = im.shape[:2]; busy = L > .004 or any(s['t0'] <= T <= s['t1'] + .45 for s in SHOTS)
+    L = lit(T); h, w = im.shape[:2]; busy = L > .004 or (VERT and WIDE(T) > 0) or any(s['t0'] <= T <= s['t1'] + .45 for s in SHOTS)
     if busy:
-        s = max(1, w // 960); sw, sh = w // s, h // s; later = []; TS = None; f = round(T * F); lw, lh = 480, 270; tips, fx = [], []
+        s = max(1, max(w, h) // 960); sw, sh = w // s, h // s; later = []; TS = None; f = SRCF(T); lw, lh = LW, LH; vr = VIEWR(T) if VERT else None; tips, fx = [], []
         I = _small(T, tips, fx); A, B = (_small(T + d / F) for d in (-.25, .25)); ma, mb = (np.uint8(x.max(2) > 60) for x in (A, B)); out_ = (mb & (1 - cv2.dilate(ma, np.ones((3, 3), np.uint8)))).sum(); fast = out_ / max(60, mb.sum()); TS = [T + ((k + .5) / 8 - .5) * .55 / F for k in range(8)] if fast > .035 else None
         # the office, seen from the drawings' own camera
-        st = room_state(T); cy = [f_ for f_ in fx if f_[0] == 'cam']; yaw = st['yaw'] + .34 * max([f_[1] for f_ in cy] or [0.], key=abs); pit = st['pitch'] + .34 * max([f_[2] for f_ in cy] or [0.], key=abs); kw = dict(yaw=yaw * L, pitch=-pit * L, dolly=st['dolly'] * L, side=st['side'] * L, peel=st['peel']); O = office(); sm, _, _, flats = O.view(f, buf=False, size=(sw, sh), **kw); lo, Dp, Nm, _ = O.view(f, size=(lw, lh), **kw)
+        st = room_state(T); cy = [f_ for f_ in fx if f_[0] == 'cam']; yaw = st['yaw'] + .34 * max([f_[1] for f_ in cy] or [0.], key=abs); pit = st['pitch'] + .34 * max([f_[2] for f_ in cy] or [0.], key=abs); kw = dict(yaw=yaw * L, pitch=-pit * L, dolly=st['dolly'] * L, side=st['side'] * L, peel=st['peel']); O = office(); sm, _, _, flats = O.view(f, buf=False, size=(sw, sh), V=vr, **kw); lo, Dp, Nm, _ = O.view(f, size=(lw, lh), V=vr, **kw); wide = WIDE(T) if VERT else 0.
+        if wide > 0 and L < .996: day = O.view(f, buf=False, size=(w, h), V=vr, **kw)[0]; y0 = max(0., vr is not None and VIEW(T)[1, 2] * K); q = np.clip((np.arange(h, dtype=np.float32) - y0) / (90 * K), 0, 1) * (1 - wide); q = np.repeat(np.float32(q)[:, None], w, 1); base = day if wide >= 1 else cv2.blendLinear(im, day, q, 1 - q)     # above his picture there is only the rebuilt room
+        else: base = im
         sm = cv2.addWeighted(cv2.GaussianBlur(sm, (0, 0), 1.2 + 5.2 * L), .7 * L, cv2.GaussianBlur(sm, (0, 0), 1.2), 1 - .7 * L, 0)
         dk = cv2.LUT(cv2.transform(sm, _M), _CURVE).astype(np.float32); void = max(st['peel'], st['atom'], *[f_[1] for f_ in fx if f_[0] == 'void'], 0.)
         # light: ink shines by its colour, big masses are held back
         light = np.clip(I.astype(np.float32) - 26, 0, 255); ink = np.minimum(1, light.max(2) / 60)
         for x, y, wd, col in tips: cv2.circle(light, (int(x / 8), int(y / 8)), max(2, int(wd / 5)), tuple(float(v) * 2.2 for v in col), -1, cv2.LINE_AA)
-        mx = light.max(2); sat = (mx - light.min(2)) / (mx + 1.); light *= ((.42 + .58 * sat) * min(1., 9. / (mx.mean() + 1e-3)))[..., None]; near, wide = cv2.GaussianBlur(light, (0, 0), 3.2), cv2.GaussianBlur(light, (0, 0), 26); shaft = 0.
+        mx = light.max(2); sat = (mx - light.min(2)) / (mx + 1.); light *= ((.42 + .58 * sat) * min(1., 9. / (mx.mean() + 1e-3)))[..., None]; near, far = cv2.GaussianBlur(light, (0, 0), 3.2), cv2.GaussianBlur(light, (0, 0), 26); shaft = 0.
         for f_ in fx:
             if f_[0] == 'rays':                                                 # the old Shine trick: smear the light outward from its source, in doubling steps; he blocks it
                 q = cv2.GaussianBlur(light, (0, 0), 1.2); cx, cy_ = f_[1] / 8
@@ -313,9 +325,9 @@ def compose(im, m, T, K):
                 shaft = shaft + q * f_[2] * .9 * (.85 + .15 * math.sin(T * 2.3))
         # lamps: every drawing is a light source in the real room, falling off with true distance and the angle of the wall
         yy, xx = np.mgrid[0:lh, 0:lw].astype(np.float32); ray = np.dstack([(xx - lw / 2) * 8 / 2800., (yy - lh / 2) * 8 / 2800., np.ones((lh, lw), np.float32)]); P3 = ray * Dp[..., None]; lampmap = np.zeros((lh, lw, 3), np.float32); lamps = [(f_[1], f_[2] * 1.7, f_[3], f_[4] * 1.9) for f_ in fx if f_[0] == 'lamp']
-        for a0, a1 in ((0, 170), (170, 310), (310, 480)):
-            q = light[:, a0:a1]; e = q.sum((0, 1)); t_ = e.sum()
-            if t_ > 9e3: m_ = q.sum(2); cx, cy_ = (m_ * xx[:, a0:a1]).sum() / t_, (m_ * yy[:, a0:a1]).sum() / t_; lamps.append((np.array(((cx - lw / 2) * 8 / 2800., (cy_ - lh / 2) * 8 / 2800., 1.)) * 15.2, 5.2, tuple(e / (e.max() + 1) * 235), min(1.1, t_ / 3.6e5) * (.3 + .7 * float((e.max() - e.min()) / (e.max() + 1)))))
+        for b0, b1, a0, a1 in (((0, 150, 0, LW), (150, 250, 0, LW), (250, LH, 0, LW)) if VERT else ((0, LH, 0, 170), (0, LH, 170, 310), (0, LH, 310, 480))):
+            q = light[b0:b1, a0:a1]; e = q.sum((0, 1)); t_ = e.sum()
+            if t_ > 9e3: m_ = q.sum(2); cx, cy_ = (m_ * xx[b0:b1, a0:a1]).sum() / t_, (m_ * yy[b0:b1, a0:a1]).sum() / t_; lamps.append((np.array(((cx - lw / 2) * 8 / 2800., (cy_ - lh / 2) * 8 / 2800., 1.)) * 15.2, 5.2, tuple(e / (e.max() + 1) * 235), min(1.1, t_ / 3.6e5) * (.3 + .7 * float((e.max() - e.min()) / (e.max() + 1)))))
         for lp, rr, col, a in lamps: d = np.float32(lp) - P3; d2 = (d * d).sum(2); ndl = np.clip((Nm * d).sum(2) / np.sqrt(d2 + 1e-3), 0, 1); lampmap += (a / (1 + d2 / (rr * rr)) * (.05 + .95 * ndl))[..., None] * np.float32(col)
         sk = [f_ for f_ in fx if f_[0] == 'shock']; dx = dy = np.zeros((lh, lw), np.float32)
         for _, q, age, amp, c3, col in sk:                                      # a wave that runs across floor, wall and ceiling at true distance, bending the picture as it passes
@@ -329,21 +341,26 @@ def compose(im, m, T, K):
         up = lambda z, n=(w, h): cv2.resize(z, n, interpolation=cv2.INTER_LINEAR); shade = 1 - .45 * cv2.GaussianBlur(ink, (0, 0), 5) * L; vg = 1 - .26 * L * np.clip(((xx / lw - .5) ** 2 * 1.5 + (yy / lh - .5) ** 2 * 1.3) * 2, 0, 1); gain = shade * vg * (1 - .8 * max([0.] + [f_[1] for f_ in fx if f_[0] == 'void']) * L)
         dk = dk * up(gain, (sw, sh))[..., None] + (sm.astype(np.float32) / 255 * .92 + .05) * up(lampmap * L, (sw, sh)) * .40
         if st['atom'] > .001: dk = atoms(dk.clip(0, 255).astype(np.uint8), up(Dp, (sw, sh)), st['atom'], T).astype(np.float32)
-        dk += up(dust(T, lw, lh)[..., None] * (np.float32((120, 116, 108)) * (.8 + 1.5 * void) + wide * 5.) * L, (sw, sh)); dk = dk.clip(0, 255).astype(np.uint8)
-        dk = cv2.resize(dk, (w, h), interpolation=cv2.INTER_CUBIC) if s > 1 else dk; bg = dk.copy() if L > .996 else cv2.addWeighted(dk, L, im, 1 - L, 0); 
+        dk += up(dust(T, lw, lh)[..., None] * (np.float32((120, 116, 108)) * (.8 + 1.5 * void) + far * 5.) * L, (sw, sh)); dk = dk.clip(0, 255).astype(np.uint8)
+        dk = cv2.resize(dk, (w, h), interpolation=cv2.INTER_CUBIC) if s > 1 else dk; bg = dk.copy() if L > .996 else cv2.addWeighted(dk, L, base, 1 - L, 0)
+        ctx = dict(T=T, K=K, L=L, size=(w, h), depth=Dp, normal=Nm, matte=m, light=light, lamps=lamps, fx=fx, him=im, view=vr)
+        for f_ in HOOKS['room']: bg = f_(bg, ctx)
+        ctx['plate'] = bg.copy() if HOOKS['ink'] or HOOKS['final'] else None
         for n_, poly, al, u_ in flats:                                          # each flat of the set gets a pen outline as it leaves
             e = min(1, u_ * 6) * al * (1 - ease((u_ - .5) / .5)); e > .05 and Canvas(bg, T, K, int(T * 4) % 3).outline(np.array(poly) * (w / sw) / K, tuple(v * e + 10 for v in WH), 11, 1, zlib.crc32(n_.encode()) % 50)
         later = draw(bg, T, K, TS)
         if FX:
-            bg = cv2.add(bg, up((near * .34 + wide * .22 + shaft).clip(0, 255).astype(np.uint8)))
+            bg = cv2.add(bg, up((near * .34 + far * .22 + shaft).clip(0, 255).astype(np.uint8)))
             if sk or wk:
                 mp_ = lambda a, b: cv2.resize(np.float32((a * 8 + b) * K + (K * 4 - .5)), (w, h), interpolation=cv2.INTER_LINEAR); bg = cv2.remap(bg, mp_(xx, dx), mp_(yy, dy), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        for f_ in HOOKS['ink']: bg = f_(bg, ctx)
         im = cv2.blendLinear(im, bg, m, 1 - m)
         if FX:                                                                  # coloured light from the drawings catches the edge of him that faces it (never white: that would be an outline)
             a = cv2.resize(m, (lw, lh), interpolation=cv2.INTER_AREA); g = cv2.GaussianBlur(light, (0, 0), 15); g = np.maximum(0, g - g.min(2, keepdims=True) * 1.05); rim = a * np.clip(1 - cv2.GaussianBlur(a, (0, 0), 6), 0, 1); kiss = (g * (rim * 2.6 + a * .10)[..., None]).clip(0, 90)
             if kiss.max() > 2: im = cv2.add(im, up(kiss.astype(np.uint8)))
         over(im, later)
-    return lens(im, T, K)
+        for f_ in HOOKS['final']: im = f_(im, ctx)
+    return im if VERT else lens(im, T, K)
 def load(names=None):
     """import act files; acts/act_1.py ... register their shots on import"""
     import glob, importlib; sys.path.insert(0, HERE + '/acts')

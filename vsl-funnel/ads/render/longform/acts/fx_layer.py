@@ -42,7 +42,7 @@ def cloud(s, T, n=620):
     """points of ink a shot shows at real time T: frame pixels and colours"""
     k = (s['name'], round(T, 2))
     if k not in _CL:
-        im = np.zeros((270, 480, 3), np.uint8); c = Canvas(im, T, .125); s['fn'](c, T - s['t0']); m = im.max(2) > 90; q = np.argwhere(m); g = np.random.default_rng(5)
+        im = np.zeros((M.LH, M.LW, 3), np.uint8); c = Canvas(im, T, .125); s['fn'](c, T - s['t0']); m = im.max(2) > 90; q = np.argwhere(m); g = np.random.default_rng(5)
         if len(q) < 90: _CL[k] = None
         else: q = q[g.permutation(len(q))[:n]] if len(q) >= n else q[g.integers(0, len(q), n)]; _CL[k] = ((q[:, ::-1] + g.uniform(0, 1, (n, 2))) * 8., im[q[:, 0], q[:, 1]].astype(float))
     return _CL[k]
