@@ -8,11 +8,110 @@ import paper_flood as PF, blend_ink as B; from paper_flood import A
 W = world.get(); YD, ZF, ZT, XL, XR, DL, DR = 12.52, -5.26, 4.35, -5.1, 9.73, -1.6, 6.25      # the real glass front: distance, floor, top, left, right, the two leaves of the door
 S1, SW_, CLOSE = .84, 1., V.S0                                               # sizes of his picture
 def CUT(phrase, after=0., nth=0): """start of the clip in which he says this: the only places where the picture may jump"""; t = at(phrase, nth, after); return max(n0 / F for n0, *_ in V.R['seg'] if n0 / F <= t + .1)
+def on(T, a, b): """true on the frames of the clips between a and b (motion blur looks a third of a frame to either side: ask for the frame, not for the second)"""; return round(a * F) <= V._i(T) < round(b * F)
 # ---------------------------------------------------------------- times, all from his words
-C2, C3, C4, C4b, C5, C6, C7, C8, C9, C10 = CUT('the walls'), CUT('whole list'), CUT('Conventionally speaking'), CUT('did all that'), CUT('to close the business'), CUT('So priority'), CUT('actually get you paid'), CUT('you focus'), CUT('please everyone'), CUT("If you're not pissing")
+C2, C3, C3b, C4, C4b, C5, C6, C7, C8, C9, C10 = CUT('the walls'), CUT('whole list'), CUT('things that people'), CUT('Conventionally speaking'), CUT('did all that'), CUT('to close the business'), CUT('So priority'), CUT('actually get you paid'), CUT('you focus'), CUT('please everyone'), CUT("If you're not pissing")
 tYou, tPri, tConc, tCompl = at('You address'), at('priority concerns'), at('concerns and'), at('complaints and'); BLAH = [at('blah', i) for i in range(4)]; tNoise, tBut = at('all the noise'), at('But if we did')
 # ---------------------------------------------------------------- camera
-for t_, s_, d_ in ((0., S1, 0), (C2, 1., 0), (C3, S1, 0), (C4, S1, 0)): cam(t_, s_, d=d_)
+flow.rig()                                                                 # lets the picture rise (lift): below its lower edge the paper takes over
+S5, UP = .95, 3.2                                                           # buried: how large he is, how far his picture is lifted
+for t_, s_, x_, d_ in ((-9., S1, .5, 0), (C2, 1.5, .41, 0), (C3, CLOSE, .5, 0), (C3b, .92, .40, 0), (at('people have') - .25, .92, .32, .8), (at('down full pages'), .92, .45, 1.2), (C4, S1, .5, 0), (C5, S5, .5, 0)): cam(t_, s_, x_, d=d_)      # (the first key lies before 0: motion blur looks a little to the left of frame 1)
+flow.lift(C5, -UP, 0)
+# ---------------------------------------------------------------- 1  the coffee machine: it stands in the real office and eats money
+tCof, tEnt, tAll, tThis, tThat, tId, tBroke = at('coffee machine'), at('we entertained'), at('all this and'), at('this and that'), at('that', 0, at('all this and')), at("I'd be broke"), at('broke')
+MO, MK = A((.95, 8.7, ZF)), 1.04; MM = lambda p: MO + A(p, float) * MK       # where it stands, how big; a point of the model -> the room
+_n = lambda r, cx=0., cy=0., k=22: [(cx + r[0] * math.cos(a), cy + r[1] * math.sin(a)) for a in np.linspace(0, 2 * math.pi, k)]
+NOTE = PF.art([(_n((.13, .30)), .7, GRN), ([(.05, .13), (0, .19), (-.05, .12), (0, .0), (.05, -.12), (0, -.19), (-.05, -.13)], .7, GRN), ([(0, .24), (0, -.24)], .6, GRN), ([(-.40, .32), (-.30, .32)], .6, GRN), ([(.30, -.32), (.40, -.32)], .6, GRN)], 'note')
+NB = 26; _g = np.random.default_rng(4); NT = np.sort(np.r_[np.linspace(-1.5, tThat - 1.0, NB)] + _g.uniform(-.05, .05, NB)); NP = _g.uniform(0, 6.28, (NB, 3)); FLY = 1.55      # when each note leaves his pocket; it is swallowed FLY seconds later
+def chew(T):
+    """the lower lip: it opens for every note and snaps shut behind it"""
+    d = T - (NT + FLY); o = np.clip((d + .20) / .16, 0, 1) * np.clip(1 - (d - .01) / .07, 0, 1); return float(o.max()) if T < tBroke else 0.
+def fed(T): """how full it is, 0..1"""; return float(np.clip((T - NT - FLY) / .18 + .5, 0, 1).sum() / NB)
+def notes(T):
+    u = (T - NT) / FLY; i = np.flatnonzero((u > 0) & (u < 1)); v = u[i]; e = v ** 1.35; a = -1.9 + 4.4 * e + .9 * np.sin(NP[i, 0]) * (1 - e); r = 4.6 * (1 - e) ** .55 + .1; m = MM((0, -3.05, 9.62)); z = -4.6 + (m[2] + 4.6) * e ** .85 + .35 * np.sin(NP[i, 1] + T * 5) * (1 - e); P = np.c_[m[0] + r * np.cos(a) * .92, m[1] + .5 - r * np.abs(np.sin(a)) * .55, z]; P = P * (1 - e[:, None] ** 6) + m * e[:, None] ** 6
+    R = np.array([rot(yaw=.5 * math.sin(NP[j, 0] + T * 3.1) * (1 - q), pitch=.35 * math.sin(NP[j, 1] + T * 4.3) * (1 - q) - .25 * q, roll=(.7 * math.sin(NP[j, 2] + T * 2.6)) * (1 - q) + math.pi / 2 * q * 0) @ PF.FACE for j, q in zip(i, e)]).reshape(-1, 3, 3); k = np.clip((1 - v) / .12, .35, 1); return dict(P=P, R=R, S=np.c_[1.75 * k, .82 * k], bend=np.c_[.5 * np.sin(NP[i, 0] + T * 6), np.full(len(i), .3), np.full(len(i), 0)], ink=GRN, tone=mix(CARD, GRN, .10), arts=NOTE, seed=NP[i, 0], w=13, halo=5.)
+def tower(c, T, **kw):
+    """the machine at work: lips, needles, a body that swallows"""
+    op, f = chew(T), fed(T); m = B.model('pf_machine'); piv = {n: m.piv[i] for i, n in enumerate(m.names)}; g = .045 * sum(math.exp(-9 * x) * math.sin(26 * x) for x in T - NT - FLY if 0 < x < .6); sh = .07 * f * math.sin(T * 47) * (T < tBroke); parts = dict(lip_dn=(0, 0, -.50 * op), teeth_dn=(0, 0, -.50 * op), lip_up=(0, 0, .10 * op), teeth_up=(0, 0, .10 * op))
+    for k in 'lr': parts[f'needle_{k}'] = B.mat(rot=(0, -(math.radians(215) - math.radians(250) * min(1., .08 + .92 * f + sh)), 0), piv=piv[f'needle_{k}'])
+    return B.item('pf_machine', pos=MO, scale=(MK * (1 - .5 * g), MK * (1 - .5 * g), MK * (1 + g)), parts=parts, **kw)
+def steam(c, p, T, seed=0, k=1., a=.5):
+    """a curl of steam that climbs and loosens"""
+    for j in range(3):
+        u = ((T * .55 + j / 3 + seed * .37) % 1.); z = np.linspace(0, 1, 22); h = u * 2.4 * k; q = np.stack([p[0] + (.10 + .55 * u) * k * np.sin(z * 5.2 + j * 2.1 + seed + u * 3) * (.3 + z), np.full(22, p[1]), p[2] + h + z * 1.15 * k], 1); al = a * math.sin(math.pi * u) ** 1.2; al > .03 and c.path(q, mix(CARD, WH, al), 11, 1, seed=seed * 7 + j)
+FLAT_, FS, FY = tBroke - .03, (9.4, 14.6), 6.6                              # the moment it stops being a machine: from here on it is only drawn on a sheet of paper this big, this far away
+FO = A((.45, FY, 1.75))
+def _draw():
+    c = M.Canvas(np.zeros((M.LH, M.LW, 3), np.uint8), FLAT_, .125, 0)
+    with W.on(c): return PF.art_from(c, [tower(c, FLAT_)], (FO, PF.FACE), FS, 'machine')
+MACH = _draw()
+def facade(T):
+    """it was only paper: it stands there for a blink, then the whole front goes over backwards"""
+    u = seg(T, FLAT_ + .10, C2 - FLAT_ + .06); th = -.045 * math.sin(math.pi * cl((T - FLAT_) / .16)) + 1.62 * into(u, 2.3); foot = FO - (0, 0, FS[1] / 2); R = rot(pitch=-th) @ PF.FACE; k = -.055 * math.sin(math.pi * cl(u * 1.05)) - .02 * th; return dict(P=(foot + R[:, 1] * FS[1] / 2)[None], R=R[None], S=A([FS]), bend=A([(k, math.pi / 2, 0)]), arts=MACH, w=15, shade=16, halo=0.)
+@shot(-1., C2, dim=.62)
+def machine(c, t):
+    T = c.T
+    if not on(T, -9, C2): return
+    with W.on(c):
+        steam(c, MM((0, 0, 16.4)), T, 1, 1.1)
+        if T < FLAT_: B.draw(c, [tower(c, T)], w=15)
+        else: PF.sheets(c, light=(.4, -.5, .8), **PF.join(facade(T)))
+        n = PF.join(notes(T)); PF.sheets(c, light=(.4, -.5, .8), **n) if len(n['P']) else None
+# ---------------------------------------------------------------- 2  the real treatment room, nobody in it. the page of the coffee machine lies down on the carpet; neighbours look over the real privacy screen
+F0_ = -6.66; SC = A([(2.63, 6.0, 1.27), (6.25, 6.78, 1.24)]); SU = (SC[1] - SC[0]) / np.linalg.norm(SC[1] - SC[0]); SN = A((SU[1], -SU[0], 0)); SL = float(np.linalg.norm(SC[1] - SC[0]))      # its carpet; the upper edge of the screen, along it, towards us
+tPeo, tComp, tAbout, tPriv = at('people are complaining'), at('complaining about'), at('about the privacy'), at('privacy'); POP = (tPeo - .06, tComp - .04, tAbout - .10); GO = 11.72; SIGN = tPriv - .20      # three heads; two let go of their pages, the one in the middle holds hers up
+GO = tPriv + .24; PRIV, WALLS, COFF = PF.lettered(('PRIVACY!',), size=(1.5, 2.1), rest=2), PF.lettered(('WALLS!',), size=(1.5, 2.1)), PF.lettered(('COFFEE', 'MACHINE'), size=(1.5, 2.1))
+def edge(u, z=0., off=0.): """a point on the upper edge of the screen: u units along it, z above it, off in front of it"""; u = np.asarray(u, float); return SC[0] + u[..., None] * SU + np.asarray(z, float)[..., None] * A((0, 0, 1.)) + off * SN
+def neighbour(c, u, up, look=0., kind=0, seed=0, w=13, grip=(1, 1)):
+    """somebody looks over the edge: hair, eyes, a nose that hangs over it, fingers that hold on"""
+    if up <= .02: return
+    r, h = .60, .66; zc = -h - .10 + (h + .56) * up; col = WH; L_ = lambda Q, off=-.14, wd=1., sd=0: c.path(edge(Q[:, 0], Q[:, 1], off), col, w * wd, 1, seed=seed + sd)
+    def arc(cx, cz, rx, rz, a0, a1, n=20): a = np.linspace(a0, a1, n); return np.c_[u + cx + rx * np.cos(a), zc + cz + rz * np.sin(a)]
+    def show(Q, **k):
+        k_ = Q[:, 1] > .0
+        if k_.sum() > 2: L_(Q[k_], **k)
+    skull = arc(0, 0, r, h, -.9, math.pi + .9, 50); k = skull[:, 1] > 0
+    if k.sum() > 2: q = skull[k]; q = np.r_[[(q[0, 0], 0.)], q, [(q[-1, 0], 0.)]]; back = {0: None, 1: arc(0, .06, r + .22, h + .20, -.55, math.pi + .55, 40), 2: None}[kind]
+    else: return
+    if back is not None:                                                    # long hair falls behind the face
+        b_ = back[back[:, 1] > 0]; b_ = np.r_[[(b_[0, 0], 0.)], b_, [(b_[-1, 0], 0.)]]; c.fill(c.px(edge(b_[:, 0], b_[:, 1], -.10))); L_(b_, -.10, 1., 1)
+    c.fill(c.px(edge(q[:, 0], q[:, 1], -.12))); L_(q, -.12, 1., 0)
+    if kind == 0: [show(arc(0, .0, r * .96, h * 1.0, a, a + .34, 6) + (0, 0), sd=20 + j) for j, a in enumerate(())]; show(np.array([(u - .10, zc + h - .02), (u - .22, zc + h + .16), (u - .02, zc + h + .22), (u + .12, zc + h + .10)]), sd=3); [show(arc(s_ * (r + .05), -.10, .13, .19, -1.6 if s_ > 0 else 1.5, 1.6 if s_ > 0 else 4.7, 10), sd=4 + s_) for s_ in (-1, 1)]
+    if kind == 1: show(arc(-.30, .30, .62, .42, -.55, 1.35, 14), sd=5); show(arc(.44, .34, .34, .40, 1.2, 3.0, 10), sd=6)
+    if kind == 2: show(np.array([(u - .60, zc + .22), (u - .66, zc + .74), (u - .36, zc + .58), (u - .24, zc + .98), (u - .02, zc + .64), (u + .20, zc + .98), (u + .32, zc + .58), (u + .62, zc + .72), (u + .60, zc + .22)]), sd=7); show(np.array([(u - .58, zc + .30), (u - .30, zc + .40), (u, zc + .30), (u + .30, zc + .40), (u + .58, zc + .30)]), sd=8)
+    ez = zc + .02
+    for s_ in (-1, 1):
+        if ez > .16: e = c.px(edge(A([u + s_ * .22, u + s_ * .22 + .10 * look]), A([ez, ez - .01]), -.16)); g = c.scale(edge(u, 0.)) * 200; c.pen([e[0], e[0] + (0, 3)], WH, .30 * g, 1, seed=seed + 9); c.pen([e[1], e[1] + (0, 3)], CARD, .15 * g, 1, seed=seed + 10)
+        if ez > .10: show(np.array([(u + s_ * .44, ez + .36), (u + s_ * .10, ez + .19)]), wd=1.1, sd=11 + s_)
+    if up > .55:
+        n = ease((up - .55) / .4); a = np.linspace(0, math.pi, 14); P = np.r_[[(u - .11, .06)], np.c_[u - .13 * np.cos(a), -.22 * n - .13 * n * np.sin(a)], [(u + .11, .06)]]; Q = edge(P[:, 0], P[:, 1], .06); c.fill(c.px(Q)); c.path(Q, WH, w * .9, 1, seed=seed + 13)
+        for s_, on in zip((-1, 1), grip):
+            for j in range(3 * on): x = u + s_ * (.60 + .14 * j); P = np.r_[[(x - .06, .07)], np.c_[x - .06 * np.cos(a), -.17 * n - .06 * np.sin(a)], [(x + .06, .07)]]; Q = edge(P[:, 0], P[:, 1], .06); c.fill(c.px(Q)); c.path(Q, WH, w * .75, 1, seed=seed + 15 + j + 4 * s_)
+def pop(T, a): x = T - a; return 0. if x < 0 else min(1.12, spring(x, .55, 11.))
+bell_ = lambda x: 16 * cl(x) ** 2 * (1 - cl(x)) ** 2
+ROOM = PF.take('pf_room')
+@shot(C2 - .4, C3, dim=.38)
+@flow.shutter(3)
+def treatment(c, t):
+    T = c.T
+    if not on(T, C2, C3): return
+    with W.on(c):
+        P, R, Bn, _ = ROOM.at(T - C2 + .05); P3, R3, B3, _ = ROOM.at(max(0., T - GO)); P[1:], R[1:], Bn[1:] = P3[1:], R3[1:], B3[1:]; i = np.flatnonzero(A([True] + [T >= GO] * 2)); PF.shadows(c, P[i], R[i], ROOM.S[i], F0_, .6, (.10, .12, 1.))
+        for j, (u, a, k_, g_) in enumerate(((.42, POP[0], 0, (1, 0)), (3.28, POP[1], 2, (0, 1)))): neighbour(c, u, pop(T, a), look=.6 * math.sin(T * 2.4 + j * 2), kind=k_, seed=30 + 20 * j, grip=g_)
+        up = pop(T, POP[2]); neighbour(c, 1.85, up, look=.4 * math.sin(T * 2.2 + 1), kind=1, seed=70, grip=(0, 0))
+        n = PF.join(dict(P=P[i], R=R[i], S=ROOM.S[i], bend=Bn[i], arts=A([MACH, WALLS, COFF])[i], seed=ROOM.seed[i], w=14, tone=(26, 21, 18))); PF.sheets(c, light=(.3, -.4, .85), **n)
+        if T > SIGN: e = spring(T - SIGN, .6, 10.); o = edge(1.85, lerp(1.6, -1.45, min(e, 1.04)) , .16 + .10 * math.sin(T * 7)); Rs = np.stack([SU, (0, 0, 1.), SN], 1) @ rot(roll=.05 * math.sin(T * 5.2)).T if False else np.stack([SU, A((0, 0, 1.)), SN], 1); PF.sheets(c, o[None], Rs[None], (1.75, 2.45), bend=A([(.10 + .04 * math.sin(T * 6), 0., 0.)]), arts=[PRIV], w=14, tone=(26, 21, 18), light=(.3, -.4, .85))
+# ---------------------------------------------------------------- 3  he really holds up their pages: in his hand they are drawings. more come down behind him
+GYM, GYM0, G_LINK = PF.take('pf_gym'), 16.2 - 2.6, PF.Link(W, 2); G_ART = PF.readable(GYM, GYM0, G_LINK, np.arange(C3b + .1, C4 - .1, .25), [COFF, PRIV, WALLS]); M.HOOKS['room'].append(PF.page_glow)
+def flying(k, T, T0, link, near=5., write=.6, k_=1., arts=None):
+    P, R, Bn, on = k.at(T - T0); P, R = link.here(T, P, R); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); i = np.flatnonzero(on & (y > 1.6)); return dict(P=P[i], R=R[i], S=k.S[i], bend=Bn[i], dim=np.clip(1.2 - (y[i] - near) / 16, .42, 1) * k_, write=np.where((k.seed[i] % 1 < write) & (True if arts is None else arts[i] < 0), 1., 0.), seed=k.seed[i], w=14., arts=-1 if arts is None else arts[i])
+@shot(C3b - .4, C4, dim=.55)
+@flow.shutter(3)
+def pages(c, t):
+    T = c.T
+    if not on(T, C3b, C4): return
+    with W.on(c): g = PF.join(flying(GYM, T, GYM0, G_LINK, arts=G_ART)); g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=(.3, -.5, .8), **g)
+    with c.front(): PF.page(c)
 # ---------------------------------------------------------------- 4  the wave: every "blah" lifts it
 def view(yaw): """design coordinates (x right, y ahead of him) -> the room, for a lens that looks `yaw` degrees to the right of the door"""; a = math.radians(yaw); return A([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1.]])
 YAWS = ((-99., 32.5), (C4b, 20.))                                            # the way he looks while he says it: the wave is laid out for each clip, then nailed to the room
@@ -34,11 +133,33 @@ def swell(T):
     P, R, S, Bn, s, ok = UNDER.at(flare=0., **k); j = np.flatnonzero(ok & (s < .72)); return o, dict(P=P[j] - R[j, :, 2] * .55, R=R[j], S=S[j], bend=(0, 0, 0), dim=.03, halo=0.)
 def ground(T, h=heap, k=.62):
     P, R, S, Bn = HEAP.at(lambda x, y: h(x, y, T), t=T, trem=.6); y = np.linalg.norm(P[:, :2], axis=1); i = np.flatnonzero((P[:, 2] > ZF - .5) & (y > 1.9)); return dict(P=P[i], R=R[i], S=S[i], bend=Bn[i], dim=np.clip(1.1 - (y[i] - 3) / 13, .22, 1) * k * (.55 + .45 * HEAP.u[i, 2]), write=np.where((HEAP.u[i, 1] < .25) & (y[i] < 7), .8, 0), seed=HEAP.seed[i])
-RAIN = PF.Rain(PF.take('pf_rain'), tYou - 1.2, heap)
+RAIN0, O_LINK = 26.75 - 2.6, PF.Link(W, 5); RAIN = PF.Rain(PF.take('pf_rain'), RAIN0, heap)
 def rain(c, T, k=1.):
-    P, R, S, Bn, on, a = RAIN.at(T); i = np.flatnonzero(on); return dict(P=P[i], R=R[i], S=S[i], bend=Bn[i], dim=np.where(a[i] > 0, 1 - .40 * np.clip(a[i] / 1., 0, 1), 1.) * np.clip(1.2 - (np.linalg.norm(P[i, :2], axis=1) - 4) / 18, .5, 1) * k, write=np.where(RAIN.k.seed[i] % 1 < .6, 1., 0.), seed=RAIN.k.seed[i])
-@shot(tYou - .6, C5, dim=.86)
+    P, R, S, Bn, on, a = RAIN.at(T); P, R = O_LINK.here(T, P, R); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); i = np.flatnonzero(on & (y > 1.6) & (a < 2.5)); return dict(P=P[i], R=R[i], S=S[i], bend=Bn[i], dim=np.where(a[i] > 0, 1 - .45 * np.clip(a[i] / 1., 0, 1), 1.) * np.clip(1.2 - (y[i] - 4) / 16, .42, 1) * k, write=np.where(RAIN.k.seed[i] % 1 < .6, 1., 0.), seed=RAIN.k.seed[i])
+@shot(C4 - .4, C5, dim=.86)
+@flow.shutter(3)
 def wave(c, t):
     T = c.T
-    if T >= C5: return
-    with W.on(c): g = PF.join(ground(T), *(swell(T) if T > tCompl - 1.1 else ()), rain(c, T)); g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=view(yaw(T)) @ A((.5, .35, .8)), **g)
+    if not on(T, C4, C5): return
+    with W.on(c): g = PF.join(ground(T) if T > tYou - .5 else None, *(swell(T) if T > tCompl - 1.1 else ()), rain(c, T)); g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=view(yaw(T)) @ A((.5, .35, .8)), **g)
+# ---------------------------------------------------------------- 5  only his head is above the paper. The sign over him turns to CLOSED, the lamp goes out
+tClose, tShut, tKeep, tDoors, tLights, tOnE = at('close the business'), at('shut down'), at('keep the doors'), at('doors open'), at('lights on'), end('lights on')
+HILL = PF.Heap(x=(-13., 15.), y=(2.6, 12.4), step=.98, size=SIZE, seed=12, tilt=.20)
+def hill(x, y, T):
+    """the mountain the wave has left behind him"""
+    u = np.clip((y - 2.9 + .05 * np.abs(x - 1.5) ** 1.5 * 0) / 8.6, 0, 1); a = .85 + .20 * np.sin(x * .45 + 2.4) + .10 * np.sin(x * 1.05); return -1.5 + 10.4 * (u * u * (3 - 2 * u)) * a + .25 * np.sin(x * .9 + y * .7) + .2 * np.sin(y * 1.4 - x * .5)
+def mountain(T, h=hill, k=.5, dark=1.):
+    P, R, S, Bn = HILL.at(lambda x, y: h(x, y, T), t=T, trem=0.); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); return dict(P=P, R=R, S=S, bend=Bn, dim=np.clip(1.15 - (y - 3) / 14, .20, 1) * k * (.5 + .5 * HILL.u[:, 2]), write=np.where((HILL.u[:, 1] < .28) & (y < 11), .9, 0), seed=HILL.seed)
+_f = np.random.default_rng(31); NF = 30; FRONT = dict(x=np.r_[_f.uniform(-6.6, 6.6, NF)], v=np.linspace(0, 1, NF) ** 1.0, rz=_f.normal(0, .55, NF), rx=_f.uniform(-.95, -.15, NF), ry=_f.normal(0, .30, NF), b=np.c_[_f.normal(.05, .05, NF), _f.uniform(0, 3.1, NF), _f.normal(0, .01, NF)], seed=_f.uniform(0, 60, NF), u=_f.random(NF))
+def breast(c, T, k=1., sink=0.):
+    """the paper in front of him, up to his chin. It lies on his shoulders: when he moves it moves with him"""
+    q = PF.face(T, 14); ch = q[18]; x0, z0 = (ch[0] - 1080) / 200, (1920 - ch[1]) / 200; f = FRONT; o = np.argsort(f['v']); x = f['x'][o]; v = f['v'][o]; rim = -.55 + 1.9 * np.clip((np.abs(x) - 2.3) / 3.4, 0, 1) ** 1.2 + .25 * np.sin(x * 2.1); zt = rim - 5.8 * v - sink; sz = A((3.3, 4.6)); P = np.c_[x0 * .75 + x, 1.6 - 2.6 * v, z0 + zt - sz[1] * .30 * np.cos(f['rx'][o])]; R = np.einsum('ij,njk->nik', PF.FACE, PF.euler(f['rz'][o], f['rx'][o], f['ry'][o]))
+    c.fill([(0, ch[1] + 260 + sink * 200), (2160, ch[1] + 260 + sink * 200), (2160, 3900), (0, 3900)], (14, 11, 9)) if sink < 4 else None
+    PF.sheets(c, P, R, sz, f['b'][o], dim=(.62 + .38 * f['u'][o]) * k, write=np.where(f['u'][o] < .6, 1., 0.), seed=f['seed'][o], w=15, halo=9., shade=30, light=(.2, -.5, .85), order=np.arange(NF))
+@shot(C5 - .4, C6, dim=1.)
+def buried(c, t):
+    T = c.T
+    if not on(T, C5, C6): return
+    with W.on(c): g = PF.join(mountain(T)); g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=(.3, -.5, .8), **g)
+    with PF.tucked(c) if False else c.front():
+        with PF.tucked(c): breast(c, T)

@@ -115,18 +115,21 @@ def _sheet(im, K, v, p, r, w, h, k, ph, k2, F, cx, cy, k1, ink, ton, lw, wr, see
                 if ok: _line(im, X, Y, V, n, wl * .55, g + wd, v, K, ink[0] * .80, ink[1] * .80, ink[2] * .80, 1.)
                 x = xe + w * .05; wd += 1
     if art >= 0:
+        lk = min(1., (m / 520.) ** .8)                                          # a small page carries thinner lines, and its smallest strokes are left out
         for s in range(AI[art, 0], AI[art, 1]):
-            n = 0; i0, i1 = int(AS[s, 0]), int(AS[s, 1]); ok = True
+            n = 0; i0, i1 = int(AS[s, 0]), int(AS[s, 1]); ok = True; wa = max(2.4, wl * AS[s, 2] * lk); l_ = 0.
+            for i in range(i0 + 1, i1): l_ += math.hypot((AP[i, 0] - AP[i - 1, 0]) * w, (AP[i, 1] - AP[i - 1, 1]) * h) * g0
+            if l_ < 2.6 * wa and lk < 1: continue
             for i in range(i0, i1):
                 x, y = AP[i, 0] * w, AP[i, 1] * h
                 if i > i0:                                                    # long straight lines follow the bend of the paper
                     x_, y_ = AP[i - 1, 0] * w, AP[i - 1, 1] * h; c_ = max(1, min(6, int(math.hypot(x - x_, y - y_) * g0 / 40)))
                 else: x_, y_, c_ = x, y, 1
                 for j in range(1, c_ + 1):
-                    if n >= 39: _line(im, X, Y, V, n, wl * AS[s, 2], seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.); X[0], Y[0], V[0] = X[n - 1], Y[n - 1], V[n - 1]; n = 1
+                    if n >= 39: _line(im, X, Y, V, n, wa, seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.); X[0], Y[0], V[0] = X[n - 1], Y[n - 1], V[n - 1]; n = 1
                     e = j / c_; X[n], Y[n], D_, f = _on(x_ + (x - x_) * e, y_ + (y - y_) * e, k, cf, sf, k2, p, r, F, cx, cy, k1, near); V[n] = f > 0; n += 1
                     if D_ < 0: ok = False
-            if ok and n > 1: _line(im, X, Y, V, n, wl * AS[s, 2], seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.)
+            if ok and n > 1: _line(im, X, Y, V, n, wa, seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.)
 @njit(cache=True, fastmath=True)
 def _sheets(im, K, v, A_, b_, F, cx, cy, k1, P, R, S, B, INK, TON, WD, WR, SEED, HAL, LIT, ART, AI, AS, AP, near, WW, HH):
     G = np.zeros((28, 40)); QF = np.zeros((10, 12), np.int32); QN = np.zeros(10, np.int32); QZ, FC, SH = np.zeros(10), np.zeros(10), np.zeros(10); r = np.zeros((3, 3)); p = np.zeros(3)
@@ -276,7 +279,26 @@ def page(c, w=17., col=WH, tone=(30, 25, 21), wr=1.):
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; k = np.clip((mm[y0:y1, x0:x1] - .25) / .5, 0, 1)[..., None]; R = im[y0:y1, x0:x1]; q = np.empty_like(R); q[:] = tone; cc = M.Canvas(q, c.T, K, c.v)
         for j, l in enumerate(W_): cc.pen((l - (x0 / K, y0 / K)), tuple(x * .86 for x in col), w * .55, 1, seed=j)
         R[:] = (R * (1 - k) + q * k + .5).astype(np.uint8)
-    c._do(f_); n = len(C); st = np.flatnonzero(~fl); o = int(st[0]) if len(st) else 0; C, fl = np.roll(C, -o, 0), np.roll(fl, -o); j = 0; s_ = 0
+    c._do(f_); top = v[1, 2]
+    if top > 4 and (C[:, 1] < 14).sum() > 6:                                 # the photo ends in the middle of the page: the pen draws the rest of it
+        if W_: q4 = can((lambda z: z[:, :2] / z[:, 2:])(np.array([(0, 0, 1.), (1, 0, 1), (1, 1, 1), (0, 1, 1)]) @ X.T))
+        else:                                                               # no hold on the page in this frame (it is turning): its two edges simply go on
+            u = C[C[:, 1] < 14]; xa, xb = u[:, 0].min(), u[:, 0].max(); sl = lambda x0: (lambda q: float(np.median(np.diff(q[np.argsort(q[:, 1])][::6, 0]) / np.maximum(1, np.diff(q[np.argsort(q[:, 1])][::6, 1])))) if len(q) > 20 else 0.)(C[(np.abs(C[:, 0] - x0) < 260) & (C[:, 1] > 14) & (C[:, 1] < 260)]); L_ = 340.; q4 = can([(xa - np.clip(sl(xa), -2, 2) * L_, -L_), (xb - np.clip(sl(xb), -2, 2) * L_, -L_), (xb, 20), (xa, 20)])
+        def clip_(q, close=True):
+            o = []; m_ = len(q)
+            for a_ in range(m_ if close else m_ - 1):
+                p0, p1 = q[a_], q[(a_ + 1) % m_]; i0, i1 = p0[1] < top + 3, p1[1] < top + 3
+                if i0: o.append(p0)
+                if i0 != i1: o.append(p0 + (p1 - p0) * (top + 3 - p0[1]) / (p1[1] - p0[1]))
+            return np.array(o)
+        pl = clip_(q4)
+        if len(pl) > 2:
+            c.fill(pl, tone)
+            for j, l in enumerate(W_): k_ = l[:, 1] < top + 6; k_.sum() > 1 and c.pen(l[k_], tuple(x * .86 for x in col), w * .55, 1, seed=j)
+            keep_, top = top, top + 46                                         # the lines overlap a little, so the edge of the photo never shows as a gap
+            for j in range(4):
+                e_ = clip_(np.array([q4[j], q4[(j + 1) % 4]]), False); e_ = np.array([q4[j], q4[(j + 1) % 4]]) if len(e_) < 2 and q4[j][1] < top and q4[(j + 1) % 4][1] < top else np.r_[e_, [q4[(j + 1) % 4]]] if len(e_) == 1 and q4[(j + 1) % 4][1] < top + 3 else e_; len(e_) > 1 and c.pen(e_, col, w, 1, seed=80 + j, wob=.5)
+    n = len(C); st = np.flatnonzero(~fl); o = int(st[0]) if len(st) else 0; C, fl = np.roll(C, -o, 0), np.roll(fl, -o); j = 0; s_ = 0
     while j < n:
         if not fl[j]: j += 1; continue
         k = j
@@ -337,3 +359,95 @@ def join(*L):
 def hush(c, P, dim, y=None, half=4.2, up=150, down=120, k=.75):
     """whatever passes behind his caption goes quiet while it is there"""
     import vert; q, d = c._p(P); y = vert.capy(c.T) if y is None else y; m = np.clip((q[:, 1] - (y - up - 90)) / 90, 0, 1) * np.clip(((y + down + 90) - q[:, 1]) / 90, 0, 1) * np.clip((half * 200 + 120 - np.abs(q[:, 0] - M.W / 2)) / 120, 0, 1); return dim * (1 - k * m)
+def art_from(c, items, plane, size, name, w=15., centre=None, **kw):
+    """a solid thing drawn by blend_ink becomes a drawing on a flat sheet that looks exactly the same from here: every visible stroke is thrown onto the sheet along the line of sight.
+    plane = (centre (3,), R (3,3) right / up / face), size = (w, h) of the sheet. Call it inside the camera the thing is seen with. Returns the number for arts="""
+    import blend_ink as B
+    if name in _AK: return _AK[name]
+    S = B.solve(c, items, w, **kw); cap, cc, tab = S['cap'], S['cc'], S['tab']; o, R = np.asarray(plane[0], float), np.asarray(plane[1], float); F_ = S['F']; cx, cy = M.W / 2 + c.pp[0], M.H / 2 + c.pp[1]; eye = -np.linalg.solve(S['A'], S['b']) if False else np.linalg.solve(S['A'], -S['b']); n = R[:, 2]
+    def back(q): d = np.stack([(q[:, 0] - cx) / F_, np.ones(len(q)), -(q[:, 1] - cy) / F_], 1) @ S['A']; s = ((o - eye) @ n) / (d @ n); X = eye + d * s[:, None] - o; return np.c_[X @ R[:, 0] / size[0], X @ R[:, 1] / size[1]]
+    y = float((S['A'] @ o + S['b'])[1]); lw = max(3.6, w * min(1.45, max(.12, F_ / 200. / y))); cut = np.flatnonzero(np.r_[True, (cap[1:, 7] != cap[:-1, 7]) | (np.hypot(cap[1:, 0] - cap[:-1, 3], cap[1:, 1] - cap[:-1, 4]) > .5)]); e = np.r_[cut[1:], len(cap)]; L = []
+    for a, b in zip(cut, e):
+        q = np.r_[cap[a:b, :2], cap[b - 1:b, 3:5]]; l = np.hypot(*np.diff(q, axis=0).T).sum(); r = float(cap[a:b, [2, 5]].mean()) * 2
+        if l < 26 or r < 2: continue
+        k = max(1, int(22 / (l / max(1, len(q) - 1)))); q = np.r_[q[:-1:k], q[-1:]]; L.append((back(q), r / lw, tuple(np.asarray(tab[cc[a]]) * cap[a, 6])))
+    return art(L, name)
+def lettered(lines, name=None, size=(1.3, 1.8), top=.40, col=WH, rest=3, fill=.86):
+    """a sheet with a few real words on it, large, and then lines nobody can read: art number for arts="""
+    import type_ink as ti; name = name or 'txt_' + '_'.join(lines); L = []; w, h = size; z = h * top
+    if name in _AK: return _AK[name]
+    for t in lines:
+        T = ti.Text(t, 1.); k = min(w * fill / T.w, h * .22); z -= k
+        for l in T.L:
+            for P, wd in l['S']: L.append((np.c_[(P[:, 0] - T.w / 2) * k / w, (P[:, 1] * k + z) / h], float(np.mean(wd)) * k * 200 / 13. * 1.0, tuple(col)))
+        z -= k * .42
+    g = np.random.default_rng(len(name)); y = z / h - .02
+    for i in range(rest):
+        if y < -.42: break
+        x = -.38; e = .38 if i < rest - 1 else .05
+        while x < e - .03: l = min(g.uniform(.12, .28), e - x); u = np.linspace(x, x + l, max(4, int(l * 44))); L.append((np.c_[u, y + .010 * np.sin(u * 80 + i)], .5, tuple(.80 * v for v in col))); x += l + .05
+        y -= .115
+    return art(L, name)
+def shadows(c, P, R, S, z, a=.55, light=(0, 0, 1.), T=None):
+    """what the sheets keep from the floor (height z): soft when they are high, tight when they lie. Draw it before the sheets"""
+    P = np.asarray(P, float); R = np.asarray(R, float); S = np.broadcast_to(np.asarray(S, float), (len(P), 2)); l = np.asarray(light, float); J = []
+    for p, r, s in zip(P, R, S):
+        g = p[2] - z
+        if g > 7 or g < -.6: continue
+        Q = p + (np.array([(-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5)]) * s) @ r[:, :2].T; Q = Q - l * ((Q[:, 2:] - z) / l[2]); q, y = c._p(Q); J.append((q, y.mean(), max(g, 0.)))
+    def f(im):
+        h, w = im.shape[:2]; k = .25 if h > 1000 else .5; m = np.zeros((int(h * k), int(w * k)), np.float32)
+        for q, y, g in J:
+            t = np.zeros_like(m); cv2.fillPoly(t, [np.int32(q * c.K * k * 16)], 1., cv2.LINE_AA, 4); u = 200 * M.D / y * c.cf * c.K * k; t = cv2.GaussianBlur(t, (0, 0), max(.8, u * (.06 + .16 * g))); m = 1 - (1 - m) * (1 - t * a / (1 + .55 * g))
+        if m.max() > .01: im[:] = (im * (1 - cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)[..., None])).astype(np.uint8)
+    J and c._do(f)
+class Link:
+    """one stretch of footage may lie in two solved scenes. Where they meet the lens is in the same place, so one world can be carried over into the other. base = the scene in which things are placed.
+    to_base(f, P): points of frame f's scene -> base;  here(T, P, R): placed things -> the scene that is on screen at T"""
+    def __init__(s, W, base): s.W, s.base, s.L = W, base, {}
+    def rigid(s, r):
+        W = s.W
+        if r == s.base: return np.eye(3), np.zeros(3)
+        if r not in s.L:
+            q = W.runs; b = np.flatnonzero((q[1:] == s.base) & (q[:-1] == r) | (q[1:] == r) & (q[:-1] == s.base))
+            if not len(b): raise ValueError(f'scene {r} and scene {s.base} do not touch')
+            b = int(b[0]); fr, fb = (b, b + 1) if q[b] == r else (b + 1, b); Qr, qr, _ = W.cam(fr); Qb, qb, _ = W.cam(fb); s.L[r] = (Qb.T @ Qr, Qb.T @ (qr - qb))
+        return s.L[r]
+    def to_base(s, f, P): R, t = s.rigid(int(s.W.runs[f])); return np.asarray(P) @ R.T + t
+    def here(s, T, P, R=None): f = M.SRCF(T); A_, t = s.rigid(int(s.W.runs[f])); P = (np.asarray(P) - t) @ A_; return P if R is None else (P, np.einsum('ji,njk->nik', A_, np.asarray(R)))
+def page_glow(bg, ctx):
+    """finishing pass for the room: above the photo the engine continues the colours of its top edge, and a white page there would hang as a pale curtain. Take the page out of that"""
+    T = ctx['T']; P = _page(); i = M.SRCF(T) - P['f0']
+    if not 0 <= i < P['n'] or P['Cp'][i + 1] == P['Cp'][i]: return bg
+    v = M.VIEW(T); K = ctx['K']; top = int(v[1, 2] * K); x = np.flatnonzero(P['m'][i][:6].max(0) > 60)
+    if top < 4 or not len(x): return bg
+    h, w = bg.shape[:2]; m = int(.17 * w); a, b = int((x.min() * 4 * v[0, 0] + v[0, 2]) * K) - m, int((x.max() * 4 * v[0, 0] + v[0, 2]) * K) + m; a, b = max(a, -1), min(b, w); R = bg[:top + 2].astype(np.float32); la = R[:, a:a + 1] if a > 0 else None; lb = R[:, b - 1:b] if b < w - 1 else None; la = lb if la is None else la; lb = la if lb is None else lb
+    if la is None: return bg
+    a, b = max(a, 0), b; u = np.linspace(0, 1, b - a, dtype=np.float32)[None, :, None]; bg = bg.copy(); bg[:top + 2, a:b] = (la * (1 - u) + lb * u).astype(np.uint8); return bg
+def readable(k, T0, link, times, words, taken=(), y=(300, 2300)):
+    """which of these flights show their face to us, the right way up, somewhere in the picture? The best ones get the words. -> art number for every sheet (-1 = none)"""
+    n = k.n; sc = np.zeros(n)
+    for T in times:
+        P, R, B_, on = k.at(T - T0); P, R = link.here(T, P, R); q, d = link.W.canvas(T, P); e = link.W.ray(T, (1920, 1080))[0]; u = P - e; u /= np.linalg.norm(u, axis=1, keepdims=True); f = -(R[:, :, 2] * u).sum(1); up = R[:, 2, 1]; ok = on & (q[:, 0] > 200) & (q[:, 0] < 1960) & (q[:, 1] > y[0]) & (q[:, 1] < y[1]) & (d > 2.5); sc += ok * np.clip(f, 0, 1) ** 2 * np.clip(up, 0, 1) ** 2
+    sc[list(taken)] = 0; o = np.full(n, -1); used = []
+    for i in np.argsort(-sc):
+        if len(used) >= len(words) or sc[i] <= 0: break
+        o[i] = words[len(used)]; used.append(i)
+    return o
+OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
+_FC = {}
+def face(T, smooth=0):
+    """the outline of his face (36 points) in frame pixels at T; smooth = frames of calm (for things that lean on him)"""
+    if 'p' not in _FC: _FC['p'] = np.load(LF + '/face.npz')['p'][:, OVAL].astype(float)
+    P = _FC['p']; f = M.SRCF(T); v = M.VIEW(T)
+    if smooth: a = M.CLIP0(T); k = np.arange(max(a, f - smooth), min(len(P), f + smooth + 1)); w = np.exp(-((k - f) / (smooth * .5)) ** 2) * np.isfinite(P[k, 18, 1]); q = (np.nan_to_num(P[k]) * w[:, None, None]).sum(0) / max(w.sum(), 1e-6)
+    else: q = P[f]
+    return q * (v[0, 0], v[1, 1]) + v[:2, 2]
+import contextlib
+@contextlib.contextmanager
+def tucked(c, grow=6., soft=7.):
+    """in front of him, but never over his face: whatever is drawn inside slips behind his jaw and cheeks"""
+    keep, q = c.q, []; c.q = q; yield; c.q = keep; H_ = face(c.T); m0 = H_.mean(0); H_ = m0 + (H_ - m0) * (1 + grow / 400.)
+    def f(im):
+        b = im.copy(); [g(b, *a) for g, a in q]; m = np.zeros(im.shape[:2], np.uint8); cv2.fillPoly(m, [np.int32(np.round(H_ * c.K * 16))], 255, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m, (0, 0), max(.5, soft * c.K)).astype(np.float32) / 255; im[:] = cv2.blendLinear(im, b, m, 1 - m)
+    c._do(f)
