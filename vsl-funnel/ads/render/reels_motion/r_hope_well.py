@@ -269,8 +269,9 @@ Q1, Q2, Q3 = Text('HAVE YOU EVER', 1.02), Text('THOUGHT ABOUT', .94), ti.Blocks(
 Z11 = 2.55; HNO = (-2.45, 0, Z11); OH, MORE, HLONG = A('oh,'), A('tell me more'), A('How long')
 HQ = (-Q1.w / 2 + .42 * 1.02, 0, ZQ[0]); FOLD = NO - .26; MORE -= .18; BYE = A('bye.'); WALK = A('see', after=NO) + .14
 def stand(T, a, d=.30): """a word gets up from lying flat: 0 flat .. 1 upright, a little past it and back"""; u = cl((T - a) / d); return back(u, 1.9) if u < 1 else 1.
+STAND = A('because', after=HAVE)     # the question stays up while he says why it works; then his face
 @scene(IFNO, HLONG)
-@scene(HAVE, A("it's a", after=HAVE))
+@scene(HAVE, STAND)
 def s10_the_question(c, T):
     dn = lambda i: ease((T - FOLD - .007 * i) / .20) ** 1.3; tilt = lambda a, i: rot(pitch=1.5 * (1 - stand(T, a - .10)) + 1.52 * dn(i))
     thin = lambda th: max(.12, abs(cs(th))) ** .8                                         # a letter seen from its edge is a hairline
@@ -300,7 +301,7 @@ def answer(c, T):
     if up > 0:
         th = pi * fl; R = rot(yaw=th) @ rot(pitch=1.5 * (1 - up)); fr = math.cos(th) > 0; cc = RED if fr else GRN; gr = min(1., .15 + 1.1 * max(0, up)); w, h = 1.42 * gr, .80 * gr; ce = foot + (np.array((-1.0, 0, 1.62)) + (0, 0, .06 * yes_)); c.path([foot, foot + np.array((-1.0, 0, .86))], WH, 14, seed=30); pts = np.array([(-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)]) @ R.T + ce; q = c.px(pts); c.fill(q); c.pen(np.r_[q, q[:1]], cc, 16, seed=31); TX = NOT if fr else YEST; Rt = R if fr else R @ rot(yaw=pi); TX.draw(c, ce + Rt @ np.array((0, -.02, -.52 * gr)), R=Rt, col=cc, seed=400, f=lambda l: dict(k=gr, d=((l['x'] + l['adv'] / 2 - TX.w / 2) * (gr - 1), 0, .54 * (gr - 1))))
 NOT, YEST = Text('NO', 1.08), Text('YES', 1.08)
-cam(cut(CASH), 1., d=0); cam(cut(A("it's a", after=HAVE)), vert.S0, d=0); cam(cut(IFNO), 1., d=0); cam(cut(HLONG), vert.S0, d=0)
+cam(cut(CASH), 1., d=0); cam(cut(STAND), vert.S0, d=0); cam(cut(IFNO), 1., d=0); cam(cut(HLONG), vert.S0, d=0)
 # ================================================================ 12  the same envelope: now there is somebody at the other end of it, and we are back at the start
 RGT, NOW, CONV = A('right,', after=HLONG), A('now', after=HLONG), A('conversation.'); END = vert.R['len']; X12 = 4.05
 def chat(c, q, d, k, col=WH):
