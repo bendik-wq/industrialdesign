@@ -56,7 +56,7 @@ def camera(T):
     for t, s1, x1, d in sorted(CAM):
         if T >= t: e = ease((T - t) / d) if d > 0 else 1.; s, x = s * (s1 / s) ** e, lerp(x, x1, e)
     return s, x
-def wide(T): return ease((S0 - .02 - camera(T)[0]) / .12)
+def wide(T): return ease((3840 / 2160 - camera(T)[0]) / .12)     # the moment his picture no longer reaches the top of the frame, the room takes over
 def view(T):
     s, x = camera(T); i = _i(T); w = wide(T); n0, fa, fb, _ = R['seg'][R['cl'][i]]; z = 1 + (1 - w) * (.07 * (R['cl'][i] % 2) + .0035 * (i - n0) / F); s *= z; hx = R['md'][i] + (R['hx'][i] - R['md'][i]) * .8 * (1 - w)
     y0 = 3840 - 2160 * s; return np.array([[s, 0, x * 2160 - hx * s], [0, s, y0 + (z - 1) * 900 * (1 - w)], [0, 0, 1.]])
