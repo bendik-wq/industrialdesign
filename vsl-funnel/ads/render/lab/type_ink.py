@@ -81,7 +81,7 @@ class Text:
         for l in s.L: l['a'] /= a; l['b'] /= a
     def span(s, j): """left and right edge of word j"""; W = s.words[j]; return W[0]['x'], W[-1]['x'] + W[-1]['adv']
     def draw(s, c, pos=(0, 0, 0), p=1., col=WH, R=None, align='c', f=None, shape=None, p0=0., wk=1., boil=1., only=None, seed=0):
-        """pos = middle of the baseline (align l/c/r). f(letter) -> None (skip) or dict(d=(dx,dy,dz), R=, k=scale, p=, p0=, col=, piv=(x,z), bend=radians it bows over, sq=squash) moves whole letters; shape(P, letter) -> (n, 3) room points bends the strokes themselves (pos and R are then ignored)"""
+        """pos = middle of the baseline (align l/c/r). f(letter) -> None (skip) or dict(d=(dx,dy,dz), R=, k=scale, p=, p0=, col=, piv=(x,z), wk=pen weight, bend=radians it bows over, sq=squash) moves whole letters; shape(P, letter) -> (n, 3) room points bends the strokes themselves (pos and R are then ignored)"""
         o = {'c': -s.w / 2, 'l': 0., 'r': -s.w}[align]; pos = np.asarray(pos, float)
         for l in s.L:
             if only is not None and l['word'] not in (only if hasattr(only, '__len__') else (only,)): continue
@@ -94,7 +94,7 @@ class Text:
                 if 'bend' in k or 'sq' in k: m0 = np.array((l['x'] + l['adv'] / 2, 0.)); P = bend(squash(P - m0, k.get('sq', 1.)), k.get('bend', 0.), .08 * s.size, .95 * s.size) + m0
                 if shape: X = shape(P, l)
                 else: pv = np.array(k.get('piv', (l['x'] + l['adv'] / 2, s.size / 2))); Q = (P - pv) * kk; X = np.c_[Q[:, 0], np.zeros(len(Q)), Q[:, 1]]; X = X @ np.asarray(k['R']).T if 'R' in k else X; X = (X + (pv[0] + o, 0, pv[1]) + k.get('d', (0, 0, 0))) @ RR.T + pos
-                q, y = c._p(X); sc = np.clip(M.D / y * c.cf, .05, 4.) * M.Z * (kk if not shape else 1.) * wk; stroke(c, q, w * sc, k.get('col', col), cl((pp * tot - a) / t[j]), cl((q0 * tot - a) / t[j]), seed + l['i'] * 7 + j, boil); a += t[j]
+                q, y = c._p(X); sc = np.clip(M.D / y * c.cf, .05, 4.) * M.Z * (kk if not shape else 1.) * wk * k.get('wk', 1.); stroke(c, q, w * sc, k.get('col', col), cl((pp * tot - a) / t[j]), cl((q0 * tot - a) / t[j]), seed + l['i'] * 7 + j, boil); a += t[j]
         return s.w
 _len = lambda P: float(np.hypot(*np.diff(P, axis=0).T).sum())
 # ------------------------------------------------------------------ 2  bending things
@@ -206,7 +206,7 @@ def _eye(c, q, r, look, lid=0., wide=1., col=WH, mood=1.):
     if lid > .12: h = math.sqrt(max(0, 1 - (-1 + 2 * lid) ** 2)); c.pen([(q[0] - r * h * 1.12, q[1] + r * (-1 + 2 * lid)), (q[0] + r * h * 1.12, q[1] + r * (-1 + 2 * lid))], col, r * .3, seed=4)
 def aitch(c, pos, s=1., look=(0, 0), lid=0., wide=1., brow=.5, browz=0., mouth=.5, open_=0., bow=0., sq=1., lean=0., dist=None, S=.8, lift=.3, leg=.42, hands=None, col=WH, R=None, d=1, p=1., eyes=1., toe=False, yaw=0., feet=None, arms=.5):
     """THE CHARACTER: the letter H. Its two uprights carry the eyes, its crossbar is the mouth. Every line in this story starts with it (HOPE, HI, HOW, HAVE).
-    pos = the ground under it. s = cap height. look = where it looks (-1..1). brow + worried, - sure. mouth -1..1. bow = bends over (radians, to its front d). sq = squash/stretch. dist = distance walked (moves the feet). leg = length of the legs (0 = just the letter). hands = [(x, z) or None, ...] targets in units of s from the feet. returns useful points"""
+    pos = the ground under it. s = cap height. look = where it looks (-1..1). brow + worried, - sure. mouth -1..1. bow = bends over (radians, to its front d). sq = squash/stretch. dist = distance walked (moves the feet). leg = length of the legs (0 = just the letter). hands = [(x, z[, how far out 0..1]) or None, ...] targets in units of s from the feet. returns useful points"""
     G = glyph('H')[0]; pos = np.asarray(pos, float); R = rot(yaw=yaw) if R is None else R; h0 = leg * (1 + (sq - 1) * .8)
     def tf(P): P = np.asarray(P, float).reshape(-1, 2) - (.42, 0.); P = squash(P, sq); P = bend(P * (d, 1), bow, .12, .95) * (d, 1); P = P + np.c_[P[:, 1] * lean, np.zeros(len(P))]; return P + (0, h0)
     rm = lambda P: np.c_[P[:, 0] * s, np.zeros(len(P)), P[:, 1] * s] @ R.T + pos
@@ -225,8 +225,8 @@ def aitch(c, pos, s=1., look=(0, 0), lid=0., wide=1., brow=.5, browz=0., mouth=.
     Hn = []
     if hands:
         for i, h in enumerate(hands):
-            if h is None: continue
-            a = tf([((.2, .66)[i], .40)])[0]; A = limb(a, h, max(arms, math.hypot(*(np.array(h) - a)) * 1.03), (1 if i == 0 else -1)); dr(A, .062, 30 + i); Hn.append(rm(np.array([h]))[0])
+            if h is None or (len(h) > 2 and h[2] < .04): continue
+            a = tf([((.2, .66)[i], .40)])[0]; h = a + (np.array(h[:2]) - a) * (h[2] if len(h) > 2 else 1.); A = limb(a, h, max(arms * min(1, math.hypot(*(np.array(h) - a)) * 1.6), math.hypot(*(np.array(h) - a)) * 1.03), (1 if i == 0 else -1)); dr(A, .062, 30 + i); Hn.append(rm(np.array([h]))[0])
     return dict(eyes=E, hands=Hn, top=rm(tf([(.42, 1.3)]))[0], head=rm(tf([(.42, .6)]))[0])
 def walker(c, ch, pos, s=1., feet=((-.2, 0.), (.2, 0.)), leg=.42, sq=1., bow=0., lean=0., col=WH, d=1, toe=False, seed=0):
     """any letter on two legs. pos = ground point under its middle, feet = where its feet are, in units of s from there"""
@@ -312,7 +312,7 @@ class Blocks:
         for _, _, l, k, Rl, ce, m in sorted(J, key=lambda z: z[:2]):
             kk = k.get('k', 1.); cc = k.get('col', col); pp = k.get('p', p); F_, B_, V_ = [], [], []
             for C in l['C']: X = (np.c_[C[:, 0], np.zeros(len(C)), C[:, 1]] - m) * kk; F_.append(c.px((X - (0, depth / 2, 0)) @ Rl.T + ce)); B_.append(c.px((X + (0, depth / 2, 0)) @ Rl.T + ce)); V_.append(c._p(X @ Rl.T + ce)[1])
-            wd = w * min(1.4, c.scale(ce) * (.6 + .4 * s.size)); fr = (Rl @ np.array((0, -1., 0))) @ (ce - s_cam(c)) < 0; Q = []; near, far = (F_, B_) if fr else (B_, F_)
+            wd = w * min(1.4, c.scale(ce) * (.6 + .4 * s.size)) * k.get('wk', 1.); fr = (Rl @ np.array((0, -1., 0))) @ (ce - s_cam(c)) < 0; Q = []; near, far = (F_, B_) if fr else (B_, F_)
             for a, b, y in zip(near, far, V_):
                 n = len(a); ar = np.array([_area(a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]) for i in range(n)]); vis = ar > 0 if fr else ar < 0
                 for i in range(n):

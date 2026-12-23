@@ -91,7 +91,7 @@ def s02_hides_the_question(c, T):
         rise = own[0]; zz = z0 - 1.5 * (1 - rise); bob = .02 * sn(T * 5.2); n = bump(T, need + .1, .6)
         O = doll(c, (3.05, .1, zz), s * (.6 + .4 * rise), -1, spine=.10 + bob, tilt=.12 * sn(T * 1.7), hands=((-.52, 2.28), (.95, 1.12 + .10 * abs(sn(T * 6.)) * (1 - n))), look=(.6 * n, -.5 + .5 * n), brow=-.7, tie=True, hair=1, sit=True, elbow=(1, 1))
         handset(c, O['hands'][0] + np.array((-.02, -.02, .10)), -.12, .95)
-        desk(c, 3.0, z0, 1.15, ease((T - some + .75) / .75)); c.path([(1.75, -.25, z0 + 1.60), (2.35, -.25, z0 + 1.60)], WH, 12, own[0], seed=90); c.path([(1.80, -.25, z0 + 1.70), (2.30, -.25, z0 + 1.70)], WH, 12, own[0], seed=91); c.path([(1.74, -.25, z0 + 1.80), (2.33, -.25, z0 + 1.80)], WH, 12, own[0], seed=92)
+        desk(c, 3.0, z0, 1.15, seg(T, some - .85, 1.05)); c.path([(1.75, -.25, z0 + 1.60), (2.35, -.25, z0 + 1.60)], WH, 12, own[0], seed=90); c.path([(1.80, -.25, z0 + 1.70), (2.30, -.25, z0 + 1.70)], WH, 12, own[0], seed=91); c.path([(1.74, -.25, z0 + 1.80), (2.33, -.25, z0 + 1.80)], WH, 12, own[0], seed=92)
 cam(0, 1., d=0); cam(cut(A('why', 0) - .02), vert.S0, d=0); cam(cut(A('You just') - .02), 1., d=0); cam(cut(A("That's why you") - .02), vert.S0, d=0)
 # ================================================================ 3  the greeting pads itself until it goes all the way round him
 P0 = np.linspace(-pi, pi, 721)
@@ -139,8 +139,8 @@ cam(HI_ - 1.0, 1., d=.8); cam(cut(A("This is 80") - .02), .84, d=0)
 # ================================================================ 4  80, 90 per cent of the corporate world: ten rows of ceiling, nine of them say the same thing
 _CEIL = {}
 def ceiling(): return _CEIL.setdefault('s', ti.Surface('ceiling_r', (620, -150), (1700, -150)))
-CW = Text("HOPE YOU'VE BEEN WELL", .74, -.06); EIGHT, NINE, OFW = A('80'), A('90'), A('corporate'); CWQ = Text('?', 1.15)
-def row(i): """row 0 is the far one, row 9 is right above us: where its baseline runs on the ceiling"""; return -5.85 + 1.06 * i
+CW = Text("HOPE YOU'VE BEEN WELL", .70, -.03); EIGHT, NINE, OFW = A('80'), A('90'), A('corporate'); CWQ = Text('?', .98)
+def row(i): """row 0 is the far one, row 9 is right above us: where its baseline runs on the ceiling"""; return -5.45 + .94 * i
 @scene(A('This is 80') - .02, A('Most people', 1) - .04, cout=False)
 def s04_the_whole_ceiling(c, T):
     S = ceiling(); t0 = A('This is 80') - .02; x = -.55; c.orbit(yaw=lerp(-.16, .16, ease((T - t0 + .6) / 3.8))); quiet = ease((T - OFW + .25) / .5)
@@ -165,12 +165,12 @@ def toes(c, curl=0., dz=0.):
     for i, (m, w, h) in enumerate(TOES):
         k = curl if i == 0 else curl * .35 if i < 5 else 0.; u = np.linspace(pi, 0, 17); r = w / 2 * .97; hh = h * (1 + .16 * k); P = np.c_[m + r * np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .62, np.full(17, .02 * i), Z5 + hh * np.abs(np.sin(u)) ** .62]; P[:, 0] += k * .10 * np.sin((P[:, 2] - Z5) * 2) * (1 if i % 2 else -1); q = c.px(P); cc = mix(WH, RED, min(1, k) if i == 0 else 0); c.fill(q); c.pen(q, cc, 15, seed=20 + i); n = np.c_[m + r * .56 * np.cos(np.linspace(pi, 2 * pi, 9)), np.full(9, -.05), Z5 + hh * (.74 + .20 * np.sin(np.linspace(pi, 2 * pi, 9)))]; c.path(np.r_[n, n[:1]], mix(CARD, cc, .75), 8, seed=40 + i)
 PEOP, STEP, TOE = A('Most people', 1), A('step'), A('toes.'); SNK = [PEOP + .92 + .40 * i for i in range(3)]; STR = .66; LANDS = PEOP + .24
-def sneak(T, lag=0.): """how far they have crept: move, hold, move"""; return 5.55 * ease((T - PEOP - .10 - lag) / .88) + STR * sum(ease((T - a - lag) / .30) for a in SNK)
+def sneak(T, lag=0.): """how far they have crept: move, hold, move"""; return 6.15 * ease((T - PEOP - .08 - lag) / .92) + STR * sum(ease((T - a - lag) / .30) for a in SNK)
 AFR = A("I'm afraid"); CLOSE = cut(A("I'm afraid"))
-@scene(PEOP - .25, CLOSE, cin=False)
+@scene(PEOP - .42, CLOSE, cin=False)
 def s05_on_tiptoe(c, T):
-    hit = TOE + .02; ow = T - hit; curl = 0. if ow < 0 else ease(ow / .10) * (1 + .35 * math.exp(-5 * ow) * cs(30 * ow)) * (1 - .55 * ease((ow - .5) / .5)); u = cl((T - PEOP + .24) / .48); toes(c, curl, 7.6 * (1 - u ** 1.8)); ground(c, Z5, -4.7, 4.7, ease((T - PEOP + .05) / .3), 11); c.shock((0, 0, Z5), T - LANDS, .55)
-    s = 1.42; lg = .46; X0 = 6.35; gap = (0, 1.02, 1.93, 2.76); wob = ease((T - STEP + .5) / .4) * (ow < 0)
+    hit = TOE + .02; ow = T - hit; curl = 0. if ow < 0 else ease(ow / .10) * (1 + .35 * math.exp(-5 * ow) * cs(30 * ow)) * (1 - .55 * ease((ow - .5) / .5)); u = cl((T - PEOP + .40) / .64); toes(c, curl, 7.6 * (1 - u ** 1.7)); ground(c, Z5, -4.7, 4.7, ease((T - PEOP + .05) / .3), 11); c.shock((0, 0, Z5), T - LANDS, .55)
+    s = 1.42; lg = .46; X0 = 6.95; gap = (0, 1.02, 1.93, 2.76); wob = ease((T - STEP + .5) / .4) * (ow < 0)
     for i in (3, 2, 1, 0):
         lag = .055 * i; D = sneak(T, lag); x = X0 + gap[i] * s * (1 - .16 * bump(T, SNK[2] + .30 + .05 * i, .5) - .10 * ease(ow / .12)) - D; mv = sum(bump(T, a + lag, .34) for a in SNK); F_ = []
         for j, off in ((0, 0.), (1, .5)):
@@ -190,14 +190,14 @@ DW, LIT = A("don't waste"), A('this is how') - .04; ST = [A('waste') - .05, A('t
 def box(w):
     """left and right edge and strike height of word w in its row"""
     T, z = ((ROW1, Z1), (ROW2, Z2))[w // 2]; a, b = T.span(w % 2); a = T.words[0][1]['x'] if w == 0 else a; return a - T.w / 2, b - T.w / 2, z + .56
-ORDER = (2, 3, 1, 0); JA = Text('JUST ASK.', 1.62); ZJ = 2.42; UNR = ST[3] + .27; ASKED = A('ask.', after=33) + .38
+ORDER = (2, 3, 1, 0); JA = Text('JUST ASK.', 1.62); ZJ = 2.42; UNR = ST[3] + SD[3] + .07; ASKED = A('ask.', after=33) + .50
 _TH = {}
 def threads():
     if not _TH: _TH['a'] = ti.Thread.join(ti.Thread(ROW1, (0, 0, Z1), skip=(0,)), ti.Thread(ROW2, (0, 0, Z2))); _TH['b'] = ti.Thread(JA, (0, 0, ZJ))
     return _TH['a'], _TH['b']
 @scene(DW, LIT)
 def s06_struck_out(c, T):
-    a_, b_ = threads(); prog = lambda T: (lambda x: x * x * (3 - 2 * x))(cl((T - UNR) / (ASKED - UNR))); u = prog(T); nib = None; sp = [ease((T - a) / d) for a, d in zip(ST, SD)]
+    a_, b_ = threads(); prog = lambda T: (lambda x: .35 * x + .65 * x * x * (3 - 2 * x))(cl((T - UNR) / (ASKED - UNR))); u = prog(T); nib = None; sp = [ease((T - a) / d) for a, d in zip(ST, SD)]
     flinch = {w: bump(T, ST[i] + SD[i] * .4, .42) for i, w in enumerate(ORDER)}
     if u <= 0: polite(c, lambda w, n, l, r: dict(sq=1 - .20 * flinch[w], bend=.10 * flinch[w]))
     ends = ti.rewrite(c, a_, b_, u, WH, WH, sag=.9, t=T, bow=(-.6, -.5, -.6), thin=.085) if u > 0 else None
@@ -216,7 +216,7 @@ def s06_struck_out(c, T):
     hover = .24 * (1 - ease((T - UNR + .08) / .1)) * math.prod(1 - ease((T - a + .07) / .07) * (1 - ease((T - a - d) / .07)) for a, d in zip(ST, SD))
     scared = ease((T - DW) / .3) * (1 - up); fear = bump(T, ST[3] + .02, .55)
     lk = np.array(nb) - np.array((HX, 0, Z1 + 1.2)); lk = lk / (np.linalg.norm(lk) + 1e-6); L = (lerp(lk[0], 0, up), lerp(lk[2] * .9 - .1, -.05, up))
-    aitch(c, pz if pu > 0 else (HX, 0, Z1), lerp(1.25, 1.55, ease(pu)), look=L, brow=lerp(1, -.45, up), browz=.5 * fear, wide=1 + .18 * fear + .05 * scared, mouth=lerp(-.55, .55, up), leg=.42 * up, sq=(1 - .30 * fear) * (1 + .22 * sn(pi * pu)) * thud(page, .22), lean=-.22 * fear, hands=[(-.62, .95), (.78, 1.12)] if staff > .75 else None, lid=blink(T, ASKED + .62))
+    aitch(c, pz if pu > 0 else (HX, 0, Z1), lerp(1.25, 1.55, ease(pu)), look=L, brow=lerp(1, -.45, up), browz=.5 * fear, wide=1 + .18 * fear + .05 * scared, mouth=lerp(-.55, .55, up), leg=.42 * up, sq=(1 - .30 * fear) * (1 + .22 * sn(pi * pu)) * thud(page, .22), lean=-.22 * fear, hands=[(-.62, .95, ease((staff - .55) / .4)), (.78, 1.12, ease((staff - .55) / .4))], lid=blink(T, ASKED + .62))
     marker(c, nb, lerp(.75, .06, staff), .92, RED, lift=hover * (1 - staff))
 def strike_pts(x0, x1, z, i): u = np.linspace(0, 1, 26); g = np.random.default_rng(i + 3).uniform(-.08, .08, 2); return np.c_[x0 - .14 + u * (x1 - x0 + .30), np.full(26, -.02), z + g[0] * (1 - u) + g[1] * u + .035 * np.sin(u * 7 + i)][::-1 if i >= 2 else 1]
 cam(cut(DW), 1., d=0); cam(LIT, vert.S0, d=0)
@@ -260,11 +260,11 @@ def s09_such_as_yours(c, T):
     for i in range(6):                                                                    # cash flowing: coins roll in through the door
         u = (T - CASH + .05 - .21 * i) / 1.15
         if 0 < u < 1: x = lerp(5.9, x0, u * (1.6 - .6 * u)); r = .30 * (1 - .35 * ease((u - .8) / .2)); x > x0 + .05 and c.coin((x, -.1, z0 + r + .03), r, .09, rot(roll=-(5.9 - x) / r), seed=60 + i)
-    n = ease((T - YOURS - .10) / .22); PT = A('such as') + .10; h = ti.finger(min(T, YOURS - .10), 8)
+    n = ease((T - YOURS - .10) / .22); PT = YOURS - .34; h = ti.finger(min(T, YOURS - .10), 8, soft=1)
     jump = .40 * sn(pi * cl((T - YOURS - .04) / .34)); O = doll(c, (-1.75, 0, z0 + jump), 1.30, 1, spine=.02 - .10 * n, feet=((-.24, 0), (.24, 0)), hands=((lerp(-.42, -.02, n), lerp(1.05, 1.52, n)), (lerp(.40, .16, n), lerp(1.1, 1.56, n))), tie=True, hair=1, look=(lerp(.8, 0, max(n, ease((T - PT - .2) / .2))), lerp(.5, -.6, max(n, ease((T - PT - .2) / .2)))), brow=.5 * n, mouth=lerp(.5, -.2, n), elbow=(1, -1), lid=blink(T, EST + .5))
-    off = ease((T - YOURS + .06) / .26)
+    off = ease((T - YOURS - .10) / .30)
     if h is not None and T > PT and off < 1:                                                 # a line from his fingertip to the man it is about
-        p = ease((T - PT) / .34); b = np.array((-2.35, 0, z0 + 1.6)); m = (h + b) / 2 + np.array((-.9, 0, .2)); X = np.array([bez(h + np.array((0, 0, .25)), m, b, v) for v in np.linspace(0, 1, 30)]); c.path(X, GRN, 15, p, off, seed=80); p > .9 and [c.path([b, b + np.array(v)], GRN, 15, ease((p - .9) / .1), seed=81) for v in ((-.34, 0, -.04), (-.12, 0, -.34))]
+        p = ease((T - PT) / .28); b = np.array((-2.35, 0, z0 + 1.6)); m = (h + b) / 2 + np.array((-.9, 0, .2)); X = np.array([bez(h + np.array((0, 0, .25)), m, b, v) for v in np.linspace(0, 1, 30)]); c.path(X, GRN, 15, p, off, seed=80); p > .9 and [c.path([b, b + np.array(v)], GRN, 15, ease((p - .9) / .1), seed=81) for v in ((-.34, 0, -.04), (-.12, 0, -.34))]
 # ================================================================ 10  the real question, standing up straight
 Q1, Q2, Q3 = Text('HAVE YOU EVER', 1.02), Text('THOUGHT ABOUT', .94), ti.Blocks('SELLING', 1.62, .05); ZQ = (6.05, 4.72, 2.55); IFNO = A("if it's"); NO, YES = A('no', after=IFNO), A('yes,', after=IFNO); QT = [HAVE, A('you ever'), A('ever', after=HAVE), A('thought', after=HAVE), A('about', after=HAVE), A('selling?')]
 Z11 = 2.55; HNO = (-2.45, 0, Z11); OH, MORE, HLONG = A('oh,'), A('tell me more'), A('How long')
@@ -274,12 +274,13 @@ def stand(T, a, d=.30): """a word gets up from lying flat: 0 flat .. 1 upright, 
 @scene(HAVE, A("it's a", after=HAVE))
 def s10_the_question(c, T):
     dn = lambda i: ease((T - FOLD - .007 * i) / .20) ** 1.3; tilt = lambda a, i: rot(pitch=1.5 * (1 - stand(T, a - .10)) + 1.52 * dn(i))
+    thin = lambda th: max(.12, abs(cs(th))) ** .8                                         # a letter seen from its edge is a hairline
     def f(k0, n0):
-        def g(l): a = QT[k0 + l['word']]; i = n0 + l['i']; return None if T < a - .10 or dn(i) >= 1 or (k0 == 0 and l['i'] == 0) else dict(R=tilt(a + .012 * l['i'], i), piv=(l['x'] + l['adv'] / 2, 0.))
+        def g(l): a = QT[k0 + l['word']]; i = n0 + l['i']; return None if T < a - .10 or dn(i) >= 1 or (k0 == 0 and l['i'] == 0) else dict(R=tilt(a + .012 * l['i'], i), wk=thin(1.5 * (1 - stand(T, a + .012 * l['i'] - .10)) + 1.52 * dn(i)), piv=(l['x'] + l['adv'] / 2, 0.))
         return g
     Q1.draw(c, (0, 0, ZQ[0]), f=f(0, 0), seed=0); Q2.draw(c, (0, 0, ZQ[1]), f=f(3, 4), seed=100)
     xs = -.62; a = QT[5]
-    if T > a - .10: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 else dict(R=rot(pitch=1.45 * (1 - stand(T, a - .06 + .02 * l['i'], .34)) + 1.5 * dn(8 + l['i']))), w=13)
+    if T > a - .10: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 else dict(R=rot(pitch=1.45 * (1 - stand(T, a - .06 + .02 * l['i'], .34)) + 1.5 * dn(8 + l['i'])), wk=(.2 + .8 * ease((T - a + .06 - .02 * l['i']) / .16)) * (1 - .85 * dn(8 + l['i']))), w=13)
     answer(c, T); k, sq = pop(T, a + .12, .4, .35); w = ease((T - FOLD - .05) / .34)
     # the ? goes where the H goes
     go = keys(T, (WALK, 0.), (WALK + .56, 2.05), (BYE + .16, 2.25), (BYE + .56, 5.6)); back_ = ease((T - OH + .10) / .20); dash = seg(T, MORE - .06, .44); hx = HNO[0] - go if T < OH - .2 else lerp(lerp(-7.2, -4.75, back_), -.62, dash * dash * (3 - 2 * dash)); qx = lerp(xs + Q3.w / 2 + .62, HNO[0] + 1.05, w) - go * (1 if T < OH - .2 else 0)
@@ -289,7 +290,7 @@ def s10_the_question(c, T):
     u = stand(T, HAVE - .16, .32); p, pu, age = leap(T, FOLD + .02, HQ, HNO, .36, .5); p = np.array((hx, 0, Z11)) if T > WALK - .01 else p; nod = bump(T, NO + .12, .34); away = ease((T - WALK + .02) / .16) * (T < OH - .2); on = T > OH - .2; wave = away * ease((T - BYE + .16) / .15)
     if T < OH - .2: L = look(T, (a + .3, (0, -.15)), (FOLD, (0, -.15)), (FOLD + .24, (.9, .35)), (WALK - .10, (.9, .35)), (WALK + .06, (-.8, 0)), (WALK + .44, (-.8, 0)), (WALK + .60, (.1, -.2)))
     else: L = (.95, .30 - .2 * dash)
-    hands = [None, (.98 + .16 * sn(T * 17), 1.30)] if wave > .1 else [(1.02, .62), (1.12, .80)] if dash > .8 else None
+    reach = ease((dash - .70) / .3) * on; hands = [None, (.98 + .16 * sn(T * 17), 1.30, wave)] if not on else [(1.02, .62, reach), (1.12, .80, reach)]
     aitch(c, p, lerp(1.02, 1.5, ease(pu)), R=rot(pitch=1.5 * (1 - u)) if u != 1 else None, look=L, brow=lerp(-.35, .15, float(on)), browz=.9 * on * (1 - .4 * dash), wide=1 + .22 * on, mouth=lerp(.35, .85, max(away, float(on))), open_=.55 * ease((T - MORE + .05) / .2) * on, leg=.42 * ease(pu), dist=go if go > 0 and T < OH - .2 else (dash * 4.1 if on else None), S=1.0, sq=(1 + .16 * sn(pi * pu)) * thud(age, .2) * (1 - .10 * nod) * (thud(skid, .24) if skid > 0 else 1), eyes=ease((T - HAVE + .06) / .15), lid=max(blink(T, IFNO + .06, MORE + .62), .5 * nod), bow=.32 * nod + (.30 * ease(skid / .15) if skid > 0 else 0), lean=.42 * back_ * (1 - ease(dash * 3)) * on + .16 * sn(pi * dash) - .10 * away, hands=hands, arms=.62)
 def answer(c, T):
     """the owner and his two-sided sign"""
@@ -308,12 +309,11 @@ def chat(c, q, d, k, col=WH):
     if k > .05: [c.path([q + np.array((d * .10, 0, .30 * i * .3)), q + np.array((d * (.10 + .34 * k), 0, i * .20))], col, 12 * min(1, k * 2), seed=400 + i) for i in (-1, 0, 1)]
 @scene(RGT, END + .2)
 def s12_the_conversation(c, T):
-    z = 3.0; home = ease((T - END + .52) / .40); hi = ease((T - cut(RGT)) / .3) * (1 - home); mine = max(0., sn((T - NOW + .02) * 9.5)) * (NOW - .02 < T < NOW + .33) + max(0., sn((T - CONV - .06) * 9.5)) * (CONV + .06 < T < CONV + .39); his = max(0., sn((T - NOW - .33) * 9.5)) * (NOW + .33 < T < NOW + .66); o = pop(T, RGT + .02, .45, .2); ox = X12 + 3.4 * home; nod = bump(T, CONV - .05, .3) + bump(T, CONV + .30, .3)
-    k = o[0]
-    if k > 0:
-        O = owner(c, ox, z - 2.6 * (1 - k), 1.18, T, d=-1, nod=.7 * nod, look_=(.9, .3), brow=.3, mouth=.75 if his < .05 else .1 + .5 * his, hand2=(.72, 1.35), spine=.02); chat(c, O['head'] + np.array((-.62, -.1, -.15)), -1, his)
-        ground(c, z, 2.9, 5.3, k * (1 - home))
+    home = ease((T - END + .60) / .46); hi = ease((T - cut(RGT) + .05) / .3) * (1 - home); z = 3.0; e_ = 1 - home; sc_ = lerp(.88, 1, home); ex = -1.55 * e_; mine = max(0., sn((T - NOW + .02) * 9.5)) * (NOW - .02 < T < NOW + .31); his = max(0., sn((T - NOW - .36) * 9.5)) * (NOW + .36 < T < NOW + .69) + max(0., sn((T - CONV - .20) * 9.5)) * (CONV + .20 < T < CONV + .53)
+    ox = 3.35 + 4.2 * home + 3.4 * (1 - ease((T - cut(RGT) + .06) / .34)); nod = bump(T, NOW + .30, .4) + bump(T, CONV + .15, .45)
+    O = owner(c, ox, z, 1.48, T, d=-1, nod=.6 * nod, look_=(.95, .3), brow=.35, mouth=.8, hand2=(.75, 1.35 + .35 * his), spine=.02); chat(c, O['head'] + np.array((-.74, -.1, -.10)), -1, his); ground(c, z, ex - 2.9 * sc_, 5.6 + 2 * home, 1.)
     def inside():
-        L = (lerp(.85, -.35, home), lerp(.12, -.10, home)); q = aitch(c, (lerp(-.35, 0, home), 0, z + .95 + .62 * hi + .05 * sn(T * 2.1)), 2.15, look=L, brow=lerp(-.25, 1., home), browz=.35 * mine, mouth=lerp(.75, .2, home), open_=.5 * mine, leg=0, lid=blink(T, NOW + .5), lean=.05 * hi + .06 * mine); question(c, (1.45, .05, z + 1.55 - 1.9 * (1 - hi) + .10 * mine), 1.9, sq=1 + .08 * mine)
-    envelope(c, (0, 0, z), 1., 1., inside)
+        L = (lerp(.85, -.35, home), lerp(.10, -.10, home)); aitch(c, (ex + lerp(-.45, 0, home) * sc_, 0, z + (.95 + .55 * hi) * sc_ + .04 * sn(T * 2.1)), 2.15 * sc_, look=L, brow=lerp(-.25, 1., home), browz=.35 * mine, mouth=lerp(.75, .2, home), open_=.5 * mine, leg=0, lid=blink(T, NOW + .62), lean=.05 * hi + .05 * mine)
+        if hi > .12: question(c, (ex + 1.18, .05, z + 2.75 * sc_ - 1.9 * (1 - hi) + .22 * mine), 1.75, sq=1 + .10 * mine)
+    envelope(c, (ex, 0, z), sc_, 1., inside)
 cam(cut(RGT), 1., d=0)
