@@ -64,9 +64,9 @@ def ground(c, z, x0=-4.7, x1=4.7, p=1., w=9, seed=33): c.path([(x0, .05, z), (x1
 def letter(c, pos, s=.5, R=None, seed=0): c.icon('envelope', pos, s, WH, 13, 1., R, seed=seed)
 def desk(c, x, z, s=1., p=1.):
     q = c.px([(x - 1.15 * s, -.2, z + 1.35 * s), (x + 1.35 * s, -.2, z + 1.35 * s), (x + 1.35 * s, -.2, z), (x - 1.15 * s, -.2, z)]); p > .6 and c.fill(q); c.pen([q[3], q[0]], WH, 14, cl(p * 3), seed=61); c.pen([q[0] + (-40, 0), q[1] + (40, 0)], WH, 17, cl(p * 3 - 1), seed=62); c.pen([q[1], q[2]], WH, 14, cl(p * 3 - 2), seed=63)
-def handset(c, p, a=0., s=1., col=WH):
+def handset(c, p, a=0., s=1., col=WH, flip=-1):
     """a phone receiver as one fat curve with two ends"""
-    R2 = lambda P: np.c_[np.asarray(P)[:, 0] * cs(a) - np.asarray(P)[:, 1] * sn(a), np.zeros(len(P)), np.asarray(P)[:, 0] * sn(a) + np.asarray(P)[:, 1] * cs(a)] * s + np.asarray(p, float); u = np.linspace(-1, 1, 14); c.path(R2(np.c_[.16 * (1 - u * u), u * .42]), col, 24 * s, seed=80); [c.path(R2([(-.02, k * .40), (-.17, k * .40)]), col, 34 * s, seed=81) for k in (-1, 1)]
+    R2 = lambda P: np.c_[np.asarray(P)[:, 0] * cs(a) - np.asarray(P)[:, 1] * sn(a), np.zeros(len(P)), np.asarray(P)[:, 0] * sn(a) + np.asarray(P)[:, 1] * cs(a)] * s + np.asarray(p, float); u = np.linspace(-1, 1, 14); c.path(R2(np.c_[-flip * .16 * (1 - u * u), u * .42]), col, 24 * s, seed=80); [c.path(R2([(flip * .02, k * .40), (flip * .17, k * .40)]), col, 34 * s, seed=81) for k in (-1, 1)]
 @scene(A('You just') - .02, A("That's why you") - .02)
 def s02_hides_the_question(c, T):
     bad, some, qu, need, do, bad2, ask_ = A('bad'), A('someone'), A('question'), A('needs'), A('to do'), A('bad', 1), A('asking.'); z0 = 2.55; s = 1.28
@@ -214,3 +214,82 @@ def s06_struck_out(c, T):
     marker(c, nb, lerp(.75, .06, staff), .92, RED, lift=hover * (1 - staff))
 def strike_pts(x0, x1, z, i): u = np.linspace(0, 1, 26); g = np.random.default_rng(i + 3).uniform(-.08, .08, 2); return np.c_[x0 - .14 + u * (x1 - x0 + .30), np.full(26, -.02), z + g[0] * (1 - u) + g[1] * u + .035 * np.sin(u * 7 + i)][::-1 if i >= 2 else 1]
 cam(DW, 1., d=0); cam(LIT, vert.S0, d=0)
+# ================================================================ 7  he picks up: the line starts in his real hand
+YEAH, GREAT, LOOK_ = A('yeah,'), A('great,'), A('look,'); Z7 = 2.55
+def owner(c, x, z, s, T, ear=True, d=-1, nod=0., look_=(.3, 0), brow=0., mouth=None, hand2=(.80, 1.10), spine=.06, lid=0.):
+    O = doll(c, (x, .1, z), s, d, spine=spine + nod * .22, tilt=.10 * sn(T * 1.9) + nod * .30, hands=((-.52, 2.28 - .10 * nod) if ear else (-.42, 1.05), hand2), look=look_, brow=brow, tie=True, hair=1, elbow=(1, -1), mouth=mouth, lid=lid)
+    if ear: handset(c, O['hands'][0] + np.array((.02 * d, -.02, .10)), (-.12 - .3 * nod) * -d, .95, flip=d)
+    return O
+@scene(YEAH - .02, LOOK_ - .11)
+def s07_picks_up(c, T):
+    n = bump(T, YEAH + .02, .36) + bump(T, A('it is') + .02, .40) + .5 * bump(T, GREAT + .25, .4); up = ease((T - YEAH + .30) / .5); s = 1.38; h = ti.finger(T, 4); h = np.array((-4.4, 0, -2.4)) if h is None else h
+    ground(c, Z7, .2, 4.7); talk = (T - YEAH < .85) and T > YEAH; O = owner(c, 2.85, Z7, s, T, d=1, nod=n, look_=(-1.1, -.2), brow=-.25 + .3 * ease((T - GREAT) / .3), mouth=(.5 * sn(T * 24) if talk else .7 * ease((T - GREAT) / .3)), hand2=(.75, 1.15))
+    e = O['hands'][0] + np.array((-.04, .1, -.34)); say = [((T - YEAH - .02) / .42, WH), ((T - A('it is')) / .42, WH)]; back_ = [((T - GREAT + .02) / .5, GRN), ((T - A('fantastic.') + .22) / .5, GRN)]
+    ti.cord(c, h + np.array((.05, .2, -.1)), e, [(-5.6, .3, 4.4), (-1.9, .3, 9.2), (.6, .3, 2.0)], pulse=[(1 - p, k) for p, k in say] + back_, r=.24, coils=8, w=13)
+# ================================================================ 8  one line becomes the map: the best health network across Australia
+AUS = [(113.7, -22.5), (116.8, -20.6), (119.3, -20.0), (121.5, -19.1), (122.3, -17.3), (123.6, -17.4), (124.5, -16.0), (126.9, -13.9), (128.4, -14.9), (129.6, -14.9), (130.6, -12.6), (132.6, -11.5), (135.2, -12.2), (136.8, -12.2), (135.6, -14.8), (138.0, -16.6), (140.2, -17.7), (141.2, -16.2), (141.7, -13.5), (142.5, -10.7), (143.5, -14.0), (145.3, -15.0), (146.0, -18.0), (148.5, -20.2), (150.8, -23.3), (153.1, -25.5), (153.5, -28.5), (152.5, -32.2), (151.2, -34.0), (150.0, -37.3), (147.5, -38.0), (146.3, -39.0), (144.7, -38.2), (143.5, -38.8), (140.8, -38.0), (139.5, -36.0), (138.3, -35.5), (137.9, -33.3), (136.0, -34.8), (135.2, -34.5), (134.0, -32.7), (131.2, -31.5), (128.5, -32.0), (124.0, -33.1), (121.0, -33.9), (118.0, -35.0), (115.1, -34.3), (115.7, -31.8), (114.2, -28.2), (113.4, -25.5), (113.7, -22.5)]
+TAS = [(144.7, -40.8), (146.3, -41.1), (148.2, -40.9), (148.3, -42.2), (147.2, -43.6), (146.0, -43.5), (145.2, -42.2), (144.7, -40.8)]
+geo = lambda P: np.array([((x - 133.4) * .213, 0, (y + 27.0) * .232 + 4.55) for x, y in P])
+SPOT = geo([(117.8, -31.0), (119.0, -22.6), (131.8, -15.2), (133.2, -23.9), (138.8, -32.2), (143.6, -19.4), (144.2, -35.6), (149.4, -32.0), (150.4, -26.2), (142.0, -27.0)]); LINK = [(0, 1), (1, 2), (0, 3), (2, 3), (2, 5), (3, 4), (3, 9), (5, 9), (4, 6), (6, 7), (7, 8), (8, 9), (5, 8), (4, 9), (0, 4)]
+@scene(LOOK_ - .11, A("we're in", 0) - .02)
+def s08_health_network(c, T):
+    B, N, AU = A('build'), A('networks'), A('australia,'); h = ti.finger(T, 4); h = np.array((-3.4, 0, -2.4)) if h is None else h; co = geo(AUS); c.orbit(yaw=lerp(.10, -.10, ease((T - LOOK_) / 5.5)))
+    p = ease((T - LOOK_ - .05) / (B - LOOK_ - .35)); ti.cord(c, h + np.array((.05, .2, -.1)), co[0], [(-4.8, .3, -.6), (-6.0, .3, 2.6)], r=.18, coils=5, w=12, pulse=[((T - A('looking')) / .6, GRN), ((T - A('one of', after=46)) / .6, GRN)])
+    g = ease((T - AU + .02) / .35); cc = mix(WH, GRN, .55 * g); sm = ti.Path(co); q = c.px(ti._smooth(sm.at(np.linspace(0, sm.len, 260))[0], 2.2)); stroke(c, q, np.full(260, 15.), cc, p, seed=5); c.path(geo(TAS), cc, 14, ease((T - B + .30) / .3), seed=6)
+    for i, (a, b) in enumerate(LINK): c.path([SPOT[a], SPOT[b]], GRN, 10 + 4 * bump(T, AU + .02 * i, .5), ease((T - N + .12 - .028 * i) / .32), seed=20 + i)
+    for i, P in enumerate(SPOT):
+        k, sq = pop(T, B - .10 + .055 * i, .36, .3); r = .27 * k
+        if k > 0: a = np.linspace(0, 2 * pi, 22); c.fill(c.px(P + np.c_[np.cos(a) / math.sqrt(sq), np.full(22, -.02), np.sin(a) * sq] * r * 1.25)); c.path([P + (-r, -.03, 0), P + (r, -.03, 0)], WH, 19, seed=50 + i); c.path([P + (0, -.03, -r), P + (0, -.03, r)], WH, 19, seed=70 + i)
+cam(YEAH - .02, 1., d=0); cam(LOOK_ - .11, .84, d=0); cam(A("we're in", 0) - .02, vert.S0, d=0)
+# ================================================================ 9  clinics such as yours: his real finger points at it
+CASH, EST, YOURS, HAVE = A('cash'), A('established'), A('yours.'), A('have', after=50)
+@scene(CASH - .16, HAVE - .12)
+def s09_such_as_yours(c, T):
+    z0 = 2.5; g = ease((T - YOURS + .02) / .25); k, sq = pop(T, CASH - .55, .5, .2); land = bump(T, EST - .02, .34, .05); W_, H_ = 2.05 / math.sqrt(sq * (1 - land)), sq * (1 - land); x0 = 1.75; cc = mix(WH, GRN, g); P = lambda a, b: np.array((x0 + a * W_, .1, z0 + b * H_))
+    q = c.px([P(-1, 0), P(-1, 2.5), P(-1.12, 2.5), P(0, 4.1), P(1.12, 2.5), P(1, 2.5), P(1, 0)]); c.fill(q); c.pen(q, cc, 16, seed=1); c.pen([q[2], q[4]], cc, 13, seed=2); c.path([P(0, 2.78), P(0, 3.5)], cc, 24, seed=3); c.path([P(-.18, 3.14), P(.18, 3.14)], cc, 24, seed=4)
+    d = c.px([P(-.24, 0), P(-.24, 1.45), P(.24, 1.45), P(.24, 0)]); c.fill(d, (6, 5, 4)); c.pen(d, cc, 13, seed=5)
+    for sg in (-1, 1): c.pen(c.px([P(sg * .44, .75), P(sg * .44, 1.6), P(sg * .80, 1.6), P(sg * .80, .75), P(sg * .44, .75)]), cc, 11, seed=7 + sg)
+    ground(c, z0, -4.7, 4.7)
+    for i in range(6):                                                                    # cash flowing: coins roll in through the door
+        u = (T - CASH + .05 - .21 * i) / 1.15
+        if 0 < u < 1: x = lerp(5.9, x0, u * (1.6 - .6 * u)); r = .30 * (1 - .35 * ease((u - .8) / .2)); x > x0 + .05 and c.coin((x, -.1, z0 + r + .03), r, .09, rot(roll=-(5.9 - x) / r), seed=60 + i)
+    n = ease((T - YOURS - .10) / .22); h = ti.finger(T, 8); a = ease((T - A('such as') + .3) / .4)
+    jump = .40 * sn(pi * cl((T - YOURS - .04) / .34)); O = doll(c, (-1.75, 0, z0 + jump), 1.30, 1, spine=.02 - .10 * n, feet=((-.24, 0), (.24, 0)), hands=((lerp(-.42, -.02, n), lerp(1.05, 1.52, n)), (lerp(.40, .16, n), lerp(1.1, 1.56, n))), tie=True, hair=1, look=(lerp(.8, 0, n), lerp(.5, -.5, n)), brow=.5 * n, mouth=lerp(.5, -.2, n), elbow=(1, -1), lid=blink(T, 53.9, 55.0))
+    if h is not None and T > YOURS - .28:                                                 # a line from his fingertip to the man it is about
+        p = ease((T - YOURS + .26) / .26); b = np.array((-2.35, 0, z0 + 1.6)); m = (h + b) / 2 + np.array((-.9, 0, .2)); X = np.array([bez(h + np.array((0, 0, .25)), m, b, v) for v in np.linspace(0, 1, 30)]); c.path(X, GRN, 15, p, seed=80); p > .9 and [c.path([b, b + np.array(v)], GRN, 15, ease((p - .9) / .1), seed=81) for v in ((-.34, 0, -.04), (-.12, 0, -.34))]
+# ================================================================ 10  the real question, standing up straight
+Q1, Q2, Q3 = Text('HAVE YOU EVER', 1.02), Text('THOUGHT ABOUT', .94), ti.Blocks('SELLING', 1.62, .05); ZQ = (6.05, 4.72, 2.55); NO, YES = A('no', after=56), A('yes,', after=58); QT = [HAVE, A('you ever'), A('ever', after=56), A('thought', after=56), A('about', after=56), A('selling?')]
+Z11 = 2.55; HNO = (-2.45, 0, Z11); OH, MORE, HLONG = A('oh,'), A('tell me more'), A('How long')
+HQ = (-Q1.w / 2 + .42 * 1.02, 0, ZQ[0]); FOLD = NO - .24; WALK = A('see', after=57) + .16
+def stand(T, a, d=.30): """a word gets up from lying flat: 0 flat .. 1 upright, a little past it and back"""; u = cl((T - a) / d); return back(u, 1.9) if u < 1 else 1.
+@scene(HAVE - .12, HLONG - .02)
+def s10_the_question(c, T):
+    dn = lambda i: ease((T - FOLD - .022 * i) / .22) ** 1.3; tilt = lambda a, i: rot(pitch=1.5 * (1 - stand(T, a - .10)) + 1.52 * dn(i))
+    def f(k0, n0):
+        def g(l): a = QT[k0 + l['word']]; i = n0 + l['i']; return None if T < a - .10 or dn(i) >= 1 or (k0 == 0 and l['i'] == 0) else dict(R=tilt(a + .012 * l['i'], i), piv=(l['x'] + l['adv'] / 2, 0.))
+        return g
+    Q1.draw(c, (0, 0, ZQ[0]), f=f(0, 0), seed=0); Q2.draw(c, (0, 0, ZQ[1]), f=f(3, 4), seed=100)
+    xs = -.62; a = QT[5]
+    if T > a - .10: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 else dict(R=rot(pitch=1.45 * (1 - stand(T, a - .06 + .02 * l['i'], .34)) + 1.5 * dn(8 + l['i']))), w=13)
+    answer(c, T); k, sq = pop(T, a + .12, .4, .35); w = ease((T - FOLD - .05) / .34)
+    # the ? goes where the H goes
+    go = 5.6 * ease_in_out(T, WALK, WALK + 1.05); back_ = ease((T - OH + .10) / .20); dash = seg(T, MORE - .06, .44); hx = HNO[0] - go if T < OH - .2 else lerp(lerp(-7.2, -4.75, back_), -.62, dash * dash * (3 - 2 * dash)); qx = lerp(xs + Q3.w / 2 + .62, HNO[0] + 1.05, w) - go * (1 if T < OH - .2 else 0)
+    if T > OH - .2: d2 = seg(T, MORE + .02, .46); qx = lerp(-7.5, -1.95, d2 * d2 * (3 - 2 * d2))
+    skid = T - MORE - .38
+    if k > 0: question(c, (qx, .12, lerp(ZQ[2], Z11, w) + 1.2 * sn(pi * w) + .10 * abs(sn(go * 3.4)) * (go < 5.5)), lerp(1.95, 1.75, w) * k, sq=sq * (thud(skid - .10, .16) if skid > .1 else 1), lean=-.10 * bump(T, WALK, 1.) + (.16 * bump(T, MORE, .5)))
+    u = stand(T, HAVE - .16, .32); p, pu, age = leap(T, FOLD + .02, HQ, HNO, .36, .5); p = np.array((hx, 0, Z11)) if T > WALK - .01 else p; nod = bump(T, NO + .12, .34); away = ease((T - WALK + .02) / .16) * (T < OH - .2); on = T > OH - .2; wave = away * ease((T - WALK - .30) / .15)
+    if T < OH - .2: L = look(T, (a + .3, (0, -.15)), (FOLD, (0, -.15)), (FOLD + .24, (.9, .35)), (WALK - .10, (.9, .35)), (WALK + .06, (-.8, 0)), (WALK + .34, (-.8, 0)), (WALK + .46, (.7, 0)))
+    else: L = (.95, .30 - .2 * dash)
+    hands = [None, (.98 + .16 * sn(T * 17), 1.30)] if wave > .1 else [(1.02, .62), (1.12, .80)] if dash > .8 else None
+    aitch(c, p, lerp(1.02, 1.5, ease(pu)), R=rot(pitch=1.5 * (1 - u)) if u != 1 else None, look=L, brow=lerp(-.35, .15, float(on)), browz=.9 * on * (1 - .4 * dash), wide=1 + .22 * on, mouth=lerp(.35, .85, max(away, float(on))), open_=.55 * ease((T - MORE + .05) / .2) * on, leg=.42 * ease(pu), dist=go if go > 0 and T < OH - .2 else (dash * 4.1 if on else None), S=1.0, sq=(1 + .16 * sn(pi * pu)) * thud(age, .2) * (1 - .10 * nod) * (thud(skid, .24) if skid > 0 else 1), eyes=ease((T - HAVE + .06) / .15), lid=max(blink(T, a + .42, MORE + .50), .5 * nod), bow=.32 * nod + (.30 * ease(skid / .15) if skid > 0 else 0), lean=.42 * back_ * (1 - ease(dash * 3)) * on + .16 * sn(pi * dash) - .10 * away, hands=hands, arms=.62)
+def ease_in_out(T, a, b): return ease((T - a) / (b - a))
+def answer(c, T):
+    """the owner and his two-sided sign"""
+    ar = ease((T - NO + .52) / .42)
+    if ar <= 0: return
+    s = 1.34; x = 2.95 + 4.2 * (1 - ar); up = back(seg(T, NO - .14, .30), 2.); fl = ease((T - YES + .14) / .34); no_ = bump(T, NO + .05, .9) * sn(T * 17) * .16; yes_ = bump(T, YES + .06, .34) + bump(T, YES + .42, .34); ground(c, Z11, lerp(4.7, -4.7, ease((T - NO + .6) / .5)), 4.7)
+    owner(c, x, Z11, s, T, d=-1, nod=.55 * yes_ + no_, look_=(.9, 0), brow=lerp(-.7, .3, fl), mouth=lerp(-.6, .8, fl), hand2=(1.02, 1.86 + .05 * yes_), spine=.03); ce = np.array((x - 2.05, -.05, 6.35 + .10 * yes_)); hd = np.array((x - 1.02 * s, -.05, Z11 + 1.86 * s)); foot = hd + (0, 0, -.45)
+    if up > 0:
+        th = pi * fl; R = rot(yaw=th) @ rot(pitch=1.5 * (1 - up)); fr = math.cos(th) > 0; cc = RED if fr else GRN; w, h = 1.42, .80; ce = foot + (np.array((-.62, 0, 1.55)) + (0, 0, .06 * yes_)); c.path([foot, foot + (np.array((-.62, 0, .80)))], WH, 14, seed=30); pts = np.array([(-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)]) @ R.T + ce; q = c.px(pts); c.fill(q); c.pen(np.r_[q, q[:1]], cc, 16, seed=31); TX = NOT if fr else YEST; Rt = R if fr else R @ rot(yaw=pi); TX.draw(c, ce + Rt @ np.array((0, -.02, -.52)), R=Rt, col=cc, seed=400)
+NOT, YEST = Text('NO', 1.08), Text('YES', 1.08)
+cam(CASH - .16, 1., d=0); cam(HLONG - .02, vert.S0, d=0)

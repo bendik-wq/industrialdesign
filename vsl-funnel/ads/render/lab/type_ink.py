@@ -152,7 +152,7 @@ def rewrite(c, A, B, u, col=WH, col2=None, sag=1.6, thin=.07, t=0., bow=(0, -1.2
     """the ink of thread A runs out of its letters, along one live line, and writes B. u 0..1. Nothing is added: the same line says it again, shorter. returns the two ends of the live line (room points)"""
     a = A.len * cl(u * 1.0) ; b = B.len * cl((u - lag) / (1 - lag)) if lag < 1 else 0.; col2 = col2 or col; q, w, _ = A.part(a, A.len); _runs(c, q, w, col, 1., 3); q, w, _ = B.part(0, b); _runs(c, q, w, col2, 1., 51)
     if 0 < u < 1:
-        P, Q_ = A.at(a), B.at(b); d = np.linalg.norm(Q_ - P); v = np.linspace(0, 1, 44)[:, None]; mid = (P + Q_) / 2 + np.array(bow) * sag; X = (1 - v) ** 2 * P + 2 * v * (1 - v) * mid + v * v * Q_
+        P, Q_ = np.mean([A.at(min(A.len, max(0, a + k))) for k in (-.5, -.25, 0, .25, .5)], 0), B.at(b); d = np.linalg.norm(Q_ - P); v = np.linspace(0, 1, 44)[:, None]; mid = (P + Q_) / 2 + np.array(bow) * sag; X = (1 - v) ** 2 * P + 2 * v * (1 - v) * mid + v * v * Q_
         # what has just left a letter still remembers its curls, then the pull straightens it
         i = np.interp(a - np.linspace(0, 2.6, 44), A.s, np.arange(len(A.s))).astype(int); mem = (A.q[i] - A.q[max(0, i[0])]) * np.exp(-np.linspace(0, 5.5, 44))[:, None] * .55; X = X + mem * np.sin(np.pi * np.minimum(1, v * 6 + .02)); X[:, 2] += (.10 * np.sin(v[:, 0] * 21 - t * 26) * np.sin(np.pi * v[:, 0]))
         w = np.full(44, thin); _runs(c, X, w, mix(col, col2, .5), 1., 9); return P, Q_
@@ -271,6 +271,23 @@ def pop(t, a, d=.34, k=.28):
     x = (t - a) / d
     if x <= 0: return 0., 1.
     return min(1., out(x * 1.8, 2)), 1 + k * math.exp(-3.2 * x) * cs(7.5 * x - .3)
+_HD = {}
+def finger(T, i=8, hand=None, soft=3):
+    """his real fingertip in the room (4 thumb, 8 index, 20 little finger; 0 wrist), from the hand tracking, steadied over a few frames and never across a cut. None when no hand is seen: a drawn line can start in his hand"""
+    if 'p' not in _HD: _HD['p'] = np.concatenate([np.load(f'{M.LF}/hands_{k}.npz')['p'] for k in range(4)])
+    f = M.SRCF(T); f0 = M.CLIP0(T); Q = []; W = []
+    for k in range(-soft * 2, soft * 2 + 1):
+        if f + k < f0 or f + k >= len(_HD['p']): continue
+        q = _HD['p'][f + k][:, i]; q = q[np.isfinite(q[:, 0])]
+        if len(q): Q.append(q[q[:, 0].argmin()] if hand is None else q[0]); W.append(math.exp(-k * k / (2. * soft * soft)))
+    if not Q: return None
+    x, y = np.average(Q, 0, W); v = M.VIEW(T) if M.VERT else np.eye(3); return M.at(v[0, 0] * x + v[0, 2], v[1, 1] * y + v[1, 2])
+def cord(c, a, b, via, col=WH, coils=9, r=.20, w=11, p=1., pulse=(), t=0., grow=1.):
+    """a curly telephone cord from a to b, hanging through `via`. pulse = [(position 0..1, colour)]: what is being said runs along it"""
+    u = np.linspace(0, 1, 420); X = np.stack([np.asarray(a, float) * 1.] * 420) * ((1 - u) ** 3)[:, None]; V = [np.asarray(a, float), *[np.asarray(v, float) for v in via], np.asarray(b, float)]; n = len(V) - 1; X = sum(math.comb(n, i) * ((1 - u) ** (n - i) * u ** i)[:, None] * V[i] for i in range(n + 1)); T_ = np.gradient(X, axis=0); T_ /= np.linalg.norm(T_, axis=1, keepdims=True) + 1e-9; N = np.c_[-T_[:, 2], np.zeros(420), T_[:, 0]]; e = np.clip((u - .30) / .10, 0, 1) * np.clip((.80 - u) / .10, 0, 1); e = e * e * (3 - 2 * e); ph = 2 * pi * coils * np.clip((u - .30) / .5, 0, 1); X = X + N * (e * r * np.sin(ph))[:, None] + T_ * (e * r * 1.05 * (1 - np.cos(ph)))[:, None]; q, y = c._p(X); k = c.scale(X[210]); stroke(c, q, np.full(420, w * k), col, p, seed=77, boil=.6)
+    for pu, cc in pulse:
+        if 0 < pu < 1: m = np.abs(u - pu) < .045; i = np.nonzero(m)[0]; stroke(c, q[i], w * k * (1 + 1.6 * np.cos((u[i] - pu) / .045 * pi / 2) ** 2), cc, seed=78, boil=0)
+    return X
 # ------------------------------------------------------------------ 6  letters as drawn boxes in true perspective (thin lines, dark paper, never fat 3D)
 _O = {}
 def outline(ch):
@@ -319,8 +336,7 @@ _WEAK = set("a an the of to and or but with for in on at from by as is are was w
 def caption_groups(words, cen=None, most=22, cuts=(), keep=()):
     """lines of 2 to 5 words cut where he breathes or where the sense breaks, never leaving 'of' or 'well' alone on screen. cuts = seconds of the clip cuts (never read across one), keep = phrases that must stay whole: [(from, to, [(word, from, to), ...])]"""
     import re; cen = cen or {}; W = []; fix = lambda x: re.sub(r"[A-Za-z']+", lambda k: cen.get(k[0].lower(), k[0]), x)
-    for a, b, w in words:
-        w = w.strip()
+    for a, b, w in [(a + (b - a) * i / len(w.split()), a + (b - a) * (i + 1) / len(w.split()), x) for a, b, w in words for i, x in enumerate(w.split())]:
         if w[0] in ',-%' and W: W[-1] = (W[-1][0], b, W[-1][2] + w); continue
         W.append((a, b, w))
     n = len(W); stop = lambda i: bool(re.search(r'[.?!]$', W[i][2])); best = [0.] + [1e9] * n; frm = [0] * (n + 1); nm = [re.sub(r"[^a-z0-9$]", '', x[2].lower()) for x in W]; no = set()
