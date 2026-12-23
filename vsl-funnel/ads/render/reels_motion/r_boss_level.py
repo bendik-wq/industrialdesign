@@ -4,15 +4,15 @@ import vert as V, motion as M, flow
 import game_ink as G; from game_ink import *
 from vert import at, end, cam                                              # (motion has an at() of its own)
 A = np.array
-PW, ZE, HR = 6.2, 4.4, .80                                                 # the pit is so wide, the edge is so high on the screen, a runner is so tall (units)
-DX, DW, DH = 7.50, 1.22, 1.86                                              # the door: middle, width, height (x = 0 is the left edge of the pit)
+PW, ZE, HR = 6.2, 4.1, 1.15                                                # the pit is so wide, the edge is so high on the screen, a runner is so tall (units)
+DX, DW, DH = 7.32, 1.60, 2.48                                              # the door: middle, width, height (x = 0 is the left edge of the pit)
 # ---------------------------------------------------------------- times, all from his words
 W_ = lambda phrase, after=0., nth=0: at(phrase, nth, after)
 def CUT(phrase, after=0.): """start of the clip in which he says this: the only places where the picture may jump"""; t = W_(phrase, after); return max(n0 / F for n0, *_ in V.R['seg'] if n0 / F <= t + .1)
 K1, K2, K3, K4, K5, K6, K7 = CUT('and everyone'), CUT('Everyone tells you no'), CUT('And then you'), CUT('most men'), CUT('You remember'), CUT("you're up to the boss"), CUT('you just keep, keep')
 K8, K9 = W_('like', K7) - .22, CUT('Keep fucking'); K10, K11 = W_('and you just', K9) - .02, CUT('The next')
 N100, N200, N300, N400, N500 = W_('hundred'), W_('200'), W_('300'), W_('400'), W_('500', 20.)
-T500 = N500 + .32                                                          # the moment the last block lies still
+T500 = N500 + .20                                                          # the moment the last block lies still
 YES1, YES2 = W_('yes', K11), W_('yes', K11 + 2.)
 WIDES = [(-9., K1), (K2, K3), (K4, K7), (K8, K9), (K10, 999.)]              # dark set; in between he is close, in daylight
 M.lit = lambda T: 1. if any(a <= T < b for a, b in WIDES) else 0.
@@ -24,21 +24,23 @@ def scene(a, b, open_=1., **k):
             if a <= T0 + 1e-4 < b: flow.still(c); f(c, T0 + (c.T - T0) * open_)
         g.__name__ = f.__name__; g = flow.shutter(k['fine'])(g) if k.get('fine') else g; g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
-SW = .75                                                                   # his size in the level: the pit runs down behind him, 100 NOs reach his shoulders, 200 his hair
-for t_, s_ in ((0., SW), (K1, V.S0), (K2, SW), (K3, V.S0), (K4, 1.), (K5, V.S0), (K6, SW), (K7, V.S0), (K8, SW), (K9, V.S0), (K10, SW)): cam(t_, s_, d=0)
+SW, SN = .75, .95                                                           # his size in the level: when the pit fills it runs down behind him (100 NOs reach his shoulders, 200 his hair); nearer while there is one runner to look at
+for t_, s_ in ((0., SW), (CUT('Because'), SN), (K1, V.S0), (K2, SN), (K3, V.S0), (K4, 1.), (K5, V.S0), (K6, SN), (K7, V.S0), (K8, SN), (K9, V.S0), (K10, SW)): cam(t_, s_, d=0)
+cam(W_('incessantly') + .55, SW, d=2.0)                                       # the attempts pile up, the camera has to step back
 WIDE = View(1., (PW / 2, 0), (0, ZE))
-V.MUTE.append((W_("I don't want") - .10, K3 - .02))                         # what the owners say is written on what they throw
+V.MUTE += [(K1 - .01, W_('and everyone') - .06), (K2 - .01, W_('Everyone tells you no') - .06), (K4 - .01, W_('most men') - .06), (K5 - .01, W_('You remember') - .06), (K9 - .01, W_('Keep fucking') - .06), (K11 - .01, W_('The next') - .06)]       # no caption hangs over from the clip before
+V.MUTE.append((W_("I don't want") - .10, K3 + .05))                         # what the owners say is written on what they throw
 # ---------------------------------------------------------------- the level
 def ground(c, v, deep=14., tone=1., left=-9., right=12.):
     """ledge, pit, ledge: one line, and it goes dark on the way down"""
     y0, y1, yc = v.px([(0, 0)])[0, 1], v.px([(0, -deep)])[0, 1], V.capy(c.T); f = lambda a: tone * float(np.interp(a, (0, 1), (1, .34))) * (1 - .82 * cl((170 - abs(y0 + (y1 - y0) * a - yc)) / 90)); w = 14 * min(1.7, v.k ** .5)
-    line(c, v.px([(left, 0), (0, 0)]), w=w, tone=tone, seed=3); line(c, v.px([(0, 0), (0, -deep)]), w=w, tone=f, seed=4); line(c, v.px([(right, 0), (PW, 0)]), w=w, tone=tone, seed=5); line(c, v.px([(PW, 0), (PW, -deep)]), w=w, tone=f, seed=6)
+    line(c, v.px([(left, 0), (0, 0)]), w=w, tone=tone, seed=3); line(c, v.px([(0, 0), (0, -deep)]), w=w, tone=f, seed=4, light=True); line(c, v.px([(right, 0), (PW, 0)]), w=w, tone=tone, seed=5); line(c, v.px([(PW, 0), (PW, -deep)]), w=w, tone=f, seed=6, light=True)
 def door(c, v, open_=0., hatch=0., eyes=0., look=(-.6, -.2), brow=1., tone=1., lid=0., hop=0.):
     """the door on the other side. In its hatch: a pair of eyes, and every NO comes out of there"""
     w, h, x0 = DW, DH, DX - DW / 2 + (.022 * math.sin(c.T * 95) if hatch >= .5 else 0.); k = 12 * min(1.6, v.k ** .5); q = lambda x, z: v.px([(x0 + x * w, hop + z * h)])[0]; col = mix(CARD, WH, tone); g = min(1, open_ * 1.6); fr = mix(col, GRN, g)
     if open_ > 0:                                                            # what is behind it: only light
         for i in range(20): u = i / 19; c.fill([q(.03 + .30 * u, 0), q(.03 + .30 * u, .97 - .28 * u), q(.97 - .30 * u, .97 - .28 * u), q(.97 - .30 * u, 0)], mix(CARD, mix(GRN, WH, .55 * u), min(1, open_ * 2) * (.26 + .66 * u ** .8)))
-    a = open_ * 1.86; fx, sk = math.cos(a), .15 * math.sin(a); L = lambda x, z: q(.94 - (.88 - x * .88) * fx, .0 + z * .955 + (z - .5) * 2 * sk * (1 - x))                  # the leaf hangs on the right and swings toward us
+    a = open_ * 1.70; fx, sk = math.cos(a), .15 * math.sin(a); L = lambda x, z: q(.94 - (.88 - x * .88) * fx, .0 + z * .955 + (z - .5) * 2 * sk * (1 - x))                  # the leaf hangs on the right and swings toward us
     leaf = [L(0, 0), L(0, 1), L(1, 1), L(1, 0)]; c.pen([q(0, 0), q(0, 1), q(1, 1), q(1, 0)], fr, k, seed=31)
     c.fill(leaf, CARD if fx > 0 else mix(CARD, GRN, .22)); c.pen(leaf, fr, k * .62, seed=33); (abs(fx) < .97) and c.pen([L(0, 0), L(1, 0)], fr, k * .62, seed=34)
     if fx > .12:
@@ -51,7 +53,7 @@ def door(c, v, open_=0., hatch=0., eyes=0., look=(-.6, -.2), brow=1., tone=1., l
                 e = L(.5 + s * .13 + look[0] * .05, (z0 + z1) / 2 + look[1] * .02 - .012); o = max(.12, 1 - lid) * eyes; t = np.linspace(0, 6.3, 14); c.fill(e + np.c_[np.cos(t) * r, np.sin(t) * r * 1.35 * o], col)
                 if brow: b = e - (0, r * 2.0); c.pen([b + (-r * 1.5, brow * s * r * -.62), b + (r * 1.5, brow * s * r * .62)], col, k * .55, seed=40 + s)
         else: m0, m1 = L(hx0 + .08, (z0 + z1) / 2), L(hx1 - .08, (z0 + z1) / 2); hatch < .5 and c.pen([m0, m1], mix(CARD, col, .55), k * .5, seed=39)
-def counter(c, n, pop=0., tone=1., yes=False, z=8.0, x=0.):
+def counter(c, n, pop=0., tone=1., yes=False, z=8.15, x=0.):
     """the score, written the way games write it: the thing, times, how many"""
     s = 1 + .10 * pop; word_ = 'YES' if yes else 'NO'; col = GRN if yes else RED; v = View(s, (0, 0), (x, z)); bw = 1.35 if yes else 1.12; txt = f'×{n}'; tw = c_width(txt, .92); tot = bw + .28 + tw; x0 = -tot / 2; b = A([[x0 + bw / 2, 0, 0.]])
     bricks(c, v, b, A([[bw / 2, .40]]), A([tone]), text=word_, w=11, col=col); c.say(txt, (x + (x0 + bw + .28) * s, 0, z), .92 * s, 1, mix(CARD, WH, tone), align='l')
@@ -71,17 +73,18 @@ def pile(c, v, m, t, only=None, w=6., lone=False):
     """all blocks at sim second t. lone = everybody lies still already and only the last one is on its way"""
     X, fly = m.blocks(t)
     if lone: i = m.order[-1]; Y, _ = m.blocks(max(t, .9)); Y[i] = X[i]; X, fly = Y, (np.arange(m.n) == i) & fly
-    age = t - m.land; tone = np.where(fly, .74, np.interp(age, (0, .5), (1.05, 1.)) * deepness(X)); tone = quiet(c, v, X, tone); bricks(c, v, X, m.H, tone if only is None else tone * only, w=w, inset=.018, apart=fly, mortar=True); return X
+    age = t - m.land; tone = np.where(fly, .74, np.interp(age, (0, .5), (1.05, 1.)) * deepness(X)); tone = quiet(c, v, X, tone); sz = np.where(fly, m.size(t), 1.)[:, None]; bricks(c, v, X, m.H * sz, tone if only is None else tone * only, w=w, inset=.018, apart=fly, mortar=True); return X
 # ---------------------------------------------------------------- 1  500 people have said no to me in a row, and back to the start
 RW0, RW1 = K1 * 0 + W_('Because') - .06, W_('people get') + .05              # the rewind
 def wind(T): """sim second shown at reel second T: the last block lands at .26, then everything runs backwards, slowly at first"""; return min(.9, T - .26) if T < RW0 else lerp(.9, -9.9, (lambda u: u * u * (3 - 2 * u) * .35 + .65 * u ** 1.7)(cl((T - RW0) / (RW1 - RW0))))
 GO1, GO2 = W_('20 people') - .42, W_('20 doors') + .02                       # take-offs
-back_ = lambda T: keys(T, (0, -1.35), (RW1 + .25, -1.35), (RW1 + .95, -.42), (W_('you', RW1) - .25, -.42), (GO1 - .75, -2.62))
+back_ = lambda T: keys(T, (0, -1.15), (RW1 + .25, -1.15), (RW1 + .95, -.30), (W_('you', RW1) - .25, -.30), (GO1 - .75, -1.72))
 WAIT = stroll(back_, 0, GO1, face=lambda T: 1)
-RUN1, I1 = attempt(GO1, hit=.40, x0=-2.62, seed=4); RUN2, I2 = attempt(GO2, hit=.42, seed=5)
+RUN1, I1 = attempt(GO1, hit=.40, x0=-1.72, seed=4); RUN2, I2 = attempt(GO2, hit=.42, seed=5)
+HATCH = A((DX - .27, DH * .67))
 class No:
     """one NO in the open: out of the hatch, into him (both stand still for two frames), down into the pit"""
-    def __init__(s, info, size=(.25, .172), v0=(-1.6, 1.8), spin=2.2, speed=12.5): s.T, x, z = info['hit']; s.p = A((x * HR + .24, z * HR + .32)); s.q = A((DX - .2, DH * .67)); s.tf = np.hypot(*(s.p - s.q)) / speed; s.v, s.w, s.size = v0, spin, size
+    def __init__(s, info, size=(.36, .25), v0=(-1.6, 1.8), spin=2.2, speed=12.5): s.T, x, z = info['hit']; s.p = A((x * HR + .36, z * HR + .46)); s.q = HATCH; s.tf = np.hypot(*(s.p - s.q)) / speed; s.v, s.w, s.size = v0, spin, size
     def at(s, T):
         if T < s.T - s.tf or T > s.T + 1.8: return None
         if T < s.T: u = (T - s.T) / s.tf + 1; return (*(s.q + (s.p - s.q) * u + (0, .7 * u * (1 - u))), .08 * math.sin(u * 7), min(1, .35 + u * 3))
@@ -105,11 +108,20 @@ def full_pit(c, T):
         if T >= RW0: P, j = m.runners(t); crowd(c, v, P, HR, .16 + .2 * ((j * 7919) % 97) / 97.)
         pile(c, v, m, t, lone=T < RW0)
     spit = max([0.] + [1 - abs(T - n.T + n.tf) / .12 for n in (NO1, NO2)]); door(c, v, hatch=1. if spit > 0 else 0., eyes=ease((T - RW1) / .3) * (1 - ease((spit) * 3)), look=(-.8, -.1))
-    ground(c, v)
+    ground(c, v); gone and dead(c, v, T)
     if T < RW0 + .5: counter(c, 500, pop=.8 * math.exp(-max(0, T - .26) * 7) if T > .26 else 0., tone=1 - ease((T - RW0) / .45))
     if T < GO1 - .3: figure(c, v, act(WAIT(T), T, tilt=((0, .28), (RW0, .28), (RW0 + .4, .0), (RW1 + .8, .0), (RW1 + 1.15, .62), (W_('is', RW1) + .15, .62), (W_('is', RW1) + .4, 0.)), add_hip=((GO1 - .62, 0.), (GO1 - .5, -.07), (GO1 - .38, 0.)), mouth=((0, 0.), (1, 0.))), HR)
     elif T < T1 + 1.2: duel(c, v, T, RUN1, I1, NO1)
     if T > GO2 - 1. and T < T2 + 1.2: duel(c, v, T, RUN2, I2, NO2)
+def dead(c, v, T, tone=.6, r=.12, more=None):
+    """every place where he was hit keeps a small cross, the way games mark where you died"""
+    P = [p for t, p in DEAD if t < T - .10] + ([] if more is None else list(more)); old = []
+    for i, p in enumerate(P):
+        if any(np.hypot(*(p - o)) < .27 for o in old): continue             # (not twice on the same spot: marks, not a scribble)
+        old.append(p)
+        q = v.px([p])[0]; k = r * 200 * v.k * (1 + .5 * max(0., 1 - (T - DEAD[i][0] - .10) / .2) if i < len(DEAD) else 1)
+        for j, d in enumerate(((1, 1), (1, -1))): c.pen([q - A(d) * k, q + A(d) * k], mix(CARD, RED, tone), 7, seed=i * 2 + j, wob=.3)
+DEAD = [(NO1.T, NO1.p - (.30, 0)), (NO2.T, NO2.p - (.30, 0))]
 # ---------------------------------------------------------------- 2  everyone tells you no: eighteen at once
 NO_ = W_('no', K2)
 class Salvo:
@@ -123,16 +135,16 @@ class Salvo:
         B = [(i, d[2].at(T)) for i, d in enumerate(s.D) if i != live]; B = [(i, b) for i, b in B if b]
         if B: bricks(c, v, A([b[:3] for _, b in B]), A([A(s.D[i][2].size) * b[3] for i, b in B]), A([.62] * len(B)), w=7, inset=0., apart=np.ones(len(B), bool))
         d = s.D[live]; duel(c, v, T, d[0], d[1], d[2])
-ALL = Salvo(18, NO_ + .02)
+ALL = Salvo(18, NO_ + .02); DEAD += [(d[2].T, d[2].p - (.30, 0)) for d in ALL.D]
 # ---------------------------------------------------------------- 3  what the owners say
 R1, R2, R3, R4 = W_('sell', K2) + .06, W_('you', W_('Who are')) + .06, W_('money') + .02, W_('million') + .02
-SAY = [("I DON'T WANT|TO SELL", (1.56, .66), R1), ('WHO ARE YOU?', (1.62, .47), R2), ("WHERE'S|YOUR MONEY?", (1.50, .66), R3), ('$10M', (1.46, .86), R4)]
-WALLS = [[-5., -8., 5., 8.], [PW + 5., -8., 5., 8.]]; HATCH = A((DX - .2, DH * .67))
+SAY = [("I DON'T WANT|TO SELL", (1.70, .73), R1), ('WHO ARE YOU?', (1.76, .52), R2), ("WHERE'S|YOUR MONEY?", (1.62, .72), R3), ('$10M', (1.62, .98), R4)]
+WALLS = [[-5., -8., 5., 8.], [PW + 5., -8., 5., 8.]]
 def along(X, t): f = min(len(X) - 1.01, max(0., t) * 48); a = int(f); return X[a] * (1 - f + a) + X[a + 1] * (f - a)
 def slab(c, v, X, h, text, tone=1., col=RED): bricks(c, v, A([X]), A([h]), A([tone]), text=text, w=11 * min(1.4, v.k ** .5), inset=0., col=col, full=1.5)
 class Slab:
     """a big NO with his own words on it: it does not stop when it hits. After the hit a real heavy box between real walls"""
-    def __init__(s, k, info, v0=(-4.2, .6), spin=1.2): s.text, h, s.T = SAY[k]; s.h = A(h); x, z = info['hit'][1:]; s.p = A((x * HR + .16 + h[0], z * HR + .40)); s.tf = np.hypot(*(s.p - HATCH)) / 14.; s.X = G.settle([[*s.p, 0.]], [[*v0, spin]], [h], WALLS, 1.8, e=.1, mu=.3)[:, 0]
+    def __init__(s, k, info, v0=(-4.2, .6), spin=1.2): s.text, h, s.T = SAY[k]; s.h = A(h); x, z = info['hit'][1:]; s.p = A((x * HR + .22 + h[0], z * HR + .55)); s.tf = np.hypot(*(s.p - HATCH)) / 14.; s.X = G.settle([[*s.p, 0.]], [[*v0, spin]], [h], WALLS, 1.8, e=.1, mu=.3)[:, 0]
     def at(s, T):
         if T < s.T - s.tf or T > s.T + 1.6: return None
         if T < s.T: u = (T - s.T) / s.tf + 1; return (*(HATCH + (s.p - HATCH) * u + (0, .5 * u * (1 - u))), .03 * math.sin(u * 6), min(1, .16 + u * 1.9))
@@ -140,14 +152,14 @@ class Slab:
     def draw(s, c, v, T):
         q = s.at(T)
         if q: slab(c, v, q[:3], s.h * q[3], s.text)
-RUN_A, I_A = attempt(R1 - .36, hit=.36, press=-.2, seed=8); RUN_B, I_B = attempt(R2 - .34, hit=.34, press=-.12, seed=9); SL_A, SL_B = Slab(0, I_A), Slab(1, I_B, v0=(-4.6, 1.0), spin=-1.4)
+RUN_A, I_A = attempt(R1 - .36, hit=.36, press=-.2, seed=8); RUN_B, I_B = attempt(R2 - .34, hit=.34, press=-.12, seed=9); SL_A, SL_B = Slab(0, I_A), Slab(1, I_B, v0=(-4.6, 1.0), spin=-1.4); DEAD += [(x.T, x.p - (x.h[0], 0)) for x in (SL_A, SL_B)]
 # the third one stops. The question hangs in the air before him, he turns out his pockets ... he looks after it as it drops, and does not see the price coming down
-XC = -.66; ASK, DROP, LAND = W_("Where's") - .10, W_('10 million') - .16, R4; CAL = stroll(lambda T: keys(T, (0, -5.6), (R3 - .98, -5.6), (R3 - .32, XC), (DROP + .06, XC), (DROP + .26, XC + .22)), R3 - 1., K3 + .3, face=lambda T: 1)
-HANG = A((SAY[2][1][0] + .42, .98)); FALLS = G.settle([[*HANG, 0.]], [[0., 0., -.5]], [SAY[2][1]], WALLS, 1.4)[:, 0]; PRICE = SAY[3]; CRUSH = G.settle([[.40, PRICE[1][1] + .10, .02]], [[0., -9., .3]], [PRICE[1]], WALLS, 1.6, damp=.4, e=.05, mu=.25)[:, 0]
+XC = -.62; ASK, DROP, LAND = W_("Where's") - .10, W_('10 million') - .16, R4; CAL = stroll(lambda T: keys(T, (0, -5.6), (R3 - .98, -5.6), (R3 - .32, XC), (DROP + .06, XC), (DROP + .26, XC + .22)), R3 - 1., K3 + .3, face=lambda T: 1)
+HANG = A((SAY[2][1][0] + .30, 1.16)); FALLS = G.settle([[*HANG, 0.]], [[0., 0., -.5]], [SAY[2][1]], WALLS, 1.4)[:, 0]; PRICE = SAY[3]; CRUSH = G.settle([[.44, PRICE[1][1] + .10, .02]], [[0., -9., .3]], [PRICE[1]], WALLS, 1.6, damp=.4, e=.05, mu=.25)[:, 0]
 @scene(K2, K3, fine=3, open_=.6)
 def answers(c, T):
     v = WIDE; spits = [NO_ - .35, SL_A.T - SL_A.tf, SL_B.T - SL_B.tf, ASK, LAND - .62]; busy = min(abs(T - s) for s in spits) < .13 or NO_ - .5 < T < NO_ - .02
-    door(c, v, hatch=float(busy), eyes=0. if busy else 1., look=(-.8, -.1)); ground(c, v); ALL.draw(c, v, T)
+    door(c, v, hatch=float(busy), eyes=0. if busy else 1., look=(-.8, -.1)); ground(c, v); dead(c, v, T); ALL.draw(c, v, T)
     if NO_ + .03 < T < R1 - .1: counter(c, 20, pop=math.exp(-(T - NO_ - .03) * 8), tone=1 - ease((T - R1 + .55) / .3))
     for run, info, sl in ((RUN_A, I_A, SL_A), (RUN_B, I_B, SL_B)):
         if run.t0 < T < info['hit'][0] + 1.: figure(c, v, run(held(T, info)), HR, at=(0, .03 * math.sin(T * 190) if 0 <= T - sl.T < STOP else 0.))
@@ -159,45 +171,48 @@ def answers(c, T):
     if T >= LAND: pancake(c, v, (XC + .22) * HR, .10 + .015 * math.exp(-(T - LAND) * 9) * math.sin((T - LAND) * 40), T)
     if T > LAND - .62:
         h = PRICE[1]
-        if T < LAND: u = (T - LAND + .62) / .62; X = (lerp(HATCH[0], .40, ease(u) ** .8), HATCH[1] + 5.4 * 4 * u * (1 - u) * .9 + (h[1] + .1 - HATCH[1]) * u, 0.); s_ = min(1, .2 + u * 5)
+        if T < LAND: u = (T - LAND + .62) / .62; X = (lerp(HATCH[0], .44, ease(u) ** .8), HATCH[1] + 5.4 * 4 * u * (1 - u) * .9 + (h[1] + .1 - HATCH[1]) * u, 0.); s_ = min(1, .2 + u * 5)
         else: X, s_ = along(CRUSH, T - LAND), 1.
         slab(c, v, X, A(h) * s_, PRICE[0])
 def land_(x): """fast out of the hatch, a little too far, back"""; x = cl(x); return 1 - (1 - x) ** 3 * math.cos(x * 4.2) if x < 1 else 1.
 def pancake(c, v, x, z, T):
     """what is left of him: a flat smile with two eyes"""
-    P = lambda a, b: v.px([(x + a, z + b)])[0]; w = 11; t = np.linspace(0, 2 * math.pi, 40); q = A([P(.62 * math.cos(a), .085 * math.sin(a)) for a in t]); c.fill(q, CARD); c.pen(q, WH, w, seed=60)
-    for s in (-1, 1): e = P(.12 * s + .05, .13); c.fill(e + np.c_[np.cos(t) * 9, np.sin(t) * 12], WH)
+    P = lambda a, b: v.px([(x + a * 1.3, z + b * 1.3)])[0]; w = 13; t = np.linspace(0, 2 * math.pi, 40); q = A([P(.62 * math.cos(a), .085 * math.sin(a)) for a in t]); c.fill(q, CARD); c.pen(q, WH, w, seed=60)
+    for s in (-1, 1): e = P(.12 * s + .05, .13); c.fill(e + np.c_[np.cos(t) * 12, np.sin(t) * 16], WH)
 # ---------------------------------------------------------------- 5  the boss level: twice the same spot
 BIT, OVER = W_('bit', K6), W_('over', K6) + .10
-RUN5, I5 = attempt(BIT - .40, hit=.40, x0=-2.62, seed=12); RUN6, I6 = attempt(OVER - .40, hit=.40, seed=14); NO5, NO6 = No(I5, v0=(-1.2, 2.2), spin=2.6), No(I6, v0=(-2.4, 1.4), spin=-2.)
-TB = W_('boss', K6) + .24; WAIT5 = stroll(lambda T: keys(T, (0, -.72), (TB, -.72), (TB + .22, -1.05), (BIT - 1.75, -1.05), (BIT - .98, -2.62)), K6 - .1, BIT, face=lambda T: 1)
+RUN5, I5 = attempt(BIT - .40, hit=.40, x0=-1.72, seed=12); RUN6, I6 = attempt(OVER - .40, hit=.40, seed=14); NO5, NO6 = No(I5, v0=(-1.2, 2.2), spin=2.6), No(I6, v0=(-2.4, 1.4), spin=-2.); DEAD += [(x.T, x.p - (.30, 0)) for x in (NO5, NO6)]
+TB = W_('boss', K6) + .24; WAIT5 = stroll(lambda T: keys(T, (0, -.72), (TB, -.72), (TB + .22, -1.05), (BIT - 1.75, -1.05), (BIT - .98, -1.72)), K6 - .1, BIT, face=lambda T: 1)
 @scene(K6, K7, fine=3, open_=.6)
 def boss(c, T):
-    v = WIDE; e = ease((T - W_('boss', K6) + .08) / .16); spit = max(1 - abs(T - n.T + n.tf) / .12 for n in (NO5, NO6)); door(c, v, hatch=1. if spit > 0 or e <= 0 else 0., eyes=e * (0. if spit > 0 else 1.), look=(-.8, -.1), hop=hop_(T - W_('boss', K6) + .02)); ground(c, v)
+    v = WIDE; e = ease((T - W_('boss', K6) + .08) / .16); spit = max(1 - abs(T - n.T + n.tf) / .12 for n in (NO5, NO6)); door(c, v, hatch=1. if spit > 0 or e <= 0 else 0., eyes=e * (0. if spit > 0 else 1.), look=(-.8, -.1), hop=hop_(T - W_('boss', K6) + .02)); ground(c, v); dead(c, v, T)
     if T < RUN5.t0:                                                         # he stands there, tired. The boss lands, he jumps
         P = WAIT5(T); j = cl((T - TB) / .24); P[PZ] += .22 * 4 * j * (1 - j); P[FLZ] += .22 * 4 * j * (1 - j); P[FRZ] += .22 * 4 * j * (1 - j); k = ease((T - TB) / .08) * (1 - ease((T - TB - .5) / .3)); P[G.AL] += 1.9 * k; P[G.AR] -= 1.7 * k; P[TILT] += .30 * (1 - ease((T - TB) / .1)); P[LEAN] += .10 * (1 - ease((T - TB) / .1)); P[G.HIP] -= .06 * ease((T - BIT + .92) / .12) * (1 - ease((T - BIT + .80) / .08)); figure(c, v, P, HR)
     for run, info, no in ((RUN5, I5, NO5), (RUN6, I6, NO6)):
         if run.t0 < T < no.T + 1.2: duel(c, v, T, run, info, no)
-    if T > BIT: spot(c, v, NO5.p, ease((T - BIT - .12) / .2))
+    if T > BIT + .1: ring(c, v, [p for _, p in DEAD], out(cl((T - BIT - .14) / .5), 2))
 def hop_(t):
     """something heavy jumps once and lands"""
     return max(0., .30 * 4 * (t / .26) * (1 - t / .26)) if 0 < t < .26 else max(0., .05 * 4 * ((t - .26) / .11) * (1 - (t - .26) / .11)) if .26 <= t < .37 else 0.
-def spot(c, v, p, a, col=WH):
-    """this one bit: a small cross stays in the air where it always ends"""
-    for i, d in enumerate(((1, 1), (1, -1))): c.pen(v.px([p - A(d) * .17, p + A(d) * .17]), mix(CARD, col, .75), 11, cl(a * 2 - i), seed=70 + i)
+def ring(c, v, P, a, pad=.42):
+    """this one bit: the pen goes round all the places where it always ends"""
+    P = A(P); m = np.median(P, 0); r = np.percentile(np.abs(P - m), 92, 0) + pad; t = np.linspace(1.9, 1.9 - 2 * math.pi * 1.06, 60); k = 1 + .05 * np.linspace(0, 1, 60); c.pen(v.px(np.c_[m[0] + r[0] * k * np.cos(t), m[1] + r[1] * k * np.sin(t)]), WH, 14, a, seed=77)
 # ---------------------------------------------------------------- 6  repeating it: hundreds of attempts at once, the pit fills
-LIVE = (0, 1, 2, 4, 7, 12, 22, 60, 150, 250, 350, 450, 497, 498, 499)
-def number(T): return next((n for t, n in ((N500, 500), (N400, 400), (N300, 300), (N200, 200), (N100, 100)) if T >= t - .03), 0)
+LIVE = (0, 1, 2, 4, 7, 12, 22, 60, 150, 250, 350, 450, 499)
+FLIP = {100: N100 - .02, 200: N200 - .02, 300: N300 - .02, 400: N400 - .02, 500: T500}          # the last one counts when it lands
+def number(T): return max([n for n, t in FLIP.items() if T >= t] or [0])
 @scene(K8, K9, fine=3, open_=.42)
 def five_hundred(c, T):
     v = WIDE; m = money(); t = T - T500; P, j = m.runners(t); n = number(T); X, fly = m.blocks(t); mouth = np.any((m.at_[:, 0] - m.tf < t + .05) & (m.at_[:, 0] - m.tf > t - .08) & (m.kind == 0)) or np.any((m.t0 < t + .05) & (m.t0 > t - .08) & (m.kind == 1))
-    door(c, v, hatch=1. if mouth else 0., eyes=0. if mouth else 1., look=(-.8, -.1)); live = np.isin(j, LIVE); crowd(c, v, P[~live], HR, .17 + .22 * ((j[~live] * 7919) % 97) / 97.)
+    door(c, v, hatch=1. if mouth else 0., eyes=0. if mouth else 1., look=(-.8, -.1)); live = np.isin(j, LIVE); old = 1 - ease((T - W_('repeating', K7) - .3) / 1.6)
+    if old > .02: dead(c, v, T, tone=.6 * old, more=[A((x, z)) for th, x, z in m.hit[:60] if th < t - .1])
+    crowd(c, v, P[~live], HR, .17 + .22 * ((j[~live] * 7919) % 97) / 97.)
     for p in P[live]: figure(c, v, p, HR)
     pile(c, v, m, t); ground(c, v)
-    if n: counter(c, n, pop=math.exp(-(T - {100: N100, 200: N200, 300: N300, 400: N400, 500: N500}[n] + .03) * 7))
+    if n: counter(c, n, pop=math.exp(-(T - FLIP[n]) * 7))
 # ---------------------------------------------------------------- 7  he stops, looks down, tests it, walks
-KC, REJ = 2.5, [W_('rejected', K10 - .5, i) for i in range(3)]               # close on the edge; three times "rejected", three steps
-NEAR = View(KC, (1.3, 0), (0, 2.3)); ST0 = K10 + .62
+KC, REJ = 1.9, [W_('rejected', K10 - .5, i) for i in range(3)]               # close on the edge; three times "rejected", three steps
+NEAR = View(KC, (1.65, 0), (0, 2.4)); ST0 = K10 + .62
 def tops(m):
     """the road he will walk on: height of the pile at x, from the blocks as they really lie"""
     X, _ = m.blocks(1.5); up = X[:, 1] + m.H[:, 1]; i = np.flatnonzero(up > -.30)
@@ -232,10 +247,10 @@ def testing_it(c, T):
     v = NEAR; m = money(); X, _ = m.blocks(1.5); P = testing(T); a, b, d = REJ; press = lambda t: ease((T - t) / .07) - .35 * ease((T - t - .07) / .2)
     f = [(P[FRX] * HR, 0, (.45 * press(a) if T < a + .62 else 1.0 * press(b)) if P[FRX] > .02 and P[FRZ] < .06 else 0.), (P[FLX] * HR, 0, .8 if P[FLX] > .02 and P[FLZ] < .06 else 0.)]; road_ink(c, v, dips(T, X, m, f), m, w=9.); ground(c, v); figure(c, v, P, HR)
 # ---------------------------------------------------------------- 8  the next one's a yes
-X0_, XE = 1.18, (DX - DW / 2 - .66) / HR                                            # he comes out of the last step ... and stops before the door
+X0_, XE = 1.18, (DX - DW / 2 - .74) / HR                                            # he comes out of the last step ... and stops before the door
 RUN8 = stroll(lambda T: keys(T, (K11 - .4, X0_ - .5), (K11, X0_), (K11 + .42, X0_ + .75), (YES1 + .16, XE - .25), (YES1 + .52, XE)), K11 - .1, 63., ground=lambda x: road(x * HR) / HR, face=lambda T: 1)
 GIFT, GOT = W_("I'm", K11) - .10, W_('get a', K11) + .02                      # a YES comes out of the door ... he gets it
-YH = A((.60, .36))
+YH = A((.76, .46))
 @scene(K11, 999., fine=3)
 def yes(c, T):
     v = WIDE; m = money(); X, _ = m.blocks(1.5); q = max(0, T - YES1 - .34); o = ease((T - YES1 + .06) / .40) + .05 * math.sin(7 * q) * math.exp(-6 * q); lit = ease((T - YES1 - .04) / .75); road_ink(c, v, X, m, tone=1 - .45 * lit)
@@ -286,7 +301,7 @@ def on_his_shoulder(c, T):
         J = G.body(P); hd = J['head'][0]; k = 1 + .18 * math.sin(T * 14)
         for i, an in enumerate((-.62, 0., .62)): d = A((math.sin(an + J['a2'][0] * .6), math.cos(an + J['a2'][0] * .6))); q = v.px([hd + d * .30 * k, hd + d * (.40 + .03 * (i == 1)) * k]); c.pen(q, RED, 11 * a, seed=90 + i)
 # ---------------------------------------------------------------- 4a  most men will quit after 3, 4, 5
-Q3, Q4, Q5 = W_('3', K4), W_('4 failures', K4), W_('5 failures', K4); QUIT = View(2.2, (0, 0), (2.35, 2.55)); _Q = {}
+Q3, Q4, Q5 = W_('3', K4), W_('4 failures', K4), W_('5 failures', K4); QUIT = View(1.55, (0, 0), (2.35, 2.55)); _Q = {}
 def quitters():
     if not _Q:
         _Q['a'] = stroll(lambda T: keys(T, (0, -3.92), (Q3 + .42, -3.92), (Q3 + 2.1, -7.4)), K4 - .1, K5 + .1)                   # trudges off
@@ -297,7 +312,7 @@ def quitters():
 def tag(c, v, P, n, t, tone=1.):
     """his number of failures, over his head"""
     if t <= 0: return
-    J = G.body(P); p = J['head'][0] * HR + (0, .30); s = back(cl(t / .22), 2.2); q = v.px([p])[0]; c.say(str(n), ((q[0] - M.W / 2) / 200, 0, (M.H / 2 - q[1]) / 200 + .30), .80 * max(.05, s), 1, mix(CARD, RED, tone))
+    J = G.body(P); p = J['head'][0] * HR + (0, .42); s = back(cl(t / .22), 2.2); q = v.px([p])[0]; c.say(str(n), ((q[0] - M.W / 2) / 200, 0, (M.H / 2 - q[1]) / 200 + .30), .80 * max(.05, s), 1, mix(CARD, RED, tone))
 RUNQ, IQ = attempt(K4 - .20, hit=.24, seed=21); NOQ = No(IQ, v0=(-1.5, 1.9), spin=2.4)
 @scene(K4, K5, fine=2)
 def most_men(c, T):

@@ -227,7 +227,7 @@ def _chaikin(P, n=2):
     for _ in range(n): a, b = P[:-1], P[1:]; q = np.empty((2 * len(a), 2)); q[0::2], q[1::2] = .75 * a + .25 * b, .25 * a + .75 * b; P = np.r_[q, q[:1]]
     return P
 # ---------------------------------------------------------------- the game: a tiny platformer. Numbers are body heights and seconds; the proportions come from the great hard platformers (fast run, held jump, half gravity at the top, a moment of grace after the edge)
-VRUN, ACC, JUMP, GUP, GDN, GRACE = 7.6, 34., 13.6, 40., 78., .085
+VRUN, ACC, JUMP, GUP, GDN, GRACE = 6.2, 30., 10.4, 30., 58., .085
 @njit(cache=True)
 def _foot(st, ph0, ph1, fr, x, v, f, reach, S, z, lift, dt):
     """one foot. st = (x, z, planted 0/1, x where it left the ground relative to the body); a planted foot stays exactly where it was put down"""
@@ -253,7 +253,7 @@ def play(x0, wait, vk, press, hold, edge, far, deep, th, seconds, fps=48, seed=0
             hit = True; info[1], info[2], info[3], info[4], info[5] = t, x, z, vx, vz; vx, vz = -3.2 - 1.5 * wob[0], 3.4 + 1.6 * wob[1]; om = 4.5 + 5. * wob[2]; air = 2; vsq = -9.
         if hit:
             q = t - th; vz -= GDN * .62 * dt; vz = max(vz, -17.); x += vx * dt; z += vz * dt; spin += om * dt; om *= 1 - .5 * dt
-            if z < -.3 and x < edge + .24 and x0 < edge: x = edge + .24; vx = abs(vx) * .2; om *= -.4
+            if z < -.3 and x < edge + .46 and x0 < edge: x = edge + .46; vx = abs(vx) * .2; om *= -.4
             f = 1 - math.exp(-q / .05); g_ = 1 - math.exp(-max(0., q - .09) / .11); w1, w2 = math.sin(q * 23 + wob[3] * 6), math.sin(q * 19 + wob[4] * 6)
             lean = lean + (.75 * (1 - g_) - .35 * g_ - lean) * min(1., dt * 40); til = .5 * (1 - g_) - .5 * g_; al += (1.5 * (1 - g_) + (2.5 + .4 * w1) * g_ - al) * min(1., dt * 30); ar += (1.3 * (1 - g_) + (2.0 + .4 * w2) * g_ - ar) * min(1., dt * 30); bl, br = .2 + .5 * g_, .1 + .5 * g_
             a, b = .95 * (1 - g_) + (1.35 + .25 * w2) * g_, .75 * (1 - g_) + (.8 + .25 * w1) * g_; r1, r2 = .39 - .06 * g_, .39 - .1 * g_; fl[0] += (r1 * math.sin(a) - fl[0]) * min(1., dt * 35); fl[1] += (-r1 * math.cos(a) - fl[1]) * min(1., dt * 35); fr_[0] += (r2 * math.sin(b) - fr_[0]) * min(1., dt * 35); fr_[1] += (-r2 * math.cos(b) - fr_[1]) * min(1., dt * 35)
@@ -274,7 +274,7 @@ def play(x0, wait, vk, press, hold, edge, far, deep, th, seconds, fps=48, seed=0
             elif grace > GRACE: air = 1; jt = t; held = 9.; vz = 0.; info[0] = t; info[6] = x; fl[0], fl[1], fr_[0], fr_[1] = L[0] - x, L[1] - z - .395, R[0] - x, R[1] - z - .395
         elif air == 1:
             held += dt; g = GUP if held < hold and vz > 0 else GDN
-            if abs(vz) < 3.4 and held < hold + .2: g *= .5
+            if abs(vz) < 2.7 and held < hold + .2: g *= .5
             vz = max(-15.5, vz - g * dt); vx += (VRUN * vk * 1.04 - vx) * min(1., 3. * dt); x += vx * dt; z += vz * dt; crouch *= 1 - min(1., 30 * dt); u = max(-1., min(1., vz / JUMP)); up, dn = max(0., u), max(0., -u * 1.6); dn = min(1., dn); mid = 1 - max(up, dn)
             tx, tz = .17 * up + .20 * mid + .24 * dn, -.17 * up - .19 * mid - .33 * dn; sx, sz = -.27 * up - .06 * mid + .03 * dn, -.30 * up - .20 * mid - .36 * dn; k = min(1., dt * 26); fl[0] += (tx - fl[0]) * k; fl[1] += (tz - fl[1]) * k; fr_[0] += (sx - fr_[0]) * k; fr_[1] += (sz - fr_[1]) * k; L[0], L[1], R[0], R[1] = x + fl[0], z + .37 + fl[1], x + fr_[0], z + .37 + fr_[1]; L[2] = R[2] = 0.
             al += ((2.75 * up + 2.1 * mid + 2.5 * dn + .25 * dn * math.sin(t * 30)) - al) * min(1., dt * 22); ar += ((-1.0 * up - 1.3 * mid - 2.1 * dn) - ar) * min(1., dt * 22); bl += (.25 - bl) * min(1., dt * 20); br += (.5 - br) * min(1., dt * 20); lean += ((.16 * up + .10 * mid - .10 * dn) - lean) * min(1., dt * 14); til = -.25 * up + .25 * dn
@@ -298,7 +298,7 @@ def crowd(c, v, P, size=1., tone=.4, w=None, at=(0., 0.), col=WH, hair=True):
             if l < 1: continue
             cc = tuple(v_ * l / 16. for v_ in col); cv2.polylines(L, [s[k] - o for s in I[:5]], False, cc, th, cv2.LINE_AA, 4); l > 2 and cv2.fillPoly(L, [I[5][k] - o], (0, 0, 0), cv2.LINE_AA, 4); cv2.polylines(L, [I[5][k] - o], False, cc, th, cv2.LINE_AA, 4)
             if hair and r * c.K > 3: cv2.fillPoly(L, [hh[k] - o], cc, cv2.LINE_AA, 4)
-        r_ = im[y0:y1, x0:x1]; cv2.max(r_, L, r_)                                # laid over the room as light: who fades out never turns dark
+        r_ = im[y0:y1, x0:x1]; cv2.add(r_, L, r_)                                # laid over the room as light: who fades out never turns dark
     c._do(f)
 # ---------------------------------------------------------------- acting: a path becomes steps, poses become moves
 @njit(cache=True)
@@ -384,10 +384,11 @@ def line(c, q, col=WH, w=14, tone=1., seed=0, p=1., light=False):
 class Money:
     """a bake of many attempts (sims/game_ink_boss.py): what every block and every runner is doing at any moment, forwards or backwards"""
     def __init__(s, name):
-        s.__dict__.update({k: v for k, v in np.load(f'{M.LF}/sims/{name}.npz').items()}); s.Z0 = float(s.zero); s.n = len(s.H); s.at_ = s.hit[s.num]; tops = s.T[-1][:, 1] + s.H[:, 1]; s.up = -float(np.median(np.sort(tops)[-9:])); s.slot = s.X0[s.kind == 1][0, :2]; d = np.hypot(*(s.slot - s.at_[:, 1:]).T); s.tf = d / 12.5
+        s.__dict__.update({k: v for k, v in np.load(f'{M.LF}/sims/{name}.npz').items()}); s.Z0 = float(s.zero); s.off = float(s.off); s.n = len(s.H); s.at_ = s.hit[s.num]; tops = s.T[-1][:, 1] + s.H[:, 1]; s.up = -float(np.median(np.sort(tops)[-9:])); s.slot = s.X0[s.kind == 1][0, :2]; d = np.hypot(*(s.slot - s.at_[:, 1:]).T); s.tf = d / 12.5
     def blocks(s, t):
         """(n, 3) places at second t (0 = the last block has landed), and whether each is still flying"""
-        f = min(max((t - s.Z0) * 48, 0), len(s.T) - 1.001); a = int(f); u = f - a; X = s.T[a] * (1 - u) + s.T[a + 1] * u; X[np.isnan(s.T[a][:, 0])] = np.nan; X[:, 1] += s.up; i = np.flatnonzero((s.kind == 0) & (t < s.at_[:, 0]) & (t > s.at_[:, 0] - s.tf)); q = ((t - s.at_[i, 0]) / s.tf[i] + 1)[:, None]; g = s.at_[i, 1:] + (.26, 0); X[i, :2] = s.slot + (g - s.slot) * q + np.c_[0 * q, .9 * q * (1 - q)]; X[i, 2] = .10 * np.sin(i * 3 + 6 * q[:, 0]) * (1 - q[:, 0]); late = (s.kind == 0) & (t >= s.at_[:, 0]) & np.isnan(X[:, 0]); X[late, 0], X[late, 1], X[late, 2] = s.at_[late, 1] + .26, s.at_[late, 2], 0; return X, t < s.land
+        f = min(max((t - s.Z0) * 48, 0), len(s.T) - 1.001); a = int(f); u = f - a; X = s.T[a] * (1 - u) + s.T[a + 1] * u; X[np.isnan(s.T[a][:, 0])] = np.nan; X[:, 1] += s.up; i = np.flatnonzero((s.kind == 0) & (t < s.at_[:, 0]) & (t > s.at_[:, 0] - s.tf)); q = ((t - s.at_[i, 0]) / s.tf[i] + 1)[:, None]; g = s.at_[i, 1:] + (s.off, 0); X[i, :2] = s.slot + (g - s.slot) * q + np.c_[0 * q, .9 * q * (1 - q)]; X[i, 2] = .10 * np.sin(i * 3 + 6 * q[:, 0]) * (1 - q[:, 0]); late = (s.kind == 0) & (t >= s.at_[:, 0]) & np.isnan(X[:, 0]); X[late, 0], X[late, 1], X[late, 2] = s.at_[late, 1] + s.off, s.at_[late, 2], 0; return X, t < s.land
+    def size(s, t, big=1.3): """how large each block is drawn: bigger while it flies, its real size when it lies"""; u = np.clip((t - s.t0) / (s.land - s.t0), 0, 1); return 1 + (big - 1) * (1 - u * u * (3 - 2 * u))
     def runners(s, t):
         """rows of everybody who is on the way at second t, and which attempt each one is"""
         u = t - s.start; j = np.flatnonzero((u > 0) & (u < (s.rows.shape[1] - 1.01) / 48.)); f = u[j] * 48; a = f.astype(int); w = (f - a)[:, None]; P = s.rows[j, a] * (1 - w) + s.rows[j, a + 1] * w if len(j) else np.zeros((0, NP)); k = P[:, ALPHA] > .03; return P[k], j[k]
