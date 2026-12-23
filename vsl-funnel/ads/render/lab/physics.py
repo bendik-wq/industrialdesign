@@ -69,7 +69,7 @@ class World:
             for a, i in enumerate(ki): 
                 if i in s.drv: k0[a], k1[a] = (x[i] if f == 0 and False else s.drv[i](t)), s.drv[i](t + 1 / F)
             b = A(s.walls or [[0] * 12], float); st.nb, st.b = len(s.walls), D_(b)
-            if s.sdf is None or t < s.since: st.s0 = None
+            if s.sdf is None or t < s.since: st.s0 = None; fld = None
             else:
                 a_ = fld or s.sdf(t); fld = s.sdf(t + 1 / F); st.sh, st.sw = a_[0].shape; keep.append((a_, fld)); st.s0, st.s1 = a_[0].ctypes.data_as(_F), fld[0].ctypes.data_as(_F); st.sx, st.sz, st.sc = a_[1]; st.sy0, st.sy1 = -.5, 1.6; st.svx, st.svz = a_[2]; st.smu, st.se = s.smu, s.se
             core.step(ctypes.byref(st)); del keep[60:]
@@ -126,6 +126,8 @@ def flock(c, P, kind, size=1., col=WH, w=12, order=None, tint=None, paper=CARD, 
             k = size[i] * 200 * s[i]; co, si = math.cos(P[i, 3]) * k, math.sin(P[i, 3]) * k; R = np.array(((co, -si), (-si, -co))); cl_ = col if one else col[i]; th = max(1, int(round(w * min(1.6, s[i] * (.55 + .45 * size[i])) * c.K))); Z_ = [np.round((z @ R.T + q[i]) * K).astype(np.int32) for z in _boil(kind[i], (V_ + i) % 3)]; cv2.fillPoly(im, Z_[:1], tuple(float(a + (b - a) * .35 * tint[i]) for a, b in zip(paper, cl_)), cv2.LINE_AA, 4); cv2.polylines(im, Z_[:1], False, cl_, th, cv2.LINE_AA, 4)
             if len(Z_) > 1: cv2.polylines(im, Z_[1:], False, (inner or cl_), max(1, int(round(th * .8))), cv2.LINE_AA, 4)
     c._do(f)
+    if getattr(type(c), 'LOG', None) is not None:                               # the smoothness meter (flow_meter.py) only reads pen strokes: show it every thing as one
+        for i in I: k = size[i] * 200 * s[i]; co, si = math.cos(P[i, 3]) * k, math.sin(P[i, 3]) * k; c.pen(np.asarray(SHAPE[kind[i]][0]) @ A(((co, -si), (-si, -co))).T + q[i], col if one else col[i], w * min(1.6, s[i]), 1, 5000 + int(i))
 class Peg:
     """something that lands on a cable grips it, like a bird: two soft links, made when it touches, torn when it is thrown hard enough. use in each(): peg(w)"""
     def __init__(s, w, ids, rope, comp=2e-5, tear=2., near=.05):

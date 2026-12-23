@@ -12,21 +12,22 @@ def turn(X, r):
     for q in Q: d = np.linalg.norm(q - (G.WC + (0, 0, G.WR)), axis=1); j = min(max(1, int(d.argmin())), n - 2); a, b = q[j - 1][0], q[j + 1][0]; u = (G.WC[0] - q[j][0]) / max(1e-3, (b - a) / 2); o.append((j + np.clip(u, -1, 1)) * L)
     o = np.array(o); k = np.hanning(7); return (np.convolve(np.pad(o - o[0], 3, 'edge'), k / k.sum(), 'valid')) / G.WR
 LOG = P.WORK + '/cast.json'
-def LAST(k, d): import json; q = json.load(open(LOG)) if os.path.exists(LOG) else {}; return A(q[k]) if k in q else d
+def LAST(k, d): import json; q = json.load(open(LOG)) if os.path.exists(LOG) else {}; return A(q[k]) if k in q and not os.environ.get('FRESH') else d          # winning takes are remembered; FRESH=1 casts again after words or sizes have changed
 def KEEP(k, v): import json; q = json.load(open(LOG)) if os.path.exists(LOG) else {}; q[k] = [float(z) for z in v]; json.dump(q, open(LOG, 'w'))
 def ten():
     H = G.PRE; t0 = G.tAway - .2 + H; N = 10; pull = lambda t: G.HANDP - A((0, 0, sum(.55 * ease(seg(t, a, .16)) * (1 - ease(seg(t, a + .3, .3))) for a in A(G.TUG) + H))); slot = np.linspace(-2.8, 2.4, N)
     def make(p, q=None, sec=t0):
         w = World(g=20, drag=.4); up, d, gap = (.95, .17, .08) if q is not None else (0, .17, .08); flick = lambda t: G.TIE + A((0, 0, up * math.sin(math.pi * (t - t0) / d) if t0 < t < t0 + d else 0.)); r = machine(w, 1.05, flick, pull); w.pg, w.b = [], []; w.out = [0] * N
-        for i, a in enumerate(G.FALL): b = w.body('phone', (p[i], .6, 7.9 if a > 0 else 6.85), .86, t0=a - .1 + H if a > 0 else .55, v=(0, 0, -3.5 if a > 0 else 0), mu=.9, mass=.45); w.b.append(b); w.pg.append(Peg(w, (b[0], b[4]), r, tear=80., comp=1e-5))
+        for i, a in enumerate(G.FALL): b = w.body('phone', (p[i], .6, 10.5 if a > 0 else 6.85), .86, t0=a - .42 + H if a > 0 else .55, v=(0, 0, -7 if a > 0 else 0), mu=.9, mass=.45); w.b.append(b); w.pg.append(Peg(w, (b[0], b[4]), r, tear=80., comp=1e-5))
         def each(w, t):
+            w.maxv = 7. if t < t0 else 40.
             for p in w.pg: p(w)
             for k, i in enumerate((9, 8, 7)):                                    # the owner whips the line: as the wave passes under each of the three it loses its grip
                 if up and not w.out[i] and t >= t0 + d * .35 + gap * k: w.pg[i].free(w); w.out[i] = 1; w.x[w.b[i], 1] -= .45; w.v[w.b[i]] = w.v[w.b[i]] * .3 + (q[k], 0, q[3 + k]); m = w.x[w.b[i]].mean(0); w.v[w.b[i]] += np.stack([-(w.x[w.b[i]] - m)[:, 2], 0 * w.x[w.b[i]][:, 0], (w.x[w.b[i]] - m)[:, 0]], 1) * q[6 + k]
         w.rr = r; q is not None and w.man(-H, mu=.35, e=.45, since=t0); w.run(sec, each); return w
     def land(w):
         X = w.X[int((t0 - .1) * F)]; up = [X[b[3]][2] - X[b[0]][2] + X[b[7]][2] - X[b[4]][2] for b in w.b]; on = sum(all(p.on) for p in w.pg); xs = A([X[b].mean(0)[0] for b in w.b]); return on * 2 + sum(up) * 1.5 - np.abs(xs - slot).sum() * 1.5
-    old = LAST('ten_land3', slot); a = P.cast(make, land, old, .12, 220 if old is slot else 1); KEEP('ten_land3', a.p_)
+    old = LAST('ten_land4', slot); a = P.cast(make, land, old, .12, 220 if old is slot else 1); KEEP('ten_land4', a.p_)
     P.outlines(t0 - .1 - H, G.CUT1 + .6)
     def kick(w):
         sc = 0.
@@ -41,26 +42,30 @@ def ten():
         return sc
     w = P.cast(lambda q: make(a.p_, q, G.CUT1 + .3 + H), kick, (-1.6, -1.7, -.7, 8., 11., 20., 3., -4., 4.), (.6, .6, .6, .9, .9, .9, 3, 3, 3), 150); w.save('ph_ten', turn=turn(w.X, w.rr)); print(np.round(w.p_, 2), G.BONK)
 def rain(w, g, times, xs, kinds, z=8.4, v=-6., size=.92, y=.6, mass=.8, mu=.5):
+    """things that are at height z at these times. They start above the picture (its top edge is 9.6), so nothing ever pops into view"""
+    G0 = -w.g[2]; top = 10.5; v0 = 2.; dt = (-v0 + math.sqrt(v0 * v0 + 2 * G0 * max(.01, top - z))) / G0; times, z, v = np.asarray(times) - dt, top, -v0
     for a, x, k in zip(times, xs, kinds): w.body(k, (x, y if y > .5 else (.1 if x < 0 else 1.15), z), size * g.uniform(.94, 1.06), ang=g.uniform(-.5, .5) + (1.57 if k == 'phone' and g.random() < .5 else 0), t0=a, v=(g.uniform(-.8, .8), 0, v), spin=g.uniform(-3, 3), mass=mass, mu=mu)
 def pile():
     """make the calls / send the emails / do the text / more, more, more: the line pays out over the wheel as the weight comes on and drags the shop over; the rest lands on his real shoulders"""
-    g = np.random.default_rng(5); o = G.S4 - G.PRE; T = lambda a: a - o; w = World(g=20, drag=.5, sub=36); r = machine(w, 1.02, lambda t: G.tie(G.tip4(o + t))); K = ['phone', 'mail', 'bubble']; Z = 1.04
+    g = np.random.default_rng(5); o = G.S4 - G.PRE; T = lambda a: a - o; w = World(g=20, drag=.5, sub=36); r = machine(w, 1.02, lambda t: G.tie4(o + t)); K = ['phone', 'mail', 'bubble']; Z = 1.04
     for word, k in ((G.wCalls, 'phone'), (G.wMails, 'mail'), (G.wText, 'bubble')): rain(w, g, T(word) - .28 + np.arange(4) * .07, np.linspace(-1.9, 1.7, 4) + g.normal(0, .1, 4), [k] * 4, size=Z)
     much, can = T(G.wMuch), T(G.wCan); rain(w, g, much + np.linspace(0, 1, 11) ** .8 * (can - much), g.uniform(-2.0, 1.7, 11), [K[i % 3] for i in range(11)], size=Z); rain(w, g, much + .3 + np.linspace(0, 1, 7) * (can - much), np.where(np.arange(7) % 2, 1, -1) * g.uniform(3.5, 4.7, 7), [K[i % 3] for i in range(7)], y=.05, size=Z)
-    for m, n, n2 in zip(G.wMore, (3, 4, 5), (7, 7, 9)): rain(w, g, T(m) - .3 + np.sort(g.uniform(0, .26, n)), g.uniform(-1.9, 1.5, n), [K[i] for i in g.integers(0, 3, n)], z=8.6, size=Z); rain(w, g, T(m) - .26 + np.sort(g.uniform(0, .26, n2)), np.where(np.arange(n2) % 2, 1, -1) * g.uniform(3.2, 4.8, n2), [K[i] for i in g.integers(0, 3, n2)], z=8.6, y=.05, size=Z)
+    for m, n, n2 in zip(G.wMore, (4, 5, 2), (8, 9, 2)): rain(w, g, T(m) - .3 + np.sort(g.uniform(0, .26, n)), g.uniform(-1.9, 1.5, n), [K[i] for i in g.integers(0, 3, n)], z=8.6, size=Z); rain(w, g, T(m) - .26 + np.sort(g.uniform(0, .26, n2)), np.where(np.arange(n2) % 2, 1, -1) * g.uniform(3.2, 4.8, n2), [K[i] for i in g.integers(0, 3, n2)], z=8.6, y=.05, size=Z)
     for s in (-1, 1): w.plane((s * 5.5, 0, 0), (-s, 0, 0), mu=.1)
-    P.outlines(o, G.S5 + .6); w.man(o, mu=.55, e=.1); L0 = r['l'].copy(); n = len(L0); iw = int(np.argmin([np.linalg.norm(A(w.p['x'][i]) - G.WC - (0, 0, G.WR)) for i in r['ids']])); more = lambda t: .30 * ease(seg(t, T(G.wCalls), G.S5 - G.wCalls))
-    def each(w, t): w.rl[iw:n] = L0[iw:] * (1 + more(t))
-    w.run(G.S5 - o + .5, each); w.save('ph_pile', turn=-A([more(f / F) for f in range(len(w.X))]) * L0[iw:].sum() / G.WR); return w
+    P.outlines(o, G.OVER + .2); w.man(o, mu=.55, e=.1, since=G.PRE); L0 = r['l'].copy(); n = len(L0); iw = int(np.argmin([np.linalg.norm(A(w.p['x'][i]) - G.WC - (0, 0, G.WR)) for i in r['ids']])); more = lambda t: .30 * ease(seg(t, T(G.wCalls), G.S5 - G.wCalls))
+    def each(w, t):
+        w.rl[iw:n] = L0[iw:] * (1 + more(t))
+        if t > T(G.OVER): w.sdf = None; w.g[2] = -44; w.drag = .05; w.walls = []                                                              # the shop goes over the edge and takes everything with it
+    w.run(G.S5 - o + .9, each); w.save('ph_pile', turn=-A([more(f / F) for f in range(len(w.X))]) * L0[iw:].sum() / G.WR); return w
 def head():
     """seventeen calls thrown into an open head; the take in which none misses and they lie calmest"""
     o = G.S5; K = ['phone', 'mail', 'bubble']; C = lambda Q: [G.HO + A((x * G.HS, 0, z * G.HS)) for x, z in Q]
     def make(p):
         g = np.random.default_rng(3); w = World(g=20, drag=.3, sub=36); wall = C(G.FACE_[18:]) + [None] + C(G.SKULL_[10:]); [w.capsule(a, b, .05, mu=.25, e=.1) for a, b in zip(wall, wall[1:]) if a is not None and b is not None]; w.box(G.HO + (0, 0, -1.62 * G.HS), (4.2, 1, .9), mu=.6)
-        for i, h in enumerate(G.HITS): w.body(K[i % 3], (G.HO[0] + p[i], .6, 8.9), .93, ang=p[17 + i], t0=max(0, h - o - .20), v=(0, 0, -8), spin=p[17 + i] * 3, mu=.4)
+        for i, h in enumerate(G.HITS): w.body(K[i % 3], (G.HO[0] + p[i], .6, 10.6), .93, ang=p[17 + i], t0=max(0, h - o - .36), v=(0, 0, -6), spin=p[17 + i] * 3, mu=.4)
         w.run(G.S5b - o + .3); return w
     def score(w): c = A([w.X[-8, b[0]:b[0] + b[1]].mean(0) for b in w.meta['bodies']]) - G.HO; inn = (abs(c[:, 0] - .1) < 2.) & (c[:, 2] > -2.2 * G.HS); return inn.sum() * 3 - max(0, c[:, 2].max() - 1.05 * G.HS) * 4 - max(0, .7 * G.HS - c[:, 2].max()) * 2
-    w = P.cast(make, score, np.r_[A([(-.55, .3, -.1, .6)[i % 4] for i in range(17)]), np.zeros(17)], np.r_[[.25] * 17, [.5] * 17], 120); w.save('ph_head'); return w
+    p0 = np.r_[A([(-.55, .3, -.1, .6)[i % 4] for i in range(17)]), np.zeros(17)]; old = LAST('head', p0); w = P.cast(make, score, old, np.r_[[.25] * 17, [.5] * 17], 70 if old is p0 else 1); KEEP('head', w.p_); w.save('ph_head'); return w
 def ghost():
     """ghosted: the owner lets the line go; three months of calls gather in the slack; then he picks up and the line snaps straight"""
     g = np.random.default_rng(8); H = G.PRE; o = G.S6 - H; T = lambda a: a - o; w = World(g=20, drag=.35, sub=40, maxv=22); r = machine(w, 1.03); K = ['phone', 'mail', 'bubble']; Z = 1.04; pg = []
