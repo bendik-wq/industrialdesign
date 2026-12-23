@@ -107,15 +107,28 @@ captions_at((0, 1866), (SEG[4], 2960), (at('to have an') - .06, 1866), (SEG[6], 
 SHORE = even(W.route((-.55, 8.6), (-.95, -3.36), box=(-1.7, -3.41, -.25, 8.8), via=((-.8, 1.25),)), 160); _o = np.argsort(SHORE[:, 1]); shore = lambda v: np.interp(v, SHORE[_o, 1], SHORE[_o, 0])
 REACH = W.spread(tuple(C1)); ROADS = W.pick(.19, .3, inside=lambda p: p[:, 1] > -3.38); MAIN = W.pick(.30, .6, join=1.0, alone=3.0, inside=lambda p: p[:, 1] > -3.38); SEA = (W.pts[:, 0] < shore(W.pts[:, 1]) - .05) * smooth((6.35 - W.pts[:, 1]) / .7); RAD = np.hypot(*(W.pts - C1).T)
 _h, _w = W._tex(2)[2].shape; _u, _v = W.u0 + (np.arange(_w) + .5) * 2 / lw.PPU, W.v1 - (np.arange(_h) + .5) * 2 / lw.PPU; M_SEA = np.uint8((_u[None] < shore(_v)[:, None] - .06) * smooth((6.35 - _v[:, None]) / .7) * 255); M_LAND = 255 - M_SEA
+_soft = lambda u, v, o=C1, r=RR: smooth((r + .11 - np.hypot(u - o[0], v - o[1])) / .22)
+def half(land, sea_=1., o=C1): return lambda u, v: _soft(u, v) * (land + (sea_ - land) * smooth((shore(v) + .2 - u) / .4))
+GLOW = []                                                                  # one place to look at per moment: (from second, seconds, how bright a place of the wall is). The rest of the marble stays calm at a quarter
+def glow(t, d, f, rest=.28): GLOW.append((t, d, f, rest))
+def focus(T, u, v):
+    b = np.ones(np.shape(u))
+    for t, d, f, rest in GLOW:
+        if T >= t: b = lerp(b, np.maximum(rest, f(u, v)), float(ease((T - t) / d)) if d > 0 else 1.)
+    return b
+REACHED = _soft(*W.pts.T); SEA_IN = (W.pts[:, 0] < shore(W.pts[:, 1]) - .05) * REACHED; M_IN = np.uint8((_u[None] < shore(_v)[:, None] - .06) * _soft(_u[None], _v[:, None]) * 255)
 _r = np.random.default_rng(3)
 def towns():
-    """small houses at real crossings on the land side, never two too close"""
-    N = W.d['nodes']; deg = np.bincount(W.d['ends'][W.d['power'] > .2].ravel(), minlength=len(N)); q = N[(deg >= 3) & (N[:, 1] > -2.9) & (N[:, 1] < 7.4) & (N[:, 0] > .9) & (N[:, 0] < 14)]; q = q[_r.permutation(len(q))]; o = []
-    for p in q:
-        if np.hypot(*(p - C1)) > 1.7 and np.hypot(*(p - C2)) > 1.5 and all(np.hypot(*(p - z)) > 1.55 for z in o): o.append(p)
-    return A_(o)
-TOWN = towns(); TOWN_D = W.at(REACH, TOWN)
-CARS = [W.route(tuple(np.round(p, 2)), (float(C1[0] + .55), float(C1[1] - .02)), box=(-.55, -3.4, 7.2, 7.6)) for p in TOWN[np.argsort(np.hypot(*(TOWN - C1).T))][3:15]]; CAR_L = [np.hypot(*np.diff(q, axis=0).T).sum() for q in CARS]
+    """small houses at real crossings: 0 round his clinic on the land side, 1 the suburb at 25, 2 the next town at 50. Never two too close"""
+    N = W.d['nodes']; deg = np.bincount(W.d['ends'][W.d['power'] > .2].ravel(), minlength=len(N)); q = N[deg >= 3]; q = q[_r.permutation(len(q))]; o, g = [], []
+    for k, (c, r0, r1, gap, most) in enumerate(((C1, 1.75, 4.25, 1.45, 9), ((C1 + C2) / 2 + (.55, -.1), .35, 1.9, .80, 6), (C2, 1.35, 3.6, 1.05, 11))):
+        n = 0
+        for p in q:
+            if k == 0 and p[0] < .95: continue
+            if r0 < np.hypot(*(p - c)) < r1 and p[1] < 5.6 and n < most and all(np.hypot(*(p - z)) > gap for z in o) and not (abs(p[0] - C2[0]) < 1.25 and p[1] > .9): o.append(p); g.append(k); n += 1
+    return A_(o), A_(g)
+TOWN, GROUP = towns(); TOWN_D = W.at(REACH, TOWN)
+CARS = [W.route(tuple(np.round(p, 2)), (float(C1[0] + .55), float(C1[1] - .02)), box=(-.55, -3.4, 7.2, 7.6)) for p in TOWN[GROUP == 0]] + [W.route(p, (float(C1[0] + .55), float(C1[1] - .02)), box=(-.55, -3.4, 7.2, 7.6)) for p in ((3.45, 6.05), (5.9, 4.0), (5.2, -2.2), (1.7, 5.7))]; CAR_L = [np.hypot(*np.diff(q, axis=0).T).sum() for q in CARS]
 ROW_V = []; _z = C1[1] + 4.15
 while _z > C1[1] - 4.35: ROW_V.append(_z); _z -= .40 + .40 * cl((C1[1] + 4.15 - _z) / 8.4)
 ROW_V = A_(ROW_V); DEPTH = np.clip((C1[1] + 4.2 - ROW_V) / 8.4, 0, 1); NR = 90
@@ -126,23 +139,26 @@ for v in ROW_V:
     if b - a > .5: ROWS.append((v, even(W.route((round(a, 2), round(float(v), 2)), (round(b, 2), round(float(v), 2)), box=(a - .25, v - 1.0, b + .25, v + 1.0)), NR)))
 def wave(u, t, v, z, j): """height of the water line: sharp crests, flat troughs"""; f = TAU * u / (1.25 + .75 * z) - 2.3 * t + j * 2.1; return v + (.085 + .085 * z) * (np.sin(f) - .30 * np.cos(2 * f)) + .03 * np.sin(TAU * u / 5.2 + .7 * t + j)
 def flood(d, T, t0): """how far a place d units from the shore has turned into water"""; return np.clip((T - t0 - np.asarray(d) / 15.) / .55, 0, 1)
-def sea(c, T, t0, a=1., out_=.32, between=None):
-    """the water: every line lets go of the stone (its shadow comes off it), swings and lies down as a wave. between = [(height, draw)]: fish that swim behind the line below them"""
-    things = sorted(between or [], key=lambda z: -z[0]); C = []; S = []
+def sea(c, T, t0, a=1., between=None, clear=()):
+    """the water: every line lets go of the stone (its shadow comes off it), swings and lies down as a wave. Only inside the reach: outside the marble stays marble.
+    between = [(height, draw)]: fish that swim behind the line below them. clear = [(u, v, half length, half height, 0..1)]: no line across a fish while the lines still swing"""
+    things = sorted(between or [], key=lambda z: -z[0]); C = []; S = []; front = False
     def flush():
         nonlocal C, S
         if S: q = np.concatenate(S); c._do(lambda im, q=q: _shade(im, q, c.K))
-        if C: q = np.concatenate(C); c._do(lambda im, q=q: lw.paint(im, q, c.K, WH, a))
+        if C: q = np.concatenate(C); c._do(lambda im, q=q: lw.paint(im, q, c.K, lw.CHALK, a))
         C, S = [], []
     for j, (v, R0) in enumerate(ROWS):
-        while things and things[0][0] > v - .02: flush(); things.pop(0)[1]()
+        while things and things[0][0] > v - .02: flush(); things.pop(0)[1](); front = True
         z = DEPTH[j]; u = R0[:, 0]; d = np.maximum(0, shore(v) - u); p = flood(d, T, t0)
         if p.max() <= 0: continue
-        e = p ** 3 * (p * (p * 6 - 15) + 10); a0, b0 = _ends(v); s = np.linspace(0, 1, NR); X = np.c_[a0 + (b0 - a0) * s, wave(a0 + (b0 - a0) * s, T, v, z, j)]; g = 16 * p * p * (1 - p) ** 2; Q = R0 * (1 - e[:, None]) + X * e[:, None]; Q[:, 1] += g * .30 * np.sin(TAU * (s * 3.1 - 1.7 * p) + j); h = g * .75
-        q, k = W.px(c, np.c_[Q, h]); w = (8. + 8. * z) * (k / 156.) ** .6 * (1 - e * .60 * (1 - smooth(.70 + .75 * np.sin(1.15 * u + 1.9 * j - .55 * T)))); C.append(lw.caps(q, w / 2, smooth(p * 5) * (.72 + .28 * z)))
-        if h.max() > .03: lu, lv, lh = W.lamp; Y = Q + (Q - (lu, lv)) * (h / (lh - h))[:, None]; qs, _ = W.px(c, Y); S.append(lw.caps(qs, w / 2 + 2, smooth(h * 6) * .75, 10 + 26 * h))
-        if out_ > 0 and p[0] > 0:                                          # the sea goes on outside the circle, quietly
-            n = 40; uo = np.linspace(-8.2, a0 - .3, n); po = flood(np.maximum(0, shore(v) - uo), T, t0); qo, k = W.px(c, np.c_[uo, wave(uo, T, v, z, j)]); C.append(lw.caps(qo, (4.5 + 5 * z) * (k / 156.) ** .6 * smooth(.35 + .9 * np.sin(1.3 * uo + 2.3 * j - .5 * T)) / 2, out_ * po))
+        e = p ** 3 * (p * (p * 6 - 15) + 10); a0, b0 = _ends(v); s = np.linspace(0, 1, NR); X = np.c_[a0 + (b0 - a0) * s, wave(a0 + (b0 - a0) * s, T, v, z, j)]; g = 16 * p * p * (1 - p) ** 2; Q = R0 * (1 - e[:, None]) + X * e[:, None]; Q[:, 1] += g * .34 * np.sin(TAU * (s * 2.3 - 1.4 * p) + j * .8); h = g * 1.05
+        q, k = W.px(c, np.c_[Q, h]); w = (8. + 8. * z) * (k / 156.) ** .6 * (1 - e * .60 * (1 - smooth(.70 + .75 * np.sin(1.15 * u + 1.9 * j - .55 * T)))) * (1 + .45 * g); al = smooth(p * 5) * (.72 + .28 * z)
+        al = al * smooth((RR + .02 - np.hypot(Q[:, 0] - C1[0], Q[:, 1] + .35 * h - C1[1])) / .16)      # the circle is a window: nothing hangs over its edge
+        if front:
+            for ou, ov, rx, ry, m in clear: al = al * (1 - m * smooth((1.30 - np.hypot((Q[:, 0] - ou) / rx, (Q[:, 1] - ov) / ry)) / .3))
+        C.append(lw.caps(q, w / 2, al))
+        if h.max() > .03: lu, lv, lh = W.lamp; Y = Q + (Q - (lu, lv)) * (h / (lh - h))[:, None]; qs, _ = W.px(c, Y); S.append(lw.caps(qs, w / 2 + 2, smooth(h * 6) * .85 * (al > .02), 8 + 24 * h))
     while things: flush(); things.pop(0)[1]()
     flush()
 COAST = SHORE[(SHORE[:, 1] < 5.70) & (SHORE[:, 1] > -3.36)]; COAST = COAST[np.argsort(-COAST[:, 1])]; _k0 = int(np.argmin(np.abs(COAST[:, 1] - C1[1])))
@@ -150,9 +166,9 @@ def coast(c, p, a=.9, w=12, up=True):
     """the shore is one real vein; it lights up from the clinic outward. up=False: only below the clinic, where a tower stands in front of the rest"""
     q = W.px(c, COAST)[0]; k = mix(CARD, WH, a); c.pen(q[_k0:], k, w, p, 690, 0., .4); up and c.pen(q[:_k0 + 1][::-1], k, w, p, 691, 0., .4)
 def _shade(im, q, K): z = 2 if K > .2 else 1; m = np.zeros((im.shape[0] // z, im.shape[1] // z), np.float32); lw._caps(m, np.ascontiguousarray(q), len(q), K / z); m = 1 - .6 * (cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_LINEAR) if z > 1 else m)[..., None]; im[:] = (im * m + .5).astype(np.uint8)
-def roads(c, T, x, a=.5, t0=None, land=1., far=1., red=None):
-    """the pen on the veins. t0 = when the water came (its half has no roads any more), far = how bright outside the reach"""
-    v = (land + SEA * ((0. if t0 is None else -smooth(flood(np.maximum(0, shore(W.pts[:, 1]) - W.pts[:, 0]), T, t0) * 4)))) * np.where(RAD > RR, far, 1.); W.roads(c, REACH, x, ROADS, a=a * v, w=(4.5, 18.))
+def roads(c, T, x, a=.5, t0=None, land=1.):
+    """the pen on the veins. t0 = when the water came (its half has no roads any more)"""
+    v = (land + SEA_IN * ((0. if t0 is None else -smooth(flood(np.maximum(0, shore(W.pts[:, 1]) - W.pts[:, 0]), T, t0) * 4)))) * focus(T, *W.pts.T); W.roads(c, REACH, x, ROADS, a=a * v, w=(4.5, 18.))
 def cars(c, T, a=1., x=99.):
     """people on their way to the clinic"""
     C = []
@@ -162,24 +178,24 @@ def cars(c, T, a=1., x=99.):
             if s >= 1 or s * l < .15: continue
             i = s * (len(q) - 1); k = int(i); p = q[k] + (q[min(k + 1, len(q) - 1)] - q[k]) * (i - k); k2 = min(len(q) - 1, k + 2); d = q[k2] - q[max(0, k - 1)]; d = d / (np.hypot(*d) + 1e-6) * .055; f = min(1, s * l * 2, (1 - s) * l * 2.5); C.append((p - d, p + d, f))
     if C: q0, _ = W.px(c, A_([z[0] for z in C])); q1, k = W.px(c, A_([z[1] for z in C])); r = 7.5 * (k / 156) ** .7; Q = np.c_[q0, r, q1, r, [z[2] for z in C], np.zeros(len(C))]; c._do(lambda im: (lw.paint(im, Q + np.array((0, 0, 7, 0, 0, 7, 0, 0.)), c.K, (10, 8, 7), .8 * a), lw.paint(im, Q, c.K, WH, a)))
-HUT = [[(-.17, 0), (-.17, .20), (0, .36), (.17, .20), (.17, 0), (-.17, 0)]]
-def huts(c, T, x, a=.8, far=.6, big=1.):
-    """the town: it stands up where the light has passed"""
-    for j, (p, d) in enumerate(zip(TOWN, TOWN_D)):
-        g = spring((x - d - 1.2) / 5., .55, 9.)
-        if g < .05: continue
-        q, k = W.px(c, A_(HUT[0]) * (g * .5 + .5, g) * 1.05 * big + p); f = a * (1. if np.hypot(*(p - C1)) < RR or np.hypot(*(p - C2)) < RR else far); c.fill(q, CARD, min(1, f + .3)); c.pen(q, mix(CARD, WH, f), 7.5 * (k[0] / 156) ** .6, 1, 700 + j)
+HUT = [[(-.20, -.02), (-.20, .22), (.20, .22), (.20, -.02), (-.20, -.02)], [(-.28, .20), (0, .44), (.28, .20)], [(0, -.02), (0, .10)]]
+def huts(c, T, x, a=.8, when=None):
+    """the town: it stands up where the light has passed. when = for each group the second at which it stands up"""
+    for j, (p, d, k) in enumerate(zip(TOWN, TOWN_D, GROUP)):
+        g = spring((x - d - 1.2) / 5., .55, 9.) if when is None or when[k] is None else spring((T - when[k] - .05 * (j % 7)) / .9, .55, 11.)
+        if g < .05 or (when is None and k): continue
+        z = lambda i: W.px(c, A_(HUT[i]) * (g * .4 + .6, g) + p); (q0, kk), (q1, _), (q2, _) = z(0), z(1), z(2); w = 7.5 * (kk[0] / 156) ** .5; col = mix(CARD, WH, a); c.fill(np.r_[q0[:2], q1[1:2], q0[2:4]], CARD, min(1, a + .3)); c.pen(q0, col, w, 1, 700 + j, 0., .15); c.pen(q1, col, w, 1, 730 + j, 0., .15); c.pen(q2, col, w, 1, 760 + j, 0., .1)
 # ================================================================ light
 def reach1(T): return 2.4 + 3.2 * (max(0., T) * 2.3) ** 1.6                      # how far the light has run: a little already in the first frame, the whole wall after a second and a half
 PULSE = []                                                                 # extra light: fn(T) -> dict for W.light runs, or None
 def light(T):
     on = wallcam(T)['on']
     if on <= 0: return None
-    x = reach1(T) if T < 9 else 99.; wet = flood(4., T, tW - .02) if T < SEG[4] else 1.; d = dict(day=0., amb=.62, dark=.12, pools=[(0., 1.2, 5., .30)], runs=[dict(A=REACH, x=x, mask=M_LAND, keep=.22, head=1., tail=3.), dict(A=REACH, x=x, mask=M_SEA, keep=.22, head=1., tail=3., a=1 - .9 * float(wet))])
-    if T < 2.6: d.update(day=1. - ease((T - 1.7) / .8), front=(REACH, x), sun=.92)
-    if wet > 0: d['bare'] = [dict(mask=M_SEA, a=.92 * float(ease(wet)))]
+    x = reach1(T) if T < 9 else 99.; wet = float(flood(4., T, tW - .02)) if T < SEG[4] else 1.; d = dict(day=0., amb=.62, dark=.12, sat=.60, focus=lambda u, v: focus(T, u, v), pools=[(0., 1.2, 5., .30)], bare=[], runs=[dict(A=REACH, x=x, mask=255 - M_IN, keep=.22, head=1., tail=3.), dict(A=REACH, x=x, mask=M_IN, keep=.22, head=1., tail=3., a=1 - wet)])
+    if T < 2.6: d.update(day=1. - ease((T - 1.7) / .8), front=(REACH, x), sun=.88, sat=.38 + .22 * ease((T - 1.7) / .8))
+    if wet > 0: d['bare'] = [dict(mask=M_IN, a=.94 * float(ease(wet)))]
     if on < 1: d.update(day=1 - ease(on * 1.25 - .1))
-    if T > SEG[4]: d['fall'] = (1700, 2150, .40); d['runs'][0]['keep'] = .15; d['amb'] = .54; d['bare'].append(dict(mask=None, a=.35))
+    if T > SEG[4]: d['fall'] = (1700, 2150, .40); d['runs'][0]['keep'] = .12; d['amb'] = .54
     d['runs'] += [q for q in (f(T) for f in PULSE) if q]; return d
 W.light = light
 M.lit = lambda T: ease(wallcam(T)['on'] / .7)
@@ -196,6 +212,8 @@ def scene(a, b):
             keep = c.im.copy(); f(c, T); c.im[:] = cv2.addWeighted(c.im, float(on), keep, 1 - float(on), 0)
         g.__name__ = f.__name__; g.__module__ = f.__module__; M.shot(a - .6, b)(g); return g
     return deco
+town2 = lambda u, v: _soft(u, v, C2, 3.9)
+glow(rt(3.80) - .50, .7, half(1.)); glow(tW - .10, .7, half(.45)); glow(SEG[4], 0, half(.9)); glow(tGe - .15, .7, half(.45)); glow(SEG[8], 0, half(.9)); glow(tTo + .05, .8, lambda u, v: np.maximum(half(.75)(u, v), town2(u, v))); glow(SEG[12], 0, lambda u, v: np.maximum(half(.9)(u, v), _soft(u, v, C2))); glow(tYo - .1, .8, half(.45))
 # ================================================================ 1 and 2  how far do they come from, and what lives there
 def hand_angles():
     """his real hand, that swings half circles round the other one, as the angle of the compass (radians), for every frame of the reel in which he does it"""
@@ -214,25 +232,25 @@ def compass1(T):
     if y > 0: f = f + y * A_((3.2, 8.8)); l = f + pol(a, RR * (1 - .75 * y)) - C1; hf, hl = 1.8 * y, 2.4 * y
     return f, l, hf, hl, .30 * damp(T - tFoot, 3.2, 7.) if T > tFoot else 0.
 def hero(T):
-    """where the first fish is and how it feels: on dry stone it gasps and watches the pencil go by, then the water comes"""
-    w = float(flood(3., T, tW)); u = ease((T - tW - .15) / 1.1); p = F0 + u * A_((-.05, 1.50)) + w * A_((.05 * sn(T * 1.3), .07 * sn(T * 2.1 + 1))); return p, w
+    """where the first fish is, how wet and how large: on dry stone it gasps, makes room for the pencil and watches it go by, then the water comes"""
+    w = float(flood(3., T, tW)); r = ease((T - 1.7) / 1.3); u = ease((T - tW - .15) / 1.1); p = F0 + r * A_((.36, .06)) + u * A_((-.41, 1.44)) + w * A_((.05 * sn(T * 1.3), .07 * sn(T * 2.1 + 1))); return p, w, 2.7 - .28 * r * (1 - u)
 def circle(c, T, a0, a1, w=17, col=WH, o=C1, seed=600, p=1.): q = W.px(c, ring(o, RR, math.degrees(a0), math.degrees(a1), 140))[0]; c.pen(q, col, w, p, seed)
 @scene(0, SEG[4])
 def the_reach(c, T):
-    x = reach1(T); calm = 1 - .45 * ease((T - 1.5) / .8) - .18 * ease((T - tW - .2) / .6); roads(c, T, x, .92 * calm, t0=tW, far=1 - .45 * ease((T - 2.) / .8)); T > .9 and huts(c, T, x, .85); T > 1.7 and cars(c, T, .9 * ease((T - 1.7) / .5) * (1 - .6 * ease((T - tW - .3) / .5)))
-    ci = lead_angle(T); f, l, hf, hl, nod = compass1(T); p, w = hero(T)
+    x = reach1(T); calm = 1 - .38 * ease((T - 1.5) / .8) - .24 * ease((T - tW - .1) / .6); roads(c, T, x, .92 * calm, t0=tW); T > .9 and huts(c, T, x, .85 - .25 * ease((T - tW) / .6)); 1.2 < T < tW + .5 and cars(c, T, .9 * ease((T - 1.2) / .5) * (1 - .55 * ease((T - tFoot + .3) / .5)) * (1 - ease((T - tW) / .5)))
+    ci = lead_angle(T); f, l, hf, hl, nod = compass1(T); p, w, sz = hero(T)
     if HT[0] < T < tW + .5:                                                # searching for the word, searching for the line
         z = np.arange(HT[0], min(T, tFree), 1 / 72); r = RR + .045 * np.sin(1.9 * z) + .02 * np.sin(5.1 * z); q = np.c_[r * np.cos(np.interp(z, HT, HA)), r * np.sin(np.interp(z, HT, HA))] + C1; g = 1 - ease((T - tClean - .5) / .6)
         if len(q) > 2 and g > 0: k, _ = W.px(c, q); C = lw.caps(k, 4., .42 * g); c._do(lambda im: lw.paint(im, C, c.K, WH))
     e2 = ease((T - (SEG[3] - .1)) / .9)                                     # near the fish the line of the reach steps back
-    if T > tClean: circle(c, T, PH0, ci, 18, mix(CARD, WH, 1 - .55 * e2))
+    if T > tClean: circle(c, T, PH0, ci, 18, mix(CARD, WH, 1 - .78 * e2))
     for a, b, s in ((tR1, tW - .15, 1), (tD, tR2 + .06, -1)):               # radius ... diameter ... radius
         g = ease((T - a) / .17) * (1 - ease((T - b) / .2))
         if g > .01: k = W.px(c, [C1, C1 + s * g * (pol(ci) - C1)])[0]; c.pen(k, WH, 13, seed=611 + s)
     eye = p + A_((.80, .45)); g = ease((T - 3.2) / .4) * (1 - ease((T - tWhat - .02) / .22) * (1 - ease((T - tR1 + .05) / .25))) * (1 - ease((T - tW + .1) / .3)); v = (l - eye) / (np.hypot(*(l - eye)) + 1e-6); hs = (0., 0.) if T > 2.4 else tuple(A_((.9, -.25)) * bell((T - 1.35) / 1.0)); look = tuple(v * g * 1.05 + hs)
     lid = .62 * ease((T - tFi - .42) / .16) + .5 * ease((T - tWhat - .12) / .15) * (1 - ease((T - tR1 + .05) / .2)); gasp = (.5 + .5 * sn(T * 5.6)) * (1 - w) * (1 if T < tW else 0); bl = max(bell((T - .18) / .22) if T < .5 else 0, bell((T - 4.45) / .18), bell((T - tW - .85) / .2), bell((T - tFi - .95) / .2))
     def one():
-        with W.relief(c, dark=.6) as R: fish(R, p, 2.7, 1, T, look, lid, bl, -.25 + .5 * bell((T - tW - .3) / .9), gasp if T < tFi else 0., .16 + .5 * w - .2 * ease((T - tFi) / .4), tilt=.05 * sn(T * 1.9) * (1 - w) + .10 * bell((T - tW - .05) / .7), h=.22 + .1 * w)
+        with W.relief(c, dark=.6) as R: fish(R, p, sz, 1, T, look, lid, bl, -.25 + .5 * bell((T - tW - .3) / .9), gasp if T < tFi else 0., .16 + .5 * w - .2 * ease((T - tFi) / .4), tilt=.05 * sn(T * 1.9) * (1 - w) + .10 * bell((T - tW - .05) / .7), h=.22 + .1 * w)
     def side(o, s, t0, sd, lb):
         """the others come swimming in from the open sea, stop, and look at us too"""
         g = 1 - (1 - cl((T - t0) / .72)) ** 2.6; v = (1 - cl((T - t0) / .72)) ** 1.6
@@ -240,8 +258,8 @@ def the_reach(c, T):
             with W.relief(c, dark=.6) as R: fish(R, A_(o) + A_(((g - 1) * 4.6 + .05 * sn(T * 1.2 + sd), .05 * sn(T * 2. + sd))), s, 1, T * (1 + .0 * v) + sd, (.7 * v, 0.), .62 * ease((T - tFi - .42 - lb) / .16), bell((T - tFi - 1.02 - lb) / .18), -.25, 0., .30 + .9 * v, tilt=-.10 * bell((T - t0 - .45) / .6), h=.22, seed=330 + int(sd * 40))
     T > tIs0 and coast(c, ease((T - tIs0) / .34), lerp(1., .62, e2))
     if T < tW: one()
-    sea(c, T, tW, a=.95, out_=.30 * (1 - .4 * e2), between=[(p[1] - .72, one)] + ([(-1.95, lambda: side((-1.24, -1.30), 1.95, tFi - .74, 1., .10)), (-2.05, lambda: side((-3.86, -1.22), 1.95, tFi - .50, 2., .04))] if T > tFi - .76 else [])) if T >= tW else None
-    with W.relief(c) as R: house(R, C1, a=1 - .35 * e2)
+    sea(c, T, tW, a=.95, clear=[(p[0], p[1] - .5, 2.0, 1.9, 1 - ease((T - tW - .62) / .5))], between=[(p[1] - .72, one)] + ([(-1.95, lambda: side((-1.24, -1.30), 1.95, tFi - .74, 1., .10)), (-2.05, lambda: side((-3.86, -1.22), 1.95, tFi - .50, 2., .04))] if T > tFi - .76 else [])) if T >= tW else None
+    with W.relief(c) as R: house(R, C1, a=1 - .5 * e2)
     if tFoot - .6 < T < tW + 1.1: compass(c, f, l, hf, hl, nod)
     tFoot <= T < tFoot + 1.3 and c.shock(at_(c, C1), T - tFoot, .45)
 def at_(c, uv): q = W.px(c, [uv])[0][0]; return M.at(q[0], q[1])
@@ -273,7 +291,7 @@ def dome(c, T, hits, off=0., tilt=0., a=1., w=18, cut=43., bend=0.):
         P = P + C1; q = W.px(c, P)[0]; c.pen(q, mix(CARD, WH, a), w, 1, sd)
         for th, g in hits:
             x = T - th
-            if 0 <= x < 1.5: k = (arc < 2.3 * (1 - math.exp(-14 * x)) + .2); k.sum() > 4 and c.pen(q[k], mix(mix(CARD, WH, a), RED, min(1., 1.25 * g * math.exp(-2.1 * x))), w * 1.12, 1, sd)
+            if 0 <= x < .95: k = arc < 2.3 * (1 - math.exp(-14 * x)) * (1 - ease((x - .35) / .6)) + .02; k.sum() > 4 and c.pen(q[k], RED, w * 1.12 * (1 - .5 * ease((x - .6) / .35)), 1, sd)
     if off > .01 or tilt: line(90 + cut, 450 - cut, 130, 600); line(90 - cut, 90 + cut, 44, 604, off, tilt)
     else: line(-90, 270, 170, 600)
 def dust(c, T, hits, v0=TOPV, spread=1.3):
@@ -282,19 +300,19 @@ def dust(c, T, hits, v0=TOPV, spread=1.3):
     for i, (th, g) in enumerate(hits):
         x = T - th
         if not 0 < x < 1.15: continue
-        r = np.random.default_rng(40 + i); n = int(16 * g); u = r.normal(0, .36 * spread, n); y = -.25 * r.random(n) * x * 6 - 3.4 * x * x * (.6 + .8 * r.random(n)); u = u + u * x * .8; q, k = W.px(c, np.c_[u + C1[0], v0 + y - .05]); s = r.uniform(3.5, 9.5, n) * (k / 156.); C.append(np.c_[q, s / 2, q + (0, 6 + 26 * x), s / 2 * .6, r.uniform(.35, .9, n) * (1 - smooth((x - .55) / .6)), np.zeros(n)])
+        r = np.random.default_rng(40 + i); n = int(16 * g); u = r.normal(0, .36 * spread, n); y = -.25 * r.random(n) * x * 6 - 3.4 * x * x * (.6 + .8 * r.random(n)); u = u + u * x * .8; q, k = W.px(c, np.c_[u + C1[0], v0 + y - .05]); s = r.uniform(3.5, 9.5, n) * (k / 156.); C.append(np.c_[q, s / 2, q + (0, 4 + 10 * x), s / 2 * .6, r.uniform(.30, .75, n) * (1 - smooth((x - .30) / .45)), np.zeros(n)])
     if C: Q = np.concatenate(C); c._do(lambda im: lw.paint(im, Q, c.K, (205, 210, 212)))
 def tower(R, T, n, sq, o=C1, col=WH, w=14., p=1., seed=400, lit=None, gable=1., h=.18): return house(R, o, n, 1., h, col, w, p, sq=sq, seed=seed, lit=lit, gable=gable)
-def backdrop(c, T, sea_a=.45, road_a=.34, fishy=None, car=.6):
+def backdrop(c, T, sea_a=.45, road_a=.40, fishy=None):
     """the map behind the drawing, quieter"""
     glow = 0.
     for t0 in POPS:
         if t0 - .62 < T < t0: glow = glow + np.exp(-((REACH['pts'] - 9.5 * (1 - (T - t0 + .62) / .62)) / .8) ** 2) * (RAD < RR + 1.5)
-    keep = c.im.copy(); v = (1 - SEA) * np.where(RAD > RR, .55, 1.); W.roads(c, REACH, 99., ROADS, a=np.minimum(1, road_a * v + .9 * glow * (1 - SEA)), w=(4.5, 18.)); car > 0 and cars(c, T, car); coast(c, 1, .30 + .5 * sea_a, 10, False); sea(c, T, -99., a=sea_a, out_=.35, between=fishy); quiet(c, keep)
+    keep = c.im.copy(); W.roads(c, REACH, 99., ROADS, a=np.minimum(1, (road_a * focus(T, *W.pts.T) + .9 * glow) * (1 - SEA_IN)), w=(4.5, 18.)); coast(c, 1, .30 + .5 * sea_a, 10, False); sea(c, T, -99., a=sea_a, between=fishy); quiet(c, keep)
 def quiet(c, keep, y=1866, up=95, down=130, soft=120, k=.85):
     """what lies behind the caption steps back"""
     z = np.arange(c.im.shape[0], dtype=np.float32) / c.K - y; m = np.clip((z + up + soft) / soft, 0, 1) * np.clip((down + soft - z) / soft, 0, 1); j = np.nonzero(m > 0)[0]; m = (smooth(m) * k)[j, None, None].astype(np.float32); c.im[j] = (c.im[j] * (1 - m) + keep[j] * m).astype(np.uint8)
-def watcher(c, T, look, a=.85, o=(-2.62, 2.75), s=1.95, lid_=.0, **k):
+def watcher(c, T, look, a=.85, o=(-2.46, 2.75), s=1.85, lid_=.0, **k):
     def f():
         with W.relief(c, dark=.55) as R: fish(R, A_(o) + A_((.05 * sn(T * 1.2), .06 * sn(T * 2. + 1))), s, 1, T, look, lid_, bell(((T + 1.3) % 3.7 - .1) / .2), -.2, 0., .35, h=.22, a=a, w=12, **k)
     return [(o[1] - .55, f)]
@@ -306,9 +324,8 @@ def the_ceiling(c, T):
         top = RR + off; free = 5. + 2.55 * spring(T - tBo, .5, 11.); n = min(free, max(5., (top - ROOF - .06) / FL)); y = T - (tAg - .10); sq = 1 + .10 * damp(T - tBo, 2.2, 4.5) * (1 - ease((T - tAn) / .4)) if y < 0 else REST - .13 * math.exp(-6 * y) * math.cos(TAU * 2.4 * y)
         if y < 0: sq = min(sq, (top - .02) / (n * FL + ROOF))
     look = (.75, np.clip(.25 + .75 * cl((n - 1) / 4) + .4 * off, -1, 1)); backdrop(c, T, fishy=watcher(c, T, look))
-    dome(c, T, hits, off, tl)
+    dome(c, T, hits, off, tl); dust(c, T, hits); dust(c, T, [(tBo, 1.3)], spread=2.4)
     with W.relief(c) as R: tower(R, T, n, sq)
-    dust(c, T, hits); dust(c, T, [(tBo, 1.3)], spread=2.4)
     0 <= T - tBo < 1.3 and c.shock(at_(c, (0, TOPV)), T - tBo, .8)
     y = T - (tAg - .10); 0 <= y < 1.2 and c.shock(at_(c, (0, TOPV)), y, .5)
 
@@ -337,22 +354,25 @@ def horn(R, T, t0, t1, sq):
     for i in range(3): x = ((T - t0) * 2.6 + i / 3.) % 1.; R.line(f(ring((.55, 0), .62 + .85 * x, -31, 31, 18)), 11 * (1 - x) + 2, mix(CARD, WH, math.sin(pi * x)), seed=692 + i, cast=False)
 @scene(end('today') + .04, end('right') + .52)
 def three_pushes(c, T):
-    sq = REST + sum(push(T - th, g) for th, g in HITS2); m = ease((T - tGe + .1) / .5); fishy = watcher(c, T, (.75, 1. - .4 * cl(T - tHm)), o=(-2.62, 2.75)) if T < tGe - .1 else []
+    sq = REST + sum(push(T - th, g) for th, g in HITS2); m = ease((T - tGe + .1) / .5); fishy = watcher(c, T, (.75, 1. - .4 * cl(T - tHm)), o=(-2.46, 2.75)) if T < tGe - .1 else []
     if T >= tGe - .1:                                                      # the only market that is left
         k = [(-2.62, 3.45, 2.0, 0.), (-1.76, 1.58, 1.5, .28), (-3.80, 1.74, 1.45, .46)]
         for i, (u, v, sz, dl) in enumerate(k):
-            x = 1. if i == 0 else 1 - (1 - cl((T - tGe - dl) / .85)) ** 2.4; o0 = A_((-2.62, 2.75)) if i == 0 else A_((u - 5., v)); o = lerp(o0, A_((u, v)), ease((T - tGe + .1) / .7) if i == 0 else x); q = ease((T - tMa - .10 * i - .1) / .22)
+            x = 1. if i == 0 else 1 - (1 - cl((T - tGe - dl) / .85)) ** 2.4; o0 = A_((-2.46, 2.75)) if i == 0 else A_((u - 5., v)); o = lerp(o0, A_((u, v)), ease((T - tGe + .1) / .7) if i == 0 else x); q = ease((T - tMa - .10 * i - .1) / .22)
             fishy += [z for z in watcher(c, T + i, (.8 * (1 - q), .35 * (1 - q)), 1., tuple(o), sz, .62 * ease((T - tRi + .12 - .05 * i) / .16), seed=330 + 40 * i)]
-    backdrop(c, T, sea_a=.45 + .3 * m, fishy=fishy, car=.6 * (1 - m)); dome(c, T, HITS2)
+    backdrop(c, T, sea_a=.45 + .3 * m, fishy=fishy); dome(c, T, HITS2); dust(c, T, HITS2)
     with W.relief(c) as R: tower(R, T, 5, sq); T < tHm + .7 and crowd(R, T, tHi, tHm + .30, sq); tAd - .05 < T < tAm + 1. and horn(R, T, tAd - .04, tAm + .52, sq)
-    dust(c, T, HITS2); label5(c, T, tYP + .2, 1.62, 655) if T < tGe + 1 else None; mark10(c, T, t10 - .85, t10 - .06, a=1 - .5 * m)
+    label5(c, T, tYP + .2, 1.62, 655) if T < tGe + 1 else None; mark10(c, T, t10 - .85, t10 - .06, a=1 - .5 * m)
 # ================================================================ 6  another five on top
 LAND = tAn5 + .24
 @scene(SEG[8], SEG[10])
 def five_and_five(c, T):
     x = T - LAND; fall = 5.4 * cl(-x / .62) ** 1.9 if x < 0 else 0.; b = .13 * math.exp(-5 * x) * math.sin(TAU * 1.9 * x) * 1.6 if x > 0 else 0.; b = max(b, -.05); sq2 = 1.05 if x < 0 else 1 - .17 * math.exp(-7 * x) * math.cos(TAU * 2.3 * x); g = ease((T - tMi - .22) / .5); hit5 = bell((T - tF5 - .16) / .5); hit10 = bell((T - tTen + .05) / .6)
-    lit1 = lambda i, j: .55 * hit5 + .9 * cl(g * 11 - i); lit2 = lambda i, j: .9 * cl(g * 11 - 5 - i); col = mix(WH, GRN, g); backdrop(c, T, sea_a=.28, road_a=.26, fishy=watcher(c, T, (.75, .5 + .5 * cl((T - LAND + .5) * 3)), .6, lid_=0.), car=.4)
-    dome(c, T, [], a=.92, bend=b)
+    lit1 = lambda i, j: .55 * hit5 + .9 * cl(g * 11 - i); lit2 = lambda i, j: .9 * cl(g * 11 - 5 - i); col = mix(WH, GRN, g); backdrop(c, T, sea_a=.28, road_a=.26, fishy=watcher(c, T, (.75, .5 + .5 * cl((T - LAND + .5) * 3)), .6, lid_=0.))
+    dome(c, T, [], a=.92, bend=b); gp = ease((T - tTen + .12) / .85) * (1 - ease((x + .05) / .15))
+    if gp > .01:                                                           # what is missing up to ten: exactly five floors
+        o0 = A_((0., TOPV + .05)); B = even(A_([(-BW / 2, 0), (-BW / 2, 5 * FL), (0, 5 * FL + ROOF), (BW / 2, 5 * FL), (BW / 2, 0)]) + o0, 60); q = W.px(c, B)[0]; n = 27; o0 = lambda u: A_([np.interp(u * 59, np.arange(60), q[:, m]) for m in (0, 1)])
+        for i in range(n): u = (i + .25) / n; u < gp and c.pen(A_([o0(u), o0(u + .25 / n), o0(u + .5 / n)]), mix(CARD, WH, .50 + .40 * hit10), 10, 1, 660 + i, 0., .1)
     with W.relief(c) as R: tower(R, T, 5, REST - .06 * (math.exp(-7 * x) * math.cos(TAU * 2.6 * x) if x > 0 else 0.), col=col, lit=lit1)
     if x > -.64:
         with W.relief(c) as R: tower(R, T, 5, sq2, o=(0., TOPV + .03 + fall - b), col=col, lit=lit2, seed=1400)
@@ -395,9 +415,9 @@ def goes_home(c, T):
     return g
 @scene(SEG[10], SEG[12])
 def two_steps(c, T):
-    keep = c.im.copy(); w0 = 3. + 11 * max(0., T - TOFF - .1) ** 1.25; far = ease((T - tL25) / 1.2); m = np.where(MAIN, 1., 1 - .75 * far); v = (1 - SEA) * np.where(RAD > RR, lerp(.6, .8, far), 1.) * .60 * m; old = 1 - ease((T - TOFF) / .5); W.roads(c, REACH, 99., ROADS, a=.26 * old * (1 - SEA) * np.where(RAD > RR, .55, 1.), w=(4.5, 18.)) if old > .01 else None
-    W.roads(c, REACH, w0, ROADS, a=v, w=(4.5, 18.)); huts(c, T, w0, .85, .8); cars(c, T, .8 * (1 - .5 * far)); coast(c, 1, .62, 12, False); lk = (.95, .1 + .5 * bell((T - T1 + .5) / 1.2)) if T < tHit else (float(.5 - 1.0 * cl((T - tHit) / 1.)), float(.9 - 1.5 * cl((T - tHit - .45) / .6)))
-    sea(c, T, -99., a=lerp(.28, .75, 1 - old), out_=.4, between=watcher(c, T, lk, .95, (-2.55, .55), 2.3)); quiet(c, keep); circle(c, T, 0, TAU, 17); g = 0.
+    keep = c.im.copy(); w0 = 3. + 11 * max(0., T - TOFF - .1) ** 1.25; v = (1 - SEA_IN) * .60 * focus(T, *W.pts.T); old = 1 - ease((T - TOFF) / .5); W.roads(c, REACH, 99., ROADS, a=.40 * old * v, w=(4.5, 18.)) if old > .01 else None
+    W.roads(c, REACH, w0, ROADS, a=v, w=(4.5, 18.)); huts(c, T, w0, .85, (None, tSu - .10, tTo + .10)); coast(c, 1, .62, 12, False); lk = (.95, .1 + .5 * bell((T - T1 + .5) / 1.2)) if T < tHit else (float(.5 - 1.0 * cl((T - tHit) / 1.)), float(.9 - 1.5 * cl((T - tHit - .45) / .6)))
+    sea(c, T, -99., a=lerp(.28, .75, 1 - old), between=watcher(c, T, lk, .95, (-2.55, .55), 2.3)); quiet(c, keep); circle(c, T, 0, TAU, 17); g = 0.
     p = ease((T - tDo) / (tSu - tDo + .15)) * .5 + ease((T - tTo + .12) / .62) * .5; pay = ease((T - tBuy) / (tHit - tBuy)) if T > tBuy else 0.
     p > 0 and travel(c, p); 0 < p < 1 and bead(c, p, WH)
     if pay > 0: travel(c, pay, GRN, 21); pay < 1 and bead(c, pay, GRN, 32)
@@ -414,10 +434,10 @@ def two_steps(c, T):
 tC0, tC1 = tO2 + .10, tMl + .06
 @scene(tI2 - .12, END + 1)
 def second_circle(c, T):
-    keep = c.im.copy(); v = (1 - SEA) * np.where((RAD > RR) & (np.hypot(*(W.pts - C2).T) > RR), .55, 1.) * .55; W.roads(c, REACH, 99., ROADS, a=v * np.where(MAIN, 1., .25 + .75 * ease((T - tYo) / 1.)), w=(4.5, 18.)); huts(c, T, 99., .85, .8); cars(c, T, .5); coast(c, 1, .62, 12, False); e = ease((T - tYo + .1) / 1.); u = 1 - (1 - cl((T - tYo - .02) / 1.0)) ** 2.6; o = lerp(F0 + A_((-5.6, .25)), F0, u); lid_ = .60 * ease((T - tYo - 1.02) / .16)
+    keep = c.im.copy(); W.roads(c, REACH, 99., ROADS, a=.55 * (1 - SEA_IN) * focus(T, *W.pts.T), w=(4.5, 18.)); huts(c, T, 99., .85, (-9., -9., -9.)); coast(c, 1, .62, 12, False); e = ease((T - tYo + .1) / 1.); u = 1 - (1 - cl((T - tYo - .02) / 1.0)) ** 2.6; o = lerp(F0 + A_((-5.6, .25)), F0, u); lid_ = .60 * ease((T - tYo - 1.02) / .16)
     def king():
         with W.relief(c, dark=.6) as R: fish(R, o + (.0, .05 * sn(T * 2.)), 2.7, 1, T, (.8 * (1 - ease((T - tYo - .66) / .2)), 0.), lid_, bell((T - END + .40) / .2), -.1, 0., .35 + .6 * (1 - u), h=.3, crown=1.)
-    sea(c, T, -99., a=.8, out_=.4, between=[(o[1] - .72, king)] if T > tYo - .1 else []); quiet(c, keep, k=.85 * (1 - e))
+    sea(c, T, -99., a=.8, between=[(o[1] - .72, king)] if T > tYo - .1 else []); quiet(c, keep, k=.85 * (1 - e))
     pay = ease((T - tC1 - .06) / .95); travel(c, 1, GRN, 19); circle(c, T, 0, TAU, 17, mix(WH, GRN, ease((T - tC1 - .95) / .3))); f = seg(T, tC0, tC1 - tC0); f = smooth(f) * .35 + f * .65; a1 = pi - TAU * f
     if f > 0: q = W.px(c, ring(C2, RR, 180, 180 - 360 * f, max(8, int(150 * f))))[0]; c.pen(q, GRN, 19, 1, 602)
     if 0 < pay < 1: qx = 1 - pay; bead(c, qx, GRN, 34)

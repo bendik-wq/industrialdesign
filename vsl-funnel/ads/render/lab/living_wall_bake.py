@@ -88,10 +88,10 @@ def _quilt(im, x0, y0, x1, y1, bh=26, bd=16, reach=230):
         p = best[1]; k = np.broadcast_to(ramp, p.shape[:2] + (1,)).copy(); k[:10] *= np.linspace(0, 1, 10)[:, None, None] if y > y0 else 1.
         o = q[y:y + h, x0 - bd:x1 + bd]; q[y:y + h, x0 - bd:x1 + bd] = o * (1 - k) + p * k; y += bh
     return q
-def bake(name, im, seen, hor, ver, o, c, win, stone, turn, floor=None, joints=(), lamps=(), stripes=(), haze=(), foc=None, hi=.20, lo=.075):
+def bake(name, im, seen, hor, ver, o, c, win, stone, turn, floor=None, joints=(), lamps=(), stripes=(), haze=(), calm=(), foc=None, hi=.20, lo=.075):
     """im, seen = the sharp wall and where it is known. win = (u0, v0, u1, v1) how much wall is kept. stone = (u0, v0, u1, v1) the part that carries lines. turn = [(axis u, from u, to u, below v)] in this order: what is not known there is the slab mirrored at that joint;
     an axis of None continues every row past its own last known pixel, turned back on itself. joints = heights of level seams (no line is taken from there). lamps = [(u0, v0, u1, v1, du, dv)] mirror images of lamps and where to copy clean stone from; they go out with the light. stripes = boxes with
-    mirror images of doors and windows: out for good; haze = boxes that lie in the pale light of such a window. floor = below this height there is only darkness"""
+    mirror images of doors and windows: out for good; haze = boxes that lie in the pale light of such a window. calm = [(u0, v0, u1, v1, k)] places that stay too bright without the lamps. floor = below this height there is only darkness"""
     f, A, U, V, N = plane(hor, ver, o, c, foc); u0, v0, u1, v1 = win; w, h = round((u1 - u0) * PPU), round((v1 - v0) * PPU); T = np.array([[1 / PPU, 0, u0 + .5 / PPU], [0, -1 / PPU, v1 - .5 / PPU], [0, 0, 1]]); H = np.array([[f, 0, c[0]], [0, f, c[1]], [0, 0, 1.]]) @ np.c_[U, V, A] @ T
     day = cv2.warpPerspective(im, H, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP).astype(np.float32); seen = cv2.warpPerspective(np.uint8(seen > 0) * 255, H, (w, h), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP); seen = cv2.erode(cv2.morphologyEx(seen, cv2.MORPH_OPEN, np.ones((25, 25), np.uint8)), np.ones((15, 15), np.uint8)) > 0; X = lambda u: int(round((u - u0) * PPU)); Y = lambda v: int(round((v1 - v) * PPU))
     for a, b, d, e in stripes: day = _quilt(day, X(a), Y(e), X(d), Y(b))     # a narrow bar of light on the polish: patched with pieces of the same stone
@@ -104,6 +104,7 @@ def bake(name, im, seen, hor, ver, o, c, win, stone, turn, floor=None, joints=()
     # the stone without the veil of the lamps: what is brighter than the darkest things around it is light, not stone
     lamp = lamp > 0; k = seen & area & ~lamp; s = 4; z = cv2.resize(np.where(k[..., None], day, 255).astype(np.uint8), (w // s, h // s), interpolation=cv2.INTER_AREA); low = cv2.GaussianBlur(cv2.erode(z, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 9); veil = np.minimum(cv2.resize(low, (w, h), interpolation=cv2.INTER_LINEAR), 150); night = np.clip((day - veil * .92) * (1 + veil / 255 * .9), 0, 255); far = cv2.GaussianBlur(np.where(k, night.max(2), 0).astype(np.float32), (0, 0), 90) / (cv2.GaussianBlur(k.astype(np.float32), (0, 0), 90) + .02); night = night * np.clip(np.median(far[k]) / (far + 4), .6, 1.7)[..., None] * area[..., None]
     for a, b, d, e, du, dv in lamps: x0, x1, y0, y1 = X(a) - 30, X(d) + 30, Y(e) - 30, Y(b) + 30; q = cv2.GaussianBlur(np.float32(cv2.dilate(np.uint8(lamp[y0:y1, x0:x1]), np.ones((21, 21), np.uint8))), (0, 0), 7)[..., None]; j, i = int(round(du * PPU)), -int(round(dv * PPU)); night[y0:y1, x0:x1] = night[y0:y1, x0:x1] * (1 - q) + night[y0 + i:y1 + i, x0 + j:x1 + j] * q
+    for a, b, d, e, z in calm: m = np.zeros((h, w), np.float32); m[Y(e):Y(b), X(a):X(d)] = 1; night *= 1 - (1 - z) * cv2.GaussianBlur(m, (0, 0), 22)[..., None]
     k = seen & area
     for v in joints: k[Y(v) - 9:Y(v) + 9] = False
     y = np.arange(h); g = np.clip((y - Y(stone[1])) / 6. + .5, 0, 1)[:, None, None]; night = night * (1 - g) + np.clip(day - 12, 0, 255) * .8 * g      # below the stone: the ledge as it is

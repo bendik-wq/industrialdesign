@@ -3,7 +3,7 @@ Marble veins, brick joints, cracks, wood grain, floor tiles: whatever light line
 pen lines lie on it to the pixel, and a line can let go of the stone, throw a shadow on it, be mirrored in its polish and swing into another drawing.
     W = lw.Wall('fish')                                   the baked wall (longform/sims/living_wall_fish.py)
     W.cam = lambda T: dict(at=(u, v), to=(x, y), k=156)   its own camera: wall point (u, v) stands at canvas pixel (x, y), 1 unit is k pixels. on=0..1 comes from the wall as filmed to the wall square behind him (he stays as he is: dolly zoom)
-    W.light = lambda T: dict(day=, amb=, runs=[...], pools=[...])       what the stone does at reel second T; None = the footage is left alone
+    W.light = lambda T: dict(day=, amb=, runs=[...], pools=[...], sat=.35, focus=f(u, v))   what the stone does at reel second T (sat = how much of its own colour it keeps, focus = how bright which place is); None = the footage is left alone
     A = W.spread((u, v))                                  how far every spot is from (u, v) for somebody who may only walk on the lines. runs=[dict(A=A, x=reach, ...)] lights the stone, W.roads(c, A, reach) lays the pen on it, W.route(a, b) is the way from a to b
     with W.relief(c) as R: R.line(P, w, col); R.fill(P)   things that stand on the wall, P = (n, 3) points (u, v, h)
 COORDINATES  u right along the wall, v up the wall, h off the wall toward the lens. 1 unit = 100 pixels of the 4K picture. All functions of time are pure: any frame can be drawn alone."""
@@ -13,6 +13,7 @@ import cv2, numpy as np
 from numba import njit
 import motion as M
 from motion import WH, GRN, RED, CARD, cl, ease, lerp, mix
+CHALK = (247, 243, 238)                                                     # what a line of the stone turns into when it is lit: the white of the marker, a touch cooler. Never the tan of the stone
 LF = M.LF; PPU = 100; REF, PAD = 576, (400, 200)                           # reference frame of the baked wall and how far it was continued (living_wall_bake.gather)
 @njit(cache=True, fastmath=True)
 def _caps(A, C, n, K):
@@ -36,6 +37,7 @@ def paint(im, C, K, col=WH, amount=1.):
     A = np.zeros(im.shape[:2], np.float32); _caps(A, np.ascontiguousarray(C, np.float64), len(C), K); y = np.nonzero(A.max(1) > .004)[0]
     if len(y): y0, y1 = y[0], y[-1] + 1; m = (A[y0:y1] * amount)[..., None]; im[y0:y1] = (im[y0:y1] * (1 - m) + np.float32(col) * m + .5).astype(np.uint8)
 smooth = lambda x: (lambda x: x * x * (3 - 2 * x))(np.clip(x, 0, 1))
+def _tone(sat, cool): L = np.float32((.114, .587, .299)); return np.float32(np.diag((1 + cool, 1., 1 - cool)) @ ((1 - sat) * np.tile(L, (3, 1)) + sat * np.eye(3)))
 class Wall:
     def __init__(s, name):
         d = np.load(f'{LF}/sims/lw_{name}.npz'); s.name = name; s.d = {k: d[k] for k in d.files}; s.u0, s.v0, s.u1, s.v1 = s.d['win']; s.mips = {}; s.cam = s.light = None; s.under = []; s._a = {}; st = s.d['start']; s.pts, s.width = s.d['pts'], s.d['width']; s.power = np.repeat(s.d['power'], np.diff(st)); s.brk = np.zeros(len(s.pts), bool); s.brk[st[:-1]] = True; s.id = np.repeat(np.arange(len(st) - 1), np.diff(st)); s.len = np.array([np.hypot(*np.diff(s.pts[a:b], axis=0).T).sum() for a, b in zip(st, st[1:])]); s.tag = str(int(os.path.getmtime(f'{LF}/sims/lw_{name}.npz')))
@@ -83,13 +85,16 @@ class Wall:
         L = np.full((h // 8, w // 8), 1. - q.get('dark', 0.), np.float32); yy, xx = np.mgrid[0:h // 8, 0:w // 8].astype(np.float32) * (8 / K)
         for u, v, r, a in q.get('pools', ()): (a_, b_), kk = (lambda z: (z[0][0], z[1][0]))(s.px(T, [(u, v)])); L += a * np.exp(-((xx - a_) ** 2 + (yy - b_) ** 2) / (2 * (r * kk) ** 2))
         if q.get('fall'): y0, y1, to = q['fall']; L *= 1 - (1 - to) * smooth((yy - y0) / (y1 - y0))
-        im = im * cv2.resize(L, (w, h), interpolation=cv2.INTER_LINEAR)[..., None]
+        F_ = 1.
+        if q.get('focus'):                                                 # one place to look at: focus(u, v) = how bright the wall is there
+            G = np.linalg.inv(np.diag([K, K, 1.]) @ s.P(T)[:, [0, 1, 3]]); X = np.stack([xx * K, yy * K, np.ones_like(xx)], -1) @ G.T; F_ = np.float32(q['focus'](X[..., 0] / X[..., 2], X[..., 1] / X[..., 2])); L = L * F_; F_ = cv2.resize(F_, (w, h), interpolation=cv2.INTER_LINEAR)
+        im = im * cv2.resize(np.float32(L), (w, h), interpolation=cv2.INTER_LINEAR)[..., None]; e = float(smooth(on)); im = cv2.transform(np.float32(im), _tone(lerp(1., q.get('sat', .35), e), .03 * e))       # the stone keeps only a breath of its own colour
         for r in q.get('runs', ()):                                        # the light itself: a bright head, a long tail, what stays
             A8, top = r['A']['map'], r['A']['top']; d = np.arange(256) / 255. * top; z = r['x'] - d; head, tail, keep = r.get('head', 1.), r.get('tail', 2.2), r.get('keep', .3); t = np.where(z > 0, smooth(z / .35) * (keep + (head - keep) * np.exp(-np.maximum(z, 0) / tail)), 0.) * r.get('a', 1.); t[-1] = 0
             if r.get('band'): t = np.exp(-(z / r['band']) ** 2) * r.get('a', 1.); t[-1] = 0       # one wave of light at distance x, going either way
             if r.get('till') is not None: t = t * (1 - smooth((r['till'] - d) / 1.2))
             if t.max() < .01: continue
-            g = cv2.multiply(cv2.LUT(A8, np.uint8(np.clip(t, 0, 1) * 255)), half, scale=1 / 255.); g = g if r.get('mask') is None else cv2.multiply(g, r['mask'], scale=1 / 255.); g = cv2.warpPerspective(g, s._H(T, K, 2), (w, h), flags=cv2.INTER_LINEAR).astype(np.float32) / 255; bloom = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (w // 4, h // 4), interpolation=cv2.INTER_AREA), (0, 0), 16 * K), (w, h), interpolation=cv2.INTER_LINEAR); im = im * (1 - np.minimum(1, g * 1.1))[..., None] + (g * 1.02 + bloom * r.get('bloom', .55))[..., None] * np.float32(r.get('col', WH))
+            g = cv2.multiply(cv2.LUT(A8, np.uint8(np.clip(t, 0, 1) * 255)), half, scale=1 / 255.); g = g if r.get('mask') is None else cv2.multiply(g, r['mask'], scale=1 / 255.); g = cv2.warpPerspective(g, s._H(T, K, 2), (w, h), flags=cv2.INTER_LINEAR).astype(np.float32) / 255 * F_; bloom = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (w // 4, h // 4), interpolation=cv2.INTER_AREA), (0, 0), 16 * K), (w, h), interpolation=cv2.INTER_LINEAR); im = im * (1 - np.minimum(1, g * 1.1))[..., None] + (g * 1.02 + bloom * r.get('bloom', .55))[..., None] * np.float32(r.get('col', CHALK))
         if on < 1:                                                         # beside the stone there is the rest of the room; it goes out while the wall comes up
             e = float(smooth(on)); r = warp(s._a.get('plate') if 'plate' in s._a else (s._plate(T, K), s._a['plate'])[1], s._plate(T, K)).astype(np.float32) * (day + (1 - day) * .10); m_ = np.zeros((s.d['day'].shape[0] // 8, s.d['day'].shape[1] // 8), np.float32); X = lambda u: int((u - s.u0) * PPU / 8); Y = lambda v: int((s.v1 - v) * PPU / 8); m_[Y(10.9):, :] = e; m_[Y(10.9):Y(-3.4), :X(14.9)] = 1; m_ = warp(cv2.GaussianBlur(m_, (0, 0), 1.2), s._H(T, K, 8), cv2.BORDER_REPLICATE)[..., None]; im = r * (1 - m_) + im * m_; a = float(smooth(on / .12)); im = bg * (1 - a) + im * a if a < 1 else im
         return (im.clip(0, 255) + .5).astype(np.uint8)
@@ -122,7 +127,7 @@ class Wall:
         p, L, e = s.d['power'], s.len, s.d['ends']; n = len(s.d['nodes']); m = (p > lo) & (L > least)
         for _ in range(3): on = np.zeros(n, bool); on[e[m].ravel()] = True; m = m | (on[e[:, 0]] & on[e[:, 1]] & (L < join) & (p > lo * .55))
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; _, g = connected_components(coo_matrix((np.ones(m.sum()), (e[m, 0], e[m, 1])), shape=(n, n)), directed=False); T = np.bincount(g[e[m, 0]], L[m], minlength=n); m = m & (T[g[e[:, 0]]] > alone); m = m[s.id]; return m if inside is None else m & inside(s.pts)
-    def roads(s, c, A, x, sel, a=1., w=(7., 17.), col=WH, till=None, late=.5, fade=None):
+    def roads(s, c, A, x, sel, a=1., w=(7., 17.), col=CHALK, till=None, late=.5, fade=None):
         """the pen on the veins: everything of sel (from pick) that lies nearer than x. w = thinnest and widest line in canvas pixels, a = how bright (number or one value per point)"""
         d = A['pts']; vis = smooth((x - late - d) / .7) * sel
         if till is not None: vis = vis * (1 - smooth((till - d) / .9))
