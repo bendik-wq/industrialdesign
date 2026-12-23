@@ -1,6 +1,6 @@
 # physics: matter that behaves, drawn with a marker
 
-One solver (`physics_core.c`, under 100 long lines, built by itself with gcc the first time) moves ropes, stacks, soft bodies, paper and liquid, and lets them all push each other. His real outline is one of the things they touch. The eight bakes of the reel take 0.4 to 4 seconds each on the busy machine, so you design by trying, not by waiting. Worked example: `../longform/sims/physics_ghosted.py` (eight bakes) and `../reels_motion/r_ghosted.py` (ten shots).
+One solver (`physics_core.c`, under 100 long lines, built by itself with gcc the first time) moves ropes, stacks, soft bodies, paper and liquid, and lets them all push each other. His real outline is one of the things they touch. The eight bakes of the reel take 0.4 to 4 seconds each on the busy machine, so you design by trying, not by waiting. Worked example: `../longform/sims/physics_ghosted.py` (eight bakes) and `../reels_motion/r_ghosted.py` (ten scenes).
 
 ```python
 w = World(g=20)                                     # units a second squared
@@ -16,7 +16,7 @@ k = take('ph_name'); rope_ink(c, k.at(t)[k.rope(0)]); flock(c, k.pose(t), k.kind
 |---|---|---|
 | **He is solid** `World.man`, `outlines` | his matte becomes a distance field for every frame, in the picture as framed; things land on his hair, bounce, slide down to his shoulders. Never over his face: they stop at his outline and are drawn behind him | bake only (0.02 s a frame) |
 | **Cable with real tension** `World.rope` | every span solved together, end to end (tridiagonal), so a tug at one end arrives at the other as a wave, and it can carry forty things. Pay out or pull in by changing `w.rl` | 1 stroke |
-| **Casting the take** `cast` | the same stunt is shot 70 to 220 times with small changes, the best is kept. Three calls land on his head at 9.79, 10.21 and 10.84 s; the words "so", "yeah", "f*cked" start at 9.80, 10.22, 10.86. True physics that hits its mark | bake only |
+| **Casting the take** `cast` | the same stunt is shot 40 to 220 times with small changes, the best is kept. Three calls land on his head at 9.79, 10.21 and 10.84 s; the words "so", "yeah", "f*cked" start at 9.80, 10.22, 10.86. True physics that hits its mark | bake only |
 | **A stack that lies still** `calm` + `sleep` | particle stacks tremble. Every track is averaged with its neighbours in time, but only with those it agrees with, so rest is still and hits stay sharp. Median shake of things at rest went from about 2 px to 0.1-0.2 px a frame | bake only |
 | **Rubber** cluster with `k=.002` + links + area, `skin` | squashes to 40 %, overshoots to 115 %, settles; the drawing is carried by the lattice | 3 strokes |
 | **Paper** `World.sheet`, `letter` | bends over an edge, droops, glides on air, lies on other paper; edge and flap drawn on the bent surface | 2.7 ms a letter |
@@ -27,28 +27,34 @@ k = take('ph_name'); rope_ink(c, k.at(t)[k.rope(0)]); flock(c, k.pose(t), k.kind
 
 ## Rules learned
 - **Design the cause, bake the effect.** The weight on the line tips the shop, the snap throws the pile up, the pile comes down on the owner. Cause and effect across a cut needs no transition.
-- **Grey what has settled** (0.45 to 1 s after landing). It is the difference between a rich pile and a mess.
-- **Start everything outside the picture.** The top edge is z = 9.6, not 7.6.
+- **Pull on something and what is tied to it must come closer.** My first last shot turned the wheel the wrong way. Turned round, he pulls and the owner's shop slides in: a better ending than the one I had drawn.
+- **Stop adding, let it give.** About 25 things on the line; after that every "more" lets the line drop a step and tips the shop further, until it goes over its ledge.
+- **Time has to tick.** Moons going over were pretty and nobody saw them. 1, 2, 3 MONTHS, one per swing of the dead line, everything else grey and still, then the snap.
+- **Grey what has settled** (0.45 to 1 s after landing). It is the difference between a rich pile and a mess. Whatever passes behind the caption goes almost dark (`flock` in the reel file).
+- **A small thing needs its sign inside.** A phone 90 pixels high is an empty box; with a filled handset on it, it is a call.
+- **Start everything outside the picture.** The top edge is z = 9.6, not 7.6. At smaller camera sizes his shoulder sinks: carry lines on below it.
 - **Pre-roll 0.8 s** (`PRE`) so a cable hangs still in the first frame. Turn `man()` on only after the pre-roll: before the cut he may be in close-up and would shove everything away.
 - Limit falling speed with `maxv` 9 to 10. Faster looks violent and strobes.
-- If a thing must do an exact squash or path, drive it (`w.pin`) and let the rest react. A heavy free block just balanced on the rubber call instead of flattening it.
-- Hard cuts between him close in daylight and wide in the dark set: he plays both people. `WIDES` in the reel file sets light, camera and ink from one list.
-- A stack is chaotic: rounding the winning take to four decimals lost it. The winners are stored in full in the bake file (`WON`). After changing words or sizes run it with `FRESH=1`, then check the landings.
+- If a thing must do an exact squash or path, drive it (`w.pin`) and let the rest react. Slam before the word, spring back ON the word "resilient".
+- Hard cuts between him close in daylight and wide in the dark set: he plays both people. `WIDES` in the reel file sets light, camera and ink from one list. Inside a long dark stretch his size changes on the jump cuts.
+- `pinch()` and `outline_field()` read the camera: register every `cam()` before anything measures him.
+- A stack is chaotic: rounding the winning take to four decimals lost it. The winners are stored in full in the bake file (`WON`); from a clean checkout the bakes come out identical. After changing words or sizes run it with `FRESH=1`, then check the landings.
 - `cast` alone got two of three landings; the last tenths came from correcting each throw by its own error, which only works once the three no longer hit each other (own depth lanes).
 
 ## Tried and dropped
-- 130 things in the pile, all white: a mess. About 60, with the settled ones grey.
-- A counter ticking 1 to 17: flicker. 7 and 17 are written on the word.
+- 130 things in the pile, all white: a mess. Then 56, still too many (retention lane). Now 25.
+- Three crescent moons for three months: see above.
+- A counter ticking 1 to 17: flicker. The picture says 7 TO 17 TIMES on his words and the caption is muted.
 - A camera whip from the pile to the head: things on his shoulders flew up through the picture. The shop going over its ledge clears the frame by itself, and is funnier.
 - Nineteen letters through the slot at once: they jam into one white lump. Thirteen, fanned out.
-- Free block on the rubber call (see above).
+- A heavy free block on the rubber call: it balanced on it instead of flattening it.
+- Two calls riding over the wheel in the last shot: too fast to follow, and one thing too many.
 
 ## Thought about, not built
 - Liquid rising in a head for "7 to 17 times" (seventeen calls can be counted, a level cannot); the cable draped over his hair (would read as a white outline round him); fracture along drawn cracks (links can tear with `tear=`, but nothing here needed it, so it is unproven); Blender for any of this (this solver was quick enough). Flocks, magnets and folding are not covered by this lane yet.
 
 ## What the checkers say about this reel
-- `flow_meter.py`: average 34 as printed. Most of that is ink that appears or leaves on the hard cuts between wide and close, which it counts as pops. Leaving out only those events (my own count, not a mode of the meter), the shots score 48 to 100, about 82 on average: still just under the 85 it asks for. Weakest: `owner_buried` (48), `ghosted` (66) and `pile_on` (74), because many things fall separately at once.
-- `vert.py check`: nothing on his face, 4 to 17 ms a frame. Not clean: things falling in from above cross the phone's top bar, and up to 16 % of the caption strip has ink behind it for a moment in the last five shots (window frame, falling call, floor line).
+CHECKERS
 
 ## Needs from the engine
 - `flow_meter.py`: do not count ink that changes on a clip boundary where the camera cuts too (it already skips those for the camera).

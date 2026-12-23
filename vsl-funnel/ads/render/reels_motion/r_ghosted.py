@@ -27,7 +27,7 @@ LET, SNAP, S7 = W_('getting', S6) - .16, W_('well', S6) + .02, W_("you've", S6) 
 HARD = ((W_('people', S8) + .08, W_('that', S8) + .04), (W_('you are', S8c) + .02, W_('resilient', S8c) + .03), (W_("you're", S8c) - .02, W_('persistent', S8c) + .04))      # GO AWAY comes down ... and the call springs back on the word
 OFF = W_('off', S8c) - .02; S9 = W_("don't", S8c) - .10
 POST = [W_('emails', S8c) - .34, W_('emails', S8c) + .10, W_('keep', S8c) - .16] + [lerp(W_('keep', S8c), W_('through', S8c) - .26, (i / 10) ** .85) for i in range(1, 11)]; SLOT = (.35, 5.55, 1.2); DOOR_Z = 2.3; DROP = W_('gets', S10) - .28                      # (set again below, from his hand)
-OWN, OWN_S, OWN_HR = A((.2, .6, 2.2)), 1.5, .5; OWN_R = OWN_HR * OWN_S; OWN_HEAD = OWN + (0, 0, (2.02 + OWN_HR + .04) * OWN_S)
+OWN, OWN_S, OWN_HR = A((.2, .6, 2.38)), 1.45, .5; OWN_R = OWN_HR * OWN_S; OWN_HEAD = OWN + (0, 0, (2.02 + OWN_HR + .04) * OWN_S)
 # ---------------------------------------------------------------- hard cuts: dark set <-> daylight on the frame of the cut, ink with it
 WIDES = [(-9., CUTQ), (A2, CUT1), (S3, S3b), (S4, S5b), (S5c, S6b), (S8, S9c), (S10, 999.)]
 M.lit = lambda T: 1. if any(a - .012 <= T < b - .012 for a, b in WIDES) else 0.
@@ -186,7 +186,7 @@ def ringing(T):
     return max(ease((T - a) / .22) * (1 - ease((T - b + .20) / .22)) for a, b in RING)
 @scene(S8, S9 + .52, fine=4)
 def resilient(c, t):
-    k = take('ph_soft'); u = t + PRE; X = k.at(u); a, nx, nz = (int(v) for v in k.more['soft']); T = c.T; ok = ease(seg(T, HARD[2][1] + .04, .22)); off = ease(seg(T, OFF, .12)); r = ringing(T); P.rope_ink(c, X[k.rope(0)], mix(GRN, G, off), 17); L = X[a:a + nx * nz] + (.05 * r * max(0, math.sin(T * 9.5)) * math.sin(T * 60), 0, 0); q = [P.skin(L, nx, nz, z) for z in PH]; col = mix(mix(WH, GRN, ok), G, off)
+    k = take('ph_soft'); u = t + PRE; X = k.at(u); a, nx, nz = (int(v) for v in k.more['soft']); T = c.T; ok = ease(seg(T, HARD[2][1] + .04, .22)); off = ease(seg(T, OFF, .12)); r = ringing(T); out_ = .80 * ease(seg(T, OFF + .24, .26)); P.rope_ink(c, X[k.rope(0)], mix(mix(GRN, G, off), CARD, out_), 17); L = X[a:a + nx * nz] + (.05 * r * max(0, math.sin(T * 9.5)) * math.sin(T * 60), 0, 0); q = [P.skin(L, nx, nz, z) for z in PH]; col = mix(mix(mix(WH, GRN, ok), G, off), CARD, out_)      # switched off: the light goes out of it as it drops behind him
     c.fill(c.px(q[0]), mix(CARD, GRN, .22 * ok * (1 - off))); ok > 0 and c.glow(L.mean(0), 4, GRN, .35 * ok * (1 - off)); c.fill(c.px(q[1]), col); c.path(q[0], col, 18, seed=0); c.path(q[2], col, 14, seed=2)
     if r > .004:
         m = L.mean(0)
