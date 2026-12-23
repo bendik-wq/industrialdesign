@@ -2,6 +2,7 @@
 import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../../reels_motion']
 import math, numpy as np, vert as V; V.load('ghosted')
 import physics as P, r_ghosted as G; from physics import A, World, Peg; from motion import ease, seg, F
+KS = .002                                                                  # how strongly the rubber call remembers its shape, per small step
 def machine(w, slack, tie=None, hand=None, gap=.1):
     """his hand, over the wheel, to the shop -> the rope, laid the way it would hang"""
     C, R = G.WC, G.WR + .055; arc = [C + R * A((math.cos(a), 0, math.sin(a))) for a in np.linspace(math.pi, math.pi * .5, 14)]; tie, hand = tie or (lambda t: G.TIE), hand or (lambda t: G.HANDP); r = w.rope([hand(0.)] + arc + list(P.hang(arc[-1], tie(0.), slack, 40)[1:]), gap); w.pin(r['ids'][0], hand); w.pin(r['ids'][-1], tie); w.capsule(C, C + (0, .001, 0), G.WR, mu=.02, e=0); return r
@@ -81,19 +82,49 @@ def owner():
     a, b = T(G.W_('past', G.S6)) - .4, T(G.S6b) - .35; rain(w, g, np.sort(g.uniform(a, b, 36)), g.uniform(-4.9, 4.9, 36), [K[i] for i in g.integers(0, 3, 36)], size=Z, z=9., v=-7, mu=.6)
     w.run(G.S6b - o + .3); w.save('ph_owner'); return w
 def soft():
-    """GO AWAY lands on the call; the call folds up and springs back. rubber = the same solver with weak shape memory"""
-    o = G.S8 - G.PRE; T = lambda a: a - o; w = World(g=22, drag=.25, sub=40); r = w.rope(P.hang((-5.6, .6, 4.3), (5.6, .6, 4.3), 1.01, 60), .1, r=.06, mass=.9); w.pin(r['ids'][0], lambda t: (-5.6, .6, 4.3)); w.pin(r['ids'][-1], lambda t: (5.6, .6, 4.3))
-    nx, nz, sx, sz = 5, 8, 1.24, 2.3; gid = w.group(); I = A([[w.add(((i / (nx - 1) - .5) * sx, .6, 4.55 + j / (nz - 1) * sz), .17, .35, gid, mu=.9) for j in range(nz)] for i in range(nx)]); R = A([w.p['x'][i] for i in I.ravel()]); w.cl.append(dict(ids=list(I.ravel()), r=R - R.mean(0), k=.030)); w.meta['soft'] = int(I[0, 0]); w.areas.append((list(I[:, 0]) + list(I[-1, 1:]) + list(I[-2::-1, -1]) + list(I[0, -2:0:-1]), sx * sz, 2e-6))
+    """GO AWAY lands on the call; the call folds up and springs back. rubber = the same solver with weak shape memory. Then the owner lets go of the line"""
+    o = G.S8 - G.PRE; T = lambda a: a - o; w = World(g=22, drag=.25, sub=40); Z0 = 4.5; r = w.rope(P.hang((-5.7, .6, Z0), (5.7, .6, Z0), 1.004, 60), .1, r=.06, mass=1.2); off = T(G.OFF); w.pin(r['ids'][0], lambda t: (-5.7, .6, Z0)); w.pin(r['ids'][-1], lambda t: (5.7 - 5 * max(0, t - off) ** 2, .6, Z0 - 13 * max(0, t - off) ** 2))
+    nx, nz, sx, sz = 5, 8, 1.3, 2.4; gid = w.group(); I = A([[w.add(((i / (nx - 1) - .5) * sx, .6, Z0 + .22 + j / (nz - 1) * sz), .17, .35, gid, mu=.9) for j in range(nz)] for i in range(nx)]); R = A([w.p['x'][i] for i in I.ravel()]); w.cl.append(dict(ids=list(I.ravel()), r=R - R.mean(0), k=KS)); w.meta['soft'] = int(I[0, 0]); w.areas.append((list(I[:, 0]) + list(I[-1, 1:]) + list(I[-2::-1, -1]) + list(I[0, -2:0:-1]), sx * sz, 1e-5))
     for i in range(nx):
         for j in range(nz):
             for a, b in ((1, 0), (0, 1), (1, 1), (1, -1)):
-                if i + a < nx and 0 <= j + b < nz: w.link(I[i, j], I[i + a, j + b], 4e-5)
-    B = [w.body('slab', (x, .6, 9.6), 1., ang=an, t0=T(a) - .30, v=(0, 0, -9), mass=4.2, mu=.5) for a, x, an in ((G.HARD[0], .05, .05), (G.HARD[1], -.05, -.06))]; foot = [w.link(I[i, 0], r['ids'][len(r['ids']) // 2 - 6 + 3 * i], 1e-6) for i in range(nx)]
+                if i + a < nx and 0 <= j + b < nz: w.link(I[i, j], I[i + a, j + b], 5e-4)
+    B = [w.body('slab', (0, .6, 9.6), 1., t0=T(a) - .50, mass=5., mu=.9) for a in G.HARD]; mid = len(r['ids']) // 2; foot = [w.link(I[i, 0], r['ids'][mid - 6 + 3 * i], 1e-6) for i in range(nx)]; R0 = w.cl[1]['r']
+    def slab(t, a, side):
+        """falls, hits, presses the call flat, trembles, and is thrown off"""
+        x = t - T(a); top, low = Z0 + 2.95, Z0 + 1.22; an = 0.; X_ = 0.; y = .6
+        if x < -.06: z = top + .3 + 9 * (-.06 - x) + 11 * (-.06 - x) ** 2
+        elif x < .10: u = (x + .06) / .16; z = top + .3 - (top + .3 - low) * (1 - (1 - u) ** 2.2)
+        elif x < .34: z = low + .10 * ease(seg(x, .16, .18)) + .02 * math.sin(x * 120)
+        else: u = x - .34; z = low + .10 + 17 * u - 11 * u * u; an = side * 5.5 * u; X_ = side * 4.6 * u; y = .6 - .45 * min(1, u / .12)
+        return A((X_, y, z)), an
+    for b, a, side in zip(B, G.HARD, (1, -1)):
+        for i, q in zip(b, R0):
+            def fn(t, q=q, a=a, side=side): c, an = slab(t, a, side); return c + A((q[0] * math.cos(an) - q[2] * math.sin(an), 0, q[0] * math.sin(an) + q[2] * math.cos(an)))
+            w.pin(i, fn)
+    each = None
+    w.run(G.S9 - o + .5, each); w.save('ph_soft', soft=A([w.meta['soft'], nx, nz])); X = w.X[:, w.meta['soft']:w.meta['soft'] + nx * nz]; h = X[:, :, 2].max(1) - X[:, :, 2].min(1); print('height of the call', np.round(h[int(T(G.HARD[0] - .1) * F):][:26:2], 2)); return w
+def post():
+    """letters pushed through a slot in the owner's door: real bent paper that droops, slides out, glides and piles up"""
+    g = np.random.default_rng(21); o = G.S9; T = lambda a: a - o; w = World(g=14, drag=.35, sub=30, maxv=18); SX, SZ, Y = G.SLOT; w.plane((0, 0, G.DOOR_Z), (0, 0, 1), mu=.7); w.box((SX, Y + .15, SZ - .10 - 2.), (8, .3, 4.), mu=.12, r=.02); w.box((SX, Y + .15, SZ + .16 + 1.5), (8, .3, 3.), mu=.12, r=.02)
+    for s in (-1, 1): w.box((SX + s * 1.75, Y + .15, SZ), (1.8, .3, .6), mu=.1)
+    nu, nv, sx, sy = 5, 4, 1.42, .98; S = []
+    for k, a in enumerate(G.POST):
+        x = SX + g.uniform(-.12, .12); q = g.uniform(-.10, .10); vy = -g.uniform(3.4, 4.6) - (k > 3) * g.uniform(1.0, 4.0); dl = (sy + .55) / -vy
+        S.append((w.sheet(lambda u, v, x=x, q=q: (x + (u - .5) * sx + (v - .5) * q, Y + .55 + (v) * sy, SZ + .03), nu, nv, r=.085, mass=.22, bend=6e-5, t0=max(0, T(a) - dl), v=(g.uniform(-1.6, 1.6), vy, 0), mu=.45), T(a) - dl, vy))
     def each(w, t):
-        for b, a in zip(B, G.HARD):
-            x = t - T(a)
-            if .26 < x < .26 + 1.5 / F: w.v[b] += ((2.6 if a == G.HARD[0] else -2.8), 0, 13.); m = w.x[b].mean(0); q = w.x[b] - m; w.v[b] += np.stack([-q[:, 2], 0 * q[:, 0], q[:, 0]], 1) * (-3.2 if a == G.HARD[0] else 3.4); w.x[b, 1] -= .4
-    w.run(G.S8b - o + .4, each); w.save('ph_soft', soft=A([w.meta['soft'], nx, nz])); return w
+        for I, a, vy in S:
+            if a <= t:
+                J = I.ravel(); b = w.x[J, 1] > Y - .05; w.grp[J] = 7000 if w.x[J, 1].max() > Y - .45 else 100 + J[0]                                # letters pass each other in the slot, and become solid to each other once they are out
+                if b.any() and t < a + .8: w.v[J[b], 1] = np.minimum(w.v[J[b], 1], vy); w.v[J[b], 2] *= .3                                        # the hand behind the door keeps pushing until it is through
+    w.wind = np.zeros(3); w.run(G.S9b - o + .4, each); w.save('ph_post'); return w
+def grease():
+    """one drop: falls, hits the hub, runs round it"""
+    C, R = (0., .6, 0.), G.WR; o = G.DROP; w = World(g=9, drag=.4, sub=12, maxv=9); w.fl.update(h=.115, k=30., vis=.10, coh=.35); d = .062; g = np.random.default_rng(1)
+    P_ = [(x, 0, z + 2.35) for x in np.arange(-.3, .31, d) for z in np.arange(-.3, .55, d) if x * x + z * z < .055 or (0 < z < .5 and abs(x) < .23 * (1 - z / .5) ** 1.2)]; ids = w.fluid(P_, r=.03); w.capsule(C, A(C) + (0, .001, 0), R * .19 + .05, mu=.0, e=0)
+    def each(w, t):
+        x = w.x[ids]; q = -x * (1, 0, 1); l = np.linalg.norm(q, axis=1) + 1e-6; near = (l < .62); w.v[ids] += (q / l[:, None]) * np.where(near, 34., 0.)[:, None] / F; w.v[ids] *= np.where(near, .90, 1.)[:, None]
+    w.run(2.2, each); w.save('ph_grease'); print(len(ids), 'drops of liquid'); return w
 at_ = V.at
 if __name__ == '__main__':
     for n in sys.argv[1:] or ['ten']: globals()[n]()

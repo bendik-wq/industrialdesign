@@ -21,7 +21,8 @@ CUT1 = W_('the acquisitions') - .03
 S3, S3b, S4, S5, S5b = CUT('you literally'), CUT("You've got"), CUT('Make the calls', 19.5), CUT('It takes'), CUT('The deals')
 wCalls, wMails, wText = W_('calls', S4), W_('emails', S4), W_('text', S4); wMuch, wCan = W_('as much', S4), W_('can', S4); wMore = [W_('more', S4, i) for i in range(3)]
 S6, S6b, S8, S9b, S10 = CUT('It was'), CUT('I might'), CUT('you are so'), CUT('I just need to see'), CUT('So the squeaky')
-LET, SNAP, S7 = W_('ghosted') + .10, W_('well', S6) + .02, W_("you've", S6) - .06; MOONS = [LET + .30 + .62 * i for i in range(3)]; HARD = (W_('resilient', S8) + .10, W_('persistent', S8) + .10); S8b = W_('I always', S8) - .06
+LET, SNAP, S7 = W_('ghosted') + .10, W_('well', S6) + .02, W_("you've", S6) - .06; MOONS = [LET + .30 + .62 * i for i in range(3)]; HARD = (W_('resilient', S8) + .10, W_('persistent', S8) + .10); OFF = W_('off', S8) - .02; S9 = W_('I don', S8) if False else W_("don't", S8) - .10
+POST = [W_('emails', S8) - .34, W_('emails', S8) + .10, W_('keep', S8) - .16] + [lerp(W_('keep', S8), W_('through', S8) + .10, (i / 15) ** .85) for i in range(1, 16)]; SLOT = (.35, 5.55, 1.2); DOOR_Z = 2.3; DROP = W_('gets', S10) - .28
 OWN, OWN_S, OWN_HR = A((.2, .6, 2.2)), 1.5, .5; OWN_R = OWN_HR * OWN_S; OWN_HEAD = OWN + (0, 0, (2.02 + OWN_HR + .04) * OWN_S); SHIVER = W_('all of a', S6) + .1
 # ---------------------------------------------------------------- hard cuts: dark set <-> daylight on the frame of the cut, ink with it
 WIDES = [(-9., CUTQ), (A2, CUT1), (S3, S3b), (S4, S5b), (S6, S6b), (S8, S9b), (S10, 999.)]
@@ -140,14 +141,56 @@ def owner_buried(c, t):
     flock(c, pz, k.kind, k.size, col, 15, order=fr)
 # ---------------------------------------------------------------- 8  "man, you are so resilient, you're so persistent"
 PH = [P.fine([(x / .57 + .5, z / 1.05 + .5) for x, z in P.SHAPE['phone'][i]], n) for i, n in ((0, 70), (1, 50), (2, 6))]
-@scene(S8, S8b)
+@scene(S8, S9 + .30)
 def resilient(c, t):
-    k = take('ph_soft'); u = t + PRE; X = k.at(u); a, nx, nz = (int(v) for v in k.more['soft']); T = c.T; ok = ease(seg(T, HARD[1] + .30, .25)); rope_ink(c, X[k.rope(0)], GRN, 17); L = X[a:a + nx * nz]; q = [P.skin(L, nx, nz, z) for z in PH]; c.fill(c.px(q[0])); ok > 0 and c.glow(L.mean(0), 4, GRN, .3 * ok)
-    for i, z in enumerate(q): c.path(z, mix(WH, GRN, ok), 18 if i == 0 else 14, seed=i)
+    k = take('ph_soft'); u = t + PRE; X = k.at(u); a, nx, nz = (int(v) for v in k.more['soft']); T = c.T; ok = ease(seg(T, HARD[1] + .30, .25)); off = ease(seg(T, OFF, .12)); ringing = ok * (1 - off) * ease(seg(T, W_('I', S8, 0), .2)) * (.5 + .5 * math.copysign(1, math.sin(T * 7.5))); lc = mix(GRN, G, off); rope_ink(c, X[k.rope(0)], lc, 17); L = X[a:a + nx * nz] + (.05 * ringing * math.sin(T * 60), 0, 0); q = [P.skin(L, nx, nz, z) for z in PH]; c.fill(c.px(q[0]), mix(CARD, GRN, .22 * ok * (1 - off))); ok > 0 and c.glow(L.mean(0), 4, GRN, .35 * ok * (1 - off))
+    for i, z in enumerate(q): c.path(z, mix(mix(WH, GRN, ok), G, off), 18 if i == 0 else 14, seed=i)
+    if ringing > .02:
+        m = L.mean(0)
+        for s_ in (-1, 1): [c.path([m + (s_ * r_ * math.cos(b), 0, .5 + r_ * math.sin(b)) for b in np.linspace(-.55, .55, 10)], GRN, 14 * ringing, seed=60 + i) for i, r_ in enumerate((1.15, 1.55))]
     pz = k.pose(u)
     for i in range(len(pz)):
         if pz[i, 2] > 40: continue
         R = rot(roll=-pz[i, 3]); V_ = A([(-1.45, 0, .55), (1.45, 0, .55), (1.45, 0, -.55), (-1.45, 0, -.55)]) @ R.T + pz[i, :3]; Q_ = c.px(V_); c.fill(Q_); c.outline(Q_, RED, 17, seed=80 + i); c.words('GO AWAY', Q_.mean(0) + (Q_ - Q_.mean(0)) * .84, 1, RED, fit=True)
+# ---------------------------------------------------------------- 9  "I don't read your emails, but f*ck, you keep sending it through": the letterbox in the owner's door, seen from inside
+@scene(S9, S9b)
+def keep_sending(c, t):
+    T = c.T; k = take('ph_post'); X = k.at(t); SX, SZ, Y = SLOT; p = out(seg(t, 0, .42)); dx, dw, z0, z1 = SX, 2.15, DOOR_Z, 7.75; thud = sum(P.ring(T - a, 7., 12.) for a in POST if 0 < T - a < .5) * .035; q = lambda x, z: (dx + x + thud * (z - z0) * .2, Y, z)
+    c.path([(-5.3, Y, z0), (5.3, Y, z0)], WH, 14, p, seed=1); D_ = [q(-dw, z0), q(-dw, z1), q(dw, z1), q(dw, z0)]; c.path(D_, WH, 17, p, seed=2); [c.path([q(x0, a), q(x0, b), q(x1, b), q(x1, a), q(x0, a)], WH, 10, cl(p * 1.6 - .6), seed=3 + i) for i, (x0, x1, a, b) in enumerate(((-1.7, 1.7, z0 + .45, SZ - .75), (-1.7, 1.7, SZ + .75, z1 - .35)))]
+    op = cl(sum(ease(seg(T, a - .10, .10)) * (1 - ease(seg(T, a + .16, .22))) for a in POST)); s0, s1, h0, h1 = -.92, .92, -.13, .19; c.fill(c.px([q(s0, SZ + h1), q(s1, SZ + h1), q(s1, SZ + h0), q(s0, SZ + h0)]), mix(CARD, WH, .0)); c.path([q(s0, SZ + h0), q(s1, SZ + h0), q(s1, SZ + h1), q(s0, SZ + h1), q(s0, SZ + h0)], WH, 13, cl(p * 1.8 - .8), seed=9)
+    kn = [q(1.62 + .17 * math.cos(a), SZ - .02 + .17 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)]; c.path(kn, WH, 11, cl(p * 1.8 - .8), seed=8)
+    n = len(k.sheets); GR = [k.sheet(X, i) for i in range(n)]; last = n - 1; go = ease(seg(T, POST[last] + .05, .2)); O_ = [i for i in range(n) if GR[i][..., 2].max() < 40]
+    for i in sorted(O_, key=lambda i: -GR[i][..., 1].mean() - .02 * i):
+        y = GR[i][..., 1].mean(0); v1 = 1.
+        if y.max() > Y: v1 = float(np.interp(-Y, -y[::-1] if y[0] > y[-1] else -y, np.linspace(0, 1, len(y))[::-1] if y[0] > y[-1] else np.linspace(0, 1, len(y))[::1])) if y.min() < Y else 0.
+        if y[0] < y[-1] and y.max() > Y: v1 = float(np.interp(Y, y, np.linspace(0, 1, len(y))))
+        if v1 > .03: age = T - POST[i]; P.letter(c, GR[i], mix(mix(WH, G, .62 * ease((age - .45) / .5)), GRN, go * (i == last)), 15, v1, seed=i * 2)
+    # the flap of the slot rides on what comes through
+    f = .30 * op + .02; c.path([q(s0, SZ + h1), (dx + s0, Y - f, SZ + h1 - .26 * (1 - op)), (dx + s1, Y - f, SZ + h1 - .26 * (1 - op)), q(s1, SZ + h1)], WH, 12, cl(p * 1.8 - .8), seed=12)
+# ---------------------------------------------------------------- 10  "so the squeaky wheel gets the grease": he really holds the line, and he really pulls it
+_HP = {}
+def hold(T):
+    """his fingers on the line, frame by frame; when the hand leaves the picture the line has gone with it"""
+    if not _HP:
+        a = V._i(S10); q = [P.pinch(i / F) for i in range(a, V.R['n'])]; ok = [i for i, z in enumerate(q) if z is not None]; e = ok[-1]; q = np.array([q[i] if q[i] is not None else np.full(3, np.nan) for i in range(e + 1)]); q = np.stack([np.interp(np.arange(e + 1), np.nonzero(np.isfinite(q[:, j]))[0], q[np.isfinite(q[:, j]), j]) for j in range(3)], 1); _HP.update(a=a, q=q, e=e, v=np.array((.10, 0, -.55)))
+    x = T * F - _HP['a']; e = _HP['e']; i = int(np.clip(x, 0, e - 1)); u = np.clip(x - i, 0, 1); p = _HP['q'][i] * (1 - u) + _HP['q'][i + 1] * u; return p + _HP['v'] * min(9, max(0, x - e)), x < e + .5
+def rope_len(T): p, _ = hold(T); return float(np.linalg.norm(p - (WC - (WR, 0, 0))))
+def spin(T, free):
+    """the wheel turns with his hand; once it is greased it keeps going"""
+    a = (rope_len(min(T, free)) - rope_len(S10)) / WR; x = T - free; return a + (0 if x <= 0 else 7.5 * (1 - math.exp(-1.5 * x)) / 1.5 + (rope_len(free) - rope_len(free - .08)) / .08 / WR * 0)
+@scene(S10, 999.)
+def grease(c, t):
+    T = c.T; hit = DROP + .62; z = ease(seg(T, W_('grease') + .02, .85)); k_ = lerp(2.05, 1., z); p0 = A((WC[0], WC[2])); q0 = A((-1.5, 4.95)) * (1 - z) + p0 * z; inv = lambda s: A(((s[0] - q0[0]) / k_ + p0[0], .6, (s[2] - q0[1]) / k_ + p0[1])); k_ > 1.001 and P.zoom_in(c, p0, q0, k_)
+    a = -spin(T, hit); go = ease(seg(T, hit, .3)); h, held = hold(T); w_ = inv(h); col = mix(WH, GRN, go); left = WC + (-WR - .05, 0, 0); bracket(c, w=11, top=9.5)
+    adv = -a * WR; TI = TIE; L = P.hang(WC + (0, 0, WR + .05), TI, 1.02 - .015 * go, 40); n = 6; arc = [WC + ((WR + .05) * math.cos(b), 0, (WR + .05) * math.sin(b)) for b in np.linspace(math.pi, math.pi / 2, 12)]; shop(c, col=mix(WH, GRN, ease(seg(T, hit + .35, .3))), lit=ease(seg(T, hit + .35, .3)))
+    line = [w_] + [left * (1 - u) + w_ * u + (.10 * P.ring(T - hit, 4, 3) * math.sin(math.pi * u), 0, 0) for u in np.linspace(.9, .1, 9)] + arc; c.path(np.r_[line, L[1:]], col, 17 / k_ ** .35, seed=3); wheel_ink(c, WC, WR, a, WH, 15 / k_ ** .3)
+    s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; pos = np.array([.35, 1.05]) + max(0, adv) * .55; pp = np.stack([np.interp(pos, s_, L[:, j]) for j in range(3)], 1); sl = np.interp(pos, s_, np.arctan2(np.gradient(L[:, 2]), np.gradient(L[:, 0]))); flock(c, np.c_[pp[:, 0] - np.sin(sl) * .46, pp[:, 1], pp[:, 2] + np.cos(sl) * .46, sl], 'phone', .86, col, 14)
+    v = abs(spin(T, hit) - spin(T - .05, hit)) / .05; sq = cl(v / 5) * (1 - go)                                             # it complains exactly when he pulls
+    for s1 in (-1, 1): [c.path([WC + (s1 * r_ * math.cos(b), 0, r_ * math.sin(b)) for b in np.linspace(.35, 1.0, 8)], RED, 12 * sq, seed=70 + i) for i, r_ in enumerate((1.22, 1.42))]
+    if T > DROP:
+        k = take('ph_grease'); X = k.at(T - DROP)[k.liq] * (1, 1, 1) + (WC[0], 0, WC[2]); g_ = seg(T, DROP, .12); P.drip(c, X, GRN, 12, .75, h=.13); go > 0 and c.glow(WC, 4, GRN, .4 * go)
+    if held:
+        with c.front(): c.path([inv(h + (0, 0, 0)), inv(h + (.05, 0, -.5)), inv(h + (.12 + .05 * math.sin(T * 5), 0, -1.0))], col, 17 / k_ ** .35, seed=4)
 # ---------------------------------------------------------------- the camera
 # he plays two people: the one who complains stands in the dark set, the one who answers is close, in daylight
 cam(0, 1., d=0)

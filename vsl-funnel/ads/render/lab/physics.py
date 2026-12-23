@@ -86,8 +86,8 @@ _K = {}
 class Take:
     def __init__(s, name): d = np.load(f'{LF}/sims/{name}.npz'); s.X = d['X'].astype(np.float32) / 2000; s.P, s.kind, s.size, s.t0, s.body, s.ropes, s.sheets, s.liq, s.lt = (d[k] for k in ('P', 'kind', 'size', 't0', 'body', 'ropes', 'sheets', 'liquid', 'lt')); s.more = {k: d[k] for k in d.files}; s.len = (len(s.X) - 1) / F
     def _u(s, t): f = min(len(s.X) - 1.001, max(0., t * F)); return int(f), f - int(f)
-    def at(s, t): a, u = s._u(t); return s.X[a] * (1 - u) + s.X[a + 1] * u
-    def pose(s, t): """(things, 4): x y z and turn"""; a, u = s._u(t); return s.P[a] * (1 - u) + s.P[a + 1] * u
+    def at(s, t): a, u = s._u(t); q = s.X[a] * (1 - u) + s.X[a + 1] * u; q[(s.X[a, :, 2] > 16.3) | (s.X[a + 1, :, 2] > 16.3)] = 60.; return q
+    def pose(s, t): """(things, 4): x y z and turn. what has not arrived yet sits at z = 60"""; a, u = s._u(t); q = s.P[a] * (1 - u) + s.P[a + 1] * u; q[s.P[a, :, 2] > 40] = (0, 0, 60., 0); return q
     def turn(s, t): """wheel angle saved with the bake"""; q = s.more['turn']; return float(np.interp(t * F, np.arange(len(q)), q))
     def rope(s, k=0): a, n = s.ropes[k]; return slice(int(a), int(a + n))
     def sheet(s, X, k): a, u, v, t0 = s.sheets[k]; a, u, v = int(a), int(u), int(v); return X[a:a + u * v].reshape(u, v, 3)
@@ -172,3 +172,40 @@ def skin(X, nx, nz, Q):
     G_ = np.asarray(X, float).reshape(nx, nz, 3); Q = np.asarray(Q, float); u, v = np.clip(Q[:, 0], 0, 1) * (nx - 1), np.clip(Q[:, 1], 0, 1) * (nz - 1); i, j = np.minimum(u.astype(int), nx - 2), np.minimum(v.astype(int), nz - 2); a, b = (u - i)[:, None], (v - j)[:, None]; return (G_[i, j] * (1 - a) + G_[i + 1, j] * a) * (1 - b) + (G_[i, j + 1] * (1 - a) + G_[i + 1, j + 1] * a) * b
 def fine(Q, n=60): Q = np.asarray(Q, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; u = np.linspace(0, L[-1], n); return np.stack([np.interp(u, L, Q[:, i]) for i in range(Q.shape[1])], 1)
 def zoom_in(c, p, q, k): """uniform zoom of a flat set: room point p (x, z) is shown at q, k times larger"""; c.cam(pos=(p[0] - q[0] / k, 0, p[1] - q[1] / k), fov=k)
+def liquid(P_, h=.17, iso=.5, cell=.035, smooth=2):
+    """the skin of a crowd of liquid particles P_ (n, 3) as living closed lines (room points at their depth): blur into a field, cut it at one height, round it off. About 1.5 ms"""
+    P_ = np.asarray(P_, float); P_ = P_[P_[:, 2] < 40]
+    if len(P_) < 3: return []
+    x0, z0 = P_[:, 0].min() - 3 * h, P_[:, 2].min() - 3 * h; w, hh = int((P_[:, 0].max() + 3 * h - x0) / cell) + 1, int((P_[:, 2].max() + 3 * h - z0) / cell) + 1
+    if w * hh > 4e6: return []
+    f = np.zeros((hh, w), np.float32); u, v = (P_[:, 0] - x0) / cell, (P_[:, 2] - z0) / cell; i, j = u.astype(int), v.astype(int); a, b = u - i, v - j
+    for di, dj, q in ((0, 0, (1 - a) * (1 - b)), (1, 0, a * (1 - b)), (0, 1, (1 - a) * b), (1, 1, a * b)): np.add.at(f, (j + dj, i + di), q)
+    sg = h / cell * .62; f = cv2.GaussianBlur(f, (0, 0), sg) * 2 * math.pi * sg * sg * .62; f = cv2.resize(f, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC); C, _ = cv2.findContours(np.uint8(f > iso), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); y = float(P_[:, 1].mean()); o = []
+    for q in C:
+        if len(q) < 14: continue
+        q = q[:, 0].astype(float); k = 6 * smooth + 1; n = len(q); g = np.hanning(k + 2)[1:-1]; g /= g.sum(); e = np.take(q, np.arange(-(k // 2), n + k // 2), axis=0, mode='wrap'); q = np.stack([np.convolve(e[:, m], g, 'valid') for m in (0, 1)], 1)[::3]; q = np.r_[q, q[:1]]; o.append(np.c_[x0 + (q[:, 0] / 2 + .25) * cell, np.full(len(q), y), z0 + (q[:, 1] / 2 + .25) * cell])
+    return o
+def drip(c, P_, col=GRN, w=14, tint=.5, **k):
+    """liquid drawn with the pen: tinted paper inside, one line round it"""
+    L = liquid(P_, **k); [c.fill(c.px(q), mix(CARD, col, tint)) for q in L]; [c.path(q, col, w, seed=5 + i) for i, q in enumerate(L)]
+def paper_at(G_, u, v):
+    """points on a bent sheet (nu, nv, 3) at u, v in 0..1, smooth between the grid"""
+    nu, nv = G_.shape[:2]; u, v = np.clip(np.asarray(u, float), 0, 1) * (nu - 1), np.clip(np.asarray(v, float), 0, 1) * (nv - 1)
+    def w_(x, n): i = np.clip(np.floor(x).astype(int), 0, n - 2); f = x - i; I = np.clip(np.stack([i - 1, i, i + 1, i + 2]), 0, n - 1); return I, np.stack([-.5 * f + f * f - .5 * f ** 3, 1 - 2.5 * f * f + 1.5 * f ** 3, .5 * f + 2 * f * f - 1.5 * f ** 3, -.5 * f * f + .5 * f ** 3])
+    I, a = w_(u, nu); J, b = w_(v, nv); return sum((a[i] * b[j])[:, None] * G_[I[i], J[j]] for i in range(4) for j in range(4))
+def _loop(n=9): e = np.linspace(0, 1, n); return np.r_[e, np.ones(n - 1), e[::-1][1:], np.zeros(n - 1)], np.r_[np.zeros(n), e[1:], np.ones(n - 1), e[::-1][1:]]
+def letter(c, G_, col=WH, w=14, v1=1., tint=0., seed=0, flap=True):
+    """an envelope as a bent sheet of paper: edge, flap, and the fold of its silhouette. v1 < 1 shows only the part that is already through"""
+    u, v = _loop(); q = c.px(paper_at(G_, u, v * v1)); c.fill(q, mix(CARD, col, tint * .35)); k = float(np.clip(D / (np.asarray(G_)[..., 1].mean() - c.cp[1]) * c.cf, .2, 2)); c.pen(q, col, w * k, 1, seed)
+    if flap and v1 > .62: n = 12; e = np.linspace(0, 1, n); c.pen(c.px(paper_at(G_, np.r_[e * .5, .5 + e[1:] * .5], np.r_[e * .56, .56 - e[1:] * .56])), col, w * k * .8, 1, seed + 1)
+_PN = {}
+def pinch(T):
+    """where his thumb and first finger hold something (left hand in the picture), steadied, in room points; None when that hand is not seen. A drawn line can really be held, and really be pulled"""
+    if 'p' not in _PN: _PN['p'] = np.concatenate([np.load(f'{LF}/hands_{k}.npz')['p'] for k in range(4)])
+    f = M.SRCF(T); f0 = M.CLIP0(T); Q, K_ = [], []
+    for k in range(-3, 4):
+        if f + k < f0 or f + k >= len(_PN['p']): continue
+        q = _PN['p'][f + k][:, [4, 8]].mean(1); q = q[np.isfinite(q[:, 0])]
+        if len(q) and q[:, 0].min() < 1500: Q.append(q[q[:, 0].argmin()]); K_.append(math.exp(-k * k / 3.))
+    if not Q or abs(np.average(np.arange(len(K_)), weights=K_) - (len(K_) - 1) / 2) > 1.2: return None
+    x, y = np.average(Q, 0, K_); v = M.VIEW(T); return M.at(v[0, 0] * x + v[0, 2], v[1, 1] * y + v[1, 2])
