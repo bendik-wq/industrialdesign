@@ -2,20 +2,20 @@
 import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../../lab', HERE + '/..']
 import math, time, numpy as np
 import game_ink as G; from game_ink import *
-W, H_, ROWS, PITCH, N = 6.2, .62, 40, .3575, 500                            # pit, height of the runner, courses, height of a course, blocks (world units)
-SLOT = np.array((7.28, .92)); G_, VM = 33., 16.
+W, H_, ROWS, PITCH, N = 6.2, .80, 40, .35, 500                              # pit, height of the runner, courses, height of a course, blocks (world units)
+SLOT = np.array((7.30, .93)); G_, VM = 33., 16.
 # when they hit him, in seconds before the last block lies still (the reel adds its own zero): waves of attempts, (centre, how many, spread)
-WAVES = [(-9.20, 1, 0), (-8.50, 1, 0), (-7.90, 2, .05), (-7.35, 3, .08), (-6.80, 5, .10), (-6.15, 10, .10), (-5.45, 26, .13), (-4.80, 52, .16), (-3.55, 100, .17), (-2.60, 100, .16), (-1.55, 100, .15), (-.72, 97, .13), (-.62, 1, 0), (-.50, 1, 0), (-.34, 1, 0)]
+WAVES = [(-8.90, 1, 0), (-8.20, 1, 0), (-7.60, 2, .06), (-7.05, 3, .09), (-6.50, 5, .11), (-5.90, 10, .13), (-5.20, 26, .15), (-4.60, 52, .17), (-3.45, 100, .19), (-2.55, 100, .18), (-1.55, 100, .17), (-.80, 97, .15), (-.64, 1, 0), (-.52, 1, 0), (-.36, 1, 0)]
 def fall(z0, v0, z1):
     """seconds from height z0 (speed v0 up) down to z1"""
     z, v, t = z0, v0, 0.
     while z > z1: v = max(-VM, v - G_ / 480); z += v / 480; t += 1 / 480
     return t
 def bake(seed=1, show=False):
-    g = np.random.default_rng(100 + seed); goal, H = courses(N, W, ROWS, PITCH, seed, gap=.028); pr = goal[:, 1] / PITCH + g.uniform(0, 1.5, N); order = np.argsort(pr); depth = ROWS * PITCH; floor = -depth
+    g = np.random.default_rng(100 + seed); goal, H = courses(N, W, ROWS, PITCH, seed, gap=.028); r_ = goal[:, 1] / PITCH; f_ = g.uniform(0, 6.3, 3); pr = r_ + 1.5 * np.sin(1.15 * goal[:, 0] + .33 * r_ + f_[0]) + .9 * np.sin(2.4 * goal[:, 0] - .21 * r_ + f_[1]) + g.uniform(0, 1.3, N); order = np.argsort(pr); depth = ROWS * PITCH; floor = -depth
     hits = np.sort(np.concatenate([c + (np.linspace(-1, 1, n) * s if n > 1 else np.zeros(1)) + g.normal(0, s * .15, n) for c, n, s in WAVES])); assert len(hits) == N
     # the last block belongs in the middle of the top course, where a jump ends
-    top = np.flatnonzero(goal[:, 1] > depth - PITCH); last = top[np.argmin(np.abs(goal[top, 0] - 3.0))]; order = np.r_[order[order != last], last]
+    top = np.flatnonzero(goal[:, 1] > depth - PITCH); last = top[np.argmin(np.abs(goal[top, 0] - 3.1))]; order = np.r_[order[order != last], last]
     X0, V0, t0, land = np.zeros((N, 3)), np.zeros((N, 3)), np.zeros(N), np.zeros(N); kind = np.zeros(N, int); pw = np.ones(N); start = np.zeros(N); rows = []; hit = np.zeros((N, 3)); F = int(2.35 * 48) + 1; sup = {i: np.flatnonzero((np.abs(goal[:, 1] - goal[i, 1] + PITCH) < .01) & (np.abs(goal[:, 0] - goal[i, 0]) < H[:, 0] + H[i, 0])) for i in range(N)}
     for j, i in enumerate(order):
         th = hits[j]; gx, gz = goal[i, 0], goal[i, 1] + floor; lone = j < 4 or j >= N - 3; best = None
@@ -40,12 +40,12 @@ def bake(seed=1, show=False):
     t0 += push; land += push; start += push[order]; hit[:, 0] += push[order]
     Z0 = t0.min() - .02; walls = np.array([[W / 2, floor - 1., W / 2 + 3, 1.], [-1., floor / 2, 1., -floor / 2], [W + 1., floor / 2, 1., -floor / 2]]); goal2 = goal + (0, floor, 0); secs = land.max() - Z0 + 1.2
     T, push_ = tumble(X0, V0, H, t0 - Z0, land - Z0, pw, walls, secs, goal2, mu=.12, up=140., damp=14., pull=200., near=.2, sub=8, stiff=2.)
-    E = T[-1]; a = np.degrees(np.abs((E[:, 2] + np.pi) % (2 * np.pi) - np.pi)); t_ = np.sort(E[:, 1] + H[:, 1])[-13:]; off = E[:, :2] - goal2[:, :2]; tops = [i for i in range(N) if goal[i, 1] > depth - PITCH]; z_ = E[tops, 1] + H[tops, 1]
+    E = T[-1]; a = np.degrees(np.abs((E[:, 2] + np.pi) % (2 * np.pi) - np.pi)); t_ = np.sort(E[:, 1] + H[:, 1])[-13:]; off = E[:, :2] - goal2[:, :2]; tops = [i for i in range(N) if goal[i, 1] > depth - PITCH]; z_ = E[tops, 1] + H[tops, 1]; tops = sorted(tops, key=lambda i: goal[i, 0]); zl = E[tops, 1] + H[tops, 1]; edge = float(np.abs(zl[:3] - np.median(zl)).max() + .5 * np.abs(zl[-2:] - np.median(zl)).max())
     q = dict(pw=pw, T=T.astype(np.float32), H=H, goal=goal2, land=land, t0=t0, X0=X0, kind=kind, order=order, num=num, rows=np.array(rows), start=start, hit=hit, zero=Z0, floor=floor, push=push_)
-    return q, dict(seed=seed, top=(round(float(z_.min()), 3), round(float(np.median(z_)), 3), round(float(z_.max()), 3)), tilt=np.percentile(a, (50, 90, 100)).round(1), toptilt=a[tops].max().round(1), rms=np.sqrt((off ** 2).mean(0)).round(3), pushed=round(float(push.max()), 2), last=round(float(land.max()), 2))
+    return q, dict(seed=seed, top=(round(float(z_.min()), 3), round(float(np.median(z_)), 3), round(float(z_.max()), 3)), edge=round(edge, 3), tilt=np.percentile(a, (50, 90, 100)).round(1), toptilt=a[tops].max().round(1), rms=np.sqrt((off ** 2).mean(0)).round(3), pushed=round(float(push.max()), 2), last=round(float(land.max()), 2))
 if __name__ == '__main__':
     t = time.time(); best = None
     for s in ([int(x) for x in sys.argv[1:]] or range(1, 13)):
-        q, r = bake(s); flat = r['top'][2] - r['top'][0]; sc = flat + .01 * r['toptilt'] + .002 * r['tilt'][1]; print(r, round(sc, 3), round(time.time() - t, 1), 's', flush=True)
+        q, r = bake(s); flat = r['top'][2] - r['top'][0]; sc = flat + r['edge'] + .01 * r['toptilt'] + .002 * r['tilt'][1]; print(r, round(sc, 3), round(time.time() - t, 1), 's', flush=True)
         if best is None or sc < best[0]: best = (sc, q, r)
     q, r = best[1:]; d = G.M.LF + '/sims/boss_money.npz'; np.savez_compressed(d, **q); print('kept', r['seed'], f'{os.path.getsize(d) / 1e6:.1f} MB')

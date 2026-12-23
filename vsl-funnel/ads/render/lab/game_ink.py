@@ -143,19 +143,22 @@ LAB = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (LA
 import motion as M; from motion import *
 _W = {}
 def word(text):
-    """the approved lettering as filled shapes: contours with cap height 1, centred on (0, 0), and the width"""
+    """the approved lettering as filled shapes: contours centred on (0, 0) in a block one high, and its width. A | starts a new line"""
     if text not in _W:
-        import type_ink as ti; x, o = 0., []
-        for ch in text.upper():
-            if ch == ' ': x += .34; continue
-            a = ti.glyph(ch)[1]; o += [q + (x, 0) for q in ti.outline(ch)]; x += a
-        lo, hi = min(q[:, 0].min() for q in o), max(q[:, 0].max() for q in o); _W[text] = ([q - ((lo + hi) / 2, .5) for q in o], hi - lo)
+        import type_ink as ti; o, L = [], text.upper().split('|')
+        for r, t in enumerate(L):
+            x, k = 0., []
+            for ch in t:
+                if ch == ' ': x += .34; continue
+                a = ti.glyph(ch)[1]; k += [q + (x, 0) for q in ti.outline(ch)]; x += a
+            lo, hi = min(q[:, 0].min() for q in k), max(q[:, 0].max() for q in k); o += [q - ((lo + hi) / 2, .5 + 1.30 * (r - (len(L) - 1) / 2) * 1.) for q in k]
+        n = 1 + 1.30 * (len(L) - 1); o = [q / n for q in o]; _W[text] = (o, 2 * max(np.abs(q[:, 0]).max() for q in o))
     return _W[text]
 class View:
     """the camera of the game: world point (x, z) -> frame pixel. k = size, (wx, wz) is shown at room point (rx, rz)"""
     def __init__(s, k=1., w=(0., 0.), r=(0., 0.)): s.k, s.w, s.r = k, np.asarray(w, float), np.asarray(r, float)
     def px(s, P): P = np.asarray(P, float).reshape(-1, 2); q = (P - s.w) * s.k + s.r; return np.c_[M.W / 2 + q[:, 0] * Z, M.H / 2 - q[:, 1] * Z]
-def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apart=None):
+def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apart=None, col=RED):
     """many blocks in one go. X = (n, 3) x, z, turn; H = half sizes; tone 0..1 = how bright each one is (0 = not drawn). apart = True where a block may overlap others (flying ones): those are drawn one by one"""
     ok = np.isfinite(X[:, 0]) & (tone > .02); q0 = v.px(X[:, :2]); m = 200 * v.k; ok &= (q0[:, 1] > -m) & (q0[:, 1] < M.H + m) & (q0[:, 0] > -m) & (q0[:, 0] < M.W + m); i = np.flatnonzero(ok)
     if not len(i): return
@@ -165,8 +168,8 @@ def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apa
     def f(im):
         K = c.K * 16; I = lambda a: np.ascontiguousarray(np.round(a * K).astype(np.int32)); th = max(1, int(round(w * min(2.2, v.k ** .6) * c.K))); B_ = I(B); T2 = [I(a) for a in T_]
         def put(j, l):
-            a = l / 12.; j = list(j); cv2.fillPoly(im, [B_[k] for k in j], mix(dark, RED, .13 * a), cv2.LINE_AA, 4); cv2.polylines(im, [B_[k] for k in j], True, mix(dark, RED, .62 * a), th, cv2.LINE_AA, 4); j = [k for k in j if big[k]]
-            if j: cv2.fillPoly(im, [t[k] for k in j for t in T2], mix(dark, RED, a), cv2.LINE_AA, 4)
+            a = l / 12.; j = list(j); cv2.fillPoly(im, [B_[k] for k in j], mix(dark, col, .13 * a), cv2.LINE_AA, 4); cv2.polylines(im, [B_[k] for k in j], True, mix(dark, col, .62 * a), th, cv2.LINE_AA, 4); j = [k for k in j if big[k]]
+            if j: cv2.fillPoly(im, [t[k] for k in j for t in T2], mix(dark, col, a), cv2.LINE_AA, 4)
         for l in np.unique(lv[~free]): put(np.flatnonzero((lv == l) & ~free), l)
         for k in np.flatnonzero(free): put([k], lv[k])
     c._do(f)
@@ -240,7 +243,9 @@ def play(x0, wait, vk, press, hold, edge, far, deep, th, seconds, fps=48, seed=0
         if not hit and th >= 0 and t >= th:                                      # the NO
             hit = True; info[1], info[2], info[3], info[4], info[5] = t, x, z, vx, vz; vx, vz = -3.2 - 1.5 * wob[0], 3.4 + 1.6 * wob[1]; om = 4.5 + 5. * wob[2]; air = 2; vsq = -9.
         if hit:
-            q = t - th; vz -= GDN * .62 * dt; vz = max(vz, -17.); x += vx * dt; z += vz * dt; spin += om * dt; om *= 1 - .5 * dt; f = 1 - math.exp(-q / .05); g_ = 1 - math.exp(-max(0., q - .09) / .11); w1, w2 = math.sin(q * 23 + wob[3] * 6), math.sin(q * 19 + wob[4] * 6)
+            q = t - th; vz -= GDN * .62 * dt; vz = max(vz, -17.); x += vx * dt; z += vz * dt; spin += om * dt; om *= 1 - .5 * dt
+            if z < -.3 and x < edge + .24 and x0 < edge: x = edge + .24; vx = abs(vx) * .2; om *= -.4
+            f = 1 - math.exp(-q / .05); g_ = 1 - math.exp(-max(0., q - .09) / .11); w1, w2 = math.sin(q * 23 + wob[3] * 6), math.sin(q * 19 + wob[4] * 6)
             lean = lean + (.75 * (1 - g_) - .35 * g_ - lean) * min(1., dt * 40); til = .5 * (1 - g_) - .5 * g_; al += (1.5 * (1 - g_) + (2.5 + .4 * w1) * g_ - al) * min(1., dt * 30); ar += (1.3 * (1 - g_) + (2.0 + .4 * w2) * g_ - ar) * min(1., dt * 30); bl, br = .2 + .5 * g_, .1 + .5 * g_
             a, b = .95 * (1 - g_) + (1.35 + .25 * w2) * g_, .75 * (1 - g_) + (.8 + .25 * w1) * g_; r1, r2 = .39 - .06 * g_, .39 - .1 * g_; fl[0] += (r1 * math.sin(a) - fl[0]) * min(1., dt * 35); fl[1] += (-r1 * math.cos(a) - fl[1]) * min(1., dt * 35); fr_[0] += (r2 * math.sin(b) - fr_[0]) * min(1., dt * 35); fr_[1] += (-r2 * math.cos(b) - fr_[1]) * min(1., dt * 35)
             c, w = math.cos(spin), math.sin(spin); hzp = z + .37; L[0], L[1] = x + c * fl[0] + w * fl[1], hzp - w * fl[0] + c * fl[1]; R[0], R[1] = x + c * fr_[0] + w * fr_[1], hzp - w * fr_[0] + c * fr_[1]; L[2] = R[2] = 0.
@@ -276,8 +281,87 @@ def crowd(c, v, P, size=1., tone=.4, w=None, at=(0., 0.), col=WH, hair=True):
     S = [np.stack([q['sh'], q['el'], q['hl']], 1), np.stack([q['hip'], q['kl'], q['fl'], q['tl']], 1), np.stack([q['hip'], q['neck']], 1), np.stack([q['hip'], q['kr'], q['fr'], q['tr']], 1), np.stack([q['sh'], q['er'], q['hr']], 1), head]
     def f(im):
         K = c.K * 16; I = [np.round(s * K).astype(np.int32) for s in S]; hh = np.round(hr * K).astype(np.int32); th = max(1, int(round(w * c.K)))
-        for l in np.unique(lv):
+        for k in np.argsort(lv, kind='stable'):                                  # dim ones first; paper inside every head, so a crowd is people and not a scribble
+            l = lv[k]
             if l < 1: continue
-            j = np.flatnonzero(lv == l); cc = mix(CARD, col, l / 16.); cv2.polylines(im, [s[k] for s in I for k in j], False, cc, th, cv2.LINE_AA, 4)
-            if hair and r * c.K > 3: [cv2.fillPoly(im, [hh[k]], cc, cv2.LINE_AA, 4) for k in j]
+            cc = mix(CARD, col, l / 16.); cv2.polylines(im, [s[k] for s in I[:5]], False, cc, th, cv2.LINE_AA, 4); cv2.fillPoly(im, [I[5][k]], CARD, cv2.LINE_AA, 4); cv2.polylines(im, [I[5][k]], False, cc, th, cv2.LINE_AA, 4)
+            if hair and r * c.K > 3: cv2.fillPoly(im, [hh[k]], cc, cv2.LINE_AA, 4)
     c._do(f)
+# ---------------------------------------------------------------- acting: a path becomes steps, poses become moves
+@njit(cache=True)
+def _stroll(xs, gs, face, H=240, fps=48, heavy=1.):
+    n = len(xs); F = n * fps // H; out = np.zeros((F + 1, 26)); dt = 1. / H; L, R = np.array([xs[0] - .07, gs[0], 1., 0.]), np.array([xs[0] + .07, gs[0], 1., 0.]); ph = .12; lean = 0.; al, ar, bl, br = .12, -.10, .25, .25; hx = hz = vhx = vhz = 0.; ov = 0.; k_ = 0; d = face[0]; sq, vsq = 1., 0.; dirn = d; bob = 0.; gsm = gs[0]; v = 0.; still = 1.
+    for s in range(n):
+        x = xs[s]; g = gs[s]; nv = (xs[min(n - 1, s + 1)] - xs[max(0, s - 1)]) * H * .5; v += (nv - v) * .12; d = face[s]; go = v * d; a = abs(v); r = min(1., a / 7.6)
+        if d != dirn:                                                           # turned round: the feet stay, the numbers change side
+            dirn = d; vsq -= 1.6
+        S = .50 + 1.24 * min(1., a / 6.5) if go >= 0 else -(.42 + .5 * min(1., a / 3.)); f = .62 - .27 * r; dx = (x - xs[max(0, s - 1)]); ph1 = ph + dx * d / S
+        if a > .12:
+            still = max(0., still - 8 * dt); q = np.zeros(4)
+            for w in (0, 1):
+                st = L if w == 0 else R; o = .5 * w; q[0], q[1], q[2], q[3] = st[0] * d, st[1], st[2], st[3]; _foot(q, ph + o, ph1 + o, f, x * d, a, 0, .5 * f * abs(S) * (.94 - .06 * r) * (1 if go >= 0 else -1), S, g, (.055 + .28 * r) * heavy, dt); st[0], st[1], st[2], st[3] = q[0] * d, q[1], q[2], q[3]
+        else:
+            still = min(1., still + 5 * dt)
+            for w in (0, 1):
+                st = L if w == 0 else R; tx = x + (-.07 if w == 0 else .07) * d
+                if st[2] == 0 or abs(st[0] - tx) > .2:
+                    e = min(1., 11 * dt); st[0] += (tx - st[0]) * e; st[1] += (g - st[1]) * e; st[2] = 1. if abs(st[0] - tx) < .012 else 0.
+                else: st[1] = g
+        ph = ph1; acc = (v - ov) * H * d; ov = v; lt = .10 * r + max(-.3, min(.3, .010 * acc)); lean += (lt - lean) * min(1., dt * 10); A = (.34 + .70 * r) * min(1., a / .8); sw = math.sin(2 * math.pi * ph + .35); al += (-A * sw + .12 * still - al) * min(1., dt * 26); ar += (A * sw - .10 * still - ar) * min(1., dt * 26); bl += (.25 + 1.2 * r - bl) * min(1., dt * 14); br = bl; vsq += ((1 - sq) * 420 - vsq * 24) * dt; sq += vsq * dt
+        gsm += (g - gsm) * min(1., dt * 20); vhx += (-190 * (hx + .075 * go) - 17 * vhx) * dt; hx += vhx * dt; bob = (.012 + .02 * r) * math.cos(4 * math.pi * ph) * min(1., a / .6)
+        if s % (H // fps) == 0 and k_ <= F:
+            o_ = out[k_]; k_ += 1; o_[0], o_[1], o_[2], o_[3], o_[4] = x, gsm, .395 - .012 * min(1., a) - .03 * r - bob, lean, -.5 * lean; o_[5], o_[6], o_[7], o_[8] = L[0], L[1], R[0], R[1]; o_[9], o_[10], o_[11], o_[12] = al, bl, ar, br; o_[14], o_[15], o_[17], o_[25] = sq, max(-1.1, min(1.1, hx)), d, 1.; o_[18] = -math.asin(min(.75, max(0., L[1] - g) * 8)); o_[19] = -math.asin(min(.75, max(0., R[1] - g) * 8)); o_[20] = .5
+    return out[:k_]
+class Clip:
+    """rows in time: clip(t) -> one row, t in seconds from its own start"""
+    def __init__(s, rows, t0=0.): s.rows, s.t0, s.len = np.asarray(rows, float), t0, (len(rows) - 1) / 48.
+    def __call__(s, T): f = min(max((T - s.t0) * 48, 0), len(s.rows) - 1.001); a = int(f); u = f - a; o = s.rows[a] * (1 - u) + s.rows[a + 1] * u; o[DIR] = s.rows[a][DIR]; return o
+def stroll(x, t0, t1, ground=None, face=None, heavy=1.):
+    """walk or run along x(T) (reel seconds, body heights): the feet find their own steps and never slide. ground(x) -> height; face(T) -> 1 / -1 (default: the way he goes)"""
+    T = np.arange(t0, t1, 1 / 240.); xs = np.array([x(t) for t in T]); v = np.gradient(xs) * 240; d = np.ones(len(T)); k = 1.
+    for i in range(len(T)):
+        if face is not None: d[i] = face(T[i]); continue
+        if abs(v[i]) > .25: k = 1. if v[i] > 0 else -1.
+        d[i] = k
+    if face is None and np.any(np.abs(v) > .25): d[:np.argmax(np.abs(v) > .25)] = np.sign(v[np.argmax(np.abs(v) > .25)])
+    return Clip(_stroll(xs, np.array([ground(a) for a in xs]) if ground else np.zeros(len(T)), d, heavy=heavy), t0)
+def attempt(T0, press=-.14, hold=.30, hit=None, x0=-5.4, vk=1., seed=3, secs=2.6, skid=0., edge=0., wait=0.):
+    """one run of the game as a clip that takes off at reel second T0. hit = seconds after take-off at which the NO gets him. -> clip, dict(jump=, hit=(T, x, z))"""
+    P, i = play(x0, wait, vk, press, hold, edge, 1e3, 0, -1., 3., 48, seed, skid); tj = i[0]; P, i = play(x0, wait, vk, press, hold, edge, 1e3, 0, -1. if hit is None else tj + hit, secs + tj, 48, seed, skid); return Clip(P, T0 - tj), dict(jump=T0, hit=(T0 + hit, i[2], i[3]) if hit is not None else None)
+def act(row, T, **tracks):
+    """acting on top of a clip: act(row, T, tilt=((t, value), ...), lid=..., ...) eases every named number through its keys (added: name with a + in front is not possible, so 'add_' + name adds)"""
+    for n, k in tracks.items():
+        add = n.startswith('add_'); i = globals()[(n[4:] if add else n).upper()]; q = keys(T, *k); row[i] = row[i] + q if add else q
+    return row
+def step(T, x, z, *moves):
+    """one foot by hand: it stands at (x, z) and is picked up and put down again: moves = (from, to, x, z[, how high])"""
+    for m in moves:
+        t0, t1, x1, z1 = m[:4]; h = m[4] if len(m) > 4 else .12
+        if T < t0: break
+        if T < t1: u = (T - t0) / (t1 - t0); e = ease(u); return x + (x1 - x) * e, z + (z1 - z) * e + h * math.sin(math.pi * u ** .8)
+        x, z = x1, z1
+    return x, z
+# ---------------------------------------------------------------- the level
+def line(c, q, col=WH, w=14, tone=1., seed=0, p=1.):
+    """a drawn line whose brightness may change along the way: q = frame pixels, tone = one number or a function of the distance (0..1)"""
+    q = np.asarray(q, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; n = max(4, int(L[-1] / 26)); u = np.unique(np.r_[np.linspace(0, L[-1] * p, n), L[L < L[-1] * p]]); x, y = np.interp(u, L, q[:, 0]), np.interp(u, L, q[:, 1]); ph = seed * 2.399 + c.v * .7; x = x + 1.8 * np.sin(u / 61 + ph) * min(1, w / 9); y = y + 1.8 * np.cos(u / 73 + ph * 2) * min(1, w / 9); ww = w * (1 + .10 * np.sin(u / 97 + ph)); tn = np.array([tone(a / L[-1]) for a in u]) if callable(tone) else np.full(len(u), float(tone))
+    dx, dy = np.gradient(x), np.gradient(y); g = np.hypot(dx, dy) + 1e-6; nx, ny = -dy / g * ww / 2, dx / g * ww / 2; A, B = np.c_[x + nx, y + ny], np.c_[x - nx, y - ny]
+    def f(im):
+        k = c.K * 16; a, b = np.round(A * k).astype(np.int32), np.round(B * k).astype(np.int32); v = np.round(tn * 24).astype(int); i = 0
+        while i < len(v) - 1:
+            j = i + 1
+            while j < len(v) - 1 and v[j] == v[i] and j - i < 40: j += 1
+            if v[i] > 0: cv2.fillPoly(im, [np.ascontiguousarray(np.r_[a[i:j + 1], b[i:j + 1][::-1]])], mix(CARD, col, v[i] / 24.), cv2.LINE_AA, 4)
+            i = j
+        for i in (0, -1): v[i] > 0 and cv2.circle(im, (int(x[i] * k), int(y[i] * k)), max(1, int(ww[i] / 2 * k)), mix(CARD, col, v[i] / 24.), -1, cv2.LINE_AA, 4)
+    c._do(f)
+class Money:
+    """a bake of many attempts (sims/game_ink_boss.py): what every block and every runner is doing at any moment, forwards or backwards"""
+    def __init__(s, name):
+        s.__dict__.update({k: v for k, v in np.load(f'{M.LF}/sims/{name}.npz').items()}); s.Z0 = float(s.zero); s.n = len(s.H); s.at_ = s.hit[s.num]; tops = s.T[-1][:, 1] + s.H[:, 1]; s.up = -float(np.median(np.sort(tops)[-9:])); s.slot = s.X0[s.kind == 1][0, :2]; d = np.hypot(*(s.slot - s.at_[:, 1:]).T); s.tf = d / 12.5
+    def blocks(s, t):
+        """(n, 3) places at second t (0 = the last block has landed), and whether each is still flying"""
+        f = min(max((t - s.Z0) * 48, 0), len(s.T) - 1.001); a = int(f); u = f - a; X = s.T[a] * (1 - u) + s.T[a + 1] * u; X[np.isnan(s.T[a][:, 0])] = np.nan; X[:, 1] += s.up; i = np.flatnonzero((s.kind == 0) & (t < s.at_[:, 0]) & (t > s.at_[:, 0] - s.tf)); q = ((t - s.at_[i, 0]) / s.tf[i] + 1)[:, None]; g = s.at_[i, 1:] + (.26, 0); X[i, :2] = s.slot + (g - s.slot) * q + np.c_[0 * q, .9 * q * (1 - q)]; X[i, 2] = .10 * np.sin(i * 3 + 6 * q[:, 0]) * (1 - q[:, 0]); late = (s.kind == 0) & (t >= s.at_[:, 0]) & np.isnan(X[:, 0]); X[late, 0], X[late, 1], X[late, 2] = s.at_[late, 1] + .26, s.at_[late, 2], 0; return X, t < s.land
+    def runners(s, t):
+        """rows of everybody who is on the way at second t, and which attempt each one is"""
+        u = t - s.start; j = np.flatnonzero((u > 0) & (u < (s.rows.shape[1] - 1.01) / 48.)); f = u[j] * 48; a = f.astype(int); w = (f - a)[:, None]; P = s.rows[j, a] * (1 - w) + s.rows[j, a + 1] * w if len(j) else np.zeros((0, NP)); k = P[:, ALPHA] > .03; return P[k], j[k]
