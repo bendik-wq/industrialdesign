@@ -24,7 +24,9 @@ def load(name, design=True):
         q = [x for x in w if a - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b]; c = [[a, b]]
         for x, y in zip(q, q[1:]):
             e = min(x[1], x[0] + .09 * len(x[2]) + .25)
-            if y[0] - x[1] > .62: c[-1][1] = x[1] + .16; c.append([y[0] - .12, b])
+            if OWN:
+                if y[0] - e > 1.: c[-1][1] = e + .34; c.append([y[0] - .28, b])      # his own pauses stay: they are where the picture acts
+            elif y[0] - x[1] > .62: c[-1][1] = x[1] + .16; c.append([y[0] - .12, b])
         for a_, b_ in c:
             fa, fb = round(a_ * F), round(b_ * F); n0 = len(fr); fr += range(fa, fb); cl += [len(seg)] * (fb - fa); seg.append((n0, fa, fb, i))
             words += [((n0 + x[0] * F - fa) / F, (n0 + min(x[1], b_) * F - fa) / F, fix.get(x[2], x[2])) for x in q if a_ - .06 <= (x[0] + min(x[1], x[0] + .5)) / 2 <= b_]

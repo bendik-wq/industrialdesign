@@ -86,7 +86,7 @@ elif mode == 'every':
             if len(p) < 10: continue
             eo = pycolmap.AbsolutePoseEstimationOptions(); eo.ransac.max_error = 2.; z = pycolmap.estimate_and_refine_absolute_pose(p.astype(np.float64), X, cam, eo)
             if z is None: continue
-            T = z['cam_from_world']; inl = z['inlier_mask']; pr = np.array([cam.img_from_cam(T * x) for x in X[inl]]); o[f] = np.r_[T.rotation.quat, T.translation, inl.sum(), np.median(np.linalg.norm(pr - p[inl], axis=1))]
+            T = z['cam_from_world']; inl = z['inlier_mask']; pr = [(cam.img_from_cam(T * x), q) for x, q in zip(X[inl], p[inl])]; e = [np.linalg.norm(u - q) for u, q in pr if u is not None]; o[f] = np.r_[T.rotation.quat, T.translation, inl.sum(), np.median(e) if e else 9.]
         np.savez(f'{S}/ev_{r}_{W}.npz', f=np.array(sorted(o)), v=np.array([o[k] for k in sorted(o)])); print('scene', r, 'part', W, len(o), 'frames placed, median error', round(float(np.median([v[-1] for v in o.values()])), 3) if o else '-', flush=True)
 elif mode == 'still':
     from scipy.spatial.transform import Rotation as Q; J = subs(); foc = J['foc']; sift = cv2.SIFT_create(3000, contrastThreshold=.008); bf = cv2.BFMatcher()
