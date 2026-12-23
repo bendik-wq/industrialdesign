@@ -159,9 +159,9 @@ def pull(c, A, a, to, col=WH, thin=.07, t=0., curl=1., slack=0.):
     wd = np.interp(np.arange(n), [0, 8], [float(np.interp(min(a, A.len), A.s, A.w)) or thin, thin]); _runs(c, X, np.maximum(wd, thin * .8), col, 1., 9); return P
 # ------------------------------------------------------------------ 4  writing on the real room
 class Surface:
-    """a real wall, beam or floor of his office as a sheet to write on. a, b = two points of the 1740-wide plate (see room.L_) between which the baseline runs. (u, v) in room lengths: u along the baseline, v up the surface. Follows the tracked shot, the push and the orbit exactly as the room does"""
+    """a real wall, beam or floor of his office as a sheet to write on. a, b = two points of the 1740-wide plate (see room.L_) between which the baseline runs. (u, v) in room lengths: u along the baseline, v toward the top of the picture (so writing always stands upright to the reader). Follows the tracked shot, the push and the orbit exactly as the room does"""
     def __init__(s, name, a, b, flip=False):
-        import room; O = M.office(); l = next(l for l in O.L if l['name'] == name); e = room.EXT / room.Q; ray = lambda p: room.KI @ np.array((p[0] * room.Q, (p[1] + e) * room.Q, 1.)); X = lambda p: ray(p) / (l['n'] @ ray(p)); s.O, s.room = O, room; s.A, B = X(a), X(b); s.len = float(np.linalg.norm(B - s.A)); s.u = (B - s.A) / s.len; n = l['n'] / np.linalg.norm(l['n']); s.v = np.cross(n, s.u) * (-1 if flip else 1); s.n = n
+        import room; O = M.office(); l = next(l for l in O.L if l['name'] == name); e = room.EXT / room.Q; ray = lambda p: room.KI @ np.array((p[0] * room.Q, (p[1] + e) * room.Q, 1.)); X = lambda p: ray(p) / (l['n'] @ ray(p)); s.O, s.room = O, room; s.A, B = X(a), X(b); s.len = float(np.linalg.norm(B - s.A)); s.u = (B - s.A) / s.len; n = l['n'] / np.linalg.norm(l['n']); s.v = np.cross(n, s.u); s.n = n; P = lambda X: (X / X[2])[1]; s.v = s.v * (1 if (P(s.A + s.v * .1) < P(s.A)) != flip else -1)
     def frame(s, c):
         T = c.T; L = M.lit(T); st = M.room_state(T); r = s.room; f = M.SRCF(T); yaw = (st['yaw'] + .34 * c.oy) * L; pit = -(st['pitch'] + .34 * c.op_) * L; R = r.Ry(yaw) @ r.Rx(-pit); piv = np.array((0, .4, 17.)); s.R, s.t = R, piv - R @ piv - np.array((st['side'] * L, 0, st['dolly'] * L)); s.F = (np.diag([M.W / 2160, M.H / 3840, 1.]) @ M.VIEWR(T) @ np.diag([4., 4., 1.]) if M.VERT else np.diag([4., 4., 1.])) @ s.O.pose(f) @ r.KC
     def px(s, c, uv, off=0.):
@@ -220,6 +220,14 @@ def aitch(c, pos, s=1., look=(0, 0), lid=0., wide=1., brow=.5, browz=0., mouth=.
             if h is None: continue
             a = tf([((.2, .66)[i], .40)])[0]; A = limb(a, h, max(arms, math.hypot(*(np.array(h) - a)) * 1.03), (1 if i == 0 else -1)); dr(A, .062, 30 + i); Hn.append(rm(np.array([h]))[0])
     return dict(eyes=E, hands=Hn, top=rm(tf([(.42, 1.3)]))[0], head=rm(tf([(.42, .6)]))[0])
+def walker(c, ch, pos, s=1., feet=((-.2, 0.), (.2, 0.)), leg=.42, sq=1., bow=0., lean=0., col=WH, d=1, toe=False, seed=0):
+    """any letter on two legs. pos = ground point under its middle, feet = where its feet are, in units of s from there"""
+    S, adv = glyph(ch); pos = np.asarray(pos, float); h0 = leg * (1 + (sq - 1) * .8); lo = min(P[:, 1].min() for P, _ in S)
+    def tf(P): P = np.asarray(P, float) - (adv / 2, 0.); P = squash(P, sq); P = bend(P * (d, 1), bow, .12, .95) * (d, 1); return P + np.c_[P[:, 1] * lean, np.zeros(len(P))] + (0, h0)
+    def dr(P, w, sd): q, y = c._p(pos + np.c_[P[:, 0], np.zeros(len(P)), P[:, 1]] * s); k = np.clip(M.D / y * c.cf, .05, 4.) * M.Z * s; stroke(c, q, np.broadcast_to(w, len(P)) * k, col, seed=seed + sd)
+    for i, f in enumerate(feet):
+        x = adv * (.34 if i == 0 else .62); al = np.concatenate([P for P, _ in S]); z = al[np.abs(al[:, 0] - x) < .12]; hip = tf([(x, (z[:, 1].min() if len(z) else lo) + .03)])[0]; f = np.asarray(f, float); L_ = limb(hip, f, max(leg + .10, math.hypot(*(hip - f)) * 1.02), -d); dr(np.r_[L_, [f + ((.06 * d, -.10) if toe else (.17 * d, 0.))]], .075, 60 + i)
+    for j, (P, w) in enumerate(S): dr(tf(P), w, j)
 def doll(c, pos, s=1., d=1, spine=0., tilt=0., crouch=0., feet=((-.22, 0), (.22, 0)), hands=((-.5, .95), (.5, .95)), look=(0, 0), brow=0., lid=0., mouth=None, tie=False, hair=0, col=WH, w=15, elbow=(1, -1), sit=False, eyes=True, back_=None, hr=.42):
     """a person in a dozen lines, 3.1 units tall at s=1. spine = curl of the back (+ hangs forward to d), tilt = the head on its neck, crouch lowers the hips, hands and feet are targets from the ground point (x to its front). hair 1 = tidy parting (owner), 2 = a loose strand (sender). back_ = fn called after the legs and before the body, to put something behind it"""
     pos = np.asarray(pos, float); hipz = 1.02 - crouch; hip = np.array((-.10 * abs(spine) * 1.2, hipz)); th = np.linspace(0, 1, 8); ang = spine * th; st = np.c_[np.sin(ang), np.cos(ang)] * (1.0 / 7); sp = hip + np.r_[[(0, 0)], np.cumsum(st[1:], 0)]; ne = sp[-1]; a2 = spine + tilt; hd = ne + np.array((sn(a2), cs(a2))) * (hr + .04)
