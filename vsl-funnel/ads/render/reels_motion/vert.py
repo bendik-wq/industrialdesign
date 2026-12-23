@@ -34,6 +34,9 @@ def load(name, design=True):
         except ModuleNotFoundError as e:
             if e.name != 'r_' + name: raise
         if not CAM: autocam()
+    global caption
+    try: import type_ink; caption = type_ink.captions(sys.modules.get('vert') or sys.modules[__name__])     # breaks on sense, words come up as he says them
+    except ImportError: pass
     return R
 _i = lambda T: int(min(R['n'] - 1, max(0, round(T * F))))
 srcf = lambda T: int(R['fr'][_i(T)])
