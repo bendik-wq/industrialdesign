@@ -81,7 +81,7 @@ class Text:
         for l in s.L: l['a'] /= a; l['b'] /= a
     def span(s, j): """left and right edge of word j"""; W = s.words[j]; return W[0]['x'], W[-1]['x'] + W[-1]['adv']
     def draw(s, c, pos=(0, 0, 0), p=1., col=WH, R=None, align='c', f=None, shape=None, p0=0., wk=1., boil=1., only=None, seed=0):
-        """pos = middle of the baseline (align l/c/r). f(letter) -> None (skip) or dict(d=(dx,dy,dz), R=, k=scale, p=, p0=, col=, piv=(x,z)) moves whole letters; shape(P, letter) -> (n, 3) room points bends the strokes themselves (pos and R are then ignored)"""
+        """pos = middle of the baseline (align l/c/r). f(letter) -> None (skip) or dict(d=(dx,dy,dz), R=, k=scale, p=, p0=, col=, piv=(x,z), bend=radians it bows over, sq=squash) moves whole letters; shape(P, letter) -> (n, 3) room points bends the strokes themselves (pos and R are then ignored)"""
         o = {'c': -s.w / 2, 'l': 0., 'r': -s.w}[align]; pos = np.asarray(pos, float)
         for l in s.L:
             if only is not None and l['word'] not in (only if hasattr(only, '__len__') else (only,)): continue
@@ -91,6 +91,7 @@ class Text:
             if pp <= q0: continue
             S = l['S']; t = [_len(P) for P, _ in S]; tot = sum(t); a = 0.; kk = k.get('k', 1.); RR = R if R is not None else I3
             for j, (P, w) in enumerate(S):
+                if 'bend' in k or 'sq' in k: m0 = np.array((l['x'] + l['adv'] / 2, 0.)); P = bend(squash(P - m0, k.get('sq', 1.)), k.get('bend', 0.), .08 * s.size, .95 * s.size) + m0
                 if shape: X = shape(P, l)
                 else: pv = np.array(k.get('piv', (l['x'] + l['adv'] / 2, s.size / 2))); Q = (P - pv) * kk; X = np.c_[Q[:, 0], np.zeros(len(Q)), Q[:, 1]]; X = X @ np.asarray(k['R']).T if 'R' in k else X; X = (X + (pv[0] + o, 0, pv[1]) + k.get('d', (0, 0, 0))) @ RR.T + pos
                 q, y = c._p(X); sc = np.clip(M.D / y * c.cf, .05, 4.) * M.Z * (kk if not shape else 1.) * wk; stroke(c, q, w * sc, k.get('col', col), cl((pp * tot - a) / t[j]), cl((q0 * tot - a) / t[j]), seed + l['i'] * 7 + j, boil); a += t[j]
