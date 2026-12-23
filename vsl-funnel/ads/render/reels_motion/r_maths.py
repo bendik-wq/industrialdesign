@@ -5,18 +5,18 @@ import math, zlib
 from vert import *
 from motion import *
 from vert import at, end                                                   # reel second he says something (motion has its own at)
-import motion as M, blend_ink as B
+import motion as M, blend_ink as B, flow
 pi = math.pi
-def act(t0, t1, cut_in=False, **k):
-    """a shot that may begin and end exactly on a cut: the room dims just before it, the ink is there from the first frame and gone with the last"""
+def act(t0, t1, cut_in=False, dark=.55, at_=None, blur=0, **k):
+    """a shot that may begin and end exactly on a cut: the room dims just before it, the ink is there from the first frame and gone with the last. The room behind goes black in `dark` seconds from at_ (only he and the drawing are left). blur = extra shutter steps for fast ink"""
+    a = (t0 - (.45 if cut_in else .1)) if at_ is None else at_; M.ROOM.append((a + dark, t1 + .2, lambda T: dict(peel=1.)))
     def d(f):
-        g = lambda c, t: f(c, c.T) if t0 - 1e-3 <= c.T < t1 else None
-        g.__name__ = f.__name__; shot(t0 - (.45 if cut_in else 0), t1, **k)(g); return f
+        h = lambda c, t: (f(c, c.T), c.void(ease((c.T - a) / dark))) if t0 - 1e-3 <= c.T < t1 else None
+        h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - (.45 if cut_in else 0), t1, **k)(flow.shutter(blur)(h) if blur else h); return f
     return d
 def drop(T, a, d=.42, h=9.):
     """falls from h, lands at a, one small bounce -> height above its place"""
     u = (T - a + d) / d; return h * (1 - max(0, u) ** 2) if u < 1 else .30 * math.exp(-(u - 1) * 5) * abs(math.sin((u - 1) * 5.2))
-def away(a, b, i=1.6, o=.1): M.ROOM.append((a - .1, b + o + .1, lambda T: dict(peel=ease((T - a) / i) * (1 - ease((T - b) / o)))))
 sg = lambda T, a, b: cl((T - a) / (b - a)); lx = lambda ax: lambda m: (m.V[m.C[m.Cp[:-1]], ax] - m.lo[ax]) / (m.hi[ax] - m.lo[ax] + 1e-6)
 # ================================================================ 1  one clinic, 150 clinics, 23,000 clinics: one camera move
 ry = np.random.default_rng(7); NX, NY, GX, GY = 200, 115, 6.6, 8.4; ME = 100; LOD = ('clinic', 'clinic_mid', 'clinic_far')
@@ -24,7 +24,7 @@ FLD = np.stack([(np.arange(NX)[None] - ME) * GX + ry.uniform(-.35, .35, (NY, NX)
 COL_, ROW_ = np.tile(np.arange(NX) - ME, NY), np.repeat(np.arange(NY), NX); MINE = (COL_ >= -5) & (COL_ <= 4) & (ROW_ < 15)     # ten streets of fifteen: 150 you can count
 T_NEED, T_100, T_150, T_23 = at('I only need'), at('a hundred', after=at('I only need')), at('150'), at('There are over'); CUT1 = 6.38; OUT1 = 9.80
 RW = np.random.default_rng(5).uniform(0, .22, len(FLD)); D_ME = np.hypot(COL_ * 1.1, ROW_)
-@act(-1, OUT1)
+@act(-1, OUT1, at_=T_NEED - .8, dark=.9)
 def one_to_all(c, T):
     a = ease((T - T_NEED + .25) / 1.75); b = ease((T - T_23 + .1) / 2.1); d = math.exp(lerp(lerp(math.log(14.), math.log(104), a), math.log(330), b)) * (1 - .035 * math.sin(pi * cl(T / 3.2) / 2))
     B.aim(c, (-3.3 * a, 0, 2.92 * (1 - a)), d, lerp(lerp(-.09, .56, a), .60, b), 0, lerp(lerp(4.25, -.2, a), -.6, b)); fog = (80 + 300 * b, 480 + 750 * b, .5 + .1 * b)
@@ -33,24 +33,24 @@ def one_to_all(c, T):
     if a > 0: g = on[k] * ease((T - T_NEED - .2) / .7); B.pools(c, FLD[k] + (0, -1., 0), 5.5, GRN, .42 * g)
     if b > 0 or T > T_23 - .2:                                             # and now all the others
         r = np.clip((T - T_23 + .05 - (FLD[:, 1] + np.abs(FLD[:, 0]) * .5) / 760.) / .3, 0, 1); r[MINE] = 0; I += B.crowd(c, FLD, LOD, YAW, p=r, dim=.9, fog=fog, near=(26., 90., 300.))[0]; B.draw(c, I, w=15, fog=fog, wmin=4.6)
-    gr = ease((T - T_NEED - .1) / .5); P = FLD[k].copy(); P[:, 2] -= 5 * (1 - np.array([back(v, 1.6) for v in on[k]])); J = B.crowd(c, P, LOD, YAW[k], near=(30., 100., 900.), col=mix(WH, GRN, gr) if gr > 0 else None, tint=.4 * gr, w=1.2, fog=(1e4, 2e4, 1.), mark=.45, wmark=60, p=np.minimum(1, on[k] * 3))[0]
-    if a < .6: J += [B.item('billboard', p=ease((T + .35) / .6), pos=(0, 0, -.0))]
+    gr = ease((T - T_NEED - .1) / .5); P = FLD[k].copy(); P[:, 2] -= 5 * (1 - np.array([back(v, 1.6) for v in on[k]])); J = B.crowd(c, P, LOD, YAW[k], near=(30., 100., 900.), pc={n: mix(WH, GRN, gr) for n in ('walls', 'door', 'knob', 'frame', 'bars', 'roof_l', 'roof_r', 'step', 'step2', 'window')}, tint=.4 * gr, w=1.2, fog=(1e4, 2e4, 1.), mark=.45, wmark=60, p=np.minimum(1, on[k] * 3))[0]
+    go = ease((T - T_NEED - .02) / .42)                                    # the sign is wiped off before we leave
+    if go < 1: J += [B.item('billboard', p=ease((T + .35) / .6) * (1 - go))]
     B.draw(c, J, w=lerp(16, 15, a), wmin=6.5, key='mine')
-    if a < .35: q = c.px([(x * 2.2, .42, 5.35 + z * .66) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]); c.words('$100M', q, ease((T - .05) / 1.35), GRN, fit=True)
-    c.void(.85 * ease((T - 2.6) / 1.4))
-cam(0, 1.02, d=0); cam(T_NEED - .2, .84, d=2.); cam(CUT1, .84, d=0); cam(OUT1, S0, d=0); away(T_NEED - .6, OUT1 + .3, 1.9)
+    if go < 1: q = c.px([(x * 2.2, .42, 5.35 + z * .66) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]); c.words('$100M', q, ease((T - .05) / 1.35), GRN, fit=True, e=go)
+cam(0, 1.02, d=0); cam(T_NEED - .2, .84, d=2.); cam(CUT1, .84, d=0); cam(OUT1, S0, d=0)
 # ================================================================ 2  whatever the industry: the clinic comes apart and goes back together as a garage, then a cafe
 N1, N2, N3 = at('no matter'), at('industry'), at('you go into'); OUT2 = 14.06
-@act(N1 - .35, OUT2)
+@act(N1 - .35, OUT2, blur=3)
 def any_industry(c, T):
     B.aim(c, (0, 1.6, 1.75), 13.4 - .6 * ease((T - N1) / 2.4), .30, 0, 4.65); yaw = -.42 + .34 * math.sin((T - N1) * .9)
     k1 = ease((T - N1 - .02) / .42) * (1 - ease((T - N2 + .28) / .42)); u1 = sg(T, N1 + .3, N2 - .0); k2 = ease((T - N3 + .06) / .30) * (1 - ease((T - N3 - .40) / .33)); u2 = sg(T, N3 + .06, N3 + .55); sw = N3 - .06
     a, b, u, k = ('kit_clinic', 'kit_garage', u1, .62 * k1) if T < sw else ('kit_garage', 'kit_cafe', u2, .6 * k2); A, C = B.swap(a, b, u, k)
-    B.draw(c, [B.item(n, rot=(0, 0, yaw), parts=q, p=ease((T - N1 + .4) / .4)) for n, q in ((a, A), (b, C)) if any(v is not None for v in q.values())], w=16, wmin=4.6); c.void(.7)
-cam(N1 - .45, .95, d=.5); cam(OUT2, S0, d=0); away(N1 - .4, OUT2 + .2, .6)
+    B.draw(c, [B.item(n, rot=(0, 0, yaw), parts=q, p=ease((T - N1 + .4) / .4)) for n, q in ((a, A), (b, C)) if any(v is not None for v in q.values())], w=16, wmin=4.6)
+cam(N1 - .7, .95, d=.8); cam(OUT2, S0, d=0)
 # ================================================================ 3  behind the doors: 50, 60, 70, one on each floor, waiting
 OWN, CUT3, RET = at('owned by'), 20.73, at('retire'); FL = [(at('50'), '50'), (at('60'), '60'), (at('70'), '70')]; SHP = 2.35; T_OPEN = at('year olds') + .12
-@act(OWN - .12, CUT3)
+@act(OWN - .12, CUT3, blur=3)
 def tall_house(c, T):
     B.aim(c, (0, 1.7, 3.4), 17.6 - 1.2 * ease((T - T_OPEN) / 2.8), .05, .10 * math.sin((T - OWN) * .55), 3.85); it = []; L = []; N = []; z = -.35; st = B.model('storey')
     for k, (a, s) in enumerate(FL):
@@ -68,13 +68,12 @@ def tall_house(c, T):
     eye = c.oP + (c.cp - c.oP) @ c.oR
     for ch, P, tw in N:
         if np.cross(P[1] - P[0], P[3] - P[0]) @ (eye - P[0]) < 0: c.words(ch, c.px(P), ease((T - tw) / .25), WH, fit=True)
-    c.void(.7)
-cam(OWN - .35, .84, d=.6); cam(CUT3, S0, d=0); away(OWN - .3, CUT3 + .2, .8)
+cam(OWN - .6, .84, d=.9); cam(CUT3, S0, d=0)
 # ================================================================ 4  paint the picture: it is a flat drawing until you look at it for a moment. Then it is a place
 CUT4 = 27.86; TP = at('painting that'); TW = at('but you', after=TP); EA = np.array((0, 2.4, 4.75)); PW, PH_ = 6.7, 4.7
 TIP = [(-.2, (7.5, -7.)), (.16, (-3.1, -.35)), (.52, (3.1, -.3)), (.62, (.7, 1.2)), (.74, (1.4, 1.75)), (.86, (2.1, 1.2)), (.98, (1.4, .55)), (1.10, (-2.9, -1.35)), (1.34, (2.9, -1.4)), (1.44, (-1.75, -1.1)), (1.64, (-1.1, 1.1)), (1.76, (-2.3, .9)), (1.86, (.3, .8)), (1.98, (0, -.4)), (2.18, (1.9, -.9)), (2.3, (1.2, -.2)), (2.75, (8, -9.))]
 def cat(P, u): P = np.asarray(P, float); n = len(P) - 1; i = min(n - 1, int(u * n)); f = u * n - i; p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(n, i + 2)]; return .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
-@act(TP - .75, CUT4)
+@act(TP - .75, CUT4, blur=3)
 def paint_it(c, T):
     t = T - TP; o = ease((T - TW + .15) / 1.35); arr = back((t + .72) / .5, .8); B.aim(c, EA + (0, 0, .1), lerp(14.6, 11.6, o), lerp(0, .06, o), .36 * o, lerp(4.75, 4.7, o)); E = EA + (0, 0, -11 * (1 - arr)); s = lambda a, b: cl((t - a) / (b - a))
     B.draw(c, [B.item('easel', pos=E)], w=15, key='e'); q = c.px([E + (x * PW / 2, .0, z * PH_ / 2) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))])
@@ -84,15 +83,14 @@ def paint_it(c, T):
         B.draw(c, [B.item('sun', pos=E + (4.2, 34, 3.6), scale=2.5, p=ease(s(.58, 1.0)), w=2.6, tint=.7 * g), B.item('island', pos=E + (.2, 5.2, -1.75), scale=(1.0, 1., .8), p=s(1.1, 1.36)), B.item('palm', pos=E + (-2.3, 6.2, -1.78), rot=(.02 * math.sin(T * 1.7), .02 * math.sin(T * 1.3), 0), scale=.92, p=s(1.4, 1.9), order=lx(2)), B.item('deckchair', pos=E + (1.15, 4.2, -1.62), rot=(0, 0, -.25), scale=1.12, p=s(1.88, 2.32), order=lx(0), w=.95)], w=14, lamps=[B.lamp(c, E + (4.2, 26, 3.2), 16, GRN, .8 * g, room=False)])
     g > .01 and c.glow(E + (1, -1, .5), 4., GRN, .3 * g)
     if t < 2.8: ts = [a for a, _ in TIP]; P = [p for _, p in TIP]; u = float(np.interp(t, ts, np.arange(len(ts)))) / (len(ts) - 1); b = cat(P, u); v = cat(P, min(1, u + .01)) - cat(P, max(0, u - .01)); B.draw(c, [B.item('brush', pos=EA + (b[0], -.5, b[1]), rot=B.rot3(.75, 0, 0) @ B.rot3(0, .62 - .25 * float(np.clip(v[0] * .6, -1, 1)), 0), scale=.95)], w=15, key='b')
-    c.void(.6)
-cam(TP - .95, 1., d=.6); cam(TW - .1, .92, d=1.4); cam(CUT4, S0, d=0); away(TP - .9, CUT4 + .2, .7)
+cam(TP - 1.15, 1., d=.85); cam(TW - .1, .92, d=1.4); cam(CUT4, S0, d=0)
 # ================================================================ 5  thousands, if not millions, waiting: one shop, a plain of shops, a planet of shops, and down again to a single door
 PR = 105.; n_ = 1150; g_ = np.arange(1, n_) + .5; PHI = np.arccos(1 - 2 * g_ / n_); PA = g_ * pi * (3 - 5 ** .5); KIND = np.random.default_rng(9).integers(0, 3, n_ - 1); TWI = np.random.default_rng(8).uniform(-.5, .5, n_ - 1); DOOR = .3
 T_TH, T_MI, T_WA, T_CO = at('there are thousands'), at('millions'), at('waiting for you'), at('contact them'); CUT5 = 39.96; KN = [T_CO - .30, T_CO - .06]
 def planet(bend, turn):
     """shops spread evenly round the pole: bend 0 = flat plain, 1 = a globe -> (n, 3, 4), up"""
     r = PR / max(bend, 1e-3); s = PR * PHI; a = PA + turn; t = np.minimum(s / r, pi); d = np.stack([np.cos(a), np.sin(a), 0 * a], 1); up = d * np.sin(t)[:, None] + np.array((0, 0, 1.)) * np.cos(t)[:, None]; P = d * (r * np.sin(t))[:, None]; P[:, 2] = -r * (1 - np.cos(t)); f = np.array((0, 1., 0)) - up * up[:, 1:2]; f /= np.linalg.norm(f, axis=1, keepdims=True) + 1e-9; x = np.cross(f, up); c, q = np.cos(TWI)[:, None], np.sin(TWI)[:, None]; return np.stack([x * c + f * q, f * c - x * q, up, P], 2), up
-@act(T_TH - .35, CUT5)
+@act(T_TH - .35, CUT5, blur=3)
 def one_of_millions(c, T):
     o = ease((T - T_TH - .35) / 2.5); i = ease((T - T_WA + .25) / 1.6); d = math.exp(lerp(lerp(math.log(12.4), math.log(440), o), math.log(4.35), i)); g = cl((d - 12.4) / 427.6) ** 1.6; dist = d; it = []
     B.aim(c, np.array((0, 1.6 * (1 - o), lerp(1.75, .77, ease((T - T_WA + .6) / 1.9)))) * (1 - g) + np.array((0, 0, -PR)) * g, d, lerp(lerp(.30, .36, o), .0, i), 0, lerp(lerp(4.5, 4.2, o), 4.95, i))
@@ -106,21 +104,21 @@ def one_of_millions(c, T):
         kn = [T - k for k in KN]; sw = -1.0 * ease((T - KN[0] + .42) / .3) if T < KN[0] else -.7 * math.sin(pi * cl(kn[0] / (KN[1] - KN[0]))) ** .8 if T < KN[1] else 0.; op = 1.4 * B.sst((T - T_CO - .06) / .42); sh = sum(math.exp(-k * 13) * math.sin(k * 60) for k in kn if k > 0) * .05
         m = B.model('bigdoor'); leaf = B.mat(rot=(0, 0, op), pos=(sh, 0, 0), piv=m.piv[m.names.index('leaf')]); H4 = lambda A: np.vstack([A, (0, 0, 0, 1)]); pt = dict(leaf=leaf, knob=leaf, slot=leaf, boss=leaf, ring=(H4(leaf) @ H4(B.mat(rot=(sw, 0, 0), piv=(0, -.16, 3.72))))[:3]); it.append(B.item('bigdoor', scale=DOOR, parts=pt, pc=dict(knob=GRN)))
         if op > .02: g = min(1, op); lp = [B.lamp(c, (0, 1.0, .9), 2.2, GRN, 1.0 * g)]; c.rays((0, 1.0, .9), .45 * g); c.fill(c.px([(x * DOOR * 1.49, .1, z * DOOR) for x, z in ((-1, 4.96), (1, 4.96), (1, .04), (-1, .04))]), mix(CARD, GRN, .62 * g)); it.append(B.item('stander', pos=(.06, .62, 0), scale=.52, w=1.1))
-    B.draw(c, it, w=16, fog=(500, 1500, .5), wmin=lerp(4.6, 6.2, o * (1 - i)), lamps=lp, tol=.012 if near_ else .03, wmax=lerp(2.2, 1.12, i)); c.void(.8)
-cam(T_TH - .5, .95, d=.6); cam(T_TH + .5, .84, d=2.); cam(T_WA - .2, 1.2, d=1.6); away(T_TH - .4, CUT5 - .1, .8)
+    B.draw(c, it, w=16, fog=(500, 1500, .5), wmin=lerp(4.6, 6.2, o * (1 - i)), lamps=lp, tol=.012 if near_ else .03, wmax=lerp(2.2, 1.12, i))
+cam(T_TH - .75, .95, d=.85); cam(T_TH + .5, .84, d=2.); cam(T_WA - .2, 1.2, d=1.6)
 # ================================================================ 6  humans are a knot; business is a line
 T_BUT, T_SI, CUT6 = at('but business'), at('simple'), 43.71
 def knot(u, t): a = u * 2 * pi; w = np.sin(pi * u) ** .35; return np.stack([w * (1.9 * np.sin(3 * a + .4) + 1.0 * np.sin(5 * a + 1.1 + .25 * np.sin(t))), w * (1.3 * np.cos(4 * a) + .6 * np.sin(7 * a + t * .3)), w * (1.5 * np.sin(4 * a + .9 + .2 * np.cos(t * .8)) + .8 * np.cos(6 * a + 2))], 1)
 @act(CUT5, CUT6)
 def knot_line(c, T):
     B.aim(c, (0, 2, 5.05), 14, .0, .05 * math.sin(T), 5.0); u = np.linspace(0, 1, 700); g = lerp(.12, 1, out((T - CUT5 + .15) / 1.3, 2)); e = ease((T - T_BUT) / (T_SI + .12 - T_BUT)); tw = .5 * math.exp(-max(0, T - T_SI - .05) * 5) * math.sin(max(0, T - T_SI - .05) * 26) * np.sin(pi * u) * (T > T_SI + .05); P = knot(u * g, T) * (1 - e) + np.stack([(u - .5) * 8.6, 0 * u, 0 * u], 1) * e; P[:, 2] += tw * .5
-    B.draw(c, [B.item('strand', verts=B.along('strand', P + (0, 2, 5.05), lerp(.17, .13, e)), col=mix(WH, GRN, ease((T - T_SI + .2) / .35)))], w=16); c.void(.6)
-cam(CUT5, 1.1, d=0); cam(CUT6, S0, d=0); away(CUT5 - .2, CUT6 + .1, .1)
+    B.draw(c, [B.item('strand', verts=B.along('strand', P + (0, 2, 5.05), lerp(.17, .13, e)), col=mix(WH, GRN, ease((T - T_SI + .2) / .35)))], w=16)
+cam(CUT5, 1.1, d=0); cam(CUT6, S0, d=0)
 # ================================================================ 7  a sum in houses, written the way you did it at school
 RZ = (6.05, 4.25, 1.75); HX = lambda n, i: 2.5 - 1.66 * i; HS = .36; CUT7, OUT7 = 46.00, 49.62
 A2, PL, B2, EQ, F4 = at('two plus two'), at('plus', after=46), at('two', nth=1, after=46), at('equals', after=46), at('four'); A1, B1, R2 = at('one plus one'), at('one', nth=1, after=at('four')), at('two', after=at('one plus one'))
 def jump(T, a, d, p, q, h): u = cl((T - a) / d); return np.asarray(p, float) * (1 - u) + np.asarray(q, float) * u + (0, 0, 4 * h * u * (1 - u))
-@act(CUT7, OUT7, cut_in=True)
+@act(CUT7, OUT7, cut_in=True, blur=3)
 def the_sum(c, T):
     B.aim(c, (0, 1.5, 4.4), 14.4, .0, .05 * math.sin((T - 47) * .7), 4.4); it = []; J4 = F4 - .22; BK = A1 - .12
     for k, (a, r, i) in enumerate([(CUT7 + .2, 0, 0), (CUT7 + .36, 0, 1), (B2 - .04, 1, 0), (B2 + .07, 1, 1)]):       # two and two; they jump over the line: four; then one and one: two
@@ -140,12 +138,12 @@ def the_sum(c, T):
     B.draw(c, it, w=14); c.path([(-4.3, 1.4, 3.18), (4.3, 1.4, 3.18)], WH, 17, ease((T - EQ + .08) / .3))
     def num(ch, a, b, z, col=WH, s=1.45):
         if a <= T < b + .25: c.say(ch, (4.0, 1.4, z), s, ease((T - a) / .2), col, e=ease((T - b) / .2))
-    num('2', A2 - .05, A1 - .1, RZ[0]); num('2', B2 - .02, B1 - .2, RZ[1]); num('4', F4 - .02, A1 - .05, RZ[2] + .35, GRN); num('1', A1 + .05, 99, RZ[0]); num('1', B1, 99, RZ[1]); num('2', R2 - .02, 99, RZ[2] + .35, GRN); c.void(.6)
-cam(CUT7, .92, d=0); cam(OUT7, S0, d=0); away(CUT7 - .2, OUT7 + .1, .1)
+    num('2', A2 - .05, A1 - .1, RZ[0]); num('2', B2 - .02, B1 - .2, RZ[1]); num('4', F4 - .02, A1 - .05, RZ[2] + .35, GRN); num('1', A1 + .05, 99, RZ[0]); num('1', B1, 99, RZ[1]); num('2', R2 - .02, 99, RZ[2] + .35, GRN)
+cam(CUT7, .92, d=0); cam(OUT7, S0, d=0)
 # ================================================================ 8  then the clever people arrive
 AR, SM, IN_, FALL = at('arithmetic'), at('smarts'), at('came into business'), at('fucked'); CUT8 = 58.77
 BLD = dict(calc=AR - .1, foot=AR + .32, post=AR + .46, cog1=AR + .60, cog2=AR + .74, plank1=AR + 1.02, boiler=SM - .12, pipes=SM + .1, plank2=SM + .42, chart=SM + .68, foot2=SM + .92, cog3=SM + 1.06, plank3=IN_ + .02, funnel=IN_ + .2, spring=IN_ + .36, bulb=IN_ + .54)
-@act(AR - .75, CUT8)
+@act(AR - .75, CUT8, blur=2)
 def smarts(c, T):
     g = ease((T - AR) / 3.4); zb = 1.85; B.aim(c, (0, 2, zb), lerp(11.8, 14.7, g), .03, .06 * math.sin((T - AR) * .6), lerp(3.1, 1.72, g)); arr = back((T - AR + .72) / .4, 1.1); S = np.array((0, 2., zb - 7 * (1 - arr))); m = B.model('machine'); s0 = SM + .5; sw = .03 * max(0, T - s0) * math.sin((T - FALL) * 2 * pi / .95) if T < FALL else 0.; pt, pp = {}, {}; tau = max(0, T - FALL) * 1.15; sh = np.eye(4); sh[0, 2] = sw
     for i, n in enumerate(m.names):
@@ -157,8 +155,7 @@ def smarts(c, T):
         pt[n] = (sh @ X)[:3]; pp[n] = ease((T - a) / .28)
     B.draw(c, [B.item('slab', pos=S), B.item('machine', pos=S, t=tau, parts=pt, pp=pp)], w=14.5)
     if arr > .5: c.words('2 + 2 = 4', c.px([S + (x * 2.4, -.77, -.525 + z * .43) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]), ease((T - AR + .5) / .45), GRN, fit=True)
-    c.void(.6)
-cam(AR - .9, .95, d=.6); cam(AR + .5, .84, d=3.); cam(CUT8, S0, d=0); away(AR - .8, CUT8 + .1, .8)
+cam(AR - 1.1, .95, d=.85); cam(AR + .5, .84, d=3.); cam(CUT8, S0, d=0)
 # ================================================================ 9  "it's minus": the office itself is taken away, panel by panel, until one white pillar is left; it lies down and is a minus. "it's addition": a second one drops across it. That's it: the sign from the first picture
 T_EZ, T_MIN, T_ADD, T_IT = at('simple', after=58), at('minus'), at('addition'), at("that's it"); PT = T_MIN - .46; T_OFF = T_EZ + .02; HANG = 4.5; BAR = (900., 276.); CELL = 420.; _P = {}
 def panels():
@@ -208,4 +205,5 @@ def plus_left(c, t):
     T = c.T; k = INKED(T)
     if k <= 0: return
     c.cam(); s = BAR[0] / 200 / 1.04; B.draw(c, [B.item('sign', pos=(0, 0, HANG), rot=(0, 0, .20 * math.sin((T - T_ADD - .5) * .8) * ease((T - T_ADD - .5) / .8)), scale=s, p=k, tint=.35 * k)], w=27); c.glow((0, -.5, HANG), 4., GRN, .4 * k)
-cam(T_EZ - .15, 1., d=.6)
+cam(T_EZ - .3, 1., d=.85)
+HID = flow.hide_cuts()
