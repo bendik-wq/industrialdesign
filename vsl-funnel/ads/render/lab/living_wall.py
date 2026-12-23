@@ -79,12 +79,14 @@ class Wall:
             if q.get('front'): A, z = q['front']; t = 1 - smooth((z - np.arange(256) / 255. * A['top']) / 1.6); m_ = warp(cv2.LUT(A['near'], np.uint8(t * 255)), s._H(T, K, 4)).astype(np.float32)[..., None] * (day / 255); im = im * (1 - m_) + dy * m_
             else: im = im * (1 - day) + dy * day
         for r in q.get('bare', ()):                                        # where the lines have left the wall the stone is plain
-            b = warp(cv2.multiply(s._gone(), r['mask'][::2, ::2] if r.get('mask') is not None else 255, scale=1 / 255.), s._H(T, K, 4)).astype(np.float32) * (r['a'] / 255.); im = im * (1 - b)[..., None]
+            b = warp(s._gone() if r.get('mask') is None else cv2.multiply(s._gone(), r['mask'][::2, ::2], scale=1 / 255.), s._H(T, K, 4)).astype(np.float32) * (r['a'] / 255.); im = im * (1 - b)[..., None]
         L = np.full((h // 8, w // 8), 1. - q.get('dark', 0.), np.float32); yy, xx = np.mgrid[0:h // 8, 0:w // 8].astype(np.float32) * (8 / K)
         for u, v, r, a in q.get('pools', ()): (a_, b_), kk = (lambda z: (z[0][0], z[1][0]))(s.px(T, [(u, v)])); L += a * np.exp(-((xx - a_) ** 2 + (yy - b_) ** 2) / (2 * (r * kk) ** 2))
+        if q.get('fall'): y0, y1, to = q['fall']; L *= 1 - (1 - to) * smooth((yy - y0) / (y1 - y0))
         im = im * cv2.resize(L, (w, h), interpolation=cv2.INTER_LINEAR)[..., None]
         for r in q.get('runs', ()):                                        # the light itself: a bright head, a long tail, what stays
             A8, top = r['A']['map'], r['A']['top']; d = np.arange(256) / 255. * top; z = r['x'] - d; head, tail, keep = r.get('head', 1.), r.get('tail', 2.2), r.get('keep', .3); t = np.where(z > 0, smooth(z / .35) * (keep + (head - keep) * np.exp(-np.maximum(z, 0) / tail)), 0.) * r.get('a', 1.); t[-1] = 0
+            if r.get('band'): t = np.exp(-(z / r['band']) ** 2) * r.get('a', 1.); t[-1] = 0       # one wave of light at distance x, going either way
             if r.get('till') is not None: t = t * (1 - smooth((r['till'] - d) / 1.2))
             if t.max() < .01: continue
             g = cv2.multiply(cv2.LUT(A8, np.uint8(np.clip(t, 0, 1) * 255)), half, scale=1 / 255.); g = g if r.get('mask') is None else cv2.multiply(g, r['mask'], scale=1 / 255.); g = cv2.warpPerspective(g, s._H(T, K, 2), (w, h), flags=cv2.INTER_LINEAR).astype(np.float32) / 255; bloom = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (w // 4, h // 4), interpolation=cv2.INTER_AREA), (0, 0), 16 * K), (w, h), interpolation=cv2.INTER_LINEAR); im = im * (1 - np.minimum(1, g * 1.1))[..., None] + (g * 1.02 + bloom * r.get('bloom', .55))[..., None] * np.float32(r.get('col', WH))
