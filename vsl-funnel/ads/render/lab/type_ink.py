@@ -119,15 +119,23 @@ def onpath(path, s0=0., up=(0, 0, 1.), stiff=True, loop=False):
 # ------------------------------------------------------------------ 3  one thread: a sentence is a single line that can be pulled out and written again
 class Thread:
     """the whole line of writing as one continuous line: q(n, 3) room points, w pressure (0 where the pen would be in the air), s = length along it"""
-    def __init__(s, T, pos, align='c', step=.05, only=None, R=None):
+    def __init__(s, T, pos, align='c', step=.05, only=None, R=None, skip=()):
         o = {'c': -T.w / 2, 'l': 0., 'r': -T.w}[align]; Q, W, last = [], [], None
         for l in T.L:
-            if only is not None and l['word'] not in only: continue
+            if (only is not None and l['word'] not in only) or l['i'] in skip: continue
             for P, w in l['S']:
                 P = P + (o, 0)
                 if last is not None: n = max(2, int(math.hypot(*(P[0] - last)) / step)); u = np.linspace(0, 1, n + 1)[1:-1, None]; Q.append(last * (1 - u) + P[0] * u); W.append(np.zeros(len(u)))
                 n = max(3, int(_len(P) / step)); L = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; u = np.linspace(0, L[-1], n); Q.append(np.c_[np.interp(u, L, P[:, 0]), np.interp(u, L, P[:, 1])]); W.append(np.interp(u, L, w)); last = P[-1]
         q = np.concatenate(Q); s.w = np.concatenate(W); s.q = np.c_[q[:, 0], np.zeros(len(q)), q[:, 1]] @ (I3 if R is None else R).T + np.asarray(pos, float); s.s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.q, axis=0), axis=1))]; s.len = s.s[-1]
+    @staticmethod
+    def join(*T):
+        """several lines of writing as one thread"""
+        o = Thread.__new__(Thread); Q, W = [], []
+        for t in T:
+            if Q: n = max(2, int(np.linalg.norm(t.q[0] - Q[-1][-1]) / .05)); v = np.linspace(0, 1, n + 1)[1:-1, None]; Q.append(Q[-1][-1] * (1 - v) + t.q[0] * v); W.append(np.zeros(len(v)))
+            Q.append(t.q); W.append(t.w)
+        o.q, o.w = np.concatenate(Q), np.concatenate(W); o.s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(o.q, axis=0), axis=1))]; o.len = o.s[-1]; return o
     def at(s, a): return np.array([np.interp(a, s.s, s.q[:, i]) for i in range(3)])
     def part(s, a, b): i = (s.s >= a) & (s.s <= b); return s.q[i], s.w[i], s.s[i]
 def _runs(c, q, w, col, wk, seed):

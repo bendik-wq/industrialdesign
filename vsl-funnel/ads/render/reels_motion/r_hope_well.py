@@ -136,7 +136,7 @@ _CEIL = {}
 def ceiling(): return _CEIL.setdefault('s', ti.Surface('ceiling_r', (620, -150), (1700, -150)))
 CW = Text("HOPE YOU'VE BEEN WELL", .74, -.06); EIGHT, NINE, OFW = A('80'), A('90'), A('corporate'); CWQ = Text('?', 1.15)
 def row(i): """row 0 is the far one, row 9 is right above us: where its baseline runs on the ceiling"""; return -5.85 + 1.06 * i
-@scene(A('This is 80') - .02, A('Most people', 1) + .02, cout=False)
+@scene(A('This is 80') - .02, A('Most people', 1) - .04, cout=False)
 def s04_the_whole_ceiling(c, T):
     S = ceiling(); t0 = A('This is 80') - .02; x = -.55; c.orbit(yaw=lerp(-.16, .16, ease((T - t0 + .6) / 3.8))); quiet = ease((T - OFW + .25) / .5)
     for i in range(10):
@@ -160,11 +160,11 @@ def toes(c, curl=0., dz=0.):
     for i, (m, w, h) in enumerate(TOES):
         k = curl if i == 0 else curl * .35 if i < 5 else 0.; u = np.linspace(pi, 0, 17); r = w / 2 * .97; hh = h * (1 + .16 * k); P = np.c_[m + r * np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .62, np.full(17, .02 * i), Z5 + hh * np.abs(np.sin(u)) ** .62]; P[:, 0] += k * .10 * np.sin((P[:, 2] - Z5) * 2) * (1 if i % 2 else -1); q = c.px(P); cc = mix(WH, RED, min(1, k) if i == 0 else 0); c.fill(q); c.pen(q, cc, 15, seed=20 + i); n = np.c_[m + r * .56 * np.cos(np.linspace(pi, 2 * pi, 9)), np.full(9, -.05), Z5 + hh * (.74 + .20 * np.sin(np.linspace(pi, 2 * pi, 9)))]; c.path(np.r_[n, n[:1]], mix(CARD, cc, .75), 8, seed=40 + i)
 PEOP, STEP, TOE = A('Most people', 1), A('step'), A('toes.'); SNK = [PEOP + .92 + .40 * i for i in range(3)]; STR = .66; LANDS = PEOP + .24
-def sneak(T, lag=0.): """how far they have crept: move, hold, move"""; return 4.75 * ease((T - PEOP - .12 - lag) / .85) + STR * sum(ease((T - a - lag) / .30) for a in SNK)
-@scene(PEOP - .02, A("I'm afraid") - .02, cin=False)
+def sneak(T, lag=0.): """how far they have crept: move, hold, move"""; return 5.55 * ease((T - PEOP - .10 - lag) / .88) + STR * sum(ease((T - a - lag) / .30) for a in SNK)
+@scene(PEOP - .25, A("I'm afraid") - .02, cin=False)
 def s05_on_tiptoe(c, T):
-    hit = TOE + .02; ow = T - hit; curl = 0. if ow < 0 else ease(ow / .10) * (1 + .35 * math.exp(-5 * ow) * cs(30 * ow)); u = cl((T - PEOP + .10) / .34); toes(c, curl, 8.5 * (1 - u * u)); ground(c, Z5, -4.7, 4.7, ease((T - PEOP + .05) / .3), 11); c.shock((0, 0, Z5), T - LANDS, .55)
-    s = 1.42; lg = .46; X0 = 5.55; gap = (0, 1.02, 1.93, 2.76); wob = ease((T - STEP + .5) / .4) * (ow < 0)
+    hit = TOE + .02; ow = T - hit; curl = 0. if ow < 0 else ease(ow / .10) * (1 + .35 * math.exp(-5 * ow) * cs(30 * ow)); u = cl((T - PEOP + .24) / .48); toes(c, curl, 7.6 * (1 - u ** 1.8)); ground(c, Z5, -4.7, 4.7, ease((T - PEOP + .05) / .3), 11); c.shock((0, 0, Z5), T - LANDS, .55)
+    s = 1.42; lg = .46; X0 = 6.35; gap = (0, 1.02, 1.93, 2.76); wob = ease((T - STEP + .5) / .4) * (ow < 0)
     for i in (3, 2, 1, 0):
         lag = .055 * i; D = sneak(T, lag); x = X0 + gap[i] * s * (1 - .16 * bump(T, SNK[2] + .30 + .05 * i, .5) - .10 * ease(ow / .12)) - D; mv = sum(bump(T, a + lag, .34) for a in SNK); F_ = []
         for j, off in ((0, 0.), (1, .5)):
@@ -174,8 +174,43 @@ def s05_on_tiptoe(c, T):
         if i == 0 and T > SNK[2] + .30:                                              # the last step: his foot hangs over the big toe, and comes down
             u = ease((T - SNK[2] - .30) / .35); dn = ease((T - TOE + .16) / .18) ** 2; ty = lerp(1.66 + .05 * sn(T * 23) * wob, TH[0] * (1 + .02), dn); F_[0] = [lerp(F_[0][0], (TOES[0][0] - x) / s, u), lerp(F_[0][1], ty / s, u)]
         shock = max(0., 1 - ow / .5) if ow > 0 else 0.; hop = .55 * sn(pi * cl((ow - .05 - .04 * i) / .36)) if ow > 0 else 0.
-        sq = 1 + .10 * mv - .09 * sum(bump(T, a + .30 + lag, .22) for a in SNK) + .22 * (hop > .02) * shock; p = (x, -.3 - .02 * i, Z5); lift = base + .02 + hop
+        sq = 1 + .10 * mv - .09 * sum(bump(T, a + .30 + lag, .22) for a in SNK) + .22 * min(1, hop * 3) * shock; p = (x, -.3 - .02 * i, Z5); lift = base + .02 + hop
         F_ = [[a, b + hop * .8] for a, b in F_]
         if i: ti.walker(c, 'HOPE'[i], p, s, F_, leg=lg + lift - .10, sq=sq, bow=.12 * mv, d=-1, toe=True, seed=200 + 20 * i, lean=.06 * sn(T * 20 + i) * wob)
         else: aitch(c, p, s, d=-1, feet=F_, leg=lg + lift - .10, sq=sq, bow=.14 * mv, toe=True, look=look(T, (PEOP, (-.6, -.7)), (STEP, (-.6, -.7)), (STEP + .25, (-.5, -1)), (hit - .02, (-.5, -1)), (hit + .12, (0, -.1))), brow=1., browz=.9 * ease(ow / .1), wide=1 + .28 * ease(ow / .1), mouth=lerp(-.3, -.9, ease(ow / .1)), lid=blink(T, PEOP + 1.25), hands=[(-.95, lg + lift + .55 + .10 * sn(T * 19) * wob), (1.02, lg + lift + .60 - .10 * sn(T * 19) * wob)] , arms=.7, lean=.05 * sn(T * 19) * wob)
 cam(PEOP - .10, 1., d=.6); cam(A("I'm afraid") - .02, vert.S0, d=0)
+# ================================================================ 6  don't waste your time with that stuff: struck out word by word, then the same ink says it straight
+DW, LIT = A("don't waste") - .04, A('literally') - .02; ST = [A('waste') - .06, A('time') - .06, A('with that') + .04, A('stuff.') + .03]; SD = (.24, .22, .28, .26)
+def box(w):
+    """left and right edge and strike height of word w in its row"""
+    T, z = ((ROW1, Z1), (ROW2, Z2))[w // 2]; a, b = T.span(w % 2); a = T.words[0][1]['x'] if w == 0 else a; return a - T.w / 2, b - T.w / 2, z + .56
+ORDER = (2, 3, 1, 0); JA = Text('JUST ASK.', 1.62); ZJ = 2.42; UNR = ST[3] + .34; ASKED = A('ask.', after=34) + .16
+_TH = {}
+def threads():
+    if not _TH: _TH['a'] = ti.Thread.join(ti.Thread(ROW1, (0, 0, Z1), skip=(0,)), ti.Thread(ROW2, (0, 0, Z2))); _TH['b'] = ti.Thread(JA, (0, 0, ZJ))
+    return _TH['a'], _TH['b']
+@scene(DW, LIT)
+def s06_struck_out(c, T):
+    a_, b_ = threads(); prog = lambda T: (lambda x: x * x * (3 - 2 * x))(cl((T - UNR) / (ASKED - UNR))); u = prog(T); nib = None; sp = [ease((T - a) / d) for a, d in zip(ST, SD)]
+    flinch = {w: bump(T, ST[i] + SD[i] * .4, .42) for i, w in enumerate(ORDER)}
+    if u <= 0: polite(c, lambda w, n, l, r: dict(sq=1 - .20 * flinch[w], bend=.10 * flinch[w]))
+    ends = ti.rewrite(c, a_, b_, u, WH, WH, sag=.9, t=T, bow=(-.6, -.5, -.6), thin=.085) if u > 0 else None
+    # the red lines: crossed on the word he stresses, then they let go
+    for i, w in enumerate(ORDER):
+        x0, x1, z = box(w); p = sp[i]; go = ease((T - UNR + .06 - .05 * (3 - i)) / .30)
+        if p > 0 and go < 1: P0_ = np.linspace(0, 1, 26); q = strike_pts(x0, x1, z, i); k = Z * .15; stroke(c, c.px(q), k * (1.08 - .3 * P0_), RED, p, go, seed=500 + i)
+        if 0 < p < 1: nib = strike_pts(x0, x1, z, i)[int(round(p * 25))]
+    if nib is None:
+        KP = [(DW - .1, (5.6, -.02, 6.4))]
+        for i, w in enumerate(ORDER): x0, x1, z = box(w); q = strike_pts(x0, x1, z, i); KP += [(ST[i], q[0]), (ST[i] + SD[i], q[-1])]
+        KP += [(UNR, b_.q[0])]; nib = keys(T, *[(a, tuple(p)) for a, p in KP])
+    if u > 0: nib = np.mean([b_.at(b_.len * prog(T + d)) for d in np.linspace(-.09, .09, 9)], 0)          # the hand is steadier than the ink
+    land = ASKED + .10; pz, pu, page = leap(T, land - .34, (HX, 0, Z1), (0, -.1, ZJ + JA.size * 1.02), .34, .55); up = ease((T - land + .30) / .3)
+    air = ti.pop(T, land, .3)[1]; staff = ease((T - ASKED - .06) / .40); hp = np.array((1.42, -.1, ZJ + JA.size + .05)); nb = nib * (1 - staff) + hp * staff + np.array((0, 0, 1.1 * sn(pi * staff)))
+    hover = .24 * (1 - ease((T - UNR + .08) / .1)) * math.prod(1 - ease((T - a + .07) / .07) * (1 - ease((T - a - d) / .07)) for a, d in zip(ST, SD))
+    scared = ease((T - DW) / .3) * (1 - up); fear = bump(T, ST[3] + .02, .55)
+    lk = np.array(nb) - np.array((HX, 0, Z1 + 1.2)); lk = lk / (np.linalg.norm(lk) + 1e-6); L = (lerp(lk[0], 0, up), lerp(lk[2] * .9 - .1, -.05, up))
+    aitch(c, pz if pu > 0 else (HX, 0, Z1), lerp(1.25, 1.55, ease(pu)), look=L, brow=lerp(1, -.45, up), browz=.5 * fear, wide=1 + .18 * fear + .05 * scared, mouth=lerp(-.55, .55, up), leg=.42 * up, sq=(1 - .30 * fear) * (1 + .22 * sn(pi * pu)) * thud(page, .22), lean=-.22 * fear, hands=[(-.62, .95), (.78, 1.12)] if staff > .75 else None, lid=blink(T, 32.7, ASKED + .62))
+    marker(c, nb, lerp(.75, .06, staff), .92, RED, lift=hover * (1 - staff))
+def strike_pts(x0, x1, z, i): u = np.linspace(0, 1, 26); g = np.random.default_rng(i + 3).uniform(-.08, .08, 2); return np.c_[x0 - .14 + u * (x1 - x0 + .30), np.full(26, -.02), z + g[0] * (1 - u) + g[1] * u + .035 * np.sin(u * 7 + i)][::-1 if i >= 2 else 1]
+cam(DW, 1., d=0); cam(LIT, vert.S0, d=0)
