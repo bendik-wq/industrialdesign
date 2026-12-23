@@ -2,6 +2,8 @@
 
 **Verdict.** Best frame 1 of the five: "1,000 CLINICS" and FREE read in half a second. Sally, Jill and the wall that turns round to the boss are the best joke we have. But he never comes close for the first 38 seconds.
 
+> **Checked again on single frames after commit 02d54df:** daylight close-ups are in (one seen at 34 s; the commit names three). **Still open:** about 14 to 33 s has no change of size, and the empty search bar still stands at 20 s. A close-up on "You go, for example" (18.6 to 20.3) fixes both.
+
 ## Where people leave
 1. **8 to 38 s, and worst at 18.6 to 20.8.** One size, one dark room, 38 seconds without a change of framing. At 18.6 the search bar stands empty for two seconds while he says "you go, for example".
 2. **28.5 to 35 s.** The empty bar again (28.5), then a label AI on a bar, then the empty bar with a card and a question mark (33.8 to 35). Three quiet pictures in a row, and no question is open for the viewer until "How do you get the contact details?" at 33.4.

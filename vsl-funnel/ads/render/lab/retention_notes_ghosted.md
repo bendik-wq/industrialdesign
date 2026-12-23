@@ -2,6 +2,8 @@
 
 **Verdict.** The strongest single picture in all five reels is here, and it is the LAST one: he really holds the rope between two fingers, the wheel squeaks red, the oil drops (61.5 to 63.5). The first picture is the same thing, five times smaller and silent. Turn that round.
 
+> **Checked again on single frames after commit 8e3841e:** red squeak marks in frame 1, a deeper sag, the caption lane is clear at 25 s. **Still open:** the opening wheel is still small, no months are counted at 37 to 40 s, and 30.2 to 36.3 is still all face.
+
 ## Where people leave
 1. **30.2 to 36.3 s.** Six seconds of face while he counts "one conversation, one phone call, one meeting". It sits right before the story he promised, and it is the third long close-up already (11.3, 16.3, 30.2).
 2. **20.0 to 25.8 s.** The same wheel and shop for the third time, and the advice everyone knows: make the calls, send the emails. The pile grows until things fall across the whole picture and over the caption (24.5 to 25.8). This is the one place that is truly messy.

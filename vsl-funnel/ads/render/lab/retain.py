@@ -1,11 +1,11 @@
 """Where would a stranger leave? Second by second, for a finished mp4 or a draft reel.
     python3 retain.py VIDEO.mp4                 report + chart (words by whisper, cached)
-    python3 retain.py NAME                      a draft from ../reels_motion (small frames 4 times a second, cached until r_NAME.py changes; --fresh redraws)
+    python3 retain.py NAME                      a draft from ../reels_motion (small frames 4 times a second, cached until r_NAME.py changes; --fresh redraws, --cached scores the last drawn version)
     python3 retain.py NAME OTHER ...            several, one line each: compare versions of the SAME story, not different stories
     python3 retain.py fit CURVE.csv NAME ...    learn from reality: CSV lines "second,percent still watching" exported by hand from Instagram, one file per reel, in the order CURVE1 NAME1 CURVE2 NAME2
 Output: $LF/lab/retention/<name>.png and .json. Needs $LF/env.sh.
 
-WHAT THE NUMBER IS. An index: 100 = the average second of our ten older reels. It ranks the seconds INSIDE one reel and compares two versions of one reel. It is not a percentage of viewers.
+WHAT THE NUMBER IS. Per second an index: 100 = the average second of our ten older reels (earlier seconds are always higher). For the whole reel "measurable faults", 1.00 = the ten older reels, length taken out. It ranks the seconds INSIDE one reel and compares two versions of one reel. It is not a percentage of viewers.
 WHAT IT CANNOT KNOW. Whether the story is interesting, whether a drawing is understood, whether he is funny or liked, who Instagram shows it to, the cover, the hour, the competition in the feed. None of our reels came with real retention curves, so nothing here is tuned to outcomes: the ten reels only set what is NORMAL. Run `fit` when curves exist.
 GRADES. Every factor says how well its direction is supported: A measured on short video at scale, B measured on something close, C plausible, not measured, small weight on purpose. Sources: lab/retention.md."""
 import json, os, subprocess as sp, sys, wave, numpy as np, cv2
@@ -42,8 +42,9 @@ def read_mp4(p):
 def read_draft(name, fresh=False):
     os.environ['VERT'] = '1'; sys.path[:0] = [HERE + '/../reels_motion', HERE + '/../longform', HERE + '/../longform/acts', HERE]; import vert, hashlib, shutil; f = D + f'draft_{name}.npz'; Z = D + 'frozen/'; os.makedirs(Z, exist_ok=True); live = HERE + f'/../reels_motion/r_{name}.py'
     old = np.load(f) if os.path.exists(f) else None; half = old is not None and not old['done']
-    if not half: shutil.copy(live, Z)                                      # a draw that was interrupted goes on with the version it started with, even if the designer saved in between
-    sys.path.insert(0, Z); R = vert.load(name); tag = hashlib.md5(open(Z + f'r_{name}.py', 'rb').read() + repr(R['seg']).encode()).hexdigest()[:8]
+    keep = '--cached' in sys.argv and old is not None and old['done']     # score the frames we have, even if the file has moved on
+    if not half and not keep: shutil.copy(live, Z)                                      # a draw that was interrupted goes on with the version it started with, even if the designer saved in between
+    sys.path.insert(0, Z); sys.modules.pop('r_' + name, None); R = vert.load(name); tag = hashlib.md5(open(Z + f'r_{name}.py', 'rb').read() + repr(R['seg']).encode()).hexdigest()[:8]
     if not fresh and old is not None and str(old['tag']) == tag and old['done']: I = old['I']
     else:
         n = int(R['len'] * FPS); I = np.zeros((n, H, W, 3), np.uint8); a = 0
@@ -110,10 +111,14 @@ def risk(F, t, wt=None):
     r = base(t) / base(np.array([20.]))[0]
     for k, v in F.items(): r = r * np.exp(np.log((wt or {}).get(k, FACT[k][0])) * v)
     return np.convolve(np.pad(r, 2, 'edge'), np.ones(5) / 5, 'valid')
+BOTH = ('silent', 'crowd', 'nothing', 'flood', 'fast', 'deadair', 'same')      # what can be measured on an mp4 as well as on a draft
+def craft(F, t):
+    """one number for a whole reel, length and story marks taken out: how much the measurable faults multiply the risk"""
+    return float(np.exp(sum(np.log((weights() or {}).get(k, FACT[k][0])) * F[k] for k in BOTH)).mean())
 def weights(): p = HERE + '/retention_weights.json'; return json.load(open(p)) if os.path.exists(p) else None
 def scale(): p = HERE + '/retention_normal.json'; return json.load(open(p)) if os.path.exists(p) else None
 def run(arg, fresh=False, draw=True):
-    key, I, w, voice, _ = read_mp4(arg) if arg.endswith('.mp4') else read_draft(arg, fresh); m = measure(key, I, w, voice, _); F, q = factors(key, m, w); r = risk(F, m['t'], weights()); N = scale(); k = 100 / (N['risk'] if N else r.mean()); return dict(key=key, I=I, w=w, m=m, F=F, q=q, r=r * k, L=len(I) / FPS)
+    key, I, w, voice, _ = read_mp4(arg) if arg.endswith('.mp4') else read_draft(arg, fresh); m = measure(key, I, w, voice, _); F, q = factors(key, m, w); r = risk(F, m['t'], weights()); N = scale(); k = 100 / (N['risk'] if N else r.mean()); return dict(key=key, I=I, w=w, m=m, F=F, q=q, r=r * k, L=len(I) / FPS, craft=craft(F, m['t']) / (N or {}).get('craft', 1.))
 def worst(o, n=3, gap=5.):
     """the worst moments: most risk above what the clock alone explains"""
     t = o['m']['t']; own = o['r'] / (base(t) / base(np.array([20.]))[0]); s = np.convolve(np.pad(own, 4, 'edge'), np.ones(9) / 9, 'valid'); P = []
@@ -126,7 +131,7 @@ def spans(v):
 def say(a, b, w): return ' '.join(x[2] for x in w if a <= x[0] < b)
 def report(o):
     m, w, t, r = o['m'], o['w'], o['m']['t'], o['r']; st = STORY.get(o['key'], {}); L = o['L']; N = scale() or {}
-    print(f"\n{o['key']}  {L:.1f} s   index {r.mean():.0f} (100 = our older reels)   {'story marks: yes' if st else 'story marks: NONE, so questions and payoff are not judged'}")
+    print(f"\n{o['key']}  {L:.1f} s   measurable faults x{o['craft']:.2f} (1.00 = our ten older reels, below 1 is better)   {'story marks: yes' if st else 'story marks: NONE, so questions and payoff are not judged'}")
     rows = [('first word at', m['first_word'], 's', .5, -1), ('first real change of picture', m['first_news'], 's', 2., -1), ('voice', 100 * m['talk'].mean(), '% of the time', 80, 1), ('words a second', m['wps'], '', None, 0), ('new picture every', L / max(1, (np.diff(m['news'].astype(int)) > 0).sum() + m['cut'].sum()), 's', 4., -1), ('longest stretch with nothing new', m['since'].max(), 's', 4., -1), ('captions over 20 characters a second', 100 * (m['cps'] > 20).mean(), '% of the time', 25, -1), ('movement all over the picture', 100 * (m['spots'] > .33).mean(), '% of the time', max(8., 1.5 * N.get('crowd', 8)), -1), ('drawing under the caption', 100 * (m['over'] > .05).mean(), '% of the time', 3, -1), ('longest time in one framing', m['hold'].max(), 's', 10., -1), ('loop seam (0 same picture, 60 hard cut)', m['seam'], '', 25, -1)]
     for a, v, u, lim, sgn in rows: print(f"  {'ok  ' if lim is None or (v - lim) * sgn >= 0 else 'LOOK'} {a:42s}{v:6.1f} {u}")
     runs = lambda v: ', '.join(f'{a / FPS:.1f}-{(b + 1) / FPS:.1f}' for a, b in spans(v)); bad = m['over'] > .05; bad.any() and print('  caption on top of a drawing at:', runs(bad)); m['bare'].any() and print('  empty dark set at:', runs(m['bare'] > 0))
@@ -156,13 +161,13 @@ def fit(pairs):
     """real curves in, weights out: least squares on the log of how fast people leave, pulled towards the weights above (a few reels cannot overrule them by accident)"""
     X, Y = [], []
     for csv, a in pairs:
-        c = np.array([[float(v) for v in l.replace('%', '').split(',')[:2]] for l in open(csv) if l.strip() and l.strip()[0].isdigit()]); o = run(a); t = np.arange(1, int(o['L'])); S = np.interp(t, c[:, 0], c[:, 1]); h = np.clip(-np.diff(np.log(np.maximum(S, .5))), 1e-4, 1); tt = t[:-1] + .5; y = np.log(h) - np.log(base(tt)); f = np.array([[v[int(s * FPS):int((s + 1) * FPS)].mean() for v in o['F'].values()] for s in t[:-1]]); X.append(f - f.mean(0)); Y.append(y - y.mean())
-    X, Y = np.concatenate(X), np.concatenate(Y); K = list(o['F']); p = np.log([FACT[k][0] for k in K]); lam = 40.; b = p + np.linalg.solve(X.T @ X + lam * np.eye(len(K)), X.T @ (Y - X @ p)); wt = {k: float(np.clip(np.exp(v), .7, 3)) for k, v in zip(K, b)}; json.dump(wt, open(HERE + '/retention_weights.json', 'w'), indent=1); print('old -> new', {k: (FACT[k][0], round(v, 2)) for k, v in wt.items()}, f'\nexplains {1 - np.var(Y - X @ b) / np.var(Y):.0%} of how leaving varies inside these reels (before: {1 - np.var(Y - X @ p) / np.var(Y):.0%})')
+        c = np.array([[float(v) for v in l.replace('%', '').split(',')[:2]] for l in open(csv) if l.strip() and l.strip()[0].isdigit()]); o = run(a); t = np.arange(1, min(int(o['L']), int(c[-1, 0])) + 1); S = np.interp(t, c[:, 0], c[:, 1]); h = np.clip(-np.diff(np.log(np.maximum(S, .5))), 1e-4, 1); tt = t[:-1] + .5; y = np.log(h) - np.log(base(tt)); f = np.array([[v[int(s * FPS):int((s + 1) * FPS)].mean() for v in o['F'].values()] for s in t[:-1]]); y = np.clip(y, np.median(y) - 1.2, np.median(y) + 1.2); X.append(f - f.mean(0)); Y.append(y - y.mean())      # one flat or jumpy second must not decide
+    X, Y = np.concatenate(X), np.concatenate(Y); K = list(o['F']); p = np.log([FACT[k][0] for k in K]); lam = 12.; b = p + np.linalg.solve(X.T @ X + lam * np.eye(len(K)), X.T @ (Y - X @ p)); wt = {k: float(np.clip(np.exp(v), .7, 3)) for k, v in zip(K, b)}; json.dump(wt, open(HERE + '/retention_weights.json', 'w'), indent=1); print('old -> new', {k: (FACT[k][0], round(v, 2)) for k, v in wt.items()}, f'\nexplains {1 - np.var(Y - X @ b) / np.var(Y):.0%} of how leaving varies inside these reels (before: {1 - np.var(Y - X @ p) / np.var(Y):.0%})')
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; fresh = '--fresh' in sys.argv
     if a[0] == 'fit': fit(list(zip(a[1::2], a[2::2])))
     elif a[0] == 'normal':                                                 # what is normal: python3 retain.py normal A.mp4 B.mp4 ...
         O = [run(x) for x in a[1:]]; r = [o['r'].mean() for o in O]; k = 1 if scale() is None else None
-        raw = [risk({f: v for f, v in o['F'].items()}, o['m']['t'], weights()).mean() for o in O]; json.dump(dict(risk=float(np.mean(raw)), crowd=float(np.mean([100 * (o['m']['spots'] > .33).mean() for o in O])), n=len(O)), open(HERE + '/retention_normal.json', 'w')); [print(f"{o['key'][:40]:40s} {o['L']:5.1f} s raw {x:.2f} news every {o['L'] / max(1, (np.diff(o['m']['news'].astype(int)) > 0).sum() + o['m']['cut'].sum()):.1f} s, scattered {100 * (o['m']['spots'] > .33).mean():.0f}%, seam {o['m']['seam']:.0f}, fast captions {100 * (o['m']['cps'] > 20).mean():.0f}%, voice {100 * o['m']['talk'].mean():.0f}%, longest nothing {o['m']['since'].max():.1f} s") for o, x in zip(O, raw)]
+        raw = [risk({f: v for f, v in o['F'].items()}, o['m']['t'], weights()).mean() for o in O]; json.dump(dict(risk=float(np.mean(raw)), craft=float(np.mean([craft(o['F'], o['m']['t']) for o in O])), crowd=float(np.mean([100 * (o['m']['spots'] > .33).mean() for o in O])), n=len(O)), open(HERE + '/retention_normal.json', 'w')); [print(f"{o['key'][:40]:40s} {o['L']:5.1f} s raw {x:.2f} news every {o['L'] / max(1, (np.diff(o['m']['news'].astype(int)) > 0).sum() + o['m']['cut'].sum()):.1f} s, scattered {100 * (o['m']['spots'] > .33).mean():.0f}%, seam {o['m']['seam']:.0f}, fast captions {100 * (o['m']['cps'] > 20).mean():.0f}%, voice {100 * o['m']['talk'].mean():.0f}%, longest nothing {o['m']['since'].max():.1f} s") for o, x in zip(O, raw)]
     else:
-        for x in a: o = run(x, fresh); chart(o); json.dump(dict(t=o['m']['t'].tolist(), risk=o['r'].tolist(), worst=worst(o)), open(D + o['key'] + '.json', 'w')); report(o) if len(a) == 1 else print(f"{o['key'][:40]:40s} {o['L']:5.1f} s  index {o['r'].mean():4.0f}  first 5 s {o['r'][:20].mean():4.0f}  worst " + ', '.join(f"{p[0]:.0f}s {'+'.join(p[2])}" for p in worst(o)))
+        for x in a: o = run(x, fresh); chart(o); json.dump(dict(t=o['m']['t'].tolist(), risk=o['r'].tolist(), worst=worst(o)), open(D + o['key'] + '.json', 'w')); report(o) if len(a) == 1 else print(f"{o['key'][:40]:40s} {o['L']:5.1f} s  faults x{o['craft']:.2f}  first 5 s {o['r'][:20].mean():4.0f}  worst " + ', '.join(f"{p[0]:.0f}s {'+'.join(p[2])}" for p in worst(o)))
