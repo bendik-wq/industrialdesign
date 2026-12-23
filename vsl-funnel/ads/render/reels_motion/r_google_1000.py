@@ -157,7 +157,7 @@ def the_search_for_him(c, t):
     r = L.glide(T, (tDi - .52, 0.), (tDi + .02, 1.), (tOw - .34, 1.), (tOw + .04, 2.), (tFo - .34, 2.), (tFo + .04, 3.)); s = L.land(T - (tDi - .80), .78, .03) if T > tDi - .80 else 0.; o = ease((T - (tLo - .20)) / .50); dip = .10 * sum(damp(T - q, 2.4, 7) for q in (tDi + .02, tOw + .04, tFo + .04))
     if s > 0 and o < 1: role_prism(c, -(r - 1) * 2 * pi / 3 - .9 * o, RC + (0, 0, -9.5 * (1 - s) - 9.5 * o ** 1.3 + dip * .5), 0., (1 - ease(o * 5)) * ease(s * 3 - 1.6))
     if u < 1:
-        hero(c, L.loft(L.rect(lerp(DOORW, 9.4, e), lerp(DOORH, 1.4, e), .7 * e + 1e-3), C)); f = 1 - ease(u * 2.4); f > .02 and profile(c, C, I3, T, -9, k=f)
+        hero(c, L.loft(L.rect(lerp(DOORW, 9.4, e), lerp(DOORH, 1.4, e), .7 * e + 1e-3), C)); f = 1 - ease(u * 2.4); f > .02 and (profile(c, C, I3, T, -9, k=f), txt('IN', .62).draw(c, C + A((-1.02 * f, -.03, 1.72 * f)), 1, GRN, f=lambda l: dict(k=f)))
     else: hero(c, L.loft(BAR.P, B2)); searchbar(c, T, TJ, (tEx, at('Li', 0), at('Clinic', 0, tEx)), B2, tJ + .62, x0=-3.2)
 # ================================================================= 5  a result comes up out of the bar like toast; with AI, ten; the one that is left has a question on it; the bar becomes the telephone
 tUp = at('come up'); tWi = at('with AI'); tTen = at('10 times faster'); tQ = at('How do you get'); tDe = at('contact details'); tCa = at('Call the company'); tSp = at('speak to the owner'); tOwn = at('owner.', 0, tSp); tY = at("Yes, it's a grind")
@@ -264,7 +264,7 @@ def let_me_speak_to_the_boss(c, t):
         return g
     c.oy = .25 * math.sin(2 * ang) * (tBs - 1 < T < tBs + .3); L.set_turn(c, C, ang, side(sally), side(boss))
 # ================================================================= 9  a wall becomes a row; what is needed drops into it; the row becomes a sheet to the horizon
-ROWW, ROWH = 9.7, 1.75; ROWC = A((0, 0, 5.1)); tN = at('their name'); tNb = at('number', 1); tEm = at('email'); tCm = at('company name'); tLg = at('log this'); tSh = at('sheet'); tAI = at('Use AI') + .12
+ROWW, ROWH = 9.7, 1.75; ROWC = A((0, 0, 5.45)); tN = at('their name'); tNb = at('number', 1); tEm = at('email'); tCm = at('company name'); tLg = at('log this'); tSh = at('sheet'); tAI = at('Use AI') + .12
 CELL = [-3.64, -1.21, 1.21, 3.64]; WHAT = [('person', tN + .45, 1.25), ('phone', tNb + .06, 1.30), ('envelope', tEm + .06, 1.25), ('clinic', tCm + .10, 1.22)]; LAYA = lambda T: lerp(-.74, -.98, ease((T - tSh + .3) / .5))
 def the_cells(c, T, C, R, k=1., out=0.):
     for i, x in enumerate((-2.42, 0, 2.42)): p = ease(seg(T, tAll + .72 + .09 * i, .35)) * (1 - out); p > 0 and L.npath(c, A([(x, -.01, ROWH / 2), (x, -.01, -ROWH / 2)]) @ R.T + C, WH, 12, p, seed=340 + i)
@@ -364,7 +364,7 @@ def sort_them_out(c, t):
     c.sort(things)
 # ================================================================= 12  the list closes, and the line is a pin again
 tGa = at("That's game"); tGm = at('game'); tFr = at('free game'); BIG = 1.42; PIN3 = L.Loop(L.pin(PH * BIG)); LISTL = L.Loop(L.rect(LW_, LH_, .2)); TIP3 = A((0, 0, .35))
-@shot(tGa - .16, vert.R['len'] + .5)
+@shot(tGa - .16, vert.R['len'] + .5, dim=.6)     # daylight comes back with the pin
 @L.shutter(3)
 def one_pin_again(c, t):
     T = t + tGa - .16; L.still(c); u = seg(T, tGa - .10, .80); e = ease(u); g = ease((T - (tGa - .12)) / .38); hit = T - (tGa + .86)
@@ -377,6 +377,6 @@ def one_pin_again(c, t):
     0 <= hit < 1.4 and c.shock(TIP3, hit, .5, GRN); q = ease((T - at('for you') + .15) / .8); q > 0 and txt('1,000 CLINICS', .95).draw(c, (0, 0, 6.55), q, WH)
 # ================================================================= the camera on him
 cam(0, 1.02, d=0); cam(.05, .84, d=tK + .3); cam(tG - .78, 1.0, d=1.0); cam(tM, .95, d=.9); cam(tH - .05, .98, d=1.0); cam(tHo, .92, d=1.2); cam(tLi - .8, 1.0, d=1.2); cam(tJ - .1, 1.0, d=.85); cam(tDi - .3, 1.06, d=5.5); cam(tLo - .35, .92, d=.95); cam(tTen - .4, .84, d=.7); cam(tQ - .1, .93, d=.9)
-cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.2, d=.8); cam(tLg - .35, .92, d=.8); cam(tAI - .05, 1.0, d=.9); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
+cam(tY - .16, vert.S0, d=.8); cam(at('How else') - .1, 1.45, d=.7); cam(tL - .34, .9, d=.85); cam(tLd - .6, 1.0, d=.75); cam(tLe - .1, .97, d=1.2); cam(tAll + .3, 1.12, d=.8); cam(tLg - .35, .92, d=.8); cam(tAI - .05, 1.0, d=.9); cam(tRe - .3, 1.07, d=1.6); cam(tBm - .1, .9, d=.7); cam(tGa - .16, 1.3, d=1.0)
 L.lift(.05, 1.5, tK + .3); L.lift(tG - .80, 0., 1.05); L.lift(tLg - .1, 1.0, .9); L.lift(tAI - .1, 0., .95)      # the crane: he sinks a little while the world behind him opens
 HID = L.hide_cuts()
