@@ -70,6 +70,9 @@ def ceo(save=True):
     q = w('what I\'m wearing', after=15.) - .1; a.pose(q, d=.28, chin=.66, nod=.40, look=-.12, tilt=.10); a.pose(w('My manager', after=16.) - .02, d=.3, chin=.10, nod=.12, look=-.62, tilt=0.)      # what he is wearing; then the small boss
     p = w('problem', after=16.) - .10; a.pose(p, 'shrug', d=.22, to_l=0., to_r=0., arm_l=(-1.40, -.50, -.62), arm_r=(1.40, -.50, -.62), look=-.10, chin=.02, tilt=.14, nod=.05, breath=1.1); a.pose(w('wearing', after=17.5), d=.34, to_l=1., to_r=1., arm_l=C.REST['arm_l'], arm_r=C.REST['arm_r'], pole_l=(-1., .1, .1), pole_r=(1., .1, .1), wrist_l=0., wrist_r=0., shrug_l=.02, shrug_r=.02, perk=0., nod=.26, chin=.44, look=-.05, tilt=0.)
     return a.bake('ci_ceo', a0 - .1, a1 + .5, save=save)
-ALL = dict(boss_a=boss_a, boss_b=boss_b, ceo=ceo)
+def kite(save=True):
+    """the empty shirt on two strings in his real fingers: his hand steers it"""
+    a = C.Act(S=U.S2, hook=lambda T: U.kite_top(T) + A(0, 0, .62 * U.S2), g=9., at0=(0, 0, 0)); a.roll = U.kite_roll; a.canopy(U.kite_hands, U.kite_open); a.wind = lambda T: (1.2, 0, 9.); a.gust = .55; a.pose(-9, look=-.12, chin=.10, perk=.15); a.stem = .62; return a.bake('ci_kite', U.tKite, U.tLeap, save=save)
+ALL = dict(boss_a=boss_a, boss_b=boss_b, ceo=ceo, kite=kite)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()

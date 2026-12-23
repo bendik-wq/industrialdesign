@@ -202,7 +202,7 @@ class Act:
     """one performance. Times are reel seconds everywhere"""
     def __init__(s, G=None, S=1.2, hook=(0, 0, 0), stem=.62, g=22., feel=None, sub=36, at0=None):
         """S = world units per pattern unit (the solver itself always runs at 1.2, so a giant moves like a man, only bigger). hook = fn(T): world point of the top of the hook"""
-        G = G or garment(); hk = hook if callable(hook) else (lambda T, h=np.array(hook, float): h); s.k = S / 1.2; s.o = None if at0 is None else np.asarray(at0, float); s.G, s.S, s.W, s.hookw, s.stem, s.g, s.sub = G, 1.2, S, hk, stem, g, sub; s.rods = []; s.stands = None; s.fall = None; s.face = lambda T: 0.; s.swivel = None; s.keys = {k: [] for k in REST}; s.feel = {**FEEL, **(feel or {})}; s.gone = {}; s.aim = {}; s.pins = []; s.wind = lambda T: (0., 0., 0.); s.gust = 0.; s.press = lambda T: 0.; s.thick = lambda T: 0.; s.air = lambda T: .55; s.grow = lambda T: (1., 1.); s.loose = lambda T: 0.; s.drag = .9; s.floor = -1e9; s.taps = []; s.kick = []
+        G = G or garment(); hk = hook if callable(hook) else (lambda T, h=np.array(hook, float): h); s.k = S / 1.2; s.o = None if at0 is None else np.asarray(at0, float); s.G, s.S, s.W, s.hookw, s.stem, s.g, s.sub = G, 1.2, S, hk, stem, g, sub; s.rods = []; s.stands = None; s.fall = None; s.face = lambda T: 0.; s.roll = lambda T: 0.; s.sway = 1.; s.swivel = None; s.keys = {k: [] for k in REST}; s.feel = {**FEEL, **(feel or {})}; s.gone = {}; s.aim = {}; s.pins = []; s.wind = lambda T: (0., 0., 0.); s.gust = 0.; s.press = lambda T: 0.; s.thick = lambda T: 0.; s.air = lambda T: .55; s.grow = lambda T: (1., 1.); s.loose = lambda T: 0.; s.drag = .9; s.floor = -1e9; s.taps = []; s.kick = []
     def hook(s, T): return s.inn(s.hookw(T))
     def inn(s, P): """world -> solver"""; return (np.asarray(P, float) - s.o) / s.k
     def stand(s, fn, drop=1e9, catch=None):
@@ -216,6 +216,23 @@ class Act:
     def let_go(s, T, **parts):
         """the skeleton leaves. parts: seconds after T for 'arm_l', 'arm_r', 'sh_l', 'sh_r', 'neck', 'body'"""
         s.gone = {k: T + v for k, v in {**dict(body=0., arm_l=.05, arm_r=.12, sh_l=.35, sh_r=.62, neck=.55), **parts}.items()}; return s
+    def canopy(s, hands, op, wide=1.72, rise=1.95, hem=.16):
+        """it flies: op(T) 0 = a rag that streams in the wind, 1 = wide open like a parachute, the sleeves are the lines and both cuffs are held at hands(T) (one world point, or two). The hook point of the actor is now the top of the canopy"""
+        G = s.G; s.gone = {k: -1e9 for k in ('arm_l', 'arm_r', 'sh_l', 'sh_r', 'body')}; s.sway = 0.; W = s.W; top = lambda T: np.asarray(s.hookw(T), float); s.can = lambda T: rotv((0, 1, 0), -s.roll(T)); s.grow = lambda T: (1 + .62 * op(T), 1 - .40 * op(T)); s.press = lambda T: (lambda p: (p, p, p * .1, p * .1, p * .1, p * .1, 0.))(4 + 26 * max(0., op(T)))
+        def dome(q, y0):
+            q = np.asarray(q, float)
+            def f(T):
+                o = op(T); x = np.sign(q[:, 0]) * (np.minimum(np.abs(q[:, 0]), .30) * (.8 + .3 * o) + np.maximum(np.abs(q[:, 0]) - .30, 0) / .67 * ((.34 + (wide - .33 - .34) * o))); z = q[:, 1] * (1 - o) - o * (.02 + .42 * (np.abs(x) / wide) ** 2.2); return top(T) + (np.c_[x, np.full(len(q), y0), z - s.stem] * W) @ s.can(T).T
+            return f
+        def rim(q, side):
+            q = np.asarray(q, float); u = q[:, 0] / 1.03
+            def f(T): o = op(T); return top(T) + (np.c_[u * 1.30, np.full(len(q), side * .42) * np.sqrt(np.maximum(0, 1 - u ** 2)), -1.30 + (.42 if side < 0 else .16) * (1 - u ** 2) - s.stem] * W) @ s.can(T).T
+            return f
+        for g in (-1, 1):
+            s.pins.append((G.shoulder[g], dome(G.uv[G.shoulder[g]], 0.), lambda T: .22 + .20 * op(T))); i = G.cuff[g]; a = np.linspace(0, 2 * math.pi, len(i), endpoint=False)
+            def hold(T, g=g, a=a): h = np.asarray(hands(T), float); h = h if h.ndim == 1 else h[(g + 1) // 2]; return h + np.c_[.07 * np.cos(a), .07 * np.sin(a), 0 * a] * W
+            s.pins.append((i, hold, .55))
+        s.pins += [(G.hem, rim(G.uv[G.hem], -1), lambda T: hem * max(0., op(T))), (G.hemb, rim(G.uv[G.hem], 1), lambda T: hem * max(0., op(T)))]; return s
     def raw(s, k, T):
         v = np.asarray(REST[k], float)
         for t, q, d in sorted(s.keys[k], key=lambda z: z[0]):
@@ -237,10 +254,10 @@ class Act:
                         if s.caught is None: s.caught = T
                         P[2] = to[2]; fell[1][2] = -fell[1][2] * .22 if fell[1][2] < -1.2 else 0.
                     H = P.copy()
-                H0 = H if H0 is None else H0; v1 = (H - H0) / dt; a = np.clip((v1 - vh) / dt, -220, 220) * (0. if own else 1.); vh, H0 = v1, H; R0 = rotv((0, 0, 1), float(c['yaw']) + s.face(T)); al = R0.T @ a; ln, nd = float(c['lean']), float(c['nod']); z = .62 if own else .15 if s.fall or s.loose(T) > .5 else .42; stiff = 3.2 if own else 1.6 if not s.fall else 1.
+                H0 = H if H0 is None else H0; v1 = (H - H0) / dt; a = np.clip((v1 - vh) / dt, -220, 220) * (0. if own else s.sway); vh, H0 = v1, H; R0 = rotv((0, 0, 1), float(c['yaw']) + s.face(T)); al = R0.T @ a; ln, nd = float(c['lean']), float(c['nod']); z = .62 if own else .15 if s.fall or s.loose(T) > .5 else .42; stiff = 3.2 if own else 1.6 if not s.fall else 1.
                 for kt, kv in s.kick:
                     if kt <= T < kt + dt * 1.01: om += np.asarray(kv, float)
-                om[0] += dt * (-w2 * stiff * (th[0] - ln) - 2 * z * math.sqrt(w2 * stiff) * om[0] - al[0] / (1.55 * S) * .8); om[1] += dt * (-w2 * stiff * (th[1] - nd) - 2 * z * math.sqrt(w2 * stiff) * om[1] + al[1] / (1.55 * S) * .8); th = th + dt * om; R = R0 @ rotv((0, 1, 0), -th[0]) @ rotv((1, 0, 0), th[1])
+                om[0] += dt * (-w2 * stiff * (th[0] - ln) - 2 * z * math.sqrt(w2 * stiff) * om[0] - al[0] / (1.55 * S) * .8); om[1] += dt * (-w2 * stiff * (th[1] - nd) - 2 * z * math.sqrt(w2 * stiff) * om[1] + al[1] / (1.55 * S) * .8); th = th + dt * om; R = R0 @ rotv((0, 1, 0), -th[0] - s.roll(T)) @ rotv((1, 0, 0), th[1])
             O = H + R @ np.array((0, 0, -s.stem * S)); Rh = R @ rotv((0, 0, 1), float(c['look'])) @ rotv((0, 1, 0), -float(c['tilt'])) @ rotv((1, 0, 0), float(c['chin'])); f = dict(T=T, H=H, O=O, R=R, Rh=Rh, c={k: (float(v) if np.ndim(v) == 0 else v.copy()) for k, v in c.items()}); arms = {}
             for g, n_ in ((-1, 'l'), (1, 'r')):
                 sh = np.array((g * .92, 0., -.28 + float(c['shrug_' + n_]))); W = np.array(c['arm_' + n_], float); k = float(np.clip(c['to_' + n_], 0, 1.2)); inside = float(ss((T - t0 + pre - .10) / .80))

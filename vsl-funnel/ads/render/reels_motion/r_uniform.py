@@ -52,8 +52,10 @@ tB = CUT('My response'); tC = CUT("And he couldn't"); tS = HOLD[1]            # 
 tFace = at("I'm your") - .07, at('Why do') - .28                             # his face alone, no ink
 cam(-9, .9, .41, d=0); cam(.85, .9, .74, 1.35); cam(3.1, .9, .66, 1.4)
 cam(tB, .9, .69, d=0); cam(tFace[0], 1.9, .5, d=0); cam(tFace[1], .9, .745, d=0); cam(HOLD[0] - .15, .97, .735, d=1.2)
+tKite, tLeap, tBack, tTeam = CUT('I was destined to go'), CUT('And I took the leap'), CUT("didn't look back"), CUT('when I quit')
+cam(tS, 1.78, .5, d=0); cam(tKite, .92, .665, d=0); cam(tLeap, 1.5, .5, d=0); cam(tLeap + 1.15, .95, .62, d=1.05)
 # ---------------------------------------------------------------- light: dusk while the ink is there, daylight for his face. It switches on the frame of a cut
-LIGHT = [(-9., .5, 0), (tFace[0], 0., 0), (tFace[1], .5, 0), (HOLD[0] - .1, .74, .5), (tS, 0., 0)]
+LIGHT = [(-9., .5, 0), (tFace[0], 0., 0), (tFace[1], .5, 0), (HOLD[0] - .1, .74, .5), (tS, 0., 0), (tKite, .42, 0), (tLeap, 0., 0), (tLeap + 1.3, .5, .9)]
 def lit(T):
     v = 0.
     for t, x, d in LIGHT:
@@ -148,3 +150,35 @@ def boss_of_boss(c, T):
 @cut(tFace[1], tS)
 def no_answer(c, T):
     with W.on(c): boss_ink(c, 'ci_boss_b')
+
+# ---------------------------------------------------------------- the studio: the camera stands still, so ink lives in plain picture units (1 unit = 200 px, middle of the frame = 0)
+def track(ids, T0, T1, sig=1.6):
+    """the middle of these points of his real hand, frame by frame, gaps bridged, steadied -> fn(T) in room units"""
+    P = np.concatenate([np.load(f'{V.LF}/hands_{k}.npz')['p'] for k in range(4)]); i0, i1 = V._i(T0), V._i(T1); q = []
+    for i in range(i0, i1 + 1): h = P[V.R['fr'][i]][:, ids].mean(1); h = h[np.isfinite(h[:, 0])]; q.append(h[h[:, 0].argmin()] if len(h) else (np.nan, np.nan))
+    q = np.array(q, float); ok = np.isfinite(q[:, 0]); x = np.arange(len(q)); q = np.stack([np.interp(x, x[ok], q[ok, j]) for j in (0, 1)], 1); r = int(4 * sig); k = np.exp(-.5 * (np.arange(-r, r + 1) / sig) ** 2); k /= k.sum(); q = np.stack([np.convolve(np.pad(q[:, j], r, 'edge'), k, 'valid') for j in (0, 1)], 1); first, last = (i0 + x[ok][0]) / F, (i0 + x[ok][-1]) / F
+    def f(T): u = np.clip(T * F - i0, 0, len(q) - 1.001); a = int(u); p = q[a] * (1 - u + a) + q[a + 1] * (u - a); v = M.VIEW(T); return A((v[0, 0] * p[0] + v[0, 2] - M.W / 2) / 200, 0, (M.H / 2 - v[1, 1] * p[1] - v[1, 2]) / 200)
+    f.seen = (first, last); return f
+_tr = {}
+def pinched(T):
+    """where thumb and first finger meet"""
+    if 'k' not in _tr: _tr['k'] = track([4, 8], tKite + .05, tLeap - .06)
+    return _tr['k'](max(tKite + .05, min(T, tLeap - .06)))
+S2 = 2.55                                                                   # the kite
+_kt = {}
+def kite_top(T):
+    """the kite follows his hand late, like anything on a string"""
+    if 'f' not in _kt:
+        f0, f1 = _tr['k'].seen if 'k' in _tr else (pinched(tKite), _tr['k'].seen)[1]; dt = 1 / 240.; ts = np.arange(tKite - 1.6, tLeap + .2, dt); fo = C.Follow(A(-3.2, 0, -9.6), .62, .52, .9); o = []
+        for t in ts: p = pinched(t); up = ease((t - f0 + .10) / .5); goal = A(p[0] * .62 + .55, 0, p[2] * .45 + 5.05) * up + A(p[0], 0, p[2] - 5.5) * (1 - up); o.append(fo(goal, dt))
+        _kt['f'] = (ts, np.array(o))
+    ts, o = _kt['f']; return np.array([np.interp(T, ts, o[:, j]) for j in range(3)])
+def kite_hands(T): p, t = pinched(T), kite_top(T); return p + (t - p) * .40
+def kite_open(T): f0 = (pinched(T), _tr['k'].seen[0])[1]; return flow.land(T - f0 - .30, .30, .14) if T > f0 + .30 else 0.
+def kite_roll(T): p, t = pinched(T), kite_top(T); return .55 * math.atan2(t[0] - p[0] - .9, t[2] - p[2])
+@cut(tKite, tLeap)
+def kite(c, T):
+    """the empty shirt on two strings in his real fingers"""
+    k = C.take('ci_kite'); k.draw(c, w=16, wire=False); X = k.at(T); p = pinched(T); G = k.G
+    with c.front():
+        for g in (-1, 1): a = X[G.cuff[g]].mean(0); m = (a + p) / 2 + A(.10 * g + .05 * math.sin(T * 7 + g), 0, -.10); ti.stroke(c, c.px(C.curve([a, m, p], 8)), np.full(17, 9.), WH, seed=400 + g)
