@@ -7,6 +7,7 @@ IN A SHOT  (c = Canvas, positions in room units, y into the room, y<0 = in front
   LL.light(c, pos, r, col, a, size=.4, him=True, spot=None, haze=0)   a lamp that casts shadows: of him, and of everything drawn inside LL.layer(cast=...). size = how big the bulb is (bigger = softer shadows)
                                                                      spot = (target point, half angle in degrees[, softness]);  haze = how much the air shows the beam. It is cut by his outline and by the drawings
   with LL.layer(c, y=2., cast=1.): c.say(...)                          a sheet of ink at depth y. cast = it throws a shadow. blur = px at 4K (else taken from LL.lens). R = the sheet is turned. mirror = z of a dark floor it is mirrored in
+                                                                     reach = the light stops there (a lamp inside a thought bubble stays inside it)
   LL.lens(c, y, a=.35)                                                focus distance and aperture for the rest of the shot: layers and the room go soft with true circles of confusion. He is never touched
   LL.house(c, far=1, mid=1, near=1)                                   the office's own lights in three banks (1 = daylight as filmed). Use in a dim=1 shot. LL.clunk(t, t_off) gives a lamp's real switch-off curve
   LL.level(c, z, col, p)                                              a laser level: one height marked on every real surface it meets. z = metres in the room, see LL.wall().z_of
@@ -49,11 +50,11 @@ def _office():
     return O
 def _dir(c, v): d = (np.asarray(v, float) @ c.oR.T) @ c.cr.T; return np.array((d[0], -d[2], d[1]))
 # ---- calls from a shot
-def light(c, pos, r=6., col=WARM, a=1., size=.4, him=True, spot=None, haze=0., steps=18, cast=True):
+def light(c, pos, r=6., col=WARM, a=1., size=.4, him=True, spot=None, haze=0., steps=18, cast=True, reach=0.):
     if a <= .004: return
     _office(); p = c.cam3(pos); s = None
     if spot: d = c.cam3(spot[0]) - p; s = (d / (np.linalg.norm(d) + 1e-6), math.cos(math.radians(spot[1])), math.cos(math.radians(spot[1] * (1 - (spot[2] if len(spot) > 2 else .35)))))
-    c.fx.append(('ll_lamp', dict(p=p, r=r, col=col, a=a, size=size, him=him, spot=s, haze=haze, steps=steps, cast=cast)))
+    c.fx.append(('ll_lamp', dict(p=p, r=r, col=col, a=a, size=size, him=him, spot=s, haze=haze, steps=steps, cast=cast, reach=reach)))
 def lens(c, y, a=.35): c.ll = (float(c.cam3((0, y, 0))[2]), a); c.fx.append(('ll_lens', *c.ll))
 def coc(c, y): """radius of the blur disc in frame pixels for something at depth y"""; z = float(c.cam3((0, y, 0))[2]); q = getattr(c, 'll', None); return 0. if q is None else q[1] * abs(1 / q[0] - 1 / max(z, 1.)) * FD * .5 * D_
 D_ = 1.6
@@ -76,7 +77,7 @@ def layer(c, y=0., cast=0., blur=None, R=None, at=None, a=1., mirror=None, gain=
     try: yield
     finally: c.q = keep
     p = c.cam3(at if at is not None else (0, y, 0)); m = np.array((0, 0, 1.)) if R is None else _dir(c, np.asarray(R) @ np.array((0, 1., 0))); m = m if m[2] > 0 else -m; rad = coc(c, y if at is None else at[1]) if blur is None else blur
-    if cast > .01 and c.K < .13 and a > .02: _office(); b, al = _rgba(q, c, c.K, (c.im.shape[1], c.im.shape[0])); al.any() and c.fx.append(('ll_cast', cv2.convertScaleAbs(al, alpha=cast * a), m, float(m @ p), al))
+    if cast > .01 and c.K < .13 and a > .02: _office(); b, al = _rgba(q, c, c.K * HI, (LW * HI, LH * HI)); al.any() and c.fx.append(('ll_cast', cv2.convertScaleAbs(al, alpha=cast * a), m, float(m @ p), al))
     fl = None if mirror is None else float(c.px((0, y if at is None else at[1], mirror))[0][1])
     def comp(im):
         r = rad * c.K; h, w = im.shape[:2]
@@ -91,7 +92,7 @@ def ghost(c, y=0., a=1., at=None):
     keep = c.q; q = c.q = []
     try: yield
     finally: c.q = keep
-    if c.K < .13 and a > .01: _office(); p = c.cam3(at if at is not None else (0, y, 0)); b, al = _rgba(q, c, c.K, (c.im.shape[1], c.im.shape[0])); al.any() and c.fx.append(('ll_cast', cv2.convertScaleAbs(al, alpha=a), np.array((0, 0, 1.)), float(p[2]), al * 0))
+    if c.K < .13 and a > .01: _office(); p = c.cam3(at if at is not None else (0, y, 0)); b, al = _rgba(q, c, c.K * HI, (LW * HI, LH * HI)); al.any() and c.fx.append(('ll_cast', cv2.convertScaleAbs(al, alpha=a), np.array((0, 0, 1.)), float(p[2]), al * 0))
 def cut(c, polys, col=M.CARD):
     """a filled shape with holes: polys = [outline, hole, hole ...] in frame pixels"""
     c._do(lambda im: cv2.fillPoly(im, [np.round(np.asarray(q) * c.K * 16).astype(np.int32) for q in polys], col, cv2.LINE_AA, 4))
@@ -122,6 +123,8 @@ def _add(im, acc, gain=1.):
     """add light to a picture in linear light; acc = float (h', w', 3), any size"""
     h, w = im.shape[:2]; m = np.uint8(cv2.resize(_max3(acc), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA) > 1e-4); x, y, a, b = cv2.boundingRect(m)
     if not a: return
+    if w > 720 and acc.shape[1] < w and gain == 1.:                              # big picture: work out the added light at half size, add the difference
+        sm = cv2.resize(im, (w // 2, h // 2), interpolation=cv2.INTER_AREA); o = sm.copy(); _add(sm, acc); im[:] = cv2.add(im, cv2.resize(cv2.subtract(sm, o), (w, h), interpolation=cv2.INTER_LINEAR)); return
     s = w / acc.shape[1]; y0, y1, x0, x1 = max(0, y * 4 - 4), (y + b) * 4 + 5, max(0, x * 4 - 4), (x + a) * 4 + 5; q = acc[y0:y1, x0:x1]; Y0, X0 = int(y0 * s), int(x0 * s); q = q if s == 1 else cv2.resize(q, None, fx=s, fy=s, interpolation=cv2.INTER_LINEAR); q = q[:h - Y0, :w - X0]; r = im[Y0:Y0 + q.shape[0], X0:X0 + q.shape[1]]; r[:] = cv2.convertScaleAbs(cv2.sqrt(cv2.scaleAdd(q, gain, cv2.LUT(r, LIN))), alpha=255)
 def trail(c, fn, t, span=.6, w=14, col=M.WH, a=1., n=36, t0=None, pw=1.3):
     """light painting: where a light has been during the last `span` seconds, thinning and cooling"""
@@ -151,9 +154,9 @@ def echo(c, draw, t, span=.5, n=12, a=.55, pw=1.2, t0=None):
         finally: c.K = k0
         _add(im, acc, a)
     c._do(f)
-def run(c, pts, p, col=M.WH, w=15, tail=.22, lamp=.5, r=4., size=.3, seed=None, him=True, haze=0.):
+def run(c, pts, p, col=M.WH, w=15, tail=.22, lamp=.5, r=4., size=.3, seed=None, him=True, haze=0., ink=True):
     """a line drawn by a travelling light. returns the room point where the light is"""
-    P = np.asarray(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; at_ = lambda u: np.array([np.interp(cl(u) * L[-1], L, P[:, i]) for i in range(3)]); c.path(P, col, w, cl(p), seed=seed)
+    P = np.asarray(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; at_ = lambda u: np.array([np.interp(cl(u) * L[-1], L, P[:, i]) for i in range(3)]); ink and c.path(P, col, w, cl(p), seed=seed)
     if 0 < p < 1 + tail:
         e = min(1, p * 8) * (1 - ease((p - 1) / tail) if p > 1 else 1); trail(c, lambda x: at_(min(1, p) - (1 - x) * tail * 1.0), 1., 1., w * 1.5, tuple(min(255, v * .35 + 165) for v in col), 1.3 * e, 24); lamp and light(c, at_(p) - (0, .5, 0), r, tuple(v * .5 + 120 for v in col), lamp * e, size, him, haze=haze)
     return at_(p)
@@ -192,12 +195,18 @@ def _grid(n, w, h):
 class _Casters:
     """everything that can stand in a light's way: flat sheets with softer and softer copies"""
     def __init__(s, ctx):
-        s.L = []; him = cv2.resize(ctx['matte'], (LW, LH), interpolation=cv2.INTER_AREA); s.L.append(dict(k='him', m=np.array((0, 0, 1.)), d=M.D, a=[np.clip(him * 255, 0, 255).astype(np.uint8)], b=cv2.BORDER_REPLICATE))
+        s.L = []; him = cv2.resize(ctx['matte'], (LW * HI, LH * HI), interpolation=cv2.INTER_AREA); s.L.append(dict(k='him', m=np.array((0, 0, 1.)), d=M.D, a=[np.clip(him * 255, 0, 255).astype(np.uint8)], b=cv2.BORDER_REPLICATE))
         for f in ctx['fx']:
             if f[0] == 'll_cast': s.L.append(dict(k='ink', m=f[2], d=f[3], a=[f[1]], b=cv2.BORDER_CONSTANT))
     def soft(s, q, i):
-        while len(q['a']) <= i: j = len(q['a']); g = math.sqrt(SG[j] ** 2 - SG[j - 1] ** 2); a = q['a'][-1]; q['a'].append(cv2.GaussianBlur(a, (0, 0), g, borderType=cv2.BORDER_REPLICATE) if g < 5 else cv2.resize(cv2.GaussianBlur(cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), (0, 0), g / 4, borderType=cv2.BORDER_REPLICATE), (LW, LH), interpolation=cv2.INTER_LINEAR))
+        while len(q['a']) <= i: j = len(q['a']); g = HI * math.sqrt(SG[j] ** 2 - SG[j - 1] ** 2); a = q['a'][-1]; q['a'].append(cv2.GaussianBlur(a, (0, 0), g, borderType=cv2.BORDER_REPLICATE) if g < 5 else cv2.resize(cv2.GaussianBlur(cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), (0, 0), g / 4, borderType=cv2.BORDER_REPLICATE), (LW * HI, LH * HI), interpolation=cv2.INTER_LINEAR))
         return q['a'][i]
+    def air(s, q, i):
+        v = q.setdefault('v', {})
+        if i not in v: v[i] = cv2.resize(s.soft(q, i), (LW, LH), interpolation=cv2.INTER_AREA)
+        return v[i]
+HI = 2                                                                         # outlines that cast shadows are kept at 540 x 960: a lamp close by magnifies them
+KH = np.array([[FD / 8 * HI, 0, LW * HI / 2 - .5], [0, FD / 8 * HI, LH * HI / 2 - .5], [0, 0, 1.]])
 KM = np.array([[FD / 8, 0, LW / 2 - .5], [0, FD / 8, LH / 2 - .5], [0, 0, 1.]])
 def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
     """how much of a lamp reaches every visible point of the room: float32 (sh, sw). vals(P, n) instead of a lamp for other per-surface maps"""
@@ -209,6 +218,7 @@ def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
         cw, ch = max(2, w // g), max(2, h // g); X, Y = np.meshgrid(np.linspace(x0 + w / cw / 2, x1 - w / cw / 2, cw, dtype=np.float32), np.linspace(y0 + h / ch / 2, y1 - h / ch / 2, ch, dtype=np.float32)); rx, ry = X * np.float32(Ki[0, 0]) + np.float32(Ki[0, 2]), Y * np.float32(Ki[1, 1]) + np.float32(Ki[1, 2]); n = l['n']; Zp = 1 / np.maximum(n[0] * rx + n[1] * ry + n[2], 1e-3); Zp = np.minimum(Zp, 120.).astype(np.float32); up = lambda a: cv2.resize(np.float32(a), (w, h), interpolation=cv2.INTER_LINEAR)
         if vals is not None: v = up(vals(rx * Zp, ry * Zp, Zp, l)); r = acc[y0:y1, x0:x1]; r[:] = cv2.blendLinear(v, r.copy(), m, 1 - m); continue
         Lp = lamp['p']; dx, dy, dz = Lp[0] - rx * Zp, Lp[1] - ry * Zp, Lp[2] - Zp; d2 = dx * dx + dy * dy + dz * dz + 1e-3; d1 = np.sqrt(d2); nn = -n / np.linalg.norm(n); nl = np.clip((nn[0] * dx + nn[1] * dy + nn[2] * dz) / d1, 0, 1); E = (.05 + .95 * nl) / (1 + d2 / (lamp['r'] ** 2))
+        if lamp.get('reach'): E = E * (1 - sm3((d1 - lamp['reach']) / (.12 * lamp['reach']) + .5))
         if lamp['spot'] is not None: ax, c0, c1 = lamp['spot']; E = E * sm3((-(dx * ax[0] + dy * ax[1] + dz * ax[2]) / d1 - c0) / (c1 - c0))
         r = acc[y0:y1, x0:x1]
         if E.max() < .004: r[:] = r * (1 - m); continue
@@ -217,7 +227,7 @@ def _light_on_planes(ctx, PL, lamp, cast, sw, sh, vals=None):
             if q['k'] == 'him' and not lamp['him'] or q['k'] == 'ink' and not lamp['cast']: continue
             mo, d = q['m'], q['d']; mL = mo @ Lp; mP = mo[0] * rx * Zp + mo[1] * ry * Zp + mo[2] * Zp; t = (d - mP) / np.where(np.abs(mL - mP) < 1e-3, 1e-3, mL - mP); ok = sm3(t / .03) * (t < .995)
             if not ok.any(): continue
-            Qz = np.maximum(Zp + t * (Lp[2] - Zp), 1.); s = np.clip(lamp['size'] * t * (FD / 8) / Qz, 0, SG[-1]); lv = np.interp(s, SG, np.arange(len(SG))); see = ok > .05; a, b = int(np.floor(lv[see].min())), int(np.ceil(lv[see].max())); A = (mL - d) * np.eye(3) - np.outer(Lp, mo - d * n); H = KM @ A @ Ki @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1.]]); sh_ = None
+            Qz = np.maximum(Zp + t * (Lp[2] - Zp), 1.); s = np.clip(lamp['size'] * t * (FD / 8) / Qz, 0, SG[-1]); lv = np.interp(s, SG, np.arange(len(SG))); see = ok > .05; a, b = int(np.floor(lv[see].min())), int(np.ceil(lv[see].max())); A = (mL - d) * np.eye(3) - np.outer(Lp, mo - d * n); H = KH @ A @ Ki @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1.]]); sh_ = None
             for i in range(a, b + 1):
                 z = cv2.warpPerspective(cast.soft(q, i), H, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=q['b']).astype(np.float32); z = z if a == b else z * up(np.clip(1 - np.abs(lv - i), 0, 1)); sh_ = z if sh_ is None else sh_ + z
             v = v * np.maximum(1 - sh_ * up(ok) * (1 / 255.), 0)
@@ -283,24 +293,25 @@ L_ = lambda ctx: ctx['L']
 def on_ink(bg, ctx):
     H_ = [f[1] for f in ctx['fx'] if f[0] == 'll_lamp' and f[1]['haze'] > .01]
     if not H_: return bg
-    cast = ctx.get('ll_cast') or _Casters(ctx); gw, gh = LW // 2, LH // 2; rx, ry = _grid(0, gw, gh); Dp = cv2.resize(ctx['depth'], (gw, gh), interpolation=cv2.INTER_AREA) * DEEP; acc = np.zeros((gh, gw, 3), np.float32); ink = [(q['d'] / max(q['m'][2], .2), cv2.resize(q['a'][0], (gw, gh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255) for q in cast.L if q['k'] == 'ink']
+    cast = ctx.get('ll_cast') or _Casters(ctx); gw, gh = LW // 2, LH // 2; rx, ry = _grid(0, gw, gh); Dp = cv2.resize(ctx['depth'], (gw, gh), interpolation=cv2.INTER_AREA) * DEEP; acc = np.zeros((gh, gw, 3), np.float32); ink = [(q['d'] / max(q['m'][2], .2), cv2.resize(cast.air(q, 1), (gw, gh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255) for q in cast.L if q['k'] == 'ink']
     for q in H_:
         Lp = q['p']; n = q['steps']; z0, z1 = max(6., Lp[2] - 9), min(52., Lp[2] + 16)
-        if q['spot'] is not None: z1 = min(52., Lp[2] + 26)
-        u = np.linspace(-.8, 1, n); bend = np.sinh(3.4 * u) / math.sinh(3.4); S = Lp[2] + np.where(u < 0, (Lp[2] - z0) * bend / .5, (z1 - Lp[2]) * bend); dS = np.gradient(S); tot = np.zeros((gh, gw), np.float32); wh = np.sqrt(rx * rx + ry * ry + 1)
+        if q['spot'] is not None: R_ = 15 * math.sqrt(max(1e-4, 1 / q['spot'][1] ** 2 - 1)); e_ = 15 * q['spot'][0][2]; z0, z1 = max(6., Lp[2] - R_ + min(0, e_)), min(52., Lp[2] + R_ + max(0, e_))      # only the slices the beam can reach
+        u = np.linspace(-1, 1, n) if q['spot'] is not None else np.linspace(-.8, 1, n); bend = np.sinh(3.4 * u) / math.sinh(3.4); S = Lp[2] + np.where(u < 0, (Lp[2] - z0) * bend / (1. if q['spot'] is not None else .5), (z1 - Lp[2]) * bend); dS = np.gradient(S); tot = np.zeros((gh, gw), np.float32); wh = np.sqrt(rx * rx + ry * ry + 1)
         for s, ds in zip(S, dS):                                                # slices of air, thin ones near the lamp where the beam is narrow
-            dx, dy, dz = rx * s - Lp[0], ry * s - Lp[1], s - Lp[2]; d2 = dx * dx + dy * dy + dz * dz + .6; f = np.minimum(1, np.clip((Dp - s) / ds + .5, 0, 1)) / (1 + d2 / (q['r'] ** 2)) / (1 + .10 * d2)
-            if q['spot'] is not None: ax, c0, c1 = q['spot']; f = f * sm3(((dx * ax[0] + dy * ax[1] + dz * ax[2]) / np.sqrt(d2 - .58) - c0) / (c1 - c0)) * 2.2
+            dx, dy, dz = rx * s - Lp[0], ry * s - Lp[1], s - Lp[2]; d2 = dx * dx + dy * dy + dz * dz + .6; f = np.minimum(1, np.clip((Dp - s) / ds + .5, 0, 1)) / (1 + d2 / (q['r'] ** 2)) / (1 + .10 * d2 if q['spot'] is None else .10 + .125 * (d2 - .58))       # a beam is brightest where it leaves the lamp
+            if q['spot'] is not None: ax, c0, c1 = q['spot']; f = f * sm3(((dx * ax[0] + dy * ax[1] + dz * ax[2]) / np.sqrt(d2 - .58) - c0) / (c1 - c0)) * 1.5
+            if q['reach']: f = f * (1 - sm3((np.sqrt(d2) - q['reach']) / (.12 * q['reach']) + .5))
             for o in cast.L:                                                    # what stands between this slice of air and the lamp leaves a dark shaft in it
                 if o['k'] == 'him' and not q['him'] or o['k'] == 'ink' and not q['cast']: continue
                 zq = o['d'] / max(o['m'][2], .2); t = (zq - s) / (Lp[2] - s) if abs(Lp[2] - s) > 1e-3 else -1
                 if not 0 < t < .99: continue
-                k = (1 - t) * s / zq; g = FD / 16; bx, by = t * Lp[0] / zq * g, t * Lp[1] / zq * g; sg = max(q['size'] * t * (FD / 8) / zq, ds * t * np.hypot(Lp[0], Lp[1]) / zq * 20 * .35); i = int(np.clip(np.interp(sg, SG, np.arange(len(SG))) + .5, 1, 4)); mq = cast.soft(o, i)
+                k = (1 - t) * s / zq; g = FD / 16; bx, by = t * Lp[0] / zq * g, t * Lp[1] / zq * g; sg = max(q['size'] * t * (FD / 8) / zq, ds * t * np.hypot(Lp[0], Lp[1]) / zq * 20 * .35); i = int(np.clip(np.interp(sg, SG, np.arange(len(SG))) + .5, 1, 4)); mq = cast.air(o, i)
                 # mask pixel = centre + 2 (k (p - centre) + b)
                 f = f * (1 - cv2.warpAffine(mq, np.float32([[2 * k, 0, LW / 2 - .5 + 2 * (bx - k * (gw / 2 - .5))], [0, 2 * k, LH / 2 - .5 + 2 * (by - k * (gh / 2 - .5))]]), (gw, gh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=o['b']).astype(np.float32) / 255)
             for zq, a in ink:
                 if s > zq: f = f * (1 - a)
             tot += f * ds
         tot *= wh * q['haze'] * q['a'] * .10 * ctx['L']; acc += tot[..., None] * np.float32([LIN[int(v)] for v in q['col']])
-    acc = cv2.GaussianBlur(acc, (0, 0), 1.3); acc = acc / (1 + _max3(acc)[..., None] * .8); bg = bg.copy(); _add(bg, cv2.resize(acc, (bg.shape[1], bg.shape[0]), interpolation=cv2.INTER_CUBIC).clip(0)); return bg
+    acc = cv2.GaussianBlur(acc, (0, 0), 1.3); acc = acc / (1 + _max3(acc)[..., None] * .8); bg = bg.copy(); _add(bg, cv2.resize(acc, (LW * 2, LH * 2), interpolation=cv2.INTER_CUBIC).clip(0)); return bg
 if on_room not in M.HOOKS['room']: M.HOOKS['room'].append(on_room); M.HOOKS['ink'].append(on_ink)
