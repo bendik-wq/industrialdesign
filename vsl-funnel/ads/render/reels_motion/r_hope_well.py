@@ -18,7 +18,8 @@ def scene(a, b, cin=True, cout=True, fine=0):
     """a shot that may begin and end on a hard camera cut: then the dark set is simply there on the first frame, and gone on the next one. fine = extra shutter pictures for very fast ink (flow.shutter)"""
     a, b = (cut(a) if cin and a > 0 else a), (cut(b) if cout else b)
     def d(f):
-        SC.append((a, b, cin, cout)); h = lambda c, t: f(c, c.T); h.__name__ = f.__name__; h = flow.shutter(fine)(h) if fine else h; g = lambda c, t: None if (c.T < a - 1e-3 and cin) or (c.T >= b - 1e-3 and cout) else h(c, t); g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .5 if cin else a, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
+        SC.append((a, b, cin, cout)); h = lambda c, t: f(c, c.T); h.__name__ = f.__name__; h = flow.shutter(fine)(h) if fine else h; fr = lambda c: round(c.T * M.F) / M.F; g = lambda c, t: None if (fr(c) < a - 1e-3 and cin) or (fr(c) >= b - 1e-3 and cout) else h(c, t);     # (the shutter's sub-pictures never look across the cut)
+        g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .5 if cin else a, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
 def lit(t):
     v = 0.; S = sorted(SC)
@@ -266,7 +267,7 @@ def s09_such_as_yours(c, T):
 # ================================================================ 10  the real question, standing up straight
 Q1, Q2, Q3 = Text('HAVE YOU EVER', 1.02), Text('THOUGHT ABOUT', .94), ti.Blocks('SELLING', 1.62, .05); ZQ = (6.05, 4.72, 2.55); IFNO = A("if it's"); NO, YES = A('no', after=IFNO), A('yes,', after=IFNO); QT = [HAVE, A('you ever'), A('ever', after=HAVE), A('thought', after=HAVE), A('about', after=HAVE), A('selling?')]
 Z11 = 2.55; HNO = (-2.45, 0, Z11); OH, MORE, HLONG = A('oh,'), A('tell me more'), A('How long')
-HQ = (-Q1.w / 2 + .42 * 1.02, 0, ZQ[0]); FOLD = NO - .32; MORE -= .18; BYE = A('bye.'); WALK = A('see', after=NO) + .14
+HQ = (-Q1.w / 2 + .42 * 1.02, 0, ZQ[0]); FOLD = NO - .26; MORE -= .18; BYE = A('bye.'); WALK = A('see', after=NO) + .14
 def stand(T, a, d=.30): """a word gets up from lying flat: 0 flat .. 1 upright, a little past it and back"""; u = cl((T - a) / d); return back(u, 1.9) if u < 1 else 1.
 @scene(IFNO, HLONG)
 @scene(HAVE, A("it's a", after=HAVE))
@@ -278,8 +279,8 @@ def s10_the_question(c, T):
         return g
     Q1.draw(c, (0, 0, ZQ[0]), f=f(0, 0), seed=0); Q2.draw(c, (0, 0, ZQ[1]), f=f(3, 4), seed=100)
     xs = -.62; a = QT[5]
-    if T > a - .10: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 or T < a - .06 + .02 * l['i'] else dict(p=.05 + .95 * ease((T - a + .06 - .02 * l['i']) / .22), R=rot(pitch=1.45 * (1 - stand(T, a - .06 + .02 * l['i'], .34)) + 1.5 * dn(8 + l['i'])), wk=(.2 + .8 * ease((T - a + .06 - .02 * l['i']) / .16)) * (1 - .85 * dn(8 + l['i']))), w=13)
-    answer(c, T); k, sq = pop(T, a + .12, .4, .35); w = ease((T - FOLD - .05) / .34)
+    if T > a - .16: Q3.draw(c, (xs, 0, ZQ[2]), rot(yaw=.20 - .16 * ease((T - a) / 1.2)), .75, f=lambda l: None if dn(8 + l['i']) >= 1 or T < a - .16 + .012 * l['i'] else dict(p=.05 + .95 * ease((T - a + .16 - .012 * l['i']) / .18), R=rot(pitch=1.45 * (1 - stand(T, a - .16 + .012 * l['i'], .28)) + 1.5 * dn(8 + l['i'])), wk=(.2 + .8 * ease((T - a + .16 - .012 * l['i']) / .14)) * (1 - .85 * dn(8 + l['i']))), w=13)
+    answer(c, T); k, sq = pop(T, a - .02, .38, .35); w = ease((T - FOLD - .05) / .34)
     # the ? goes where the H goes
     go = keys(T, (WALK, 0.), (WALK + .56, 2.05), (BYE + .16, 2.25), (BYE + .56, 5.6)); back_ = ease((T - OH + .10) / .20); dash = seg(T, MORE - .06, .44); hx = HNO[0] - go if T < OH - .2 else lerp(lerp(-7.2, -4.75, back_), -.62, dash * dash * (3 - 2 * dash)); qx = lerp(xs + Q3.w / 2 + .62, HNO[0] + 1.05, w) - go * (1 if T < OH - .2 else 0)
     if T > OH - .2: d2 = seg(T, MORE + .02, .46); qx = lerp(-7.5, -1.95, d2 * d2 * (3 - 2 * d2))
@@ -292,9 +293,9 @@ def s10_the_question(c, T):
     aitch(c, p, lerp(1.02, 1.5, ease(pu)), R=rot(pitch=1.5 * (1 - u)) if u != 1 else None, look=L, brow=lerp(-.35, .15, float(on)), browz=.9 * on * (1 - .4 * dash), wide=1 + .22 * on, mouth=lerp(.35, .85, max(away, float(on))), open_=.55 * ease((T - MORE + .05) / .2) * on, leg=.42 * ease(pu), dist=go if go > 0 and T < OH - .2 else (dash * 4.1 if on else None), S=1.0, sq=(1 + .16 * sn(pi * pu)) * thud(age, .2) * (1 - .10 * nod) * (thud(skid, .24) if skid > 0 else 1), eyes=ease((T - HAVE + .06) / .15), lid=max(blink(T, IFNO + .06, MORE + .62), .5 * nod), bow=.32 * nod + (.30 * ease(skid / .15) if skid > 0 else 0), lean=.42 * back_ * (1 - ease(dash * 3)) * on + .16 * sn(pi * dash) - .10 * away, hands=hands, arms=.62)
 def answer(c, T):
     """the owner and his two-sided sign"""
-    ar = ease((T - NO + .32) / .40)
+    ar = ease((T - NO + .26) / .38)
     if ar <= 0: return
-    s = 1.34; x = 2.95 + 4.2 * (1 - ar); up = back(seg(T, NO - .04, .28), 2.); fl = ease((T - YES + .14) / .34); no_ = bump(T, NO + .05, .9) * sn(T * 17) * .16; yes_ = bump(T, YES + .06, .34) + bump(T, YES + .42, .34); ground(c, Z11, lerp(4.7, -4.7, ease((T - NO + .6) / .5)), 4.7)
+    s = 1.34; x = 2.95 + 4.2 * (1 - ar); up = back(seg(T, NO, .26), 2.); fl = ease((T - YES + .14) / .34); no_ = bump(T, NO + .05, .9) * sn(T * 17) * .16; yes_ = bump(T, YES + .06, .34) + bump(T, YES + .42, .34); ground(c, Z11, lerp(4.7, -4.7, ease((T - NO + .6) / .5)), 4.7)
     owner(c, x, Z11, s, T, d=-1, nod=.55 * yes_ + no_, look_=(.9, 0), brow=lerp(-.7, .3, fl), mouth=lerp(-.6, .8, fl), hand2=(1.02, 1.86 + .05 * yes_), spine=.03); ce = np.array((x - 2.05, -.05, 6.35 + .10 * yes_)); hd = np.array((x - 1.02 * s, -.05, Z11 + 1.86 * s)); foot = hd + (0, 0, -.45)
     if up > 0:
         th = pi * fl; R = rot(yaw=th) @ rot(pitch=1.5 * (1 - up)); fr = math.cos(th) > 0; cc = RED if fr else GRN; gr = min(1., .15 + 1.1 * max(0, up)); w, h = 1.42 * gr, .80 * gr; ce = foot + (np.array((-1.0, 0, 1.62)) + (0, 0, .06 * yes_)); c.path([foot, foot + np.array((-1.0, 0, .86))], WH, 14, seed=30); pts = np.array([(-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)]) @ R.T + ce; q = c.px(pts); c.fill(q); c.pen(np.r_[q, q[:1]], cc, 16, seed=31); TX = NOT if fr else YEST; Rt = R if fr else R @ rot(yaw=pi); TX.draw(c, ce + Rt @ np.array((0, -.02, -.52 * gr)), R=Rt, col=cc, seed=400, f=lambda l: dict(k=gr, d=((l['x'] + l['adv'] / 2 - TX.w / 2) * (gr - 1), 0, .54 * (gr - 1))))
