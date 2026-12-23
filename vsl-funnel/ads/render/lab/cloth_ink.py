@@ -152,7 +152,7 @@ def _step(x, v, w, sub, dt, g, drag, calm, E, l0, l1, kE, B, b0, b1, kB, N, nd, 
             if r0 < .01 and r1 < .01: continue
             ax, ay, az = C0[c, 0] + (C1[c, 0] - C0[c, 0]) * u, C0[c, 1] + (C1[c, 1] - C0[c, 1]) * u, C0[c, 2] + (C1[c, 2] - C0[c, 2]) * u; bx, by, bz = C0[c, 3] + (C1[c, 3] - C0[c, 3]) * u - ax, C0[c, 4] + (C1[c, 4] - C0[c, 4]) * u - ay, C0[c, 5] + (C1[c, 5] - C0[c, 5]) * u - az; bb = bx * bx + by * by + bz * bz + 1e-12; ow = int(C0[c, 8]); rm = max(r0, r1) + .12
             for i in range(n):
-                if own[i] == 3 and ow < 9: continue                                    # the tie lies under folded arms
+                if own[i] == 3: continue                                    # the tie lies under folded arms
                 a, b, d = p[i, 0] - ax, p[i, 1] - ay, p[i, 2] - az; m = (a * bx + b * by + d * bz) / bb; m = 0. if m < 0 else 1. if m > 1 else m; a -= m * bx; b -= m * by; d -= m * bz; q2 = a * a + b * b + d * d
                 if q2 > rm * rm: continue
                 r = r0 + (r1 - r0) * m + (0. if own[i] == ow or own[i] == 0 and m < .35 and ow < 9 else .055)
@@ -162,7 +162,8 @@ def _step(x, v, w, sub, dt, g, drag, calm, E, l0, l1, kE, B, b0, b1, kB, N, nd, 
         for k in range(len(tief)):                                          # the tie lies on the shirt, it never sinks in
             i, a, b, c = tief[k, 0], tief[k, 1], tief[k, 2], tief[k, 3]; ux, uy, uz = p[b, 0] - p[a, 0], p[b, 1] - p[a, 1], p[b, 2] - p[a, 2]; ox, oy, oz = p[c, 0] - p[a, 0], p[c, 1] - p[a, 1], p[c, 2] - p[a, 2]; nx, ny, nz = uy * oz - uz * oy, uz * ox - ux * oz, ux * oy - uy * ox; ar = math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-12; dx, dy, dz = p[i, 0] - (p[a, 0] + p[b, 0] + p[c, 0]) / 3, p[i, 1] - (p[a, 1] + p[b, 1] + p[c, 1]) / 3, p[i, 2] - (p[a, 2] + p[b, 2] + p[c, 2]) / 3; d = (dx * nx + dy * ny + dz * nz) / ar
             if d < .05 and dx * dx + dy * dy + dz * dz < .5: s = min(.05 - d, .05) / ar; p[i, 0] += s * nx; p[i, 1] += s * ny; p[i, 2] += s * nz
-            s = .014 * tclip; p[i, 0] -= s * dx; p[i, 1] -= s * dy                    # a tie clip: sideways only
+            s = .014 * tclip; p[i, 0] -= s * dx; p[i, 1] -= s * dy                    # a tie clip: sideways, and never up over the collar
+            if dz > .04: p[i, 2] -= .10 * tclip * (dz - .04)
         for i in range(n):
             if p[i, 2] < floor: p[i, 2] = floor; p[i, 0] = x[i, 0] + .3 * (p[i, 0] - x[i, 0]); p[i, 1] = x[i, 1] + .3 * (p[i, 1] - x[i, 1])
             for k in range(3): v[i, k] = (p[i, k] - x[i, k]) / h; x[i, k] = p[i, k]
@@ -201,13 +202,13 @@ class Act:
     """one performance. Times are reel seconds everywhere"""
     def __init__(s, G=None, S=1.2, hook=(0, 0, 0), stem=.62, g=22., feel=None, sub=36, at0=None):
         """S = world units per pattern unit (the solver itself always runs at 1.2, so a giant moves like a man, only bigger). hook = fn(T): world point of the top of the hook"""
-        G = G or garment(); hk = hook if callable(hook) else (lambda T, h=np.array(hook, float): h); s.k = S / 1.2; s.o = None if at0 is None else np.asarray(at0, float); s.G, s.S, s.W, s.hookw, s.stem, s.g, s.sub = G, 1.2, S, hk, stem, g, sub; s.rods = []; s.stands = None; s.fall = None; s.face = lambda T: 0.; s.swivel = None; s.keys = {k: [] for k in REST}; s.feel = {**FEEL, **(feel or {})}; s.gone = {}; s.aim = {}; s.pins = []; s.wind = lambda T: (0., 0., 0.); s.gust = 0.; s.press = lambda T: 0.; s.grow = lambda T: (1., 1.); s.loose = lambda T: 0.; s.drag = .9; s.floor = -1e9; s.taps = []; s.kick = []
+        G = G or garment(); hk = hook if callable(hook) else (lambda T, h=np.array(hook, float): h); s.k = S / 1.2; s.o = None if at0 is None else np.asarray(at0, float); s.G, s.S, s.W, s.hookw, s.stem, s.g, s.sub = G, 1.2, S, hk, stem, g, sub; s.rods = []; s.stands = None; s.fall = None; s.face = lambda T: 0.; s.swivel = None; s.keys = {k: [] for k in REST}; s.feel = {**FEEL, **(feel or {})}; s.gone = {}; s.aim = {}; s.pins = []; s.wind = lambda T: (0., 0., 0.); s.gust = 0.; s.press = lambda T: 0.; s.thick = lambda T: 0.; s.air = lambda T: .55; s.grow = lambda T: (1., 1.); s.loose = lambda T: 0.; s.drag = .9; s.floor = -1e9; s.taps = []; s.kick = []
     def hook(s, T): return s.inn(s.hookw(T))
     def inn(s, P): """world -> solver"""; return (np.asarray(P, float) - s.o) / s.k
     def stand(s, fn, drop=1e9, catch=None):
         """it holds itself up: fn(T) -> (world point its belly leans on, how high the neck is above that in pattern units). At `drop` it falls straight down and the hook catches the world point `catch`"""
         s.stands, s.fall = fn, (drop, catch); return s
-    def rod(s, a, b, r): """a real bar in the place (world points): the cloth lies over it and against it"""; s.rods.append((np.asarray(a, float), np.asarray(b, float), r)); return s
+    def rod(s, a, b, r, until=1e9): """a real bar in the place (world points): the cloth lies over it and against it, until T = until"""; s.rods.append((np.asarray(a, float), np.asarray(b, float), r, until)); return s
     def pose(s, T, name=None, d=.24, **ch):
         """from T on: a pose from POSE and / or single channels"""
         for k, v in {**({**{c: REST[c] for c in ('arm_l', 'arm_r', 'pole_l', 'pole_r', 'wrist_l', 'wrist_r', 'shrug_l', 'shrug_r', 'perk')}, **POSE[name]} if name else {}), **ch}.items(): s.keys[k].append((T, np.asarray(v, float), d))
@@ -242,9 +243,10 @@ class Act:
                 om[0] += dt * (-w2 * stiff * (th[0] - ln) - 2 * z * math.sqrt(w2 * stiff) * om[0] - al[0] / (1.55 * S) * .8); om[1] += dt * (-w2 * stiff * (th[1] - nd) - 2 * z * math.sqrt(w2 * stiff) * om[1] + al[1] / (1.55 * S) * .8); th = th + dt * om; R = R0 @ rotv((0, 1, 0), -th[0]) @ rotv((1, 0, 0), th[1])
             O = H + R @ np.array((0, 0, -s.stem * S)); Rh = R @ rotv((0, 0, 1), float(c['look'])) @ rotv((0, 1, 0), -float(c['tilt'])) @ rotv((1, 0, 0), float(c['chin'])); f = dict(T=T, H=H, O=O, R=R, Rh=Rh, c={k: (float(v) if np.ndim(v) == 0 else v.copy()) for k, v in c.items()}); arms = {}
             for g, n_ in ((-1, 'l'), (1, 'r')):
-                sh = np.array((g * .92, 0., -.28 + float(c['shrug_' + n_]))); W = np.array(c['arm_' + n_], float); k = float(np.clip(c['to_' + n_], 0, 1.2))
+                sh = np.array((g * .92, 0., -.28 + float(c['shrug_' + n_]))); W = np.array(c['arm_' + n_], float); k = float(np.clip(c['to_' + n_], 0, 1.2)); inside = float(ss((T - t0 + pre - .10) / .80))
                 if n_ in s.aim and k > 1e-3: Wd = R.T @ (s.inn(s.aim[n_](T)) - O) / S; W = W + (Wd - W) * k
-                v = W - sh; l = np.linalg.norm(v); La, Lb = .98, .94; l2 = min(l, (La + Lb) * .995); W = sh + v / l * l2; m = (l2 * l2 + La * La - Lb * Lb) / (2 * l2); r = math.sqrt(max(0., La * La - m * m)); e = v / l; po = np.asarray(c['pole_' + n_], float); po = unit(po - e * (po @ e)); El = sh + e * m + po * r; d1, d2 = unit(El - sh), unit(W - El); d0 = np.array((g * G.d0[0], 0., G.d0[1])); R1 = turn(d0, d1); R2 = turn(d1, d2) @ R1; wr = float(c['wrist_' + n_]); ax = unit(np.cross(d2, (0, -1., 0)) + 1e-9); R3 = rotv(ax, wr * g) @ R2; arms[g] = dict(sh=O + S * R @ sh, el=O + S * R @ El, wr=O + S * R @ W, R=R @ R3, d=R @ (R3 @ d0))
+                flat = np.array((g * (G.S0[0] + G.d0[0] * 1.9), 0., G.S0[1] + G.d0[1] * 1.9)); W = flat + (W - flat) * inside      # the arm starts inside the flat sleeve, then takes its pose
+                v = W - sh; l = np.linalg.norm(v); La, Lb = .98, .94; l2 = min(l, (La + Lb) * .995); W = sh + v / l * l2; m = (l2 * l2 + La * La - Lb * Lb) / (2 * l2); r = math.sqrt(max(0., La * La - m * m)); e = v / l; po = np.asarray(c['pole_' + n_], float) * inside + np.array((g * .7, .25, -.5)) * (1 - inside); po = unit(po - e * (po @ e)); El = sh + e * m + po * r; d1, d2 = unit(El - sh), unit(W - El); d0 = np.array((g * G.d0[0], 0., G.d0[1])); R1 = turn(d0, d1); R2 = turn(d1, d2) @ R1; wr = float(c['wrist_' + n_]); ax = unit(np.cross(d2, (0, -1., 0)) + 1e-9); R3 = rotv(ax, wr * g) @ R2; arms[g] = dict(sh=O + S * R @ sh, el=O + S * R @ El, wr=O + S * R @ W, R=R @ R3, d=R @ (R3 @ d0))
             f['arms'] = arms; out.append(f)
         return out
     def bake(s, name, t0, t1, pre=1.4, folds=True, save=True, verbose=True, view=None):
@@ -261,15 +263,15 @@ class Act:
             return np.concatenate(I).astype(np.int32), np.concatenate(P), np.concatenate(K).astype(float)
         def caps(f):
             o = []; c = f['c']; br = .75 + .25 * min(1.2, c['breath'])
-            for g, n_ in ((-1, 'l'), (1, 'r')): a = f['arms'][g]; k = s.there('arm_' + n_, f['T']) * min(1., (f['T'] - t0 + pre) * 2.5) * br * S; o += [(*a['sh'], *a['el'], .175 * k, .135 * k, 1. if g < 0 else 2.), (*a['el'], *(a['wr'] - .20 * S * a['d']), .135 * k, .10 * k, 1. if g < 0 else 2.)]
-            return np.array(o + [(*s.inn(a), *s.inn(b), r / s.k, r / s.k, 9.) for a, b, r in s.rods])
+            for g, n_ in ((-1, 'l'), (1, 'r')): a = f['arms'][g]; k = s.there('arm_' + n_, f['T']) * min(1., .5 + (f['T'] - t0 + pre) * 5) * br * S; o += [(*a['sh'], *a['el'], .175 * k, .135 * k, 1. if g < 0 else 2.), (*a['el'], *(a['wr'] - .20 * S * a['d']), .135 * k, .10 * k, 1. if g < 0 else 2.)]
+            return np.array(o + [(*s.inn(a), *s.inn(b), *(2 * [r / s.k * (f['T'] < u)]), 9.) for a, b, r, u in s.rods])
         def body(f): b = f['c']['breath']; k = s.there('body', f['T'], .55) * min(1., (f['T'] - t0 + pre) * 2.5); return np.r_[f['O'], f['R'].ravel(), -.30 * S, -1.95 * S, (.58 + .10 * b) * S, .29 * b * S, k]
         def rest(T): gx, gz = s.grow(T); m = np.where(G.sleeve_of[G.E[:, 0]] == 0, 1., 0.)[:, None]; k = np.where(m > 0, (gx, gz), 1.); mb = np.where(G.sleeve_of[G.B[:, 0]] == 0, 1., 0.)[:, None]; kb = np.where(mb > 0, (gx, gz), 1.); return S * np.linalg.norm(G.dE * k, axis=1), S * np.linalg.norm(G.dB * kb, axis=1)
         prs = lambda T: (lambda p: np.array((p, p, p * .5, p * .5, p * .5, p * .5, 0.)) if np.ndim(p) == 0 else np.array(p, float))(s.press(T))
         far = [(a, i, G.geo[k, i]) for k, a in enumerate(G.anc) for i in range(nq) if .3 < G.geo[k, i] < 1e6]; N = np.array([(a, i) for a, i, _ in far], np.int32); nd = np.array([d for *_, d in far]) * S * 1.015; T2 = G.Tf[(np.abs(uv[G.Tf].mean(1)[:, 0]) < .5)]; tc = uv[T2].mean(1); tief = np.array([(i, *T2[np.argmin(((tc - uv[i]) ** 2).sum(1))]) for i in G.tie.ravel()], np.int32); s.clip = tief[len(tief) // 2 - 4:len(tief) // 2 + 5]; own = G.sleeve_of.astype(np.int32); P0, C0, B0 = pins(f0), caps(f0), body(f0); l0, b0 = rest(f0['T']); p0 = prs(f0['T'])
         for i, f in enumerate(fr):
             P1, C1, B1 = pins(f), caps(f), body(f); l1, b1 = rest(f['T']); p1 = prs(f['T'])
-            _step(x, v, w, s.sub, 1 / F, np.array((0., 0., -s.g)), s.drag, .022, G.E, l0, l1, G.kE, G.B, b0, b1, G.kB, N, nd * max(1., *s.grow(f['T'])), G.pair, .045 * S, P1[0], P0[1], P1[1], P0[2], P1[2], C0, C1, own, G.along, B0, B1, G.T, G.part, p0, p1, np.array(s.wind(f0['T']), float), np.array(s.wind(f['T']), float), float(s.gust), .55, f0['T'], tief, float(s.floor), s.there('neck', f['T'], .3)); X.append(x.copy()); P0, C0, B0, l0, b0, p0, f0 = P1, C1, B1, l1, b1, p1, f
+            _step(x, v, w, s.sub, 1 / F, np.array((0., 0., -s.g)), s.drag + s.thick(f['T']), .022, G.E, l0, l1, G.kE, G.B, b0, b1, G.kB, N, nd * max(1., *s.grow(f['T'])), G.pair, .045 * S, P1[0], P0[1], P1[1], P0[2], P1[2], C0, C1, own, G.along, B0, B1, G.T, G.part, p0, p1, np.array(s.wind(f0['T']), float), np.array(s.wind(f['T']), float), float(s.gust), float(s.air(f['T'])), f0['T'], tief, float(s.floor), s.there('neck', f['T'], .3)); X.append(x.copy()); P0, C0, B0, l0, b0, p0, f0 = P1, C1, B1, l1, b1, p1, f
             if not np.isfinite(x).all(): raise FloatingPointError(f'{name}: the cloth blew up at {f["T"]:.2f}')
         k = int(round(pre * F)); X = np.array(X[k:]); fr = fr[k:]; out = lambda P: np.asarray(P) * s.k + s.o; m = X.reshape(-1, 3).min(0); qz = 60000 / float(np.ptp(X.reshape(-1, 3), axis=0).max() + 1e-6); d = dict(X=np.round((X - m) * qz).astype(np.uint16), m=out(m), q=s.k / qz, t0=t0, S=s.W, H=out([f['H'] for f in fr]), O=out([f['O'] for f in fr]), R=np.array([f['R'] for f in fr]), Rh=np.array([f['Rh'] for f in fr]), ch=np.array([[f['c'][q] for q in ('open', 'perk', 'knot', 'breath', 'shrug_l', 'shrug_r')] for f in fr]), nk=np.array([s.there('neck', f['T']) for f in fr]), wr=out([[f['arms'][g]['wr'] for g in (-1, 1)] for f in fr]), stem=s.stem, sw=np.array([(0. if s.fall is None or f['T'] < s.fall[0] else float(ss((f['T'] - s.fall[0]) / .22))) if s.swivel is None else float(s.swivel(f['T'])) for f in fr]))
         if folds: d['fold'], d['foldw'] = find_folds(G, X, S)
@@ -409,7 +411,7 @@ class Take:
         wire and s.wire(c, T, lw, col, move); edge(0); folds and s.fold is not None and s.folds(X, T, line, lw * .66, [0])
         if buttons: line(s.on(X, [(.10, z) for z in np.linspace(-.42, -G.length + .06, 40)]), lw * .60, 90, near=None, patch=[0]); a = np.linspace(0, 2 * math.pi, 9); [line(s.on(X, np.c_[.035 * np.cos(a), z + .035 * np.sin(a)]), lw * .55, 92 + j, near=None, patch=[0]) for j, z in enumerate((-1.86, -2.18))]
         if tag:
-            z = c.px(s.on(X, [(.27, -.60), (.83, -.60), (.83, -.80), (.27, -.80)]))
+            z = c.px(s.on(X, [(.33, -.66), (.87, -.66), (.87, -.86), (.33, -.86)]))
             if sum(z[i - 1][0] * z[i][1] - z[i][0] * z[i - 1][1] for i in range(4)) > 0: c.fill(z, col); m = z.mean(0); c.words(tag, m + (z - m) * (.90, .74), 1, CARD, fit=True)
         dress and dress(line, lambda P, l=0: s.on(X, P, l), X, lw)
         if real:
