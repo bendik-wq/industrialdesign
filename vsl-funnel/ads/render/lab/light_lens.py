@@ -85,6 +85,26 @@ def layer(c, y=0., cast=0., blur=None, R=None, at=None, a=1., mirror=None, gain=
             for f, g in q: f(im, *g)
         else: _sheet(im, q, c, r, a, None, gain)
     c._do(comp)
+@contextlib.contextmanager
+def ghost(c, y=0., a=1., at=None):
+    """an object nobody sees: only its shadow falls into the room. A tiny shop can throw the shadow of a tower. for holes that let light through draw with LL.cut()"""
+    keep = c.q; q = c.q = []
+    try: yield
+    finally: c.q = keep
+    if c.K < .13 and a > .01: _office(); p = c.cam3(at if at is not None else (0, y, 0)); b, al = _rgba(q, c, c.K, (c.im.shape[1], c.im.shape[0])); al.any() and c.fx.append(('ll_cast', cv2.convertScaleAbs(al, alpha=a), np.array((0, 0, 1.)), float(p[2]), al * 0))
+def cut(c, polys, col=M.CARD):
+    """a filled shape with holes: polys = [outline, hole, hole ...] in frame pixels"""
+    c._do(lambda im: cv2.fillPoly(im, [np.round(np.asarray(q) * c.K * 16).astype(np.int32) for q in polys], col, cv2.LINE_AA, 4))
+def decal(c, tex, quad, col=M.WH, a=1.):
+    """an alpha picture (uint8) laid on four frame-pixel corners tl tr br bl: a piece of lettering, a slice of it, a stamp"""
+    if a <= .01: return
+    q = np.float32(quad)
+    def f(im):
+        z = q * c.K; x0, y0 = np.maximum(np.floor(z.min(0)).astype(int) - 2, 0); x1, y1 = np.minimum(np.ceil(z.max(0)).astype(int) + 2, (im.shape[1], im.shape[0]))
+        if x1 - x0 < 3 or y1 - y0 < 3: return
+        t = tex; s = max(np.hypot(*(z[1] - z[0])) / t.shape[1], np.hypot(*(z[3] - z[0])) / t.shape[0]) * 1.25; t = cv2.resize(t, None, fx=max(s, 2.5 / t.shape[1]), fy=max(s, 2.5 / t.shape[0]), interpolation=cv2.INTER_AREA) if s < .95 else t; h, w = t.shape
+        A = cv2.warpPerspective(t, cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), z - np.float32([x0, y0])), (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR).astype(np.float32)[..., None] * (a / 255); r = im[y0:y1, x0:x1]; r[:] = (r * (1 - A) + np.float32(col) * A + .5).astype(np.uint8)
+    c._do(f)
 def _sheet(im, q, c, r, a, flip=None, gain=1.):
     h, w = im.shape[:2]; s = min(1., 4.5 / max(r, 1e-3)); s = 1. if s > .8 else .5 if s > .4 else .25 if s > .2 else .125; n = (max(8, int(w * s)), max(8, int(h * s))); b, al = _rgba(q, c, c.K * s, n); ys, xs = np.nonzero(al.max(1))[0], np.nonzero(al.max(0))[0]
     if not len(ys): return
@@ -270,7 +290,7 @@ def on_ink(bg, ctx):
         u = np.linspace(-.8, 1, n); bend = np.sinh(3.4 * u) / math.sinh(3.4); S = Lp[2] + np.where(u < 0, (Lp[2] - z0) * bend / .5, (z1 - Lp[2]) * bend); dS = np.gradient(S); tot = np.zeros((gh, gw), np.float32); wh = np.sqrt(rx * rx + ry * ry + 1)
         for s, ds in zip(S, dS):                                                # slices of air, thin ones near the lamp where the beam is narrow
             dx, dy, dz = rx * s - Lp[0], ry * s - Lp[1], s - Lp[2]; d2 = dx * dx + dy * dy + dz * dz + .6; f = np.minimum(1, np.clip((Dp - s) / ds + .5, 0, 1)) / (1 + d2 / (q['r'] ** 2)) / (1 + .10 * d2)
-            if q['spot'] is not None: ax, c0, c1 = q['spot']; f = f * sm3(((dx * ax[0] + dy * ax[1] + dz * ax[2]) / np.sqrt(d2) - c0) / (c1 - c0)) * 2.2
+            if q['spot'] is not None: ax, c0, c1 = q['spot']; f = f * sm3(((dx * ax[0] + dy * ax[1] + dz * ax[2]) / np.sqrt(d2 - .58) - c0) / (c1 - c0)) * 2.2
             for o in cast.L:                                                    # what stands between this slice of air and the lamp leaves a dark shaft in it
                 if o['k'] == 'him' and not q['him'] or o['k'] == 'ink' and not q['cast']: continue
                 zq = o['d'] / max(o['m'][2], .2); t = (zq - s) / (Lp[2] - s) if abs(Lp[2] - s) > 1e-3 else -1
