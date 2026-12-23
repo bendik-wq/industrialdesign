@@ -58,7 +58,7 @@ def _line(im, X, Y, V, n, w, seed, v, K, c0, c1, c2, al):
         s += d
 @njit(cache=True, fastmath=True)
 def _sheet(im, K, v, p, r, w, h, k, ph, k2, F, cx, cy, k1, ink, ton, lw, wr, seed, hal, lit, art, AI, AS, AP, near, G, QF, QN, QZ, FC, SH):
-    cf, sf = math.cos(ph), math.sin(ph); ext = abs(w * cf) / 2 + abs(h * sf) / 2; g0 = F / p[1]; m = max(w, h) * g0; ns = 1 if abs(k) * ext < .06 and abs(k2) < .02 else max(2, min(9, int(abs(k) * ext * 2 / .30) + 2)); ns = min(ns, max(1, int(ext * 2 * g0 / 26))); lw = max(3.6, lw * min(2.2, max(.12, F / 200. / p[1])))
+    cf, sf = math.cos(ph), math.sin(ph); ext = abs(w * cf) / 2 + abs(h * sf) / 2; g0 = F / p[1]; m = max(w, h) * g0; ns = 1 if abs(k) * ext < .06 and abs(k2) < .02 else max(2, min(9, int(abs(k) * ext * 2 / .30) + 2)); ns = min(ns, max(1, int(ext * 2 * g0 / 26))); lw = max(3.6, lw * min(1.45, max(.12, F / 200. / p[1])))
     ar = 0.
     for q in range(ns):                                                     # the sheet is cut into strips across its bend, every strip is flat
         a, b = -ext + 2 * ext * q / ns, -ext + 2 * ext * (q + 1) / ns; n = 4; s1, t1, f1 = G[0], G[1], G[2]; s2, t2, f2 = G[3], G[4], G[5]
@@ -83,7 +83,7 @@ def _sheet(im, K, v, p, r, w, h, k, ph, k2, F, cx, cy, k1, ink, ton, lw, wr, see
         if n == 0: continue
         QZ[q] = z / n; _, _, _, f = _on(mx, my, k, cf, sf, k2, p, r, F, cx, cy, k1, near); FC[q] = 1. if f > 0 else -1.; a_ = k * (mx * cf + my * sf); nx, ny, nz = -math.sin(a_) * cf - k2 * my, -math.sin(a_) * sf - k2 * mx, math.cos(a_); e = FC[q] * ((r[0, 0] * nx + r[0, 1] * ny + r[0, 2] * nz) * lit[0] + (r[1, 0] * nx + r[1, 1] * ny + r[1, 2] * nz) * lit[1] + (r[2, 0] * nx + r[2, 1] * ny + r[2, 2] * nz) * lit[2]); SH[q] = max(0., e) + .22 * max(0., -e)
         for c in range(n): d = c + 1 if c + 1 < n else 0; ar += (G[6 + q, c] * G[16 + q, d] - G[6 + q, d] * G[16 + q, c]) * (1 if FC[q] > 0 else -1)
-    nar = abs(ar) / 2 / (m + 1e-6); th = min(1., max(.0, (nar - 3) / (lw * 3.4))); wl = max(3., lw * (.42 + .58 * th)); dimm = .62 + .38 * th; hw = hal * min(1.6, max(.3, lw / 14)) * (.4 + .6 * th)      # a sheet seen edge-on is one thin line, not four thick ones
+    nar = abs(ar) / 2 / (m + 1e-6); th = min(1., max(.0, (nar - 3) / (lw * 6.))); wl = max(3., lw * (.36 + .64 * th)); dimm = .42 + .58 * th; hw = hal * min(1.6, max(.3, lw / 14)) * (.4 + .6 * th)      # a sheet seen edge-on is one thin line, not four thick ones
     if hw > .3:
         for q in range(ns):
             for c in range(QN[q]):
@@ -249,3 +249,91 @@ def fly(P, V=(0, 0, 0), R=None, W=(0, 0, 0), size=(1.0, 1.4), secs=4., t0=0., wi
     else: H, hx, hy, hs = ground; H = np.asarray(H, float); H = H[None] if H.ndim == 2 else H; fl = True
     OP, OQ, OB, OL = np.zeros((T, n, 3)), np.zeros((T, n, 4)), np.zeros((T, n, 3)), np.zeros(n); T0 = np.round(up(t0) * F).astype(np.int64)
     _fly(P, up(V, 3), q_of(R), up(W, 3), rs.copy(), np.zeros((n, 3)), S, up(sig), rs, up(soft), np.ascontiguousarray(w), np.ascontiguousarray(H), float(hx), float(hy), float(hs), 1 / F, sub, T, T0, OP, OQ, OB, OL, 0, fl, mu); return Flight(OP, OQ, OB, S, T0 / F, np.where(OL >= 0, OL / F, np.nan), g.uniform(0, 60, n))
+# ================================================================ the real page in his hand (baked by longform/sims/paper_flood_page.py)
+_PG = {}
+QUAD = {366: [(386, 112), (615, -78), (904, 179), (675, 369)], 420: [(398, -12), (684, 39), (585, 425), (332, 393)], 444: [(341, 145), (680, 205), (660, 492), (285, 404)]}       # the page in the picture where its writing is laid out (960 px): tl tr br bl
+def _page():
+    if not _PG: d = np.load(LF + '/sims/pf_page.npz'); _PG.update(f0=int(d['f'][0]), n=len(d['f']), m=d['m'], C=d['C'].astype(float), FL=d['FL'], Cp=d['Cp'], H=d['H'], PASS=d['PASS'])
+    return _PG
+def words_on(seed, lines=7, x0=.13, x1=.87, y0=.15, dy=.105, last=.5):
+    """writing nobody can read: lines of words in a unit square -> list of (n,2)"""
+    g = np.random.default_rng(seed); O = []
+    for i in range(lines):
+        x = x0; e = x1 if i < lines - 1 else x0 + (x1 - x0) * last
+        while x < e - .02: l = min(g.uniform(.09, .24), e - x); u = np.linspace(x, x + l, max(4, int(l * 60))); O.append(np.c_[u, y0 + dy * i + .010 * np.sin(u * 95 + g.uniform(0, 6))]); x += l + .035
+    return O
+def page(c, w=17., col=WH, tone=(30, 25, 21), wr=1.):
+    """the page he really holds up is a drawing: dark paper exactly where the real paper is (his fingers stay in front), white outline on its real edge, writing that moves with it. True if there is a page in this frame"""
+    P = _page(); f = M.SRCF(c.T); i = f - P['f0']
+    if not 0 <= i < P['n'] or P['Cp'][i + 1] == P['Cp'][i]: return False
+    v = M.VIEW(c.T); m = P['m'][i]; can = lambda q: np.asarray(q, float) * (v[0, 0], v[1, 1]) + v[:2, 2]; a, b = P['Cp'][i], P['Cp'][i + 1]; C, fl = P['C'][a:b], P['FL'][a:b]; r = next((r for x, y, r in P['PASS'] if x <= f < y), None); W_ = []
+    if r in QUAD and P['H'][i].any() and wr > 0:
+        Q = cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), np.float32(QUAD[r]) * 4); X = P['H'][i] @ Q; g = (X[2, 0] * .5 + X[2, 1] * .5 + X[2, 2])
+        if abs(g) > 1e-6: W_ = [can((lambda z: z[:, :2] / z[:, 2:])(np.c_[l, np.ones(len(l))] @ X.T)) for l in words_on(r)]
+    def f_(im):
+        K = c.K; A_ = np.diag([K, K, 1.]) @ v @ np.diag([4., 4., 1.]); s = A_[0, 0]; mm = cv2.warpAffine(m, np.float32(A_[:2]), (im.shape[1], im.shape[0]), flags=cv2.INTER_LINEAR if s > .5 else cv2.INTER_AREA).astype(np.float32) / 255; ys, xs = np.nonzero(mm > .01)
+        if not len(ys): return
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; k = np.clip((mm[y0:y1, x0:x1] - .25) / .5, 0, 1)[..., None]; R = im[y0:y1, x0:x1]; q = np.empty_like(R); q[:] = tone; cc = M.Canvas(q, c.T, K, c.v)
+        for j, l in enumerate(W_): cc.pen((l - (x0 / K, y0 / K)), tuple(x * .86 for x in col), w * .55, 1, seed=j)
+        R[:] = (R * (1 - k) + q * k + .5).astype(np.uint8)
+    c._do(f_); n = len(C); st = np.flatnonzero(~fl); o = int(st[0]) if len(st) else 0; C, fl = np.roll(C, -o, 0), np.roll(fl, -o); j = 0; s_ = 0
+    while j < n:
+        if not fl[j]: j += 1; continue
+        k = j
+        while k + 1 < n and fl[k + 1]: k += 1
+        if k - j > 8: c.pen(can(C[j:k + 1]), col, w, 1, seed=90 + s_, wob=.5); s_ += 1
+        j = k + 1
+    return True
+# ================================================================ masses: a surface shingled with sheets
+def curl(turn=1.3, lean=.96, pw=1.7, n=240):
+    """profile of a swell, foot first: how far forward, how high, which way the surface runs, along its own length 0..1. turn = how far it bends over (.35 a hill, .8 a wall, 1.35 a breaker that curls in on itself). Height = 1"""
+    s = np.linspace(0, 1, n); ph = math.pi * lean - math.pi * turn * s ** pw; d = np.r_[0, np.cumsum((np.cos(ph[1:]) + np.cos(ph[:-1])) / 2)] / (n - 1); z = np.r_[0, np.cumsum((np.sin(ph[1:]) + np.sin(ph[:-1])) / 2)] / (n - 1); k = z.max(); return s, d / k, z / k, ph, 1 / k
+class Swell:
+    """a wave made of paper. Every sheet has a place on it: a = across (-1 .. 1), m = how much paper lies between it and the lip. The wave grows by letting more paper up from below, so the sheets keep their size.
+    at(H, foot, beta, turn, flow, ...) -> P, R, S, bend, s (0 foot .. 1 lip), alive"""
+    def __init__(s, wid=9., length=24., da=.62, dm=.52, size=(1., 1.4), seed=5, jit=.30):
+        g = np.random.default_rng(seed); na, nm = int(wid / da), int(length / dm); a, m = np.meshgrid((np.arange(na) + .5) / na * 2 - 1, (np.arange(nm) + .5) * dm, indexing='ij'); s.a = (a + g.uniform(-.6, .6, a.shape) / na * 1.6).ravel(); s.m = (m + g.uniform(-.5, .5, a.shape) * dm * .9 + (np.arange(na)[:, None] % 2) * dm * .5).ravel(); s.n = n = len(s.a); s.wid = wid; s.S = np.asarray(size, float) * g.uniform(.92, 1.1, (n, 1)); s.seed = g.uniform(0, 60, n); s.r = g.normal(0, 1, (n, 3)); s.u = g.random((n, 4)); s.jit = jit; s.B0 = np.c_[g.normal(.12, .15, n), np.full(n, math.pi / 2) + g.normal(0, .35, n), g.normal(0, .04, n)]
+    def at(s, H=9., foot=(-1.5, 8., -5.), beta=-.72, turn=1.32, lean=.96, flow=0., env=None, trem=0., t=0., flare=1.):
+        u, d, z, ph, L = curl(turn, lean); h = H * (env(s.a) if env else 1 - .30 * s.a ** 2 + .05 * np.sin(s.a * 5 + 1) + .03 * np.sin(s.a * 11)); L_ = L * h; q = 1 - (s.m - flow) / np.maximum(L_, 1e-3); ok = (q > 0) & (q <= 1); q_ = np.clip(q, 0, 1); D_, Z_, F_ = np.interp(q_, u, d) * h, np.interp(q_, u, z) * h, np.interp(q_, u, ph)
+        dr, e = A((math.cos(beta), math.sin(beta), 0)), A((-math.sin(beta), math.cos(beta), 0)); P = A(foot, float) + e * (s.a * s.wid / 2)[:, None] + dr * (D_ - .10 * h * s.a ** 2)[:, None]; P[:, 2] += Z_; T = np.cos(F_)[:, None] * dr + np.sin(F_)[:, None] * A((0, 0, 1.)); N = np.cross(e, T); X = np.cross(T, N); R = np.stack([X, T, N], -1); lip = np.clip((q_ - .72) / .28, 0, 1); w = s.u[:, 0] * 6.28 + t * (5 + 5 * s.u[:, 1])
+        r1, r2, r3 = s.r[:, 0] * s.jit * (.55 + .8 * lip), .10 + s.r[:, 1] * .10 - .50 * lip * s.u[:, 2] * flare, s.r[:, 2] * .10; r2 = r2 + trem * .10 * np.sin(w) * (.4 + lip); r3 = r3 + trem * .07 * np.cos(w * 1.1); R = np.einsum('nij,njk->nik', R, euler(r1, r2, r3)); P = P + N * (s.u[:, 3] * .32 - .10 + .25 * lip * s.u[:, 2] * flare)[:, None]; B = s.B0.copy(); B[:, 0] += .30 * lip * (.2 + s.u[:, 1]) * flare; return P, R, s.S, B, q_, ok
+    def under(s, k=1.7):
+        """the paper below the paper: a coarser layer without lines that closes the gaps"""
+        o = Swell(s.wid, 40., .95, .95, (k, k), seed=77, jit=.05); o.S = np.full((o.n, 2), k); return o
+def euler(rz, rx, ry):
+    """many small turns at once: about the face, then about the width, then about the length of the sheet"""
+    cz, sz, cx, sx, cy, sy = np.cos(rz), np.sin(rz), np.cos(rx), np.sin(rx), np.cos(ry), np.sin(ry); o, z = np.ones_like(cz), np.zeros_like(cz); Z = np.stack([np.stack([cz, -sz, z], -1), np.stack([sz, cz, z], -1), np.stack([z, z, o], -1)], -2); X = np.stack([np.stack([o, z, z], -1), np.stack([z, cx, -sx], -1), np.stack([z, sx, cx], -1)], -2); Y = np.stack([np.stack([cy, z, sy], -1), np.stack([z, o, z], -1), np.stack([-sy, z, cy], -1)], -2); return Z @ X @ Y
+class Heap:
+    """a hill of paper: sheets lie where they lie (x, y), the height under them is a function h(x, y) -> z that may change. at(h) -> P, R, S, bend"""
+    def __init__(s, x=(-7., 7.), y=(1.2, 12.), step=.70, size=(1., 1.4), seed=8, tilt=.16, yaw=3.2):
+        g = np.random.default_rng(seed); nx, ny = int((x[1] - x[0]) / step), int((y[1] - y[0]) / (step * .8)); X, Y = np.meshgrid((np.arange(nx) + .5) / nx, (np.arange(ny) + .5) / ny, indexing='ij'); X = X + (np.arange(ny)[None] % 2) * .5 / nx; s.x = (x[0] + (x[1] - x[0]) * X + g.uniform(-.45, .45, X.shape) * step).ravel(); s.y = (y[0] + (y[1] - y[0]) * Y + g.uniform(-.45, .45, X.shape) * step).ravel(); s.n = n = len(s.x); s.S = np.asarray(size, float) * g.uniform(.9, 1.1, (n, 1)); s.seed = g.uniform(0, 60, n); s.yaw = g.uniform(-yaw / 2, yaw / 2, n); s.t = g.normal(0, tilt, (n, 2)); s.dz = g.uniform(0, .22, n); s.B = np.c_[g.normal(.10, .16, n), g.uniform(0, math.pi, n), g.normal(0, .05, n)]; s.u = g.random((n, 3))
+    def at(s, h, t=0., trem=0., x=None, y=None):
+        X, Y = s.x if x is None else x, s.y if y is None else y; e = .22; z = h(X, Y); gx, gy = (h(X + e, Y) - h(X - e, Y)) / (2 * e), (h(X, Y + e) - h(X, Y - e)) / (2 * e); gx, gy = np.clip(gx, -2.5, 2.5), np.clip(gy, -2.5, 2.5); N = np.stack([-gx, -gy, np.ones_like(gx)], 1); N /= np.linalg.norm(N, axis=1, keepdims=True); U = A((0, 1., 0)) - N * N[:, 1:2]; U /= np.linalg.norm(U, axis=1, keepdims=True); R = np.stack([np.cross(U, N), U, N], -1); w = s.u[:, 0] * 6.28 + t * (4 + 5 * s.u[:, 1]); R = np.einsum('nij,njk->nik', R, euler(s.yaw, s.t[:, 0] + trem * .10 * np.sin(w), s.t[:, 1] + trem * .10 * np.cos(w * 1.2))); P = np.stack([X, Y, z + s.dz], 1); return P, R, s.S, s.B
+# ================================================================ putting them together
+def euler_to(R0, R1, u):
+    """turns from R0 to R1 (N,3,3), u (N,) 0..1, short way"""
+    q0, q1 = q_of(R0), q_of(R1); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); u = np.asarray(u, float)[:, None]; return r_of(q0 * (1 - u) + q1 * u)
+class Rain:
+    """baked flights that land on whatever is under them, also when it moves: h(x, y, T) -> z. From then on a sheet lies there and goes where the ground goes"""
+    def __init__(s, k, T0, h, lie=.10, span=None):
+        s.k, s.T0, s.h = k, T0, h; n = len(k.P); s.tl = np.full(k.n, np.inf); s.pl = np.zeros((k.n, 3))
+        for f in range(0, n):
+            T = T0 + f / F; on = np.isinf(s.tl) & (f / F > k.t0 + .1)
+            if on.any(): p = k.P[f]; lo = p[:, 2] - lie < h(p[:, 0], p[:, 1], T); j = np.flatnonzero(on & lo); s.tl[j] = T; s.pl[j] = p[j]
+        s.lie = lie; s.v = np.array([(k.P[min(n - 1, int((t - T0) * F))][i] - k.P[max(0, int((t - T0) * F) - 3)][i]) * F / 3 if np.isfinite(t) else np.zeros(3) for i, t in enumerate(s.tl)]).reshape(-1, 3)
+    def at(s, T):
+        P, R, Bn, on = s.k.at(T - s.T0); a = T - s.tl; j = np.flatnonzero(a > 0)
+        if len(j):
+            e = 1 - np.exp(-a[j] * 7.); xy = s.pl[j, :2] + s.v[j, :2] * (e / 7. * 1.0)[:, None]; g = .25; z = s.h(xy[:, 0], xy[:, 1], T); gx, gy = (s.h(xy[:, 0] + g, xy[:, 1], T) - z) / g, (s.h(xy[:, 0], xy[:, 1] + g, T) - z) / g; N = np.stack([-gx, -gy, np.ones_like(gx)], 1); N /= np.linalg.norm(N, axis=1, keepdims=True); R0 = s.k.at(0)[1][j] * 0; P0, R0, B0, _ = _at_each(s.k, s.tl[j] - s.T0, j); N = np.where((R0[:, :, 2] * N).sum(1, keepdims=True) < 0, -N, N); U = R0[:, :, 1] - N * (R0[:, :, 1] * N).sum(1, keepdims=True); U /= np.linalg.norm(U, axis=1, keepdims=True) + 1e-9; R1 = np.stack([np.cross(U, N), U, N], -1); R = R.copy(); R[j] = euler_to(R0, R1, e); P = P.copy(); P[j] = np.c_[xy, z + s.lie + .28 * np.exp(-a[j] * 5) * np.abs(np.cos(a[j] * 9)) * (1 - e)]; Bn = Bn.copy(); Bn[j, 0] = B0[:, 0] * (1 - .6 * e)
+        return P, R, s.k.S, Bn, on, a
+def _at_each(k, t, j):
+    f = np.clip(t * F, 0, len(k.P) - 1).astype(int); return k.P[f, j], r_of(k.Q[f, j]), k.B[f, j], None
+def join(*L):
+    """several groups of sheets into one, so they hide each other correctly. each = dict(P=, R=, S=, bend=, ink=, dim=, write=, seed=, halo=, w=, tone=, shade=, arts=), numbers are spread"""
+    L = [l for l in L if l is not None and len(l['P'])]; n = [len(l['P']) for l in L]; o = {}; D_ = dict(ink=(WH, 3), dim=(1., 0), write=(0., 0), seed=(0., 0), halo=(5., 0), w=(13., 0), tone=(CARD, 3), shade=(34., 0), arts=(-1, 0))
+    for k in ('P', 'R', 'S', 'bend'): o[k] = np.concatenate([np.broadcast_to(np.asarray(l[k], float), (m,) + np.shape(l[k])[-(2 if k == 'R' else 1):]) for l, m in zip(L, n)]) if L else np.zeros((0, 3))
+    for k, (d, w) in D_.items(): o[k] = np.concatenate([np.broadcast_to(np.asarray(l.get(k, d), float), (m, w) if w else (m,)) for l, m in zip(L, n)]) if L else np.zeros(0)
+    o['arts'] = o['arts'].astype(np.int64); return o
+def hush(c, P, dim, y=None, half=4.2, up=150, down=120, k=.75):
+    """whatever passes behind his caption goes quiet while it is there"""
+    import vert; q, d = c._p(P); y = vert.capy(c.T) if y is None else y; m = np.clip((q[:, 1] - (y - up - 90)) / 90, 0, 1) * np.clip(((y + down + 90) - q[:, 1]) / 90, 0, 1) * np.clip((half * 200 + 120 - np.abs(q[:, 0] - M.W / 2)) / 120, 0, 1); return dim * (1 - k * m)

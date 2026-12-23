@@ -3,24 +3,26 @@ For every frame in which he holds up a page: which pixels are paper (by its colo
 itself moves (its texture is followed), so that new writing sticks to it. Nothing that is written on it can be read afterwards."""
 import cv2, numpy as np, os, subprocess as sp, sys
 LF, SRC = os.environ['LF'], os.environ['SRC']; F = 24000 / 1001; PASS = ((337, 383, 366), (404, 431, 420), (431, 459, 444)); F0, F1 = 330, 462; w, h = 1920, 1080      # (first, last + 1, the picture in which the writing is laid out), source frames
+EXTRA = {430: [(600, 222), (900, 285), (1185, 357), (1260, 435), (1317, 525), (1330, 645), (1317, 780), (1293, 862), (1245, 810), (1132, 705), (1132, 660), (1110, 578), (1080, 552), (1028, 543), (855, 435), (690, 322), (600, 252)], 431: [(1192, 600), (1238, 627), (1282, 682), (1317, 780), (1330, 837), (1314, 860), (1278, 810), (1230, 735), (1197, 660)]}      # two pictures in which the page turns and its shaded side takes the colour of the room
 def frames(a, n):
     p = sp.Popen(['ffmpeg', '-v', 'error', '-ss', f'{a / F - .004:.4f}', '-threads', '2', '-i', SRC, '-frames:v', str(n), '-vf', f'scale={w}:{h}:flags=area,format=bgr24', '-f', 'rawvideo', '-'], stdout=sp.PIPE)
     for i in range(n): yield a + i, np.frombuffer(p.stdout.read(w * h * 3), np.uint8).reshape(h, w, 3).copy()
     p.wait()
-def paper(im):
+def paper(im, f=0):
     """cool white in the light, clearly blue in the shade: nothing else in that room is"""
     b = cv2.GaussianBlur(im, (0, 0), 1.6).astype(np.float32); B, G, R = b[..., 0], b[..., 1], b[..., 2]; L = .114 * B + .587 * G + .299 * R; m = np.uint8((B - R > 24) & (L > 64) | (L > 186) & (B - R > 9)); m[:, :300] = 0
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))); sk = cv2.morphologyEx(np.uint8((R - B > 14) & (L > 60)), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)); m[sk > 0] = 0
-    n, lb, st, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
+    if f in EXTRA: k = np.zeros_like(m); cv2.fillPoly(k, [np.int32(EXTRA[f])], 1); m |= k * (sk == 0)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((15, 15), np.uint8)) if f in EXTRA else m, connectivity=4)
     if n < 2 or st[1:, 4].max() < 6000: return None, sk
-    m = np.uint8(lb == 1 + int(np.argmax(st[1:, 4]))); cs, _ = cv2.findContours(1 - m, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    m = np.uint8(lb == 1 + int(np.argmax(st[1:, 4]))) * m; cs, _ = cv2.findContours(1 - m, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     for c in cs:                                                             # holes in the page are writing, not hand
         if cv2.contourArea(c) < 5000: k = np.zeros_like(m); cv2.drawContours(k, [c], -1, 1, -1); m[(k > 0) & (sk == 0)] = 1
-    return m, sk
+    return m, sk * np.uint8(L > 84)
 if __name__ == '__main__':
     fc = np.load(LF + '/face.npz'); print({k: fc[k].shape for k in fc.files}); M_, C, FL, Cp, G = {}, [], [], [0], {}
     for f, im in frames(F0, F1 - F0):
-        G[f] = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); m, sk = paper(im)
+        G[f] = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); m, sk = paper(im, f)
         if m is None or not any(a <= f < b for a, b, _ in PASS): M_[f] = np.zeros((540, 960), np.uint8); Cp.append(Cp[-1]); continue
         M_[f] = cv2.resize(m * 255, (960, 540), interpolation=cv2.INTER_AREA); q = cv2.GaussianBlur(M_[f], (0, 0), 1.2); cs, _ = cv2.findContours(np.uint8(q > 110), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(cs, key=cv2.contourArea)[:, 0].astype(float)
         n, lb, st, _ = cv2.connectedComponentsWithStats(cv2.resize(sk, (960, 540), interpolation=cv2.INTER_NEAREST), connectivity=8); hx = np.load(LF + '/head.npz')['h'][f] / 4; keep = np.zeros(n, bool)      # skin that is not his face is his hand
