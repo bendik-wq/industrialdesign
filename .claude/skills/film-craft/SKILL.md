@@ -134,3 +134,39 @@ What it buys, and when to use it:
 - **Rays:** only at the moment something succeeds.
 
 **Rules learned:** an effect is the consequence of something in the picture, never decoration. Nothing touches his face. Check room against live picture (under 2 px), no pose steps between cuts, every frame scanned for errors, then one sheet with two frames of every shot before the 4K render. Make a one-minute preview with sound first; it takes five minutes and shows the whole idea.
+
+## Motion reels, 60 to 80 seconds (`vsl-funnel/ads/render/reels_motion/` and `lab/`)
+
+The current best level. Five worked examples: `r_hope_well.py`, `r_bragging.py`, `r_maths.py`, `r_google_1000.py`, `r_ghosted.py`. This replaces section 9 for footage where the room has been rebuilt as a set.
+
+**The stage (`vert.py`):** close on his face in daylight, then a true pull-back into a tall dark set, room moving less than he does. Design with `at('his words')` and `cam()`, preview with `still` / `strip`, check single full-size frames with `hq`, then `render NAME W/N` (resumable) and `join`.
+
+**Order of work**
+1. Story cut from his real words (`lab/retention_cuts.md` shows how): the first line stops a stranger, every line joins by BUT or THEREFORE, the last picture is the first. Check every edge against the sound: 49 of 79 cuts made from a word list clipped speech.
+2. One object carries the reel (a price tag, a letter H, a green line, a cross, a rope). `lab/BRIEF.md` is the brief for each designer.
+3. Review as strips, then `lab/retain.py` and `lab/flow_meter.py` for seconds to look at. They find spots, they do not judge ideas.
+4. Render, `join`, then `qc_reel.py` on the finished files. Look at every flagged frame.
+
+**Which tool for which idea** (details in the `.md` of each)
+| Idea in the sentence | Use |
+|---|---|
+| huge numbers, buildings, things turning into other things | `blend_ink`: Blender geometry with hidden lines, drawn by the pen (`crowd`, `swap`, `window`, cutaways) |
+| ego, truth, being refused | `light_lens`: a shadow that lies, lamps that go out, the office lights in banks |
+| a process, a how-to | `flow`: one line that never lifts (`become`, `aim`, `set_turn`, `closeup`) |
+| things people say or write | `type_ink`: letters as pen strokes that act, cords from his real hand, writing on the ceiling |
+| weight, waiting, pressure | `physics`: ropes, piles, soft things, paper |
+
+**Rules that earned their place**
+- Frame 1 already shows the absurd thing, with its number. No empty dark set for more than 0.4 s.
+- His face every 9 seconds or so. A size change sits on a cut in the footage.
+- Hold the best picture 1.2 s or more. Draw one sum, not two.
+- Where the drawing says the words, mute the caption (`MUTE`). Caption and ink never share a place.
+- Two example businesses stay two different drawings: never let a picture change what he claims.
+
+**Traps found in the final checks, look for them every time**
+- Somebody walking behind him gets cut out with him: add the frames to `GUESTS`.
+- Light and camera switching one frame apart is a flash. Compare with plain `T < b` in both.
+- A drawing that needs an earlier frame to have run crashes or changes when rendered in pieces: test single frames with `hq`.
+- In daylight stay on his real picture: the ceiling above it is rebuilt and only holds up in the dark.
+
+**Next ideas:** `lab/FRONTIER.md` has ten designs and the skeptic's verdict. Start with "the town that is the number". A thousand agents are not needed: 33 gave 84 ideas and five worth building.
