@@ -21,7 +21,7 @@ def _core():
     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', so, src, '-lm'], check=True)
     return ctypes.CDLL(so)
 # what each small thing is made of: particles (x, z) at size 1 and their radius
-MADE = dict(phone=([(x, z) for x in (-.14, .14) for z in (-.38, -.13, .13, .38)], .145), mail=([(x, z) for x in (-.36, -.12, .12, .36) for z in (-.17, .17)], .165), bubble=([(x, z) for x in (-.33, -.11, .11, .33) for z in (-.13, .13)], .17), call=([(-.38, -.13), (-.25, .06), (-.08, .13), (.08, .13), (.25, .06), (.38, -.13)], .14), ball=([(.13 * math.cos(a), .13 * math.sin(a)) for a in np.arange(5) * 1.2566], .13))
+MADE = dict(slab=([(x, z) for x in np.linspace(-1.25, 1.25, 9) for z in (-.36, 0, .36)], .19), phone=([(x, z) for x in (-.14, .14) for z in (-.38, -.13, .13, .38)], .145), mail=([(x, z) for x in (-.36, -.12, .12, .36) for z in (-.17, .17)], .165), bubble=([(x, z) for x in (-.33, -.11, .11, .33) for z in (-.13, .13)], .17), call=([(-.38, -.13), (-.25, .06), (-.08, .13), (.08, .13), (.25, .06), (.38, -.13)], .14), ball=([(.13 * math.cos(a), .13 * math.sin(a)) for a in np.arange(5) * 1.2566], .13))
 class World:
     def __init__(s, g=20., sub=30, drag=.12, maxv=40., sleep=.12):
         s.g, s.sub, s.drag, s.maxv, s.sleep = np.array((0, 0, -g), float), sub, drag, maxv, sleep; s.p = dict(x=[], w=[], r=[], g=[], t=[], v=[], l=[], m=[]); s.links, s.ropes, s.cl, s.areas, s.tris, s.drv, s.walls, s.liq = [], [], [], [], [], {}, [], []; s.ng = 0; s.wind = np.zeros(3); s.fl = dict(h=.2, k=60., vis=.04, coh=.15); s.sdf = None; s.meta = dict(bodies=[], ropes=[], sheets=[], liquid=[]); s.smu, s.se = .5, .25
@@ -53,32 +53,33 @@ class World:
     def capsule(s, a, b, r, mu=.5, e=.2, skip=-1): s.walls.append([0, *a, *b, r, mu, e, 0, skip]); return s.walls[-1]
     def box(s, c, size, ang=0., mu=.6, e=.15, r=.02, skip=-1): s.walls.append([1, *c, *(np.array(size) / 2 - r), r, mu, e, ang, skip]); return s.walls[-1]
     def plane(s, p, n, mu=.6, e=.15): s.walls.append([2, *p, *(np.array(n, float) / np.linalg.norm(n)), 0, mu, e, 0, -1]); return s.walls[-1]
-    def man(s, T0, f=None, mu=.5, e=.25):
-        """his real outline is solid. T0 = reel second at sim time 0"""; s.sdf = f or (lambda t: outline_field(T0 + t)); s.smu, s.se = mu, e
+    def man(s, T0, f=None, mu=.5, e=.25, since=0.):
+        """his real outline is solid. T0 = reel second at sim time 0"""; s.sdf = f or (lambda t: outline_field(T0 + t)); s.smu, s.se, s.since = mu, e, since
     def run(s, seconds, each=None):
-        n = len(s.p['x']); x, v = A(s.p['x'], float), A(s.p['v'], float); w, r, mu = A(s.p['w'], float), A(s.p['r'], float), A(s.p['m'], float); t0 = A(s.p['t'], float); grp, lock = A(s.p['g'], np.int32), A(s.p['l'], np.int32); on = np.int32(t0 <= 0); L = s.links; di = A([l[:2] for l in L] or [(0, 0)], np.int32); s.dl, s.dc, s.dt, s.dy = (A([l[k] for l in L] or [0.], float) for k in (2, 3, 4, 5)); s.alive = np.ones(max(1, len(L)), np.int32); core = _core(); st = _S(); keep = []; s.di_ = di
+        n = len(s.p['x']); x, v = A(s.p['x'], float), A(s.p['v'], float); w, r, mu = A(s.p['w'], float), A(s.p['r'], float), A(s.p['m'], float); t0 = A(s.p['t'], float); grp, lock = A(s.p['g'], np.int32), A(s.p['l'], np.int32); on = np.int32(t0 <= 0); L = s.links; di = A([l[:2] for l in L] or [(0, 0)], np.int32); s.dl, s.dc, s.dt, s.dy = (A([l[k] for l in L] or [0.], float) for k in (2, 3, 4, 5)); s.alive = np.ones(max(1, len(L)), np.int32); core = _core(); st = _S(); keep = []; s.di_ = di; s.grp = grp
         def I_(a): a = np.ascontiguousarray(a, np.int32); keep.append(a); return a.ctypes.data_as(_I)
         def D_(a): a = np.ascontiguousarray(a, float); keep.append(a); return a.ctypes.data_as(_D)
         s.x, s.v, s.w, s.r, s.on, s.mu = x, v, w, r, on, mu; s.load = np.zeros(n); rs = np.r_[0, np.cumsum([len(q['ids']) for q in s.ropes])].astype(np.int32); s.rl = np.concatenate([np.r_[q['l'], 0] for q in s.ropes]) if s.ropes else np.zeros(1); cs = np.r_[0, np.cumsum([len(q['ids']) for q in s.cl])].astype(np.int32); s.ck = A([q['k'] for q in s.cl] or [0.], float); cq = np.tile((1., 0, 0, 0), (max(1, len(s.cl)), 1)); as_ = np.r_[0, np.cumsum([len(q[0]) for q in s.areas])].astype(np.int32); s.aA = A([q[1] for q in s.areas] or [0.], float)
         st.n = n; st.x, st.v, st.w, st.r, st.mu, st.load = D_(x), D_(v), D_(w), D_(r), D_(mu), D_(s.load); st.grp, st.on, st.lock = I_(grp), I_(on), I_(lock); st.nd = len(L); st.di, st.dalive = I_(di), I_(s.alive); st.dl, st.dc, st.dtear, st.dyield = D_(s.dl), D_(s.dc), D_(s.dt), D_(s.dy); st.nr = len(s.ropes); st.rs, st.ri = I_(rs), I_(np.concatenate([q['ids'] for q in s.ropes]) if s.ropes else [0]); st.rl, st.rc = D_(s.rl), D_([q['c'] for q in s.ropes] or [0.]); st.nc = len(s.cl); st.cs, st.ci = I_(cs), I_(np.concatenate([q['ids'] for q in s.cl]) if s.cl else [0]); st.cr, st.ck, st.cq = D_(np.concatenate([q['r'] for q in s.cl]) if s.cl else [0.]), D_(s.ck), D_(cq); st.na = len(s.areas); st.as_, st.ai = I_(as_), I_(np.concatenate([q[0] for q in s.areas]) if s.areas else [0]); st.aA, st.ac = D_(s.aA), D_([q[2] for q in s.areas] or [0.])
         ki = A(sorted(s.drv) or [0], np.int32); k0, k1 = np.zeros((len(ki), 3)), np.zeros((len(ki), 3)); st.nk = len(s.drv); st.ki, st.k0, st.k1 = I_(ki), D_(k0), D_(k1); st.nt = len(s.tris); st.ti = I_(s.tris or [(0, 0, 0)]); st.nf = len(s.liq); st.fi = I_(s.liq or [0]); st.fh = s.fl['h']; st.fk, st.fvis, st.fcoh = s.fl['k'], s.fl['vis'], s.fl['coh']; st.sub, st.dt = s.sub, 1 / F
         if s.liq: d = s.fl.get('d', .55 * s.fl['h']); g_ = np.stack(np.meshgrid(np.arange(-4, 5) * d, np.arange(-4, 5) * d), -1).reshape(-1, 2); q = (g_ ** 2).sum(1); st.frho = float((4 / (math.pi * st.fh ** 8) * np.maximum(0, st.fh ** 2 - q) ** 3).sum())
-        N = int(seconds * F) + 2; X = np.zeros((N, n, 3), np.float32); s.W_ = np.zeros((N, n), np.float32); al = []; fld = None
+        laid = np.concatenate([np.r_[np.linalg.norm(np.diff(x[q['ids']], axis=0), axis=1), 0] for q in s.ropes]) if s.ropes else s.rl * 1.; full = s.rl.copy(); N = int(seconds * F) + 2; X = np.zeros((N, n, 3), np.float32); s.W_ = np.zeros((N, n), np.float32); al = []; fld = None
         for f in range(N):
-            t = f / F; X[f] = x; X[f][on == 0] = (0, 0, 60.); s.W_[f] = s.load; al.append(s.alive.copy()); on |= np.int32(t0 <= t); each and each(s, t); st.g[:] = s.g; st.wind[:] = s.wind; st.drag, st.maxv, st.sleep = s.drag, s.maxv, s.sleep
+            t = f / F; X[f] = x; X[f][on == 0] = (0, 0, 60.); s.W_[f] = s.load; al.append(s.alive.copy()); on |= np.int32(t0 <= t); u_ = min(1., t / .4); dr0 = s.drag; s.rl[:] = laid + (full - laid) * u_ if t < .45 else s.rl; s.drag = dr0 + (4. if t < .5 and s.ropes else 0.); each and each(s, t); st.g[:] = s.g; st.wind[:] = s.wind; st.drag, st.maxv, st.sleep = s.drag, s.maxv, s.sleep; s.drag = dr0
             for a, i in enumerate(ki): 
                 if i in s.drv: k0[a], k1[a] = (x[i] if f == 0 and False else s.drv[i](t)), s.drv[i](t + 1 / F)
             b = A(s.walls or [[0] * 12], float); st.nb, st.b = len(s.walls), D_(b)
-            if s.sdf is not None:
+            if s.sdf is None or t < s.since: st.s0 = None
+            else:
                 a_ = fld or s.sdf(t); fld = s.sdf(t + 1 / F); st.sh, st.sw = a_[0].shape; keep.append((a_, fld)); st.s0, st.s1 = a_[0].ctypes.data_as(_F), fld[0].ctypes.data_as(_F); st.sx, st.sz, st.sc = a_[1]; st.sy0, st.sy1 = -.5, 1.6; st.svx, st.svz = a_[2]; st.smu, st.se = s.smu, s.se
             core.step(ctypes.byref(st)); del keep[60:]
         s.X = X; s.alive_ = A(al); return X
     def save(s, name, **more):
-        B = s.meta['bodies']; X = s.X; P = np.zeros((len(X), len(B), 4), np.float32)
+        B = s.meta['bodies']; X = s.X; P = np.zeros((len(X), len(B), 4), np.float32); own = {q['ids'][0]: q for q in s.cl}
         for k, (i, n, size, t0, kind, m) in enumerate(B):
-            q = X[:, i:i + n]; c = q.mean(1); R = A(s.cl[k]['r']); d = q - c[:, None]; an = np.unwrap(np.arctan2((R[:, 0] * d[..., 2] - R[:, 2] * d[..., 0]).sum(1), (R[:, 0] * d[..., 0] + R[:, 2] * d[..., 2]).sum(1))); co, si = np.cos(an), np.sin(an); P[:, k, :3] = c - np.stack([co * m[0] - si * m[2], 0 * co, si * m[0] + co * m[2]], 1); P[:, k, 3] = an
+            q = X[:, i:i + n]; c = q.mean(1); R = A(own[i]['r']); d = q - c[:, None]; an = np.unwrap(np.arctan2((R[:, 0] * d[..., 2] - R[:, 2] * d[..., 0]).sum(1), (R[:, 0] * d[..., 0] + R[:, 2] * d[..., 2]).sum(1))); co, si = np.cos(an), np.sin(an); P[:, k, :3] = c - np.stack([co * m[0] - si * m[2], 0 * co, si * m[0] + co * m[2]], 1); P[:, k, 3] = an
         keep = np.ones(X.shape[1], bool)
-        for i, n, size, t0, kind, m in B: keep[i:i + n] = s.cl[[q[0] for q in B].index(i)]['k'] < .9
+        for i, n, size, t0, kind, m in B: keep[i:i + n] = own[i]['k'] < .9
         new = np.cumsum(keep) - 1; os.makedirs(LF + '/sims', exist_ok=True); np.savez_compressed(f'{LF}/sims/{name}.npz', X=np.int16(np.clip(X[:, keep] * 2000, -32767, 32767)), P=P, kind=A([b[4] for b in B] or ['']), size=A([b[2] for b in B] or [0.]), t0=A([b[3] for b in B] or [0.]), body=A([(new[b[0]], b[1]) for b in B] or [(0, 0)]), ropes=A([(new[a], n) for a, n in s.meta['ropes']] or [(0, 0)]), sheets=A([(new[a], u, v, t) for a, u, v, t in s.meta['sheets']] or [(0, 0, 0, 0)]), liquid=new[s.meta['liquid']] if s.meta['liquid'] else A([], int), lt=A(s.p['t'])[s.meta['liquid']] if s.meta['liquid'] else A([]), **more); print('baked', name, X.shape, f'{os.path.getsize(f"{LF}/sims/{name}.npz") / 1e6:.1f} MB')
 # ---------------------------------------------------------------- reading a bake
 _K = {}
@@ -87,6 +88,7 @@ class Take:
     def _u(s, t): f = min(len(s.X) - 1.001, max(0., t * F)); return int(f), f - int(f)
     def at(s, t): a, u = s._u(t); return s.X[a] * (1 - u) + s.X[a + 1] * u
     def pose(s, t): """(things, 4): x y z and turn"""; a, u = s._u(t); return s.P[a] * (1 - u) + s.P[a + 1] * u
+    def turn(s, t): """wheel angle saved with the bake"""; q = s.more['turn']; return float(np.interp(t * F, np.arange(len(q)), q))
     def rope(s, k=0): a, n = s.ropes[k]; return slice(int(a), int(a + n))
     def sheet(s, X, k): a, u, v, t0 = s.sheets[k]; a, u, v = int(a), int(u), int(v); return X[a:a + u * v].reshape(u, v, 3)
 def take(name):
@@ -94,12 +96,17 @@ def take(name):
     return _K[name]
 # ---------------------------------------------------------------- him as a solid
 _OF = {}
-def outline_field(T, cell=8):
+def _field(i, m, cell=8):
+    import vert as V; T = i / F; v = M.VIEW(T); K = 1 / cell; k = 3840 / m.shape[1]; A_ = np.diag([K, K, 1.]) @ v @ np.diag([k, k, 1.]); q = cv2.warpAffine(m, np.float32(A_[:2]), (W // cell, H // cell), flags=cv2.INTER_AREA) > .5; q[-3:] = q[-4]; d = cv2.distanceTransform(np.uint8(~q), cv2.DIST_L2, 5) - cv2.distanceTransform(np.uint8(q), cv2.DIST_L2, 5); j = min(i + 2, V.R['n'] - 1); same = V.R['cl'][i] == V.R['cl'][j] and j > i; a, b = M.head(T), M.head(j / F); vel = ((b['x'] - a['x']) / 200 * F / (j - i), -(b['top'] - a['top']) / 200 * F / (j - i)) if same else (0., 0.); return (np.ascontiguousarray(cv2.GaussianBlur(d.astype(np.float32), (0, 0), 1.5) * cell / 200), (-W / 400, H / 400, cell / 200), tuple(float(np.clip(z, -4, 4)) for z in vel))
+def outlines(T0, T1):
+    """read his cut-out for a whole stretch in one go (0.02 s a frame)"""
+    import vert as V; a, b = V._i(T0), min(V._i(T1), V.R['n'] - 1)
+    if all(i in _OF for i in range(a, b)): return
+    for i, _, m in V.proxies(a, b - a): _OF[i] = _field(i, m)
+def outline_field(T):
     """signed distance (units, + outside) to his cut-out at reel second T in the picture as framed then: (field, (x0, z0, cell), (vx, vz))"""
-    import vert as V; i = V._i(T); T = i / F
-    if i not in _OF:
-        def f(i): return next(iter(V.proxies(i, 1)))[2]
-        m = f(i); v = M.VIEW(T); K = 1 / cell; k = 3840 / m.shape[1]; A_ = np.diag([K, K, 1.]) @ v @ np.diag([k, k, 1.]); q = cv2.warpAffine(m, np.float32(A_[:2]), (W // cell, H // cell), flags=cv2.INTER_AREA) > .5; q[-3:] = q[-4]; d = cv2.distanceTransform(np.uint8(~q), cv2.DIST_L2, 5) - cv2.distanceTransform(np.uint8(q), cv2.DIST_L2, 5); j = min(i + 2, V.R['n'] - 1); same = V.R['cl'][i] == V.R['cl'][j] and j > i; a, b = M.head(T), M.head(j / F); vel = ((b['x'] - a['x']) / 200 * F / (j - i), -(b['top'] - a['top']) / 200 * F / (j - i)) if same else (0., 0.); _OF[i] = (np.ascontiguousarray(cv2.GaussianBlur(d.astype(np.float32), (0, 0), 1.5) * cell / 200), (-W / 400, H / 400, cell / 200), tuple(float(np.clip(z, -4, 4)) for z in vel))
+    import vert as V; i = V._i(T)
+    if i not in _OF: _OF[i] = _field(i, next(iter(V.proxies(i, 1)))[2])
     return _OF[i]
 # ---------------------------------------------------------------- drawing
 CALL = [[(-.50, -.13), (-.47, .02), (-.33, .17), (-.12, .25), (.12, .25), (.33, .17), (.47, .02), (.50, -.13), (.44, -.25), (.27, -.25), (.22, -.14), (.20, -.03), (.08, .03), (-.08, .03), (-.20, -.03), (-.22, -.14), (-.27, -.25), (-.44, -.25), (-.50, -.13)]]
@@ -150,3 +157,18 @@ def cast(make, score, p0, sigma, n=120, seed=0):
         if s > bs: bp, bw, bs, wide_ = p, w, s, min(1.5, wide_ * 1.3)
         else: wide_ = max(.15, wide_ * .97)
     print(f'{n} takes, best scores {bs:.2f}'); bw.p_ = bp; return bw
+def hang(a, b, slack=1.05, n=40):
+    """the true curve of a cable that is `slack` times longer than the straight way from a to b (a catenary), n points"""
+    a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; h = math.hypot(d[0], d[1]); v = d[2]; L = max(slack, 1.0005) * math.sqrt(h * h + v * v); k = math.sqrt(max(1e-9, L * L - v * v)) / max(h, 1e-6); lo, hi = 1e-4, 30.
+    for _ in range(50): m = (lo + hi) / 2; lo, hi = (m, hi) if math.sinh(m) / m < k else (lo, m)
+    A_ = h / (2 * m); x0 = h / 2 - A_ * math.asinh(v / (2 * A_ * math.sinh(m))); u = np.linspace(0, 1, n); z = A_ * (np.cosh((u * h - x0) / A_) - math.cosh(x0 / A_)); return np.stack([a[0] + d[0] * u, a[1] + d[1] * u, a[2] + z], 1)
+def ring(x, f=3., k=5.):
+    """what is left of a knock x seconds later: a swing f times a second that dies away"""; return math.exp(-k * x) * math.sin(2 * math.pi * f * x) if x > 0 else 0.
+def aimed(p, q, sec, g=20., drag=0.):
+    """the speed that takes a thing from p to q in `sec` seconds"""
+    p, q = np.asarray(p, float), np.asarray(q, float); return tuple((q - p) / sec + np.array((0, 0, g * sec / 2)))
+def skin(X, nx, nz, Q):
+    """drawing Q ((x, z) in 0..1 of the rest shape) carried by a soft lattice X (nx * nz points): the ink bends with the rubber"""
+    G_ = np.asarray(X, float).reshape(nx, nz, 3); Q = np.asarray(Q, float); u, v = np.clip(Q[:, 0], 0, 1) * (nx - 1), np.clip(Q[:, 1], 0, 1) * (nz - 1); i, j = np.minimum(u.astype(int), nx - 2), np.minimum(v.astype(int), nz - 2); a, b = (u - i)[:, None], (v - j)[:, None]; return (G_[i, j] * (1 - a) + G_[i + 1, j] * a) * (1 - b) + (G_[i, j + 1] * (1 - a) + G_[i + 1, j + 1] * a) * b
+def fine(Q, n=60): Q = np.asarray(Q, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; u = np.linspace(0, L[-1], n); return np.stack([np.interp(u, L, Q[:, i]) for i in range(Q.shape[1])], 1)
+def zoom_in(c, p, q, k): """uniform zoom of a flat set: room point p (x, z) is shown at q, k times larger"""; c.cam(pos=(p[0] - q[0] / k, 0, p[1] - q[1] / k), fov=k)
