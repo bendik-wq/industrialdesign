@@ -32,11 +32,11 @@ ARM = [(gLand + .75, 0), (gGo - .72, -11), (gGo + .28, 50), (gGo + 1.36, -50), (
        (uL + at('dreams') + .16, -48), (uL + at('visions') + .18, 58), (uL + at('desires') + .06, -68), (uL + tF1 + .55, 20)] + [(uL + tW + .05 + 1.1 * i, (-20, 20)[i % 2]) for i in range(6)]
 ARM = [(t, deg(a)) for t, a in ARM]; assert all(a[0] < b[0] for a, b in zip(ARM, ARM[1:])), [(round(a[0], 2), round(b[0], 2)) for a, b in zip(ARM, ARM[1:]) if a[0] >= b[0]]
 HOP, TF = .42, .245
-RISE = [(gGuy - .24, -4.4), (gGuy + .08, -2.2), (gGuy + .26, -2.42), (gMan - .16, -2.42), (gMan + .10, -.95), (gMan + .28, -1.12), (gBoss - .14, -1.25), (gBoss + .16, HOP), (gLand - TF, HOP)]
+RISE = [(gGuy - .38, -4.2), (gGuy + .08, -1.98), (gGuy + .28, -2.12), (gMan - .24, -2.16), (gMan + .12, -.95), (gMan + .32, -1.12), (gBoss - .24, -1.27), (gBoss + .16, HOP), (gLand - TF, HOP)]
 rise = lambda u: P.swing(u, RISE) if u < gLand - TF else HOP * max(0, 1 - ((u - gLand + TF) / TF) ** 2)                                                                      # up in three pushes, down by its own weight
-LOOKS = [(gGuy + .22, 0), (gGuy + .42, deg(-13)), (gGuy + .52, deg(-13)), (gMan - .10, deg(13)), (gMan + .1, 0)]                               # it looks left, it looks right
+LOOKS = [(gGuy + .14, 0), (gGuy + .30, deg(-7.5)), (gGuy + .40, deg(-7.5)), (gMan - .14, deg(7.5)), (gMan - .05, deg(7.5)), (gMan + .12, 0)]                               # it looks left, it looks right
 BIG = [(uL + at('dreams') - .10, 1.), (uL + at('dreams') + .22, 1.10), (uL + at('visions') - .10, 1.10), (uL + at('visions') + .22, 1.21), (uL + at('desires') - .16, 1.21), (uL + at('desires') + .16, 1.34), (uL + tF1 + .2, 1.34), (uL + tF1 + .9, 1.)]       # dreams, visions, desires: it needs more room every time
-SHOVE = [(gGuy - .2, 0), (gGuy + .10, .14), (gMan - .12, .14), (gMan + .12, .60), (gBoss - .08, .60), (gBoss + .16, 1.16), (gLand + .2, 1.125)] + [(t, 1.125 + (k - 1) * .96) for t, k in BIG]
+SHOVE = [(gGuy - .26, 0), (gGuy + .10, .14), (gMan - .20, .14), (gMan + .14, .60), (gBoss - .18, .60), (gBoss + .18, 1.16), (gLand + .2, 1.125)] + [(t, 1.125 + (k - 1) * .96) for t, k in BIG]
 TILT = [(tR1 + .02, 0), (tR1 + .42, .27), (tR1 + .62, .22), (tR1 + .84, .275), (gDown - .22, .245), (gDown - .001, .245), (gDown, 0), (tR2 - .14, 0), (tR2 + .20, -.27), (tR2 + .42, -.22), (tR2 + .66, -.27), (tF4 + .3, 0)]
 slide = lambda u: (lambda w: 10.4 * (1 + w + w * w / 2) * math.exp(-w))(5.2 * max(0, u - tSlide)) if u > tSlide - 2 else 0.                     # the bought team arrives on its board
 THUD = [(gLand, 1.), (gDown, .55)]            # it lands; it comes down from its one corner
