@@ -50,16 +50,16 @@ with W.on(c): t = K.take('C1'); R = t.man(sec); K.scene(c, [(R, t.S, 'me')], [K.
 - Two on one rope: the lower one holds the feet of the upper one. That reads at once, two on a bare rope do not.
 - Somebody who stands under a rope stands *next* to it, or it goes through his head.
 - A caption never crosses a drawn face. Move the men, not the caption.
-
 - He looks where he goes, over his shoulder (chest up to 45 degrees out of the wall, then the neck). A climber seen only from behind is a black helmet with legs.
 - Two people who talk: each looks half at the other, half at us. Turned fully to each other one of them has no face.
 - A cap is recognised by its peak, from the side. Held flat in front of the chest it is a ball. The peak is curved down at its sides, so there is a white wedge also when he stands in profile.
+- Flat shade in steps must not sit on the edge of a step: a front that swings between two of them flickers. Light from straight above only.
 - What falls needs a finer shutter: `flow.shutter(4)` only inside those few frames, or its lines stand there as a comb.
 - On a hard cut of the footage the set must be there in the first frame (start the shot earlier, draw nothing before the cut), and inside the shutter nobody may jump over the cut: decide the room by the frame, not by the moment.
 
 ## Cost
-CPU of one core for one drawing of everything (man, rope, load, shadows, real things in front), 540 x 960 / 1080 x 1920: treadmill .10 / .12 s, trolley with two men .11 / .14, three men, rope and machine .10 / .11, up the wall .16 / .20, both walls .30 / .37, machine close to the lens .54 / .50. The engine makes 4 drawings for a calm frame and 9 for a fast one; the two falls (12 frames) take four times that. Whole final frame with footage, cut-out and light: about 6 s of one core.
-Bakes: all ten acts 1.2 minutes of one core, 3.4 MB. To rebuild: `$BPY climber_parts.py` (topology of man, machine, props), then `python3 climber_spider.py` (acts), both in `longform/sims` with `$LF` set.
+CPU of one core for one drawing of everything (man, rope, load, shadows, real things in front), at 540 x 960 / 1080 x 1920: treadmill .08 / .10 s, trolley with two men .09 / .10, three men, rope and machine .11 / .13, up the wall .14 / .18, both walls .14 / .19, machine close to the lens .19 / .25. The engine makes 4 drawings for a calm frame and 9 for a fast one; the two falls (12 frames) take four times that. Soft shadows are worked out at an eighth or a sixteenth of the picture: two to four times quicker, the same to 2 steps of 255.
+Bakes: all ten acts 25 seconds of one core (20 of them the 34 seconds of three men on one rope), 3.4 MB. To rebuild: `$BPY climber_parts.py` (topology of man, machine, props), then `python3 climber_spider.py` (acts), both in `longform/sims` with `$LF` set.
 
 ## Three things taken from others
 1. **The centre of mass is the animation, the body follows it** (procedural movement of climbing and swinging apes in a small game: first a point that swings, then hands that find holds, then the body): https://www.gamedeveloper.com/programming/deep-dive-physics-based-animation-in-gibbon-beyond-the-trees
