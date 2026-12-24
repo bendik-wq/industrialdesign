@@ -107,3 +107,138 @@ def solve(b, p):
     m = np.zeros((n, 3, 4), np.float32)
     for i in range(n): m[i, :, :3] = R[i] * k; m[i, :, 3] = at + (P[i] - at - R[i] @ H[i]) * k
     return m, R, P
+def skinned(name, p):
+    """pose -> points in the room (float32 n x 3), triangles"""
+    global _L
+    if _L is None: _L = _lib()
+    b = body(name); m, R, P = solve(b, p); o = np.empty_like(b.v); _L.skin(len(b.v), _p(b.v), _p(b.i), _p(b.w), _p(m), _p(o)); return o, b.f, (b, R, P, p)
+# ---------------------------------------------------------------- the room, measured in the picture
+class Place:
+    """two walls that meet in an upright corner, floor, ceiling. All numbers are read off one picture (the reference frame of platebuild.py), in pixels of the 3840 x 2160 source:
+    vl, vr = where the lines of the left / right wall meet on the horizon; corner = foot of the corner; top = where the corner meets the ceiling; lens = height of the lens in metres; skirt = (thickness, height) of the skirting board; ledge = height of the right wall if it stops below the ceiling"""
+    def __init__(s, vl, vr, corner, top, lens=1.05, skirt=(.015, .1), ledge=None, c=(1920., 1080.)):
+        s.cx, s.cy = c; hy = (vl[1] + vr[1]) / 2 - s.cy; s.f = math.sqrt(-(vl[0] - s.cx) * (vr[0] - s.cx) - hy * hy); s.h = lens; pit = math.atan(hy / s.f); s.Rwc = Rx(pit) @ np.diag([1., -1., -1.]); s.C = np.array((0, lens, 0.)); s.Ki = np.array([[1 / s.f, 0, -s.cx / s.f], [0, 1 / s.f, -s.cy / s.f], [0, 0, 1.]]); s.A = s.Rwc @ s.Ki; s.Ai = np.linalg.inv(s.A)
+        s.foot = s._to(corner, np.array((0, 1., 0)), 0.); r = s.ray(*top); s.tall = lens + r[1] * (s.foot[2] / r[2]); dl, dr = (nz(s.ray(*v) * (1, 0, 1)) for v in (vl, vr)); s.nl, s.nr = np.cross(dl, (0, 1., 0)), np.cross((0, 1., 0), dr); s.dl, s.dr = -dl, -dr; g, hs = skirt; Y = np.array((0, 1., 0)); s.ledge = ledge or s.tall
+        W = lambda q, u, y, o=0.: (s.foot + (s.dl if q == 'l' else s.dr) * u + (s.nl if q == 'l' else s.nr) * o) * (1, 0, 1) + (0, y, 0); far = 2.9; R = lambda *p: s.px(np.array(p)).tolist()
+        s.pl = [('left', s.nl, s.nl @ s.foot, R(W('l', 0, hs), W('l', 0, s.tall), W('l', far, s.tall), W('l', far, hs))), ('right', s.nr, s.nr @ s.foot, R(W('r', 0, hs), W('r', 0, s.ledge), W('r', far, s.ledge), W('r', far, hs))), ('skirtl', s.nl, s.nl @ s.foot + g, R(W('l', g, 0, g), W('l', g, hs, g), W('l', far, hs, g), W('l', far, 0, g))), ('skirtr', s.nr, s.nr @ s.foot + g, R(W('r', g, 0, g), W('r', g, hs, g), W('r', far, hs, g), W('r', far, 0, g))), ('floor', Y, 0., R(W('l', g, 0, g), W('l', far, 0, g), (-.6, 0, -1.2), (.9, 0, -1.2), W('r', far, 0, g))), ('ceiling', Y, s.tall, R(W('l', 0, s.tall), W('l', far, s.tall), (0., s.tall, -1.4), W('r', far, s.tall)))]; s.ix = {k: i for i, (k, *_) in enumerate(s.pl)}
+    def _to(s, p, n, d): r = s.ray(*p); return s.C + r * (d - n @ s.C) / (n @ r)
+    def wall(s, side, u, off=0., y=0.): """a point u metres from the corner along the 'l'eft or 'r'ight wall, off metres in front of it, y above the floor"""; return s.foot * (1, 0, 1) + (s.dl if side == 'l' else s.dr) * u + (s.nl if side == 'l' else s.nr) * off + (0, y, 0)
+    def px(s, X): """room points -> source pixels (3840 x 2160)"""; q = (np.asarray(X, float).reshape(-1, 3) - s.C) @ s.Ai.T; return q[:, :2] / q[:, 2:]
+    def ray(s, x, y): return s.A @ np.array((x, y, 1.))
+    def on(s, name, x, y): """the room point on a plane behind a source pixel"""; _, n, d, _ = s.pl[s.ix[name]]; r = s.ray(x, y); return s.C + r * (d - n @ s.C) / (n @ r)
+    def hit(s, x, y):
+        r = s.ray(x, y); t = min((t for t in ((d - n @ s.C) / (n @ r) if abs(n @ r) > 1e-9 else 1e9 for _, n, d, _ in s.pl) if t > 0), default=1e3); return s.C + r * t
+_PL = None
+def room(**k): """tell the tool where it is, once, in the reel file"""; global _PL; _PL = Place(**k); return _PL
+def place(): return _PL
+SCENES = []; ON = {}
+def scene(t0, t1, ink=None):
+    """register who throws a shadow between two reel seconds. The function gets the reel second and returns a list of person(), prop(), lamp(), ... ; daylight stays"""
+    def d(f):
+        SCENES.append((t0, t1, f)); nm = 'sp_' + f.__name__
+        def stub(c, t): return ink(c, t) if ink else None
+        stub.__name__ = nm; M.shot(t0, t1, dim=0)(stub); return f
+    return d
+person = lambda name, p, **k: dict(kind='person', name=name, pose=p, **k)
+def lamp(p, r=.05, a=1., look=(0., 1.3, -3.2), him=0., hz=1.25):
+    """the light: where it is (metres), its radius (soft edges), how much of the room's light it is (1 = the room's own deepest soft shadow), him = strength of his own shadow (hz: metres from the lens to him)"""; return dict(kind='lamp', p=np.array(p, float), r=r, a=a, look=np.array(look, float), him=him, hz=hz)
+def tris(v, f, **k): """any solid thing: room points and triangles"""; return dict(kind='mesh', v=np.ascontiguousarray(v, np.float32), f=np.ascontiguousarray(f, np.int32), **k)
+def _blur(im, s):
+    """wide blurs on a smaller copy: same result, a fraction of the time"""
+    n = 1
+    while s / n > 5 and min(im.shape[:2]) / n > 60: n *= 2
+    if n == 1: return cv2.GaussianBlur(im, (0, 0), s) if s > .35 else im
+    h, w = im.shape[:2]; q = cv2.resize(im, (w // n, h // n), interpolation=cv2.INTER_AREA); return cv2.resize(cv2.GaussianBlur(q, (0, 0), s / n), (w, h), interpolation=cv2.INTER_LINEAR)
+def shade(things, V, K, matte=None):
+    """how much of the lamp's light is missing on every canvas pixel (float32 0..1 per plane region)"""
+    P = place(); lm = next(x for x in things if x['kind'] == 'lamp'); L = lm['p']; w = nz(lm['look'] - L); u = nz(np.cross(w, (0, 1., 0))); v = np.cross(w, u); RL = np.stack([u, v, w]); W, H = int(2160 * K), int(3840 * K); Vi = np.linalg.inv(np.diag([K, K, 1.]) @ V)
+    g = np.array([Vi @ (x, y, 1.) for x in np.linspace(0, W, 5) for y in np.linspace(0, H, 9)]); X = np.array([P.hit(a / c, b / c) for a, b, c in g]); q = (X - L) @ RL.T; q = q[q[:, 2] > .3]; t = q[:, :2] / q[:, 2:]; lo, hi = np.maximum(t.min(0), -2.6) - .02, np.minimum(t.max(0), 2.6) + .02; k = W / (hi[0] - lo[0]) * lm.get('res', 1.); k = min(k, 1.5 * H / (hi[1] - lo[1])); w_, h_ = int((hi[0] - lo[0]) * k) + 1, int((hi[1] - lo[1]) * k) + 1; KL = np.array([[k, 0, -lo[0] * k], [0, k, -lo[1] * k], [0, 0, 1.]]); PM = np.ascontiguousarray(KL @ RL @ np.c_[np.eye(3), -L], np.float32); Z = np.zeros((h_, w_), np.float32); al = None
+    global _L
+    if _L is None: _L = _lib()
+    def paint(vv, ff, Z): _L.raster(len(vv), _p(vv), len(ff), _p(ff), _p(PM), w_, h_, _p(Z), _p(np.empty_like(vv)))
+    soft = []
+    for x in things:
+        if x['kind'] == 'person':
+            o, f, st = skinned(x['name'], x['pose']); a = x['pose'].get('a', 1.); q = Z if a >= .999 else np.zeros_like(Z); paint(o, f, q)
+            for pr in x.get('props', ()): vv, ff = pr(st); paint(np.ascontiguousarray(vv, np.float32), np.ascontiguousarray(ff, np.int32), q)
+            if a < .999: soft.append((q, a))
+        elif x['kind'] == 'mesh': a = x.get('a', 1.); q = Z if a >= .999 else np.zeros_like(Z); paint(x['v'], x['f'], q); a < .999 and soft.append((q, a))
+    ty, tx = np.mgrid[0:h_, 0:w_].astype(np.float32); tx = tx / k + lo[0]; ty = ty / k + lo[1]; iw = np.full((h_, w_), .05, np.float32)
+    for _, n, d, _ in P.pl: s_ = d - n @ L; iw = np.maximum(iw, (tx * float(n @ u) + ty * float(n @ v) + float(n @ w)) / float(s_)) if abs(s_) > 1e-6 else iw
+    def finish(Z, m=None, z=None):
+        m = (Z > 0).astype(np.float32) if m is None else m; ib = np.where(Z > 0, 1 / np.maximum(Z, .05), 0) if z is None else m / z
+        s0 = 26 * K / .25; mb = _blur(m, s0 / 2.5); ib = _blur(ib, s0 / 2.5) / np.maximum(mb, 1e-3); sg = np.clip(k * lm['r'] * .5 * (ib - iw), .6 * K / .25, 80 * K / .25); base = .7 * K / .25; l = np.log2(sg / base); o = np.zeros_like(m); top = int(math.ceil(float(l[mb > .004].max()))) if (mb > .004).any() else 0
+        for j in range(0, top + 1): wt = np.clip(1 - np.abs(l - j), 0, 1); o += wt * _blur(m, base * 2 ** j)
+        return o
+    S = finish(Z)
+    for q, a in soft: S = 1 - (1 - S) * (1 - a * finish(q))
+    if lm['him'] > 0 and matte is not None:                                  # he is a flat cut-out one step in front of the lens: same lamp, same rule
+        n, d = np.array((0, 0, 1.)), -lm['hz']; MM = P.A @ Vi; Hh = KL @ RL @ (np.outer(P.C - L, n) + (d - n @ P.C) * np.eye(3)) @ MM; sm = cv2.resize(matte, (W // 2, H // 2), interpolation=cv2.INTER_AREA); m = cv2.warpPerspective(sm, Hh @ np.diag([2., 2., 1.]), (w_, h_), flags=cv2.INTER_LINEAR); zc = float(abs(d - L[2]) / max(1e-3, abs(w[2]))); S = 1 - (1 - S) * (1 - lm['him'] * finish(None, m, zc))
+    out = np.zeros((H, W), np.float32); wsum = np.zeros((H, W), np.float32); MM = P.A @ Vi; R_ = _regions(P, V, K, W, H)
+    for (nm, n, d, _), reg in zip(P.pl, R_):
+        if reg is None: continue
+        (x0, y0, x1, y1), mk = reg; Hk = KL @ RL @ (np.outer(P.C - L, n) + (d - n @ P.C) * np.eye(3)) @ MM @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1.]]); q = cv2.warpPerspective(S, Hk, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP); out[y0:y1, x0:x1] += q * mk; wsum[y0:y1, x0:x1] += mk
+    return out / np.maximum(wsum, 1.)
+_RG = {}
+def _regions(P, V, K, W, H):
+    key = tuple(np.round(V.ravel(), 3)) + (K,)
+    if _RG.get('k') != key:
+        A = np.diag([K, K, 1.]) @ V; o = []
+        for nm, n, d, poly in P.pl:
+            q = (np.c_[np.array(poly, float), np.ones(len(poly))] @ A.T)[:, :2]; m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(q * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); x, y, w, h = cv2.boundingRect(m); o.append(None if w < 2 or h < 2 else ((x, y, x + w, y + h), m[y:y + h, x:x + w].astype(np.float32) / 255))
+        _RG['k'], _RG['v'] = key, o
+    return _RG['v']
+# ---------------------------------------------------------------- the empty room, grown to a tall picture, and what stands in front of its walls
+EXT = 1900
+def _wallfit(p, ok, deg=3):
+    """smooth colour of a plain painted wall from the pixels where it is really seen -> function(x, y)"""
+    y, x = np.nonzero(ok); i = np.random.default_rng(1).permutation(len(y))[:40000]; y, x = y[i], x[i]; f = lambda x, y: np.stack([(x / 2000.) ** a * (y / 2000.) ** b for a in range(deg + 1) for b in range(deg + 1 - a)], -1); A = f(x, y); v = p[y, x].astype(np.float64); w = np.ones(len(y))
+    for _ in range(4): c = np.linalg.lstsq(A * w[:, None], v * w[:, None], rcond=None)[0]; r = np.abs(A @ c - v).max(1); w = 1 / (1 + (r / 5) ** 2)
+    return lambda x, y: f(x, y) @ c
+def tall_room(ceil_l, head, glass, seen_l, seen_r, objects, bench):
+    """builds $LF/room/sp_tall.png (reference pixels, shifted by ox, EXT) and sp_mask.png. ceil_l = two points on the edge left wall / ceiling, head = two points on the edge window / ceiling, glass = where the pane begins; seen_l, seen_r = polygons of bare wall; objects = polygon around things that stand near the right wall (they get shadows too), bench = polygon of things that never do"""
+    st = json.load(open(LF + '/stage.json')); p = cv2.imread(LF + '/room/plate.png'); ox, oy = st['ox'], st['oy']; h, w = p.shape[:2]; P = place(); vr = P.px(P.C + np.array(P.dr) * -1e6 * np.array((1, 0, 1)))[0]; T = np.zeros((EXT + h - oy, w, 3), np.float32); T[EXT - oy:] = p; H = EXT; yy, xx = np.mgrid[0:H + 40, 0:w]; X = xx - ox; Y = yy - H           # reference pixel of every new pixel
+    line = lambda q: (lambda k: (k, q[0][1] - k * q[0][0]))((q[1][1] - q[0][1]) / (q[1][0] - q[0][0])); k1, b1 = line(ceil_l); k2, b2 = line(head); y1, y2 = k1 * X + b1, k2 * X + b2; cx = (b2 - b1) / (k1 - k2); isceil = np.where(X < cx, Y < y1, Y < y2)
+    top = p[oy + 6:oy + 90].astype(np.float32).mean(0); top = cv2.GaussianBlur(np.pad(top[None], ((0, 0), (400, 400), (0, 0)), 'edge'), (0, 0), 70)[0, 400:-400]; up = np.clip(-Y / 1500., 0, 1)[..., None]; wall = top[None] * (1 - .10 * up)
+    c0 = p[oy + 4:oy + 26, ox + 2440:ox + 2560].reshape(-1, 3).mean(0); d = np.hypot(X - cx, (Y - 60) * .9); ceil = c0[None, None] * (1.0 - .16 * np.clip(d / 2200, 0, 1) ** .8)[..., None]
+    xr = 2620; yr = vr[1] + (Y - vr[1]) * (xr - vr[0]) / np.maximum(1, X - vr[0]); strip = p[:, ox + xr - 2:ox + xr + 3].astype(np.float32).mean(1); g = np.clip(yr + oy, oy + 3, h - 1); prof = np.stack([np.interp(g, np.arange(h), strip[:, c]) for c in range(3)], -1); pane = p[oy + 3:oy + 9].astype(np.float32).mean(0)[None].repeat(H + 40, 0); gl = glass[0][1] + (X - glass[0][0]) * (glass[1][1] - glass[0][1]) / (glass[1][0] - glass[0][0]); win = np.where((Y > gl)[..., None], pane, prof)
+    e = np.where(X < cx, wall, win); a = np.clip(np.where(X < cx, y1 - Y, y2 - Y) / 3. + .5, 0, 1)[..., None]; o = e * (1 - a) + ceil * a; ao = np.exp(-(np.where(X < cx, y1 - Y, 1e4) / 26.) ** 2); o *= (1 - .055 * ao)[..., None]; o += cv2.GaussianBlur(np.random.default_rng(3).normal(0, 2.2, (H + 40, w, 1)).astype(np.float32), (0, 0), .8)[..., None]
+    f = np.clip((Y + 2) / 38., 0, 1)[..., None]; T[:H + 40] = np.where(Y[..., None] < -2, o, T[:H + 40] * f + o * (1 - f)); T = T.clip(0, 255).astype(np.uint8); cv2.imwrite(LF + '/room/sp_tall.png', T)
+    # in front of the walls: whatever differs from the smooth paint
+    m = np.ones(T.shape[:2], np.float32); q = T[EXT:].astype(np.float32); poly = lambda z: cv2.fillPoly(np.zeros(q.shape[:2], np.uint8), [np.int32([(x + ox, y) for x, y in k]) for k in z], 1) > 0; fl, fr = _wallfit(q, poly(seen_l)), _wallfit(q, poly(seen_r)); Yb, Xb = np.mgrid[0:q.shape[0]:4, 0:w:4]; side = Xb - ox < P.pl[0][3][0][0]; A_ = np.where(side[..., None], fl(Xb - 0., Yb + 0.), fr(Xb - 0., Yb + 0.)); fit = cv2.resize(A_.astype(np.float32), (w, q.shape[0]), interpolation=cv2.INTER_LINEAR); df = np.abs(q - fit).max(2); ob = np.clip((df - 14) / 26., 0, 1)
+    b = poly(bench); keep = ob * b; keep = cv2.morphologyEx(keep.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)); m[EXT:] -= keep; cv2.imwrite(LF + '/room/sp_mask.png', (cv2.GaussianBlur(m, (0, 0), 1.5) * 255).astype(np.uint8)); return T, m
+class _Stage:
+    """the engine asks for a room; this reel paints its own, so it gets blanks and saves the time"""
+    def __init__(s): s.foc = 2240.; s.L = []
+    def view(s, f, size=(960, 540), **k): w, h = size; return np.zeros((h, w, 3), np.uint8), np.full((h, w), 26., np.float32), np.dstack([np.zeros((h, w, 2), np.float32), np.full((h, w), -1, np.float32)]), []
+class Ground:
+    def __init__(s): s.ox = json.load(open(LF + '/stage.json'))['ox']; s.tall = cv2.imread(LF + '/room/sp_tall.png'); s.mask = cv2.imread(LF + '/room/sp_mask.png', 0); s.M = np.load(LF + '/room/track.npz')['M']; s.half = cv2.resize(s.tall, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+    def cam(s, f):
+        """source picture of frame f -> reference pixels"""; m = s.M[min(f, len(s.M) - 1)]; return np.array([[m[0, 0], m[0, 1], 4 * m[0, 2]], [m[1, 0], m[1, 1], 4 * m[1, 2]], [0, 0, 1.]])
+_G = {}
+def ground():
+    if 'g' not in _G: _G['g'] = Ground()
+    return _G['g']
+def view(T):
+    """reference pixels -> canvas (2160 x 3840) at reel second T: where the real wall is right now"""; return M.VIEW(T) @ np.linalg.inv(ground().cam(M.SRCF(T)))
+RAW = {}; PROPS = []           # PROPS: f(bg, T, K, A) -> bg   things of the room that move (A = reference pixels -> image)
+def _room(bg, ctx):
+    T, K = ctx['T'], ctx['K']; G = ground(); V = view(T); W, H = ctx['size']; A = np.diag([K, K, 1.]) @ V; raw = RAW.get('im'); y0 = M.VIEW(T)[1, 2] * K; o = raw if raw is not None and raw.shape[:2] == (H, W) else ctx['him']
+    if y0 > 1:                                                              # above his picture the room goes on
+        n = int(min(H, y0 + 130 * K * M.VIEW(T)[0, 0] + 2)); sc = A[0, 0]; tx, k = (G.half, 2.) if sc < .6 else (G.tall, 1.); B = A @ np.array([[1, 0, -G.ox], [0, 1, -EXT], [0, 0, 1.]]) @ np.diag([k, k, 1.]); up = cv2.warpAffine(tx, np.float32(B[:2]), (W, n), flags=cv2.INTER_AREA if B[0, 0] < .8 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); a = np.clip((np.arange(n) - y0 - 1) / (120 * K * M.VIEW(T)[0, 0]), 0, 1); a = (a * a * (3 - 2 * a)).astype(np.float32)[:, None, None]
+        j0, j1 = int(min(H - 2, y0 + 4)), int(min(H, max(y0 + 60 * K * M.VIEW(T)[0, 0], y0 + 7))); mm = 1 - ctx['matte'][j0:j1]; r = ((o[j0:j1].astype(np.float32) * mm[..., None]).sum(0) + 1) / ((up[j0:min(j1, n)].astype(np.float32) * mm[:min(j1, n) - j0, :, None]).sum(0) + 1); q = cv2.GaussianBlur(np.pad(r[None].astype(np.float32), ((0, 0), (W, W), (0, 0)), 'reflect'), (0, 0), W * .12)[:, W:-W]; up = up * np.clip(q, .8, 1.2); o = np.concatenate([(up * (1 - a) + o[:n].astype(np.float32) * a).clip(0, 255).astype(np.uint8), o[n:]])
+    for f in PROPS: o = f(o, T, K, A)
+    L = [x for a, b, f in SCENES if a <= T < b for x in (f(T) or [])]
+    if any(x['kind'] == 'lamp' for x in L):
+        lm = next(x for x in L if x['kind'] == 'lamp'); S = shade(L, V, K, ctx['matte'])
+        B = A @ np.array([[1, 0, -G.ox], [0, 1, -EXT], [0, 0, 1.]]); key = tuple(np.round(B.ravel(), 2)); 
+        if _RG.get('mk') != key: _RG['mk'] = key; _RG['m'] = cv2.warpAffine(G.mask, np.float32(B[:2]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255
+        S = S * _RG['m'] * lm['a']; o = (o.astype(np.float32) * (1 - S[..., None] * np.float32(DENS))).clip(0, 255).astype(np.uint8)
+    return o
+DENS = (.40, .455, .48)       # what is missing in the deepest shade, blue green red: the room's own shadows are bluish
+def install():
+    """hook into the engine (once per reel)"""
+    if RAW.get('on'): return
+    RAW['on'] = 1; comp = M.compose; M._R['r'] = _Stage()
+    def compose(im, m, T, K, raw=None): RAW['im'] = im if raw is None else raw; return comp(im, m, T, K, raw)
+    M.compose = compose; M.HOOKS['room'].append(_room)
