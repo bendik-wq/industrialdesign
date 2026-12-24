@@ -40,7 +40,8 @@ def lines2(T):
     if f < 860: a, b = WALL(T); o.append(([k(a, b, 330), k(a, b, y0)], 13, 1 - seg_(T, 2.1, 2.75)))
     if f >= 790:
         cb, cb2, ct, ct2 = canopy(T)
-        for a, b, w in ((cb, cb2, 13), (ct, ct2, 13)): s = min(300., a[1]); o.append(([k(a, b, s), k(a, b, y0)], w, 1.))
+        for a, b, w in ((cb, cb2, 13), (ct, ct2, 13)): s = min(300., a[1]); o.append(([k(a, b, s), k(a, b, y0)], w, seg_(T, 2.5, 2.8) if T < CUT1 else 1.))
+        if cb[1] < 120: o.append(([cb, ct if ct[1] < 300 else k(cb, ct, 300.)], 13, seg_(T, 2.6, 2.9) if T < CUT1 else 1.))      # the end face, when it is above the picture
     return o
 FAR = np.array([(27.6, 47, 45), (27.6, 50, 41), (27.6, 62, 37.6), (27.6, 80, 36.2), (27.6, 110, 34.4), (27.6, 180, 28.5), (27.6, 900, 12)])      # the roof line of the white building, running away from us
 def pale2(T): q = W.src(T, FAR)[0]; return [[(q[0, 0], q[0, 1] - 3000 if fr(T) < 860 else q[0, 1]), *q, (q[-1, 0], 2160), (9000, 2160), (9000, q[0, 1] - 3000 if fr(T) < 860 else q[0, 1])]]
@@ -119,7 +120,7 @@ def postpen(c, T, p):
     for i, (l, w) in enumerate((([(700, 372), (728, 190), (755, -260), (830, -3600)], 11), ([(892, 392), (890, 190), (893, -260), (900, -3600)], 11), (el((596, 452), (945, 552), 46), 13), (el((690, 312), (902, 372), 30), 11), ([(690, 340), (596, 452)], 11), ([(902, 392), (945, 552)], 11))): c.pen(q(l), WH, w, p, seed=90 + i)
 # ================================================================ 1  most people go to the bank and they go: please
 PL = at('please'); BUY = at('I want'); HOW = at('how much money')
-A1 = [(-1.3, 850, 2560, 600., 100., {}), (1.5, 850, 1530, 600., 100., {}), (2.5, 735, 1530, 600., 100., {}), (4.7, 640, 1680, 540., 103., dict(roll=.06))]
+A1 = [(-1.3, 850, 2560, 600., 100., {}), (1.5, 850, 1530, 600., 100., {}), (2.5, 690, 1530, 600., 100., {}), (4.7, 630, 1680, 540., 103., dict(roll=.06))]
 @act(0, CUT1)
 def rise(c, T):
     lk = seg_(T, 1.0, 1.75); du = seg_(T, 2.9, 4.9); sm = .3 * seg_(T, HOW + .2, HOW + .9)
@@ -130,7 +131,7 @@ def rise(c, T):
     J = dict(hip=(.03, .43 + .03 * a), neck=(.03 + tr, .74 + .04 * a), head=(.05 + tr, .87 + .04 * a), el=(.14, .74 + .16 * a + .06 * hg), hl=(.10 + .13 * a, .88 + .26 * a + .10 * hg), er=(-.13, .70 - .06 * hg), hr=(-.02 - .13 * a, .84 - .24 * a - .10 * hg), kl=(.10, .24 + .05 * hg), fl=(.09, .02 * a + .04 * max(0, hg)), kr=(-.05, .23 - .05 * hg), fr=(-.04, .02 * a + .04 * max(0, -hg)), look=(.3, .9), brow=1., mouth=talk or 0., smile=-.25)
     if T > .3:
         with post(c): o = POST - V3(0, 0, 1) * 5.0 * cl_; f = G.guy(c, o, 5.6, J); a > .01 and G.sheet(c, f, (.27, 1.02 + .24 * a), (.25, .31), -.16 + .05 * math.sin(T * 6))
-cam(-9, .8, .62, d=0); cam(2.7, .75, .80, d=2.1); CAPY.append((0, CUT4, 570))              # one caption height as long as he is a giant: over his hat
+cam(-9, .8, .62, d=0); cam(2.7, .75, .794, d=2.1); CAPY.append((0, CUT4, 570))              # one caption height as long as he is a giant: over his hat
 # ================================================================ 2  they laugh at you: so hard that he hangs on the post like a flag
 NOT, LGH = at("That's not"), at('laugh')
 A2 = [(5.4, 760, 2330, 420., 78., {}), (7.6, 760, 2330, 420., 78., {}), (8.35, 800, 2230, 420., 78., dict(tip=-.05)), (8.9, 740, 2370, 400., 78., dict(tip=.06)), (11., 740, 2370, 400., 78., dict(tip=.06))]
@@ -148,7 +149,7 @@ def laugh(c, T):
         f = G.guy(c, POST, 5.6, J)
         if t <= 0: G.sheet(c, f, (.27, 1.26), (.25, .31), -.16 + .04 * math.sin(T * 6))
         elif t < 1.: u = t / 1.; G.sheet(c, f, (.27 - 3.6 * u ** 1.1, 1.26 + .9 * u + .16 * math.sin(u * 9)), (.25, .31), -.16 + 7 * u)
-cam(CUT1, .75, .735, d=0)
+cam(CUT1, .75, .721, d=0)
 # ================================================================ 3  they are going to take you for a ride
 RIDE = at('going to take you for'); TOY = 5.6; HANDS = ('arm', 'cuff', 'palm', 'thumb', 'f0', 'f1', 'f2', 'f3', 'nail0', 'nail1', 'nail2', 'nail3')
 hand_ = lambda n: P.PINCH['at'](n) * 1.25
@@ -162,7 +163,7 @@ def layers(c, T, at_, pose, sides='r', more=(), no=(), w=12, only=HIP, z=7.6, pa
     G.edges(c); mid and mid()
     with G.on(c): G.ink(c, G.body(R_, only=lambda n: near(n) and n not in no, **kw), w=G.px(c, ref, w), tol=TOL)
 SW = [(-9, 0.), (RIDE - .55, 0.), (RIDE + .05, -.85), (RIDE + .72, 1.05), (RIDE + 1.42, -1.15), (RIDE + 2.1, 1.)]
-A3 = [(9.5, 850, 1530, 600., 104., {}), (10.6, 850, 1530, 600., 104., {}), (12.1, 1180, 1530, 600., 104., {}), (13.7, 1180, 1530, 600., 104., {})]
+A3 = [(9.5, 850, 1530, 600., 104., {}), (10.6, 850, 1530, 600., 104., {}), (12.1, 1180, 1530, 600., 104., {}), (13.3, 860, 1530, 600., 104., {}), (13.7, 860, 1530, 600., 104., {})]
 FLAIL = lambda T, w_=0.: dict(head=(-.03, .87), neck=(0, .74), hip=(.02, .44), kl=(.12 + w_, .27), fl=(.16 + 1.8 * w_, .09), kr=(-.09 + w_, .26), fr=(-.13 + 1.5 * w_, .07), el=(.10, .93), hl=(.03, 1.15), er=(-.17, .70), hr=(-.31, .62 - 1.6 * w_), mouth=.9, brow=1., look=(.3, .6))      # hanging by one arm
 @act(CUT2, CUT3)
 def ride(c, T):
@@ -177,7 +178,7 @@ def ride(c, T):
         layers(c, T, at_, pose, no=('nail0_r',)); return
     layers(c, T, at_, pose, no=('nail0_r',))
     with G.on(c): hanging(c, T, G.space(at_, hx), sg * up, 215 + 195 * up, FLAIL(T, .06 * math.sin(T * 13)))
-cam(CUT2, .75, .735, d=0)
+cam(CUT2, .75, .735, d=0); cam(12.45, .75, .56, d=.8)
 # ================================================================ 4  the shakedown: everything you own falls into his hat
 TAKE = [(at('guarantee'), 'gi_paper'), (at('assets'), 'gi_car'), (at('home'), 'gi_house'), (at('your business') + .22, 'gi_shop')]; ALL = at('take everything')
 A4 = [(13.9, 1100, 1450, 600., 96., {}), (15.2, 1100, 1450, 600., 96., {}), (17.6, 1060, 1450, 600., 96., {}), (CUTB - .02, 1060, 1450, 600., 96., {}), (CUTB, 1060, 1450, 600., 96., {})]
@@ -190,7 +191,8 @@ def shakedown(c, T):
     Hw = P.ry(-flip) @ P.rx(.46 * hold); hat_ = Rq.T @ (pos_h - on0); hatr_ = Hw
     shk = sum(math.sin(pi * cl((T - t + .42) / .30)) * (1 if i < 4 else .7) for i, t in enumerate(hits + [ALL + .02])); x, y = 490. + 22 * math.sin(T * 3.1), 1660. - 190 * shk; drop = seg_(T, ALL + .10, ALL + .36); hx = G.reach(T, at_, x, y, -2.4); Rh = P.grip((.10, -.25, -1), (.9, -.5, 0))
     gR = P.grip((-1, -.10, .10 - .2 * hold), (0, .35, -1 if hold > .5 else 1)); brim = pos_h + V3(1.36, .0, .0) * (1 if True else 0)
-    pose = dict(GR, **head, gaze=(-.8, .75), lid=(.24 + blink(T, 14.9, 18.4) * .8,) * 2, brow=(.4 + .3 * shk, .4 + .3 * shk), browz=(-.2, -.2), smile=1., must=.45 + .2 * shk, hr=hx - Rh @ hand_(-1), hr_R=Rh, curl_r=P.PINCH['curl'], thumb_r=P.PINCH['thumb'], hand=1.25, arm=1.15, pole_r=(-1, -.1, .25), spread=.2, hl=brim + V3(.62, .10, -.05), hl_R=gR, curl_l=((.9, .9, .4),) * 4, thumb_l=(.2, .5), pole_l=(1, .2, -.6), hat=tuple(hat_), hatr=(0, 0, 0))
+    up_ = max([0.] + [seg_(T, t - .75, t - .5) * (1 - seg_(T, t - .06, t + .10)) for t in hits + [ALL + .02]]); head['head'] = (head['head'][0] - .07 * up_ * hold, head['head'][1] - .12 * up_ * hold + .05 * hold * math.sin(T * 1.6), head['head'][2])      # he looks at his catch, then down after what falls out of it
+    pose = dict(GR, **head, gaze=(-.85, .80 - .75 * up_), lid=(.24 - .1 * up_ + blink(T, 14.9, 18.4) * .8,) * 2, brow=(.4 + .3 * shk, .4 + .3 * shk), browz=(-.2, -.2), smile=1., must=.45 + .2 * shk, hr=hx - Rh @ hand_(-1), hr_R=Rh, curl_r=P.PINCH['curl'], thumb_r=P.PINCH['thumb'], hand=1.25, arm=1.15, pole_r=(-1, -.1, .25), spread=.2, hl=brim + V3(.62, .10, -.05), hl_R=gR, curl_l=((.9, .9, .4),) * 4, thumb_l=(.2, .5), pole_l=(1, .2, -.6), hat=tuple(hat_), hatr=(0, 0, 0))
     pose['hatM'] = Hw
     def loot():
         """what has fallen out of his pockets so far"""
@@ -210,14 +212,14 @@ def shakedown(c, T):
         if drop < 1: hanging(c, T, X, .30 * math.sin(T * 4.2) + .5 * shk * math.sin(T * 31), 390 * (1 - .45 * drop), {**FLAIL(T, .05 * math.sin(T * 17)), 'hl': (.20, 1.05), 'hr': (-.20, 1.08), 'el': (.18, .88), 'er': (-.18, .9), 'look': (0, -.5), 'kl': (.05, .22), 'fl': (.02, .0), 'kr': (-.13, .30), 'fr': (-.22, .16)}, held=.04, down=True)
 cam(CUT3, .75, .675, d=0); cam(CUTB, .75, .635, d=0)
 # ================================================================ 5  if you let them: his face, no ink
-cam(CUT4, S0, .64, d=0); cam(CUT4 + .08, S0, .47, d=.5)                       # (he turns to us: the crop goes with him)
+cam(CUT4, S0, .58, d=0); cam(CUT4 + .08, S0, .47, d=.5)                       # (he turns to us: the crop goes with him)
 # ================================================================ 6  how are you removing the risk? ... fingers drum on the roof behind him
 cam(CUT5, .85, .60, d=0); CAPY.append((CUT5, CUT6, 570))
 DOWN = V3(0, 0, -1.); CUR = ((.20, 1.25, .40), (.16, 1.30, .42), (.18, 1.28, .40), (.24, 1.2, .38))
 def street0(T): a = W.ray(T, _cross(awn(T)[-2:], G.horizon(T)))[1]; a[2] = 0; a = P.unit(a); return a, P.unit(np.cross(a, DOWN))      # along that awning (away from us), and out of its front toward the road
 eye = lambda T: -W.cam(fr(T))[0].T @ W.cam(fr(T))[1]
 KNOCK = [[25.42, 26.34], [25.56, 26.47], [25.70, 26.60], [25.84, 26.73]]         # when the little finger .. index lands, twice, in the two gaps he leaves
-@act(25.0, CUT6)
+@act(24.45, CUT6)
 def drum(c, T):
     """the bank waits for an answer: four fingers as thick as lamp posts come over the awning behind him and drum on it"""
     al, n_ = street0(T); v = M.VIEW(T); p = _cross(awn(T)[-2:], (1620. - v[1, 2]) / v[1, 1]); e = eye(T); X = W.pick(T, p, world.Plane((0, 0, e[2] + 10.), (0, 0, 1.), x=(1, 0, 0))); Rw = P.grip(n_, DOWN); k = V3(4.1, 5.2, 5.8); come = seg_(T, 25.05, 25.5)
@@ -356,7 +358,7 @@ def money(c, T):
         G.ink(c, G.body(R_, only=lambda m: front_(m) and m != 'thumb_r', **kw), w=w_, tol=TOL)
 # ================================================================ 10  and nobody gives a damn: the small one on the post is now him
 def tx_(t): return float(R['md'][min(R['n'] - 1, round(t * F) + 2)]) * .8                          # (where the view has to stand so that a street point keeps its place: x = (tx_ + shift) / 2160)
-cam(CUT9, S0, .5, d=0); cam(52.45, .8, (tx_(CUT9) - 410) / 2160, d=.8); CAPY.append((52.5, CUT10, 1180)); vert_mute.append((CUT10, CUT10 + .36))
+cam(CUT9, S0, .5, d=0); cam(51.85, .8, (tx_(CUT9) - 410) / 2160, d=1.15); CAPY.append((at('but corporate') - .02, CUT10, 1180)); vert_mute.append((CUT10, CUT10 + .36))
 SIGN = np.array((5.467, 2.682, 7.935)); _fix = ((1480, 1486, 1492, 1498, 1501, 1538, 1547, 1556, 1560), (8., 4., 4., 1., -4., 6.7, 9.5, 9.2, 6.), (-11., -3., 3., 5., 2., 2.7, 3.4, 2.3, -2.))
 def poletop(T): f = fr(T); return W.src(T, SIGN)[0][0] + (np.interp(f, _fix[0], _fix[1]), np.interp(f, _fix[0], _fix[2]))       # the post of the round-about sign: solved in 3D from the frames that show it, set right where it is seen
 BUT = at('but corporate'); UNREG = at('unregulated'); GIVES = at('gives a')
@@ -373,7 +375,7 @@ def ignored(c, T):
         G.ink(c, [B.item('gi_money', pos=G.space((kw['pos'], rt, sk), hp), rot=rt @ P.ry(.12 * wave), verts=B.model('gi_money').V * np.array((1.15, 1., 1.25)) * sk, paper=(38, 62, 24), hide=[m for m in B.model('gi_money').names if m[0] == 'c'])], w=w_ * .85, tol=.03)
         G.ink(c, G.body(R_, only=front_, **kw), w=w_, tol=TOL * .5)
 # ================================================================ 11  let me say that again: he looks round, nobody there, and then
-cam(CUT10, S0, .5, d=0); cam(59.15, .8, (tx_(CUT10) - 740) / 2160, d=.85); CAPY.append((59.5, END + 1, 1180))
+cam(CUT10, S0, .37, d=0); cam(58.95, .8, (tx_(CUT10) - 740) / 2160, d=1.15); CAPY.append((59.5, END + 1, 1180))
 FACE_ = ('head', 'ear', 'nose', 'hat', 'eye', 'pupil', 'lid', 'lidline', 'shut', 'brow', 'must', 'mline', 'mouth', 'band0', 'band1')      # the roof hides the rest
 @act(59.9, END + 1)
 def heard(c, T):

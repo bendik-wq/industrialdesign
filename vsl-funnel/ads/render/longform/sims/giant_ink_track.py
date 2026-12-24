@@ -6,7 +6,9 @@ import json, os, sys
 os.environ['VERT'] = '1'; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/..', HERE + '/../../reels_motion']
 import cv2, numpy as np
 import pv
-LF = os.environ['LF']; PINS = json.load(open(LF + '/pins.json')); SC = 4.
+LF = os.environ['LF']; SC = 4.
+from giant_ink_pins import PINS                                             # this reel's outlines; $LF/pins.json (same form) adds to them or replaces them while you try things out
+PINS = {**PINS, **(json.load(open(LF + '/pins.json')) if os.path.exists(LF + '/pins.json') else {})}
 grey = lambda im: cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (0, 0), .8).astype(np.float32)
 def crop(q, pad=0): x0, y0 = np.floor(np.min(q, 0)).astype(int) - pad; x1, y1 = np.ceil(np.max(q, 0)).astype(int) + pad; return max(0, x0), max(0, y0), min(960, x1), min(540, y1)
 def run(name):
