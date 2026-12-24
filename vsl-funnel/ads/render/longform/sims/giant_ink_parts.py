@@ -135,9 +135,9 @@ if __name__ == '__main__':
         for x, n in ((-.86, 'w1'), (.86, 'w2')): lathe(n, [(.02, -.09), (.30, -.09), (.30, .09), (.02, .09)], 20, (x, .02, .30), (math.pi / 2, 0, 0)); export
         export('gi_car')
         new(); flat('page', [(-.62, 0), (.62, 0), (.62, 1.66), (-.62, 1.66)]); wire('text', [[(-.42, -.02, z), (.42, -.02, z)] for z in (1.36, 1.14, .92, .70)], k=.7); wire('sign', [[(-.40 + .8 * u, -.02, .30 + .10 * math.sin(u * 19) * (1 - .5 * u)) for u in np.linspace(0, 1, 22)]], k=1.1); export('gi_paper')
-        new(); rg = np.random.default_rng(4); O = []
-        for i in range(26):
-            a, r = i * 2.4, 1.02 * math.sqrt((i + .5) / 26); h = .50 * (1 - r * r) + .10 * rg.random(); Rz = Euler((rg.uniform(-.5, .5), rg.uniform(-.5, .5), rg.uniform(0, 6.28))); q = [Rz.to_matrix() @ Vector((x, z, 0)) + Vector((r * math.cos(a) * .92, r * math.sin(a) * .92, h)) for x, z in ((-.42, -.21), (.42, -.21), (.42, .21), (-.42, .21))]; O.append(sheet(f'n{i}', [tuple(v) for v in q], col='g')); m = [Rz.to_matrix() @ Vector((.11 * math.cos(b), .11 * math.sin(b), .012)) + Vector((r * math.cos(a) * .92, r * math.sin(a) * .92, h)) for b in np.linspace(0, 6.283, 13)]; O.append(wire(f'c{i}', [[tuple(v) for v in m]], col='g', k=.6, lod=1.))
+        new(); O = []                                                       # a hat full of money: notes that stand in it like flowers (0 = the height of the brim)
+        for i, (x, y, z, t) in enumerate([(-.92, .34, .10, -34), (-.46, .30, .30, -15), (.02, .34, .36, 3), (.50, .30, .28, 17), (.94, .34, .08, 36), (-.66, -.12, -.10, -22), (-.10, -.16, .04, -5), (.44, -.12, -.06, 13)]):
+            Rz = Euler((.0, math.radians(t), 0)).to_matrix(); f = lambda a, b, y_=0.: tuple(Rz @ Vector((a, y_, b)) + Vector((x * .92, y + .03 * i, z))); O.append(sheet(f'n{i}', [f(-.31, -.62), (f(.31, -.62)), f(.31, .62), f(-.31, .62)], col='g')); O.append(wire(f'c{i}', [[f(.15 * math.cos(b), .15 * math.sin(b) + .18, -.012) for b in np.linspace(0, 6.283, 15)]], col='g', k=.7, lod=1.))
         export('gi_money', O)
     want = sys.argv[1:]
     if not want or 'banker' in want: build('gi_dark', PARTS['dark'], plain=('lid',)); build('gi_white', PARTS['white'], plain=('shirt',)); build('gi_line', PARTS['line'])

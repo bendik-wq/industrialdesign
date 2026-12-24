@@ -8,6 +8,8 @@ from vert import at, end                                                   # ree
 import motion as M, blend_ink as B, giant_ink as G, giant_ink_parts as P, world, flow
 pi = math.pi; W = world.get(); G.install(); V3 = P.V3; seg_ = lambda T, a, b: ease((T - a) / (b - a)); fr = M.SRCF
 END = R['len']
+def cut(t): return min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) - .0205       # the cut in his footage nearest to second t (half a frame early, so its first frame belongs to it)
+CUT1, CUT2, CUT3, CUTB, CUT4, CUT5, CUT6, CUT7, CUT8, CUT9, CUT10 = map(cut, (5.26, 9.47, 13.76, 19.89, 22.27, 23.61, 27.65, 39.50, 48.59, 50.26, 57.56))
 def act(t0, t1, **k):
     """a scene that begins and ends exactly on a cut: nothing before it, nothing after it (the light belongs to G.LIGHT, not to the shot)"""
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, dim=.02, **k)(h); return f
@@ -41,20 +43,38 @@ def lines2(T):
     return o
 FAR = np.array([(27.6, 47, 45), (27.6, 50, 41), (27.6, 62, 37.6), (27.6, 80, 36.2), (27.6, 110, 34.4), (27.6, 180, 28.5), (27.6, 900, 12)])      # the roof line of the white building, running away from us
 def pale2(T): q = W.src(T, FAR)[0]; return [[(q[0, 0], q[0, 1] - 3000 if fr(T) < 860 else q[0, 1]), *q, (q[-1, 0], 2160), (9000, 2160), (9000, q[0, 1] - 3000 if fr(T) < 860 else q[0, 1])]]
-CUT1, CUT2, CUT3 = 5.26, 9.47, 13.76
+def _cross(l, y): a, b = l; return a + (b - a) * ((y - a[1]) / (b[1] - a[1]))                      # the point of a line at height y
 # scene 1, the long white building: its parapet is measured in every frame (pin `roof`)
 ROOF = [(130, 1310), (555, 792), (560, 770), (806, 492), (812, 430), (880, 330), (890, 303), (968, 330), (1000, 290), (1250, 0)]; EDGE = ((560, 770), (1250, 0)); BAND = ((600, 820), (1450, 28))
 def roofline(T, l=EDGE): v = M.VIEW(T); return G.pin('roof').at(T, l) * v[0, 0] + v[:2, 2]                # two points of the parapet's upper edge, canvas px
 def onroof(T, x): (a, b) = roofline(T); return np.array((x, a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0])))      # the point of that edge at canvas x (the pen carries it on above the picture)
-def solids1(T): q = G.pin('roof').at(T, ROOF); d = q[-1] - q[-2]; u = q[-1] + d * 16; return [[*q, u, (9000, u[1]), (9000, 9000), (q[0, 0], 9000)]]
+CORNER = (2262, 0)                                                         # there (behind two street signs) a nearer white wall begins and hides the parapet
+def corner(T):
+    """its upright edge now: two points in source px, from inside the picture far up"""
+    p = G.pin('roof').at(T, [CORNER])[0]; e, d = W.ray(T, p); X = e + d / np.linalg.norm(d) * 100; q = W.src(T, np.stack([X - (0, 0, 45), X + (0, 0, 90)]))[0]; return q
+def meet(l, m): (a, b), (c, d) = l, m; k = np.linalg.solve(np.stack([b - a, c - d], 1), c - a); return a + (b - a) * k[0]      # where two lines cross
+def solids1(T): q = G.pin('roof').at(T, ROOF); K = corner(T); u = _cross(K, -4500); return [[*q[:-1], meet(q[-2:], K), u, (9000, u[1]), (9000, 9000), (q[0, 0], 9000)]]
 def lines1(T):
-    v = M.VIEW(T); y0 = (-60. - v[1, 2]) / v[1, 1]; o = []
-    for l, w in ((EDGE, 13), (BAND, 12)): a, b = G.pin('roof').at(T, l); k = lambda y: a + (b - a) * ((y - a[1]) / (b[1] - a[1])); o.append(([k(170), k(y0)], w, 1.))
+    v = M.VIEW(T); y0 = (760. - v[1, 2]) / v[1, 1]; o = []; K = corner(T); p = seg_(G.LIGHT(T), .02, .30)
+    for l, w in ((EDGE, 13), (BAND, 12)): q = G.pin('roof').at(T, l); o.append(([_cross(q, 170), meet(q, K)], w, p))
+    return o + [([_cross(K, 190), _cross(K, y0)], 13, p)]
+def tones1(T):
+    e, b, K = G.pin('roof').at(T, EDGE), G.pin('roof').at(T, BAND), corner(T); up = lambda q: _cross(q, -4500); return [([e[0], up(e), up(b), b[0]], (214, 212, 208), .92, .10), ([b[0], up(b), (9000, up(b)[1]), (9000, 9000), (b[0, 0], 9000)], (40, 36, 34), .92, .55), ([K[0], up(K), (9000, up(K)[1]), (9000, K[0, 1])], (222, 206, 190), .95, .0)]
+G.street(1, solids=solids1, lines=lines1, tones=tones1)
+# scene 0, the same building seen steeper: the edge of its black awning (pin `awn0`, then `awn2`)
+def _at(Q, ys): return np.array([_cross(next((l for l in zip(Q, Q[1:]) if l[1][1] <= y), (Q[-2], Q[-1])), y) for y in ys])
+def awn(T):
+    """that edge now, from its far corner up to the top of the picture"""
+    u = cl((fr(T) - 38) / 6); o = 0.
+    for n, l, k in (('awn0', [(1378, 1430), (1448, 1100), (1598, 400), (1672, 0)], 1 - u), ('awn2', [(1245, 1270), (1335, 880), (1430, 460), (1565, 0)], u)):
+        if k > 0: q = G.pin(n).at(T, l); o = o + k * _at(q, (q[0, 1], 880, 460, 0))
     return o
-G.street(1, solids=solids1, lines=lines1)
+def solids0(T): q = awn(T); u = q[-1] + (q[-1] - q[-2]) * 12; return [[q[0] + (-12, 14), *q, u, (9000, u[1]), (9000, 9000), (q[0, 0], 9000)]]
+def lines0(T): v = M.VIEW(T); y0 = (760. - v[1, 2]) / v[1, 1]; q = awn(T)[-2:]; return [([_cross(q, 170), _cross(q, y0)], 13, seg_(T, 24.5, 25.35))]
+G.street(0, solids=solids0, lines=lines0, tones=lambda T: [(solids0(T)[0], (40, 36, 34), .9, .8)])
 G.street(2, solids=solids2, notsky=pale2, lines=lines2)
 TICKS = [at('items'), at('materials'), at('present,'), at('answer'), at('even')]
-KLIGHT = [(22.22, 1.), (22.27, 0.), (24.6, 0.), (27.2, 1.), (TICKS[0], 1.)] + [(t + .55, 1 - (i + 1) / 5) for i, t in enumerate(TICKS) for t in (t,)]
+KLIGHT = [(CUT4 - .02, 1.), (CUT4, 0.), (24.5, 0.), (26.5, 1.), (TICKS[0], 1.)] + [(t + .55, 1 - (i + 1) / 5) for i, t in enumerate(TICKS) for t in (t,)]
 KL = [(0, .62), (1.5, 1.)] + KLIGHT
 G.LIGHT = lambda T: float(keys(T, *KL))
 # ================================================================ 1  most people go to the bank
@@ -126,7 +146,7 @@ def layers(c, T, at_, pose, sides='r', more=(), no=(), w=12, only=HIP, z=7.6, pa
     """him, with the arms named in sides (r = left of the picture, l = right) nearer to us than the tree. mid = something drawn between his body and those arms"""
     pos, rt, sk = at_; R_ = P.banker(**pose); kw = dict(pos=pos, rot=rt, scale=sk, paper=paper); ref = pos + rt @ (V3(0, 0, z) * sk); near = lambda n: n.split('_')[-1] in sides and n.split('_')[0] in HANDS or n in more
     with G.on(c), G.behind(c): G.ink(c, G.body(R_, only=lambda n: only(n) and not near(n) and n not in no, **kw), w=G.px(c, ref, w), tol=TOL)
-    mid and mid()
+    G.edges(c); mid and mid()
     with G.on(c): G.ink(c, G.body(R_, only=lambda n: near(n) and n not in no, **kw), w=G.px(c, ref, w), tol=TOL)
 SW = [(-9, 0.), (RIDE - .55, 0.), (RIDE + .05, -.85), (RIDE + .72, 1.05), (RIDE + 1.42, -1.15), (RIDE + 2.1, 1.)]
 A3 = [(9.5, 850, 1500, 600., 104., {}), (10.6, 850, 1500, 600., 104., {}), (12.1, 1190, 960, 600., 108., {}), (13.7, 1190, 960, 600., 108., {})]
@@ -141,12 +161,12 @@ def ride(c, T):
     if T < pk:
         tr = .012 * math.sin(T * 40)
         with post(c): G.guy(c, POST, TOY, dict(hl=(.05 + tr, 1.14), el=(.13, .94), hr=(-.10, .58), er=(-.15, .62), smile=-.3, look=(.1, 1.), brow=1.))
-        layers(c, T, at_, pose, no=('nail0_r',)); G.edges(c); return
-    layers(c, T, at_, pose, no=('nail0_r',)); G.edges(c)
+        layers(c, T, at_, pose, no=('nail0_r',)); return
+    layers(c, T, at_, pose, no=('nail0_r',))
     with G.on(c): hanging(c, T, G.space(at_, hx), sg * up, 215 + 195 * up, FLAIL(T, .06 * math.sin(T * 13)))
 cam(CUT2, .75, .735, d=0); CAPY.append((CUT2, 10.8, 570)); CAPY.append((10.8, CUT3, 2130))
 # ================================================================ 4  the shakedown: everything you own falls into his hat
-CUTB, CUT4 = 19.89, 22.27; TAKE = [(at('guarantee'), 'gi_paper'), (at('assets'), 'gi_car'), (at('home'), 'gi_house'), (at('your business') + .22, 'gi_shop')]; ALL = at('take everything')
+TAKE = [(at('guarantee'), 'gi_paper'), (at('assets'), 'gi_car'), (at('home'), 'gi_house'), (at('your business') + .22, 'gi_shop')]; ALL = at('take everything')
 A4 = [(13.9, 1090, 1290, 600., 96., {}), (15.2, 1090, 1290, 600., 96., {}), (17.6, 1040, 1290, 600., 96., {}), (CUTB - .02, 1040, 1290, 600., 96., {}), (CUTB, 1040, 1290, 600., 96., {})]
 LIE = [((-.70, .30, -.16), -.20, .86), ((-.40, -.50, -.12), .09, .44), ((.20, .40, -.16), -.05, .66), ((.72, -.25, -.12), -.10, .48)]      # where each thing ends up in the hat: right, away, up from the brim; tilt; size
 @act(CUT3, CUT4)
@@ -171,39 +191,153 @@ def shakedown(c, T):
             it.append(B.item(n, pos=G.space(at_, P_), rot=rt @ P.ry(r_ - (flip - pi)) @ P.rz(-.18), verts=B.model(n).V * s_ * sk, paper=(26, 20, 15)))
         if it:
             with G.on(c): G.ink(c, it, w=G.px(c, G.space(at_, pos_h), 11), tol=.03)
-    layers(c, T, at_, pose, sides='rl', no=('nail0_r',), more=('hat', 'band0', 'band1') if hold > .02 else (), mid=loot if hold > .02 else None); G.edges(c)
+    layers(c, T, at_, pose, sides='rl', no=('nail0_r',), more=('hat', 'band0', 'band1') if hold > .02 else (), mid=loot if hold > .02 else None)
     with G.on(c):
         X = G.space(at_, hx) if drop <= 0 else G.space(at_, hx * (1 - drop) + (pos_h + Hw @ V3(0, 0, -.3)) * drop)
         if drop < 1: hanging(c, T, X, .30 * math.sin(T * 4.2) + .5 * shk * math.sin(T * 31), 390 * (1 - .45 * drop), {**FLAIL(T, .05 * math.sin(T * 17)), 'hl': (.20, 1.05), 'hr': (-.20, 1.08), 'el': (.18, .88), 'er': (-.18, .9), 'look': (0, -.5), 'kl': (.05, .22), 'fl': (.02, .0), 'kr': (-.13, .30), 'fr': (-.22, .16)}, held=.04, down=True)
 cam(CUT3, .75, .675, d=0); cam(CUTB, .75, .635, d=0); CAPY.append((CUT3, CUT4, 560))
-cam(CUT4, S0, d=0)
 # ================================================================ 5  if you let them: his face, no ink
-CUT5, CUT6, CUT7, CUT8, CUT9, CUT10 = 23.61, 27.65, 39.50, 48.59, 50.26, 57.56
-cam(CUT4, 1.45, .5, d=0)
+cam(CUT4, S0, .64, d=0); cam(CUT4 + .08, S0, .47, d=.5)                       # (he turns to us: the crop goes with him)
 # ================================================================ 6  how are you removing the risk? ... fingers drum on the roof behind him
-cam(CUT5, .85, .60, d=0)
+cam(CUT5, .85, .60, d=0); CAPY.append((CUT5, CUT6, 570))
+DOWN = V3(0, 0, -1.); CUR = ((.20, 1.25, .40), (.16, 1.30, .42), (.18, 1.28, .40), (.24, 1.2, .38))
+def street0(T): a = W.ray(T, _cross(awn(T)[-2:], G.horizon(T)))[1]; a[2] = 0; a = P.unit(a); return a, P.unit(np.cross(a, DOWN))      # along that awning (away from us), and out of its front toward the road
+eye = lambda T: -W.cam(fr(T))[0].T @ W.cam(fr(T))[1]
+KNOCK = [[25.42, 26.34], [25.56, 26.47], [25.70, 26.60], [25.84, 26.73]]         # when the little finger .. index lands, twice, in the two gaps he leaves
+@act(25.0, CUT6)
+def drum(c, T):
+    """the bank waits for an answer: four fingers as thick as lamp posts come over the awning behind him and drum on it"""
+    al, n_ = street0(T); v = M.VIEW(T); p = _cross(awn(T)[-2:], (1620. - v[1, 2]) / v[1, 1]); e = eye(T); X = W.pick(T, p, world.Plane((0, 0, e[2] + 10.), (0, 0, 1.), x=(1, 0, 0))); Rw = P.grip(n_, DOWN); k = V3(4.1, 5.2, 5.8); come = seg_(T, 25.05, 25.5)
+    curl = []
+    for i in range(4):
+        L = KNOCK[3 - i]; up = 1 - ease((T - L[0] + .13) / .13) if T < L[0] + .1 else 0.; up = max(up, math.sin(pi * cl((T - L[1] + .30) / .30)) ** 1.2 * .9 if L[1] - .30 < T < L[1] else 0.); curl.append((CUR[i][0] - .34 * up, CUR[i][1] - .52 * up, CUR[i][2] - .2 * up))
+    R_ = P.banker(hl=(0, 0, 0), hl_R=np.eye(3), curl_l=tuple(curl), spread=.14); it = G.body(R_, pos=X - Rw @ (V3(0, .12, .72 + 1.5 * (1 - come)) * k), rot=Rw, scale=k, only=lambda n: n[-2:] == '_l' and (n[0] == 'f' and n[1].isdigit() or n[:4] in ('nail', 'palm')))
+    G.edges(c)
+    with G.on(c), G.behind(c): G.ink(c, it, w=G.px(c, X, 13), tol=TOL)
 # ================================================================ 7  a whole gamut of questions: every tick costs him a head of height
-cam(CUT6, .8, .64, d=0)
-SIZES = [330, 268, 214, 170, 134, 118]                                      # canvas px per head width / 2
-FACE = [(830, 1130), (815, 1420), (775, 1690), (715, 1955), (650, 2190), (610, 2440)]
+cam(CUT6, .8, .64, d=0); CAPY.append((CUT6, CUT7, 570)); T6 = 30.                  # canvas places in this scene are meant as seen at second T6
+_wl = {}
+def on_wall(T, x, y=None, T0=T6):
+    """the point of the real wall that is at canvas (x, y) at second T0 (y None = on the parapet's edge), wherever it is now"""
+    if (x, y, T0) not in _wl:
+        if len(_wl) > 4000: _wl.clear()
+        q = onroof(T0, x) if y is None else np.array((x, y)); a = np.linalg.inv(G.pin('roof').h(T0)) @ (*spot(T0, *q), 1.); _wl[x, y, T0] = a[:2] / a[2]
+    v = M.VIEW(T); return G.pin('roof').at(T, _wl[x, y, T0])[0] * v[0, 0] + v[:2, 2]
+SIZES = [300, 252, 206, 166, 134, 116]                                      # canvas px per head width / 2
+FACE = [(800, 2.32), (772, 2.26), (742, 2.12), (712, 1.96), (672, 1.70), (612, .52)]      # where he looks over the roof: canvas x, and how high his eyes are above the edge (in his own size)
 def stage_(T):
-    """how far he has shrunk: 0 whole .. 5 nothing left but the hat, with a little overshoot at every step"""
+    """how far he has shrunk: 0 whole .. 5 nothing left but hat and eyes, with a little overshoot at every step"""
     return sum(back(cl((T - t - .02) / .55), 1.1) for t in TICKS)
 def lerp_(L, k): k = min(len(L) - 1.001, max(0., k)); i = int(k); a, b = np.array(L[i], float), np.array(L[i + 1], float); return a + (b - a) * (k - i)
-DOWN = V3(0, 0, -1.)
 def street1(T): a = W.ray(T, G.pin('roof').at(T, (-330, 1470))[0])[1]; a[2] = 0; a = P.unit(a); return a, P.unit(np.cross(a, DOWN))       # along the building (away from us), and out of its front toward the road
-def roofgrip(T, at_, x, side, g, lift=0.):
-    """a hand laid over the parapet at canvas x: fingers go out over the edge and hang down its front -> wrist, turn (body space)"""
-    al, n_ = street1(T); Rw = P.grip(n_, DOWN); Rb = at_[1].T @ Rw; p = onroof(T, x); e = G.reach(T, at_, p[0], p[1] - lift, -1.6); return e - Rb @ (V3(0, .14, .93) * g), Rb
-CUR = ((.20, 1.25, .40), (.16, 1.30, .42), (.18, 1.28, .40), (.24, 1.2, .38))
+def roofgrip(T, at_, p, g, lift=0.):
+    """a hand laid over the parapet at canvas point p: fingers go out over the edge and hang down its front -> wrist, turn (body space)"""
+    al, n_ = street1(T); Rb = at_[1].T @ P.grip(n_, DOWN); e = G.reach(T, at_, p[0], p[1] - lift, -1.6); return e - Rb @ (V3(0, .14, .93) * g), Rb
+ROLL = at('whole') + .52; ROWS = 5; XL, XR, YB = 415., 765., 3225.             # the list: when it drops, how many questions, its place on the wall
+_bd = {}
+def board(T):
+    """the plane of the wall below the parapet: fn(u across 0..1, v down in rows) -> canvas px. Solved once at T6, then carried by the pin"""
+    if not _bd:
+        al, _ = street1(T6); v = M.VIEW(T6); e, d = W.ray(T6, spot(T6, *onroof(T6, (XL + XR) / 2))); X0 = e + d / np.linalg.norm(d) * 100; q = lambda U, V: W.src(T6, X0 + np.outer(U, al) + np.outer(V, DOWN))[0] * v[0, 0] + v[:2, 2]; us = np.linspace(-70, 70, 561); x = q(us, us * 0)[:, 0]; o = np.argsort(x); u0, u1 = np.interp((XL, XR), x[o], us[o]); vs = np.linspace(0, 160, 641); v1 = np.interp(YB, q(vs * 0 + (u0 + u1) / 2, vs)[:, 1], vs); _bd.update(q=q, u0=u0, u1=u1, v1=v1, Hi=np.linalg.inv(G.pin('roof').h(T6)), V0=v)
+    b = _bd; v = M.VIEW(T); H = v @ G.pin('roof').h(T) @ b['Hi'] @ np.linalg.inv(b['V0'])
+    def f(P_): P_ = np.asarray(P_, float).reshape(-1, 2); q = np.c_[b['q'](b['u0'] + (b['u1'] - b['u0']) * P_[:, 0], P_[:, 1] * b['v1'] / ROWS), np.ones(len(P_))] @ H.T; return q[:, :2] / q[:, 2:]
+    return f
+QM = P.curve([(.27, .33), (.31, .19), (.50, .12), (.70, .19), (.71, .35), (.55, .47), (.49, .57), (.49, .68)], 26); OK_ = np.array([(.17, .50), (.40, .80), (.86, .16)])
+def list_(c, T, t0=ROLL, w=12, off=0.):
+    """his list drops over the parapet, a question in every row. Each one that is answered becomes a green tick"""
+    u = (T - t0) / .95
+    if u <= 0 or off is None: return
+    f_ = board(T); f = f_ if not off else (lambda q: f_(np.asarray(q, float).reshape(-1, 2) + (0, off))); n = ROWS + .12; l = n * (u * u if u < 1 else 1 - .05 * abs(math.sin((T - t0 - .95) * 9.)) * math.exp(-(T - t0 - .95) * 4.5)); r = .11 + .10 * (1 - l / n)
+    e = np.linspace(0, 1, 7); c.fill(f([(0, 0), (1, 0), *((1, l * k) for k in e), *((0, l * k) for k in e[::-1])]), CARD)
+    for i in range(ROWS):
+        if l < i + .75: break
+        d = TICKS[i]; k = cl((T - d) / .10); g = cl((T - d - .05) / .22)
+        a, b, t, o = f([(0, i + .5), (1, i + .5), (.5, i), (.5, i + 1)]); y_ = lambda q: (a + b) / 2 + (np.asarray(q, float) - .5) @ np.stack([(b - a) * (1, .45), o - t])      # the writing leans half as much as the wall does: it stays readable
+        if k < 1: m = QM.mean(0); a_ = ease((l - i - .75) / .3); c.pen(y_(m + (QM - m) * (1 - k)), WH, w * 1.05, a_, seed=300 + i); a_ >= 1 and k <= 0 and c.pen(y_([(.49, .83), (.49, .865)]), WH, w * 1.5, 1., seed=320 + i)
+        if g > 0: c.pen(y_(OK_), GRN, w * 1.75, g, seed=340 + i)
+    c.pen(f([(0, 0), (0, l)]), WH, w, 1., seed=350); c.pen(f([(1, 0), (1, l)]), WH, w, 1., seed=351)
+    c.fill(f([(-.03, l - r * .4), (1.03, l - r * .4), (1.03, l + r), (-.03, l + r)]), CARD)             # the rest of the paper is still rolled up at its foot
+    c.pen(f([(-.03, l - r * .4), (1.03, l - r * .4)]), WH, w * .9, 1., seed=352); c.pen(f([(-.03, l - r * .4), (-.05, l + r * .3), (-.03, l + r), (1.03, l + r), (1.06, l + r * .3), (1.03, l - r * .4)]), WH, w, 1., seed=353)
+DRUM = [[30.62, 31.12], [30.74, 31.24], [30.86, 31.36], [30.98, 31.48]]           # his other hand drums on the roof while he waits for the answers
+def tap(T, K, amp=1.):
+    """four fingers (index first) that lift and land at the seconds in K (little finger first)"""
+    o = []
+    for i in range(4): up = max([0.] + [math.sin(pi * cl((T - t + .26) / .26)) ** 1.2 for t in K[3 - i] if t - .26 < T < t]) * amp; o.append((CUR[i][0] - .34 * up, CUR[i][1] - .52 * up, CUR[i][2] - .2 * up))
+    return tuple(o)
 @act(CUT6, CUT7)
 def gamut(c, T):
-    k = stage_(T); px_ = float(lerp_([(q,) for q in SIZES], k)[0]); f = lerp_(FACE, k); s = M.VIEW(T)[0, 0]; D = 400.; at_ = G.facing(T, spot(T, *f), D, 7.6, px_ * D / (4 * 588.2 * s))
-    hs = [t for t in TICKS]; jolt = sum(math.exp(-(T - t) * 4.5) * (T > t) for t in hs); g = 1.25
-    xl, xr = f[0] - 1.75 * px_, f[0] + 1.75 * px_; wl, Rl = roofgrip(T, at_, xl, -1, g); wr, Rr = roofgrip(T, at_, xr, 1, g)
-    pose = dict(GR, head=(.02, .20 - .1 * jolt, .02), gaze=(.15, .8), lid=(.2 * (1 - jolt),) * 2, brow=(.3 + .6 * jolt,) * 2, browz=(-.2 + 1.2 * jolt + .2 * min(k, 4),) * 2, smile=.7 - .3 * k, must=.2 - .15 * k, mouth=.2 * jolt, mw=.42 - .15 * jolt, eye=1 + .06 * k + .25 * jolt, hr=wl, hr_R=Rl, hl=wr, hl_R=Rr, curl_r=CUR, curl_l=CUR, thumb_r=(1.1, .2), thumb_l=(1.1, .2), hand=g, arm=1.1, spread=.10, pole_r=(-1, .3, -.3), pole_l=(1, .3, -.3))
+    k = stage_(T); px_ = float(lerp_([(q,) for q in SIZES], k)[0]); x, h = lerp_(FACE, k); up = seg_(T, ROLL - .55, ROLL - .12) * (1 - seg_(T, ROLL - .08, ROLL + .30)); nod = seg_(T, ROLL - .05, ROLL + .25) * (1 - seg_(T, ROLL + 1.05, ROLL + 1.7)); s = M.VIEW(T)[0, 0]; D = 400.; br = .02 * math.sin(T * 1.7)
+    e = on_wall(T, x); at_ = G.facing(T, spot(T, e[0], e[1] - (h + br + .16 * up - .06 * nod) * px_), D, 7.6, px_ * D / (4 * 588.2 * s))
+    jolt = sum(math.exp(-(T - t) * 4.5) * (T > t) for t in TICKS); look = sum(seg_(T, t - .06, t + .06) * (1 - seg_(T, t + .5, t + .8)) for t in TICKS) + nod; g = 1.25; w_ = min(k, 4.) / 4
+    wl, Rl = roofgrip(T, at_, on_wall(T, x - 1.75 * px_), g); wr, Rr = roofgrip(T, at_, on_wall(T, x + 1.75 * px_), g)
+    pose = dict(GR, head=(.06 - .10 * look, .15 - .10 * jolt + .06 * nod - .05 * up, .02), gaze=(.42 - 1.05 * look, .62 + .25 * look), lid=(max(0., .22 * (1 - jolt) - .2 * w_) + blink(T, 28.35, 30.3, 34.3, 38.2) * .8,) * 2, brow=(.3 + .6 * jolt + .35 * up,) * 2, browz=(-.2 + 1.2 * jolt + .25 * min(k, 4),) * 2, smile=.75 - .3 * k, must=.25 + .1 * up - .15 * k, mouth=.2 * jolt, mw=.42 - .15 * jolt, eye=1 + .06 * k + .25 * jolt, hr=wl, hr_R=Rl, hl=wr, hl_R=Rr, curl_r=CUR, curl_l=tap(T, DRUM), thumb_r=(1.1, .2), thumb_l=(1.1, .2), hand=g, arm=1.1, spread=.10, pole_r=(-1, .3, -.3), pole_l=(1, .3, -.3))
     pos, rt, sk = at_; R_ = P.banker(**pose); kw = dict(pos=pos, rot=rt, scale=sk); ref = pos + rt @ (V3(0, 0, 7.6) * sk); fing = lambda n: n[0] == 'f' and n[1].isdigit() or n.startswith('nail'); lw = 12
     with G.on(c), G.behind(c): G.ink(c, G.body(R_, only=lambda n: HIP(n) and not fing(n), paper=(26, 20, 15), **kw), w=G.px(c, ref, lw), tol=TOL)
-    G.edges(c)
+    G.edges(c); list_(c, T)
     with G.on(c): G.ink(c, G.body(R_, only=fing, paper=(26, 20, 15), **kw), w=G.px(c, ref, lw), tol=TOL)
-cam(CUT7, .8, .64, d=0)
+# ================================================================ 8  you present everything up front: an ordinary man climbs down his own list and asks, politely
+def place_x(x): return x + (float(R['md'][min(R['n'] - 1, round(CUT7 * F) + 2)]) - float(R['md'][round(CUT6 * F) + 2])) * .8 / 2160       # (the street stays where it was, only he has moved)
+cam(CUT7, .8, place_x(.64), d=0); CAPY.append((CUT7, CUT8, 1180))
+EVERY, HOWM = at('everything', after=39.), at('how', after=44.8); OVER, LAND, NEAR_ = EVERY + .45, EVERY + 1.40, EVERY + 3.66      # he climbs over, he lands, he stands beside him
+SMALL = lambda n: n.split('_')[0] not in ('lidline', 'mline', 'nail0', 'nail1', 'nail2', 'nail3', 'button0', 'button1', 'pocket', 'hanky', 'band1', 'ear')      # what a pen leaves out of a figure as tall as a thumb
+def man(c, T, x, y, px_, pose, w=12, front=False, **o):
+    """him at an ordinary size: eyes at canvas (x, y), px_ canvas px per head width / 2"""
+    s = M.VIEW(T)[0, 0]; at_ = G.facing(T, spot(T, x, y), 4 * 588.2 * s / px_, 7.6, 1., **o); pos, rt, sk = at_
+    with G.on(c): G.ink(c, G.body(P.banker(**pose), pos=pos, rot=rt, scale=sk, paper=(26, 20, 15), only=SMALL if px_ < 75 else None), w=G.px(c, pos + rt @ (V3(0, 0, 7.6) * sk), w), tol=TOL * (1 if px_ > 75 else .5))
+    return at_
+def beside(T, gap=330.):
+    """canvas x of the left edge of his hair, calmed down over half a second, minus a gap: where somebody can stand next to him without being covered"""
+    o = []
+    for d in np.linspace(-.30, .30, 13): t = min(max(T + d, CUT7 + .03), CUT8 - .03); v = M.VIEW(t); o.append(R['_h'][fr(t), 2] * v[0, 0] + v[0, 2])
+    w = np.hanning(15)[1:-1]; return float(np.array(o) @ w / w.sum()) - gap
+def stride(ph, a=1.):
+    """walking toward us: feet, arms and the rise of the body for phase ph"""
+    f = lambda q, s: (s * .55, -.1 - .9 * a * math.sin(q), .62 * a * max(0., math.cos(q)) ** 1.3); h = lambda q, s: (s * 1.95, -.3 + .75 * a * math.sin(q), 2.85 + .12 * a * abs(math.sin(q)))
+    return dict(fl=f(ph, 1), fr=f(ph + pi, -1), hl=h(ph + pi, 1), hr=h(ph, -1)), .16 * a * abs(math.sin(ph))
+def says(T, a, b):
+    """a drawn mouth that says his words with him: open while a word between a and b sounds"""
+    return max([0.] + [(.16 + .40 * abs(math.sin(T * 10.2))) * ease((T - x + .04) / .08) * ease((y + .05 - T) / .08) for x, y, _ in R['words'] if a - .05 <= x < b and x - .04 < T < y + .05])
+def hat_off(q, tgt, up, off, two, turn=(-.06, 0.)):
+    """one hand goes up to the brim (up), the hat comes off in an arc and stops at tgt (off), the other hand takes the other side of the brim (two). turn = how the hat is held at the end (nod, tilt)"""
+    q0 = {**P.P0, **q}; Rq, mid = P.headframe(q0); on0 = np.array(mid + Rq @ V3(0, 0, .70)); arc = math.sin(pi * off); ph = on0 * (1 - off) + np.asarray(tgt) * off + V3(1.5, -1.3, 1.2) * arc; Rh = Rq @ P.rx(-.05); U, _, Vt = np.linalg.svd(Rh * (1 - off) + P.rx(turn[0]) @ P.ry(turn[1]) * off); Hw = U @ Vt @ P.ry(-.5 * arc)
+    gr = lambda sd: P.grip((-sd * .75, -.35, -.45), (-sd * .35, .1, .9)); hd = lambda sd: ph + Hw @ V3(sd * 1.45, .0, .14) + V3(sd * .62, .32, .30); c4 = lambda k: tuple(tuple(a * (1 - k) + b * k for a, b in zip((.35, .4, .3), (.55, .95, .5))) for _ in range(4))
+    return dict(hat=tuple(Rq.T @ (ph - on0)), hatM=Hw, hl=np.array(q['hl']) * (1 - up) + hd(1) * up, hr=np.array(q['hr']) * (1 - two) + hd(-1) * two, hl_R=gr(1) if up > .3 else None, hr_R=gr(-1) if two > .3 else None, curl_l=c4(up), curl_r=c4(two), thumb_l=(.4, .4), thumb_r=(.4, .4), pole_l=(1, .3, -.8), pole_r=(-1, .3, -.8), hand=1.1)
+@act(CUT7, CUT8)
+def ordinary(c, T):
+    n = lambda a, b: seg_(T, a, b)
+    if T < OVER:                                                            # he looks at his list, looks at you, and is gone behind the roof
+        dn = n(EVERY - .30, EVERY + .30); px_ = 116 - 62 * dn; x = 612 - 18 * dn; h = .52 - 3.5 * dn; e = on_wall(T, x); s = M.VIEW(T)[0, 0]; at_ = G.facing(T, spot(T, e[0], e[1] - h * px_), 400., 7.6, px_ * 400. / (4 * 588.2 * s)); look = n(CUT7 + .05, CUT7 + .2) * (1 - n(CUT7 + .55, CUT7 + .7)); g = 1.25; hold = T < EVERY - .22
+        pose = dict(GR, head=(.06 - .16 * look, .10 + .1 * look, .02), gaze=(.42 - 1.2 * look, .55 + .3 * look), lid=(blink(T, CUT7 + .62) * .8,) * 2, brow=(.5,) * 2, browz=(.9,) * 2, smile=-.5, eye=1.3, must=-.4, hand=g, arm=1.1, spread=.10)
+        if hold: (wl, Rl), (wr, Rr) = (roofgrip(T, at_, on_wall(T, x + q * 1.75 * px_), g) for q in (-1, 1)); pose |= dict(hr=wl, hr_R=Rl, hl=wr, hl_R=Rr, curl_r=CUR, curl_l=CUR, thumb_r=(1.1, .2), thumb_l=(1.1, .2), pole_r=(-1, .3, -.3), pole_l=(1, .3, -.3))
+        pos, rt, sk = at_; R_ = P.banker(**pose); kw = dict(pos=pos, rot=rt, scale=sk, paper=(26, 20, 15)); ref = pos + rt @ (V3(0, 0, 7.6) * sk); fing = lambda m: m[0] == 'f' and m[1].isdigit() or m.startswith('nail')
+        with G.on(c), G.behind(c): G.ink(c, G.body(R_, only=lambda m: HIP(m) and not fing(m), **kw), w=G.px(c, ref, 12), tol=TOL)
+        list_(c, T)
+        if hold:
+            with G.on(c): G.ink(c, G.body(R_, only=fing, **kw), w=G.px(c, ref, 12), tol=TOL)
+        return
+    if T < LAND:                                                            # over the edge and down the paper, hand under hand
+        u = cl((T - OVER) / (LAND - OVER)); cl_ = ease(u / .30); sl = cl((u - .30) / .62); sl = sl * sl; ph = u * 19; y = 2440 - 130 * cl_ + (3253 - 2310) * sl; e = on_wall(T, 590, y); wob = math.sin(ph) * (1 - sl)
+        pose = dict(hl=(.55, -1.1, 9.1 + .25 * wob), hr=(-.45, -1.1, 9.3 - .25 * wob), hl_R=P.grip((-.2, 0, 1), (-1, 0, 0)), hr_R=P.grip((.2, 0, 1), (1, 0, 0)), curl_l=((1.3, 1., .5),) * 4, curl_r=((1.3, 1., .5),) * 4, pole_l=(1, 0, -.2), pole_r=(-1, 0, -.2), fl=(.62, -.6, .9 + .3 * wob), fr=(-.62, -.5, .7 - .3 * wob), brow=(.6, .6), browz=(.6, .6), smile=-.2, gaze=(.2, .9), eye=1.2)
+        list_(c, T)
+        with contextlib.nullcontext() if cl_ >= 1 else G.behind(c): man(c, T, e[0], e[1], 32., pose, w=6.5, roll=.10 * wob)
+        return
+    v = ease((T - LAND + .1) / .5); drop = max(0., T - LAND - .02); list_(c, T, off=(9.5 * drop * drop if drop < 1. else None))
+    u = cl((T - LAND - .30) / (NEAR_ - LAND - .30)); u = u if u < .72 else .72 + .28 * (1 - (1 - (u - .72) / .28) ** 2) * 1.0; D0, D1 = 1882 / 32., 1882 / 215.; D = D0 + (D1 - D0) * u; px_ = 1882 / D; w_ = (1 - n(NEAR_ - .45, NEAR_)) * n(LAND + .22, LAND + .5); ph = (T - LAND) * 9.6; J, bob = stride(ph, w_); land = math.exp(-max(0., T - LAND) * 9) * math.cos((T - LAND) * 14)
+    x = 590 + (min(560., beside(T)) - 590) * u; y = 3350 - 3.02 * px_ - bob * px_ + .55 * land * px_ * (T < LAND + .5)
+    up_, off, two = n(NEAR_ - .22, NEAR_ + .20), n(NEAR_ + .16, NEAR_ + .82), n(NEAR_ + .50, NEAR_ + .95); ask = n(HOWM - .15, HOWM + .1); more = [n(t - .12, t + .12) for t in (at('more', after=46.), at('more', nth=1, after=46.))]; talk = says(T, HOWM, CUT8); bow = n(NEAR_ + .45, NEAR_ + .78) * (1 - n(NEAR_ + .80, NEAR_ + 1.1)); want = n(at('want?', after=46.) - .05, at('want?', after=46.) + .3)
+    head = dict(head=(.30 * n(NEAR_ - .3, NEAR_ + .2), .02 + .26 * bow - .04 * ask, .05 * off + .05 * sum(more)), headp=(0, 0, 0))
+    pose = dict(J, **head, gaze=(.75, .10 - .1 * ask), lid=(.10 + blink(T, NEAR_ + .1, 45.75, 47.55) * .8 + .5 * bow,) * 2, brow=(.35 + .5 * ask,) * 2, browz=(.35 + .35 * ask,) * 2, smile=.45 + .35 * want, must=.1 + .25 * want, mouth=talk, jaw=talk * .5, eye=1.05)
+    if up_ > 0: pose |= hat_off(pose, V3(.0, -2.15, 4.55 + .10 * sum(more)), up_, off, two)      # hat off, in both hands before his chest
+    man(c, T, x + 34 * sum(more) / 2, y, px_, pose, w=8 + 4 * cl((px_ - 32) / 100), roll=.045 * math.sin(ph) * w_ + .035 * sum(more), tip=.05 * bow)
+# ================================================================ 9  do you want some more money: he turns up at the other shoulder, the hat full
+cam(CUT8, .8, .30, d=0); CAPY.append((CUT8, CUT9, 1180)); MORE = at('more money', after=48.)
+@act(CUT8, CUT9)
+def money(c, T):
+    n = lambda a, b: seg_(T, a, b); in_ = back(cl((T - CUT8 - .02) / .42), 1.0); jog = math.exp(-max(0., T - MORE) * 6) * math.sin((T - MORE) * 21) * (T > MORE); px_ = 188.; x = 2700 - 948 * in_; y = 2600 - 12 * abs(jog)
+    hp = V3(-1.38, -1.9, 5.45 + .16 * abs(jog)); Hw = P.ry(pi + .05 + .05 * jog) @ P.rx(.12); q0 = dict(head=(-.30, .06 - .05 * abs(jog), -.06), headp=(0, 0, 0)); Rq, mid = P.headframe({**P.P0, **q0}); on0 = np.array(mid + Rq @ V3(0, 0, .70))
+    pose = dict(q0, gaze=(-.85, .10), lid=(.05 + blink(T, 49.2) * .8,) * 2, brow=(.75, .75), browz=(.35, .35), smile=.9, must=.45, mouth=says(T, CUT8, CUT9), jaw=.3 * says(T, CUT8, CUT9), eye=1.05, hat=tuple(Rq.T @ (hp - on0)), hatM=Hw, hr=hp + V3(.78, .10, -1.52), hr_R=P.grip((-1, -.25, .05), (0, 0, 1.)), curl_r=((.12, .25, .2),) * 4, thumb_r=(1.0, .2), pole_r=(-.4, .2, -1.), spread=.22, hand=1.15, arm=.95)      # the hat upside down on his flat hand, like a waiter
+    s = M.VIEW(T)[0, 0]; at_ = G.facing(T, spot(T, x, y), 4 * 588.2 * s / px_, 7.6, 1., roll=-.04); pos, rt, sk = at_; R_ = P.banker(**pose); front_ = lambda m: m in ('hat', 'band0', 'band1') or m.split('_')[0] in HANDS and m.endswith('_r'); kw = dict(pos=pos, rot=rt, scale=sk, paper=(26, 20, 15))
+    with G.on(c):
+        w_ = G.px(c, pos + rt @ (V3(0, 0, 7.6) * sk), 12); G.ink(c, G.body(R_, only=lambda m: not front_(m), **kw), w=w_, tol=TOL)
+        G.ink(c, [B.item('gi_money', pos=G.space(at_, hp + V3(0, 0, .10 * abs(jog))), rot=rt @ P.ry(.05 + .05 * jog), verts=B.model('gi_money').V * np.array((1.12, 1., 1.05)) * sk, paper=(38, 62, 24))], w=w_ * .85, tol=.03)
+        G.ink(c, G.body(R_, only=lambda m: front_(m) and m != 'thumb_r', **kw), w=w_, tol=TOL)

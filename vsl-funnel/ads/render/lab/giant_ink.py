@@ -45,6 +45,51 @@ def _join(cap, cc, gap=95.):
             used |= {i, j}; m = max(2, int(g / 12)); u = np.linspace(0, 1, m + 1)[:, None]; h = g * .9; Q = p * (2 * u ** 3 - 3 * u ** 2 + 1) + dp * h * (u ** 3 - 2 * u ** 2 + u) + q * (3 * u ** 2 - 2 * u ** 3) - dq * h * (u ** 3 - u ** 2); r = max(cap[a, 2], cap[a, 5], cap[b, 2], cap[b, 5])
             for k in range(m): add.append((*Q[k], r, *Q[k + 1], r, cap[a, 6], cap[a, 7])); col.append(cc[a])
     return (np.vstack([cap, np.array(add)]), np.r_[cc, np.array(col, cc.dtype)]) if add else (cap, cc)
+@njit(cache=True)
+def _round(cap, a, b, sig, corner):
+    """one visible run of strokes, capsules a..b (end of one = start of the next): its line gets the soft curve of a hand. Real corners (sharper than `corner` radians within a pen's width) stay; ends stay"""
+    n = b - a + 2; X = np.empty(n); Y = np.empty(n); L = np.zeros(n)
+    for i in range(n - 1): X[i] = cap[a + i, 0]; Y[i] = cap[a + i, 1]
+    X[n - 1] = cap[b, 3]; Y[n - 1] = cap[b, 4]
+    for i in range(1, n): L[i] = L[i - 1] + math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1])
+    tot = L[-1]; sig = min(sig, tot * .05)
+    if sig < 1.2: return
+    m = int(tot / 3.) + 2; ds = tot / (m - 1); U = np.empty(m); V = np.empty(m); j = 0
+    for k in range(m):
+        t = min(tot, k * ds)
+        while j < n - 2 and L[j + 1] < t: j += 1
+        u = (t - L[j]) / max(1e-9, L[j + 1] - L[j]); u = min(1., max(0., u)); U[k] = X[j] + (X[j + 1] - X[j]) * u; V[k] = Y[j] + (Y[j + 1] - Y[j]) * u
+    closed = math.hypot(U[0] - U[-1], V[0] - V[-1]) < 2.5; r = max(1, int(6. / ds)); hard = np.zeros(m, np.uint8)
+    for k in range(m):
+        i0, i1 = k - r, k + r
+        if closed: i0, i1 = i0 % (m - 1), i1 % (m - 1)
+        elif i0 < 0 or i1 >= m: continue
+        x0, y0, x1, y1 = U[k] - U[i0], V[k] - V[i0], U[i1] - U[k], V[i1] - V[k]; c = (x0 * x1 + y0 * y1) / (math.hypot(x0, y0) * math.hypot(x1, y1) + 1e-9)
+        if c < math.cos(corner): hard[k] = 1
+    d = np.empty(m); far = 1e9                                                 # distance to the nearest corner or loose end
+    for k in range(m): far = 0. if hard[k] or (not closed and k == 0) else far + ds; d[k] = far
+    if closed:
+        for k in range(m): far = 0. if hard[k] else far + ds; d[k] = min(d[k], far)
+    far = 1e9
+    for q in range(2 if closed else 1):
+        for k in range(m - 1, -1, -1): far = 0. if hard[k] or (not closed and k == m - 1) else far + ds; d[k] = min(d[k], far)
+    P = np.empty(m); Q = np.empty(m)
+    for k in range(m):
+        s = min(sig, d[k] * .45); w = int(2.2 * s / ds)
+        if w < 1: P[k] = U[k]; Q[k] = V[k]; continue
+        sx = sy = sw = 0.
+        for i in range(-w, w + 1):
+            j = (k + i) % (m - 1) if closed else k + i; g = math.exp(-.5 * (i * ds / s) ** 2); sx += U[j] * g; sy += V[j] * g; sw += g
+        P[k] = sx / sw; Q[k] = sy / sw
+    for i in range(n):
+        t = L[i] / ds; k = min(m - 2, int(t)); u = t - k; x = P[k] * (1 - u) + P[k + 1] * u; y = Q[k] * (1 - u) + Q[k + 1] * u
+        if i < n - 1: cap[a + i, 0] = x; cap[a + i, 1] = y
+        if i > 0: cap[a + i - 1, 3] = x; cap[a + i - 1, 4] = y
+def _soft(cap, sig=26., corner=.75):
+    if len(cap) < 3: return cap
+    cap = np.ascontiguousarray(cap, dtype=np.float64).copy(); cut = np.flatnonzero(np.r_[True, (cap[1:, 7] != cap[:-1, 7]) | (np.abs(cap[1:, 0] - cap[:-1, 3]) + np.abs(cap[1:, 1] - cap[:-1, 4]) > .5)]); end = np.r_[cut[1:], len(cap)] - 1
+    for a, b in zip(cut, end): b - a >= 2 and _round(cap, int(a), int(b), sig, corner)
+    return cap
 _MEM = {}
 def ink(c, items, w=12., key=None, wmin=None, wmax=60., tol=.03, fog=(1e6, 2e6, 1.), lines=True, fill=True):
     """draw blend_ink items in one shared depth with flat paper (item paper = its colour, False = see-through). w = line width in canvas px at the distance of the things (see px())"""
@@ -60,7 +105,7 @@ def ink(c, items, w=12., key=None, wmin=None, wmax=60., tol=.03, fog=(1e6, 2e6, 
             y0, y1, x0, x1 = y[0], y[-1] + 1, x[0], x[-1] + 1; q = ib[y0:y1, x0:x1]; pa = S['pa']; al = np.round(pa[:, 3] * 20) / 20; u, inv = np.unique(np.c_[pa[:, :3], al], axis=0, return_inverse=True); lut = np.r_[inv.ravel(), -1]; ids = lut[q]
             for j, (b, g, r, a) in enumerate(u):
                 if a > .02: m = np.uint8(ids == j) * 255; m.any() and S['fill'].append(((x0, y0), m, (b, g, r), a))
-        S['cap'], S['cc'] = _join(S['cap'], S['cc'])
+        S['cap'], S['cc'] = _join(_soft(S['cap']), S['cc'])
         if k:
             _MEM[k] = S
             while len(_MEM) > 8: _MEM.pop(next(iter(_MEM)))
@@ -97,10 +142,10 @@ def body(R, pos=(0, 0, 0), yaw=0., scale=1., rot=None, paper=CARD, white=WHITE, 
 def slow(size): """how much slower a thing `size` times as big as us moves"""; return math.sqrt(size)
 # ---------------------------------------------------------------- the real street: what is sky, what is solid, what goes on above the picture
 SETS = {}; LIGHT = lambda T: 0.; FADE = 420.                                 # FADE: canvas px over which the top of the photo dissolves
-def street(run, b0=78., b1=238., solids=None, notsky=None, lines=None, fade=None, floor=30.):
+def street(run, b0=78., b1=238., solids=None, notsky=None, lines=None, fade=None, floor=30., tones=None):
     """how one scene of the solved footage is cut. b0, b1: the sky key on the blue channel (a clear or cloudy sky is 250 and more, wood, leaves and brick are under 90, so in between is the true share of sky in a twig). Nothing below the horizon + floor (source px) is sky.
     notsky(T) = outlines (source px 3840x2160) of pale walls and glass the key would take for sky; solids(T) = outlines that also hide him above the picture (let them run far up);
-    lines(T) = [(points in source px from inside the picture upward, width, progress 0..1)]: real edges the pen carries on"""; SETS[run] = dict(b0=b0, b1=b1, solids=solids, notsky=notsky, lines=lines, fade=fade, floor=floor)
+    lines(T) = [(points in source px from inside the picture upward, width, progress 0..1)]: real edges the pen carries on; tones(T) = [(outline, BGR, share by day, share in the storm)], far things first: above the picture a wall goes on as that wall, in its own colour and in the light of the sky beside it (nothing given = a shade darker than the sky)"""; SETS[run] = dict(b0=b0, b1=b1, solids=solids, notsky=notsky, lines=lines, fade=fade, floor=floor, tones=tones)
 def _world(): import world; return world.get()
 def _set(T): return SETS.get(int(_world().runs[M.SRCF(T)]), {})
 def horizon(T): W = _world(); f = M.SRCF(T); e = -W.cam(f)[0].T @ W.cam(f)[1]; d = W.cam(f)[0].T @ np.array((0, 1., 0)); d[2] = 0; return float(W.src(T, e + d / np.linalg.norm(d) * 5000)[0][0, 1])
@@ -114,7 +159,7 @@ def _src(T):
     s = _set(T); h, w = im.shape[:2]; z = w / 3840; x = im.astype(np.float32); a = np.clip((x[..., 0] - s.get('b0', 78.)) / (s.get('b1', 238.) - s.get('b0', 78.)), 0, 1); m = np.zeros((h, w), np.uint8); hy = (horizon(T) - s.get('floor', 30.)) * z
     for p in [p for f in (s.get('notsky'), s.get('solids')) if f for p in f(T)]: cv2.fillPoly(m, [np.round(np.clip(np.float32(p), -9000, 9000) * z * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
     a = a * (1 - cv2.GaussianBlur(m, (0, 0), 5. * z * 2).astype(np.float32) / 255) * np.clip((hy - np.arange(h, dtype=np.float32)) / (70 * z) + 1, 0, 1)[:, None]
-    q = (max(8, w // 16), max(8, h // 16)); hard = np.clip((a - .93) / .07, 0, 1); n = cv2.GaussianBlur(cv2.resize(hard, q, interpolation=cv2.INTER_AREA), (0, 0), 2.) + 1e-4; S = cv2.GaussianBlur(cv2.resize(x * hard[..., None], q, interpolation=cv2.INTER_AREA), (0, 0), 2.) / n[..., None]; wide = cv2.GaussianBlur(n, (0, 0), 9.) + 1e-4; S2 = cv2.GaussianBlur(S * n[..., None], (0, 0), 9.) / wide[..., None]; t = np.clip(n * 8, 0, 1)[..., None]; S = cv2.resize(S * t + S2 * (1 - t), (w, h), interpolation=cv2.INTER_CUBIC)
+    q = (max(8, w // 16), max(8, h // 16)); hard = np.clip((a - .93) / .07, 0, 1); n = cv2.GaussianBlur(cv2.resize(hard, q, interpolation=cv2.INTER_AREA), (0, 0), 2.) + 1e-4; S = cv2.GaussianBlur(cv2.resize(x * hard[..., None], q, interpolation=cv2.INTER_AREA), (0, 0), 2.) / n[..., None]; wide = cv2.GaussianBlur(n, (0, 0), 9.) + 1e-4; S2 = cv2.GaussianBlur(S * n[..., None], (0, 0), 9.) / wide[..., None]; t = np.clip(n * 8, 0, 1)[..., None]; far_ = np.clip(wide * 40, 0, 1)[..., None]; mean = (S * n[..., None]).sum((0, 1)) / n.sum() if n.max() > .01 else np.float32((250, 215, 175)); S2 = S2 * far_ + mean * (1 - far_); S = cv2.resize(S * t + S2 * (1 - t), (w, h), interpolation=cv2.INTER_CUBIC)      # where there is no sky far and wide: the average of what there is
     P0 = np.clip((x - a[..., None] * S) / np.maximum(1 - a, .1)[..., None], 0, 255); t = np.clip((a - .7) / .25, 0, 1)[..., None]; P0 = P0 * (1 - t) + np.float32((58, 68, 84)) * t; _K['k'], _K['v'] = k, (a, P0, S, im); _C.clear(); return _K['v']
 _C = {}
 def _up(T, K, size):
@@ -125,9 +170,14 @@ def _up(T, K, size):
     if s.get('solids'):
         for p in s['solids'](T): q = (np.float32(p) * v[0, 0] + np.float32(v[:2, 2])) * K; cv2.fillPoly(sol, [np.round(np.clip(q, -9000, 9000) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
     sol = cv2.GaussianBlur(sol, (0, 0), max(.4, 3.2 * K)).astype(np.float32) / 255
+    lay = None
+    if s.get('tones') and y0 > -300 * K:
+        H_ = int(min(h, max(1, y0 + ((s.get('fade') or FADE) + 40) * K))); lay = np.zeros((H_, w, 3), np.uint8); sh = np.zeros((H_, w, 3), np.uint8)
+        for p, col, a, b in s['tones'](T): q = [np.round(np.clip((np.float32(p) * v[0, 0] + np.float32(v[:2, 2])) * K, -9000, 9000) * 16).astype(np.int32)]; cv2.fillPoly(lay, q, tuple(float(x) for x in col), cv2.LINE_AA, 4); cv2.fillPoly(sh, q, (a * 255, b * 255, 0), cv2.LINE_AA, 4)
+        sg = max(.4, 2.6 * K); lay, sh = cv2.GaussianBlur(lay, (0, 0), sg), cv2.GaussianBlur(sh, (0, 0), sg)
     if r is None: a = np.ones((h, w), np.float32); A = None
     else: q = 3840 / r[0].shape[1]; A = np.diag([K, K, 1.]) @ v @ np.diag([q, q, 1.]); a = cv2.warpAffine(r[0], np.float32(A[:2]), (w, h), flags=cv2.INTER_AREA if A[0, 0] < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.)
-    place = (1 - a) * F; far = np.clip(1 - np.maximum(place, sol), 0, 1); _C[k] = dict(far=far.astype(np.float32), place=place.astype(np.float32), sol=sol, y0=y0, A=A, F=F); return _C[k]
+    place = (1 - a) * F; far = np.clip(1 - np.maximum(place, sol), 0, 1); _C[k] = dict(far=far.astype(np.float32), place=place.astype(np.float32), sol=sol, y0=y0, A=A, F=F, lay=None if lay is None else (lay, sh)); return _C[k]
 DUSK = [(-20, (150, 178, 205)), (0, (150, 172, 200)), (6, (158, 152, 156)), (14, (140, 112, 92)), (26, (104, 74, 48)), (42, (66, 43, 26)), (62, (36, 23, 14)), (90, (24, 15, 9))]     # the storm sky by height above the horizon (degrees), BGR
 def dusk(el): e = [a for a, _ in DUSK]; return np.stack([np.interp(el, e, [c[k] for _, c in DUSK]) for k in range(3)], -1).astype(np.float32)
 def height(T, K, h):
@@ -149,6 +199,8 @@ def set_(img, ctx):
         X += day * (1 - d)
     if d > 0: X += dusk(height(T, K, h))[:, None] * d
     if u['sol'].any(): X = X * (1 - u['sol'][..., None] * (1 - u['F'][..., None]) * (.10 + .26 * d))        # the drawn part of the building is a shade darker than the sky behind it
+    if u['lay'] is not None:                                                # and has its own colour as long as there is light
+        lay, sh = u['lay']; n = len(lay); t = np.clip((y0 - np.arange(n, dtype=np.float32)) / (1900 * K), 0, 1)[:, None, None]; q = (sh[..., :1] * (1 - d) ** 1.3 + sh[..., 1:2] * d) * (1 / 255.); g = lay / 255.; E = lay * (1 - .8 * d) + (g * g * .34 + g * .055) * 510. * .8 * d; X[:n] = X[:n] * (1 - q) + E * (1 - t * np.float32((.30, .38, .46))) * q
     m = u['place'][..., None]; o = X * (1 - m) + pl * m; o += np.random.default_rng(M.SRCF(T)).normal(0, 1.25, (h, w, 1)).astype(np.float32) * (1 - .8 * m); return o.clip(0, 255).astype(np.uint8)
 def install():
     if set_ not in M.HOOKS['room']: M.HOOKS['room'].append(set_)

@@ -1,5 +1,11 @@
-"""game_ink: a small platform game that plays itself, drawn with the pen."""
-import math, os, sys
+"""game_ink: a platform game that plays itself, drawn with the pen. One runner who can act, hundreds of attempts at once, and every block that hits them is a real box that ends up in a real pile.
+How to use it, what it costs and what was learned: game_ink.md. The reel that shows everything: ../reels_motion/r_boss_level.py
+    v = View(1., w=(3.1, 0.), r=(0., 4.1))              the camera of the game: world (x right, z up) -> frame pixels
+    run, info = attempt(8.0, hit=.40)                   one run, played by the game itself: takes off at reel second 8.0, is hit .40 s later
+    figure(c, v, run(T), 1.15)                          him: quiff, eyes, brows, mouth. 1.15 = his height in world units
+    walk = stroll(x_of_T, 3., 5.4)                      any path in, a walk or a run out, feet never slide. act(), poses(), sit(), step() add the acting
+    m = Money('boss_money'); X, fly = m.blocks(t); bricks(c, v, X, m.H, tone, apart=fly); P, j = m.runners(t); crowd(c, v, P, 1.15, .3)      a bake of 500 attempts, t may run backwards"""
+import contextlib, math, os, sys
 import numpy as np, cv2
 from numba import njit
 # ---------------------------------------------------------------- blocks: a small rigid-body solver for boxes (soft contacts, small steps, the way Box2D 3 does it)
@@ -178,6 +184,12 @@ def bricks(c, v, X, H, tone, text='NO', w=7., inset=.012, seed=0, dark=CARD, apa
         for l in np.unique(lv[~free]): put(np.flatnonzero((lv == l) & ~free), l)
         for k in np.flatnonzero(free): put([k], lv[k])
     c._do(f)
+def bed(c, v, X, H, lies, x0, x1, floor=-16., dark=CARD, col=RED):
+    """call before bricks(): dark mortar behind every block that lies, from the floor up to the surface of the heap (x0..x1 = the pit). Without it the room shines through the gap between two crooked blocks as a pale corner"""
+    i = np.flatnonzero(lies & np.isfinite(X[:, 0]))
+    if len(i) < 3: return
+    u = np.linspace(x0, x1, 90); a = np.abs(X[i, 2] - np.pi * np.round(X[i, 2] / np.pi)); hx, hz = H[i, 0] * np.cos(a) + H[i, 1] * np.sin(a), H[i, 0] * np.sin(a) + H[i, 1] * np.cos(a); on = np.abs(u[:, None] - X[i, 0]) < hx
+    top = np.where(on, X[i, 1] + hz * np.where(a > .12, .35, 1.), -99.).max(1); top = np.where(top < -90, X[i, 1].min(), top) - .03; c.fill(v.px(np.r_[[(x0, floor)], np.c_[u, top], [(x1, floor)]]), mix(dark, col, .045))
 _DU2 = np.random.default_rng(12).normal(0, 1, (997, 4, 2)).clip(-2, 2)
 # ---------------------------------------------------------------- the runner: one row of numbers per moment, everything in body heights (1 = from sole to crown)
 PX, PZ, HIP, LEAN, TILT, FLX, FLZ, FRX, FRZ, AL, BL, AR, BR, SPIN, SQ, HX, HZ, DIR, TL, TR, EYX, EYZ, LID, BROW, MOUTH, ALPHA = range(26); NP = 26
@@ -200,11 +212,24 @@ def body(P):
 def _soft(a, k, b, n=9): u = np.linspace(0, 1, n)[:, None]; q = 2 * k - (a + b) / 2; return (1 - u) ** 2 * a + 2 * u * (1 - u) * (q * .8 + k * .2) + u * u * b
 HAIR = np.array([(.80, .56), (.98, .74), (1.16, 1.02), (1.02, 1.30), (.62, 1.36), (.10, 1.26), (-.45, 1.06), (-.88, .62), (-1.05, .10), (-.86, .30), (-.55, .62), (-.05, .78), (.40, .72)])      # his quiff, in head radii, looking right
 HAIRS = {1: None, 2: np.array([(.86, .42), (.90, .80), (.45, 1.10), (-.20, 1.12), (-.80, .78), (-1.06, .20), (-.80, .40), (-.30, .72), (.40, .70)]), 3: np.array([(.62, .72), (.72, 1.34), (.42, 1.12), (.22, 1.50), (-.04, 1.16), (-.34, 1.46), (-.46, 1.02), (-.80, 1.12), (-.74, .66), (-.30, .84), (.20, .88)])}
+@contextlib.contextmanager
+def melt(c, al, box):
+    """everything drawn inside fades as one picture into what is behind it (ink, fill and all). box = x0, y0, x1, y1 in frame pixels"""
+    keep, c.q = c.q, []; yield; todo, c.q = c.q, keep
+    def f(im):
+        x0, y0, x1, y1 = (int(max(0, min(a, b))) for a, b in zip(np.asarray(box, float) * c.K, (im.shape[1], im.shape[0]) * 2))
+        if x1 - x0 < 2 or y1 - y0 < 2: return
+        r = im[y0:y1, x0:x1]; old = r.copy(); [g(im, *k) for g, k in todo]; cv2.addWeighted(r, al, old, 1 - al, 0, r)
+    c._do(f)
 def figure(c, v, P, size=1., col=WH, w=None, at=(0., 0.), paper=CARD, face=True, seed=0, hair=0, hold=None):
     """one runner drawn with the pen. P = one row (stand, a run ...), size = body height in world units, `at` = where its own (0, 0) sits in the world"""
     J = body(P); k = size * v.k; m = 200 * k; w = (10.5 * (m / 124) ** .58 if w is None else w); q = {n: v.px(np.asarray(J[n]) * size + np.asarray(at, float))[0] for n in ('hip', 'neck', 'head', 'sh', 'kl', 'fl', 'tl', 'kr', 'fr', 'tr', 'el', 'hl', 'er', 'hr')}; d, sq, al = J['d'][0], J['sq'][0], J['alpha'][0]
     if al <= .02: return q
-    cc = col if al >= .99 else mix(paper, col, al); L = lambda *z, k_=1., s=0: c.pen(np.asarray(z, float), cc, w * k_, seed=seed + s, wob=.45)
+    if al < .99: Q = np.array(P, float); Q[ALPHA] = 1.; B = np.array(list(q.values())); lo, hi = B.min(0) - .55 * m, B.max(0) + .55 * m
+    if al < .99:
+        with melt(c, al, (*lo, *hi)): figure(c, v, Q, size, col, w, at, paper, face, seed, hair, hold)
+        return q
+    cc = col; L = lambda *z, k_=1., s=0: c.pen(np.asarray(z, float), cc, w * k_, seed=seed + s, wob=.45)
     if hold is not None:                                                        # both hands where something has to be carried: (left, right) world points
         for n, e, h in (('hl', 'el', hold[0]), ('hr', 'er', hold[1])): q[n] = v.px(h)[0]; q[e] = (q['sh'] + q[n]) / 2 + (0, .02 * m)
     L(*_soft(q['sh'], q['el'], q['hl']), k_=.92, s=1); L(*_soft(q['hip'], q['kl'], q['fl']), q['tl'], s=2); L(q['hip'], q['neck'], k_=1.12, s=3); L(*_soft(q['hip'], q['kr'], q['fr']), q['tr'], s=4)
@@ -342,7 +367,7 @@ def attempt(T0, press=-.14, hold=.30, hit=None, x0=-5.4, vk=1., seed=3, secs=2.6
     """one run of the game as a clip that takes off at reel second T0. hit = seconds after take-off at which the NO gets him. -> clip, dict(jump=, hit=(T, x, z))"""
     P, i = play(x0, wait, vk, press, hold, edge, 1e3, 0, -1., 3., 48, seed, skid); tj = i[0]; P, i = play(x0, wait, vk, press, hold, edge, 1e3, 0, -1. if hit is None else tj + hit, secs + tj, 48, seed, skid); return Clip(P, T0 - tj), dict(jump=T0, hit=(T0 + hit, i[2], i[3]) if hit is not None else None)
 def act(row, T, **tracks):
-    """acting on top of a clip: act(row, T, tilt=((t, value), ...), lid=..., ...) eases every named number through its keys (added: name with a + in front is not possible, so 'add_' + name adds)"""
+    """acting on top of a clip: act(row, T, tilt=((t, value), ...), lid=..., ...) eases every named number through its keys; 'add_' + name adds to what the clip does"""
     for n, k in tracks.items():
         add = n.startswith('add_'); i = globals()[(n[4:] if add else n).upper()]; q = keys(T, *k); row[i] = row[i] + q if add else q
     return row

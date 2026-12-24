@@ -8,6 +8,7 @@ import paper_flood as PF, blend_ink as B; from paper_flood import A
 W = world.get(); YD, ZF, ZT, XL, XR, DL, DR = 12.52, -5.26, 4.35, -5.1, 9.73, -1.6, 6.25      # the real glass front: distance, floor, top, left, right, the two leaves of the door
 S1, SW_, CLOSE = .84, 1., V.S0                                               # sizes of his picture
 def CUT(phrase, after=0., nth=0): """start of the clip in which he says this: the only places where the picture may jump"""; t = at(phrase, nth, after); return max(n0 / F for n0, *_ in V.R['seg'] if n0 / F <= t + .1)
+def smv(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def on(T, a, b): """true on the frames of the clips between a and b (motion blur looks a third of a frame to either side: ask for the frame, not for the second)"""; return round(a * F) <= V._i(T) < round(b * F)
 # ---------------------------------------------------------------- times, all from his words
 C2, C3, C3b, C4, C4b, C5, C6, C7, C8, C9, C10 = CUT('the walls'), CUT('whole list'), CUT('things that people'), CUT('Conventionally speaking'), CUT('did all that'), CUT('to close the business'), CUT('So priority'), CUT('actually get you paid'), CUT('you focus'), CUT('please everyone'), CUT("If you're not pissing")
@@ -15,8 +16,8 @@ tYou, tPri, tConc, tCompl = at('You address'), at('priority concerns'), at('conc
 # ---------------------------------------------------------------- camera
 flow.rig()                                                                 # lets the picture rise (lift): below its lower edge the paper takes over
 S5, UP = .95, 3.2                                                           # buried: how large he is, how far his picture is lifted
-for t_, s_, x_, d_ in ((-9., S1, .5, 0), (C2, 1.5, .41, 0), (C3, CLOSE, .5, 0), (C3b, .92, .40, 0), (at('people have') - .25, .92, .32, .8), (at('down full pages'), .92, .45, 1.2), (C4, S1, .5, 0), (C5, S5, .5, 0)): cam(t_, s_, x_, d=d_)      # (the first key lies before 0: motion blur looks a little to the left of frame 1)
-flow.lift(C5, -UP, 0)
+for t_, s_, x_, d_ in ((-9., S1, .5, 0), (C2, 1.5, .41, 0), (C3, CLOSE, .5, 0), (C3b, .92, .40, 0), (at('people have') - .25, .92, .32, .8), (at('down full pages'), .92, .45, 1.2), (C4, S1, .5, 0), (C5, S5, .5, 0), (C6, S1, .5, 0), (C8, CLOSE, .5, 0), (C9, S1, .5, 0)): cam(t_, s_, x_, d=d_)      # (the first key lies before 0: motion blur looks a little to the left of frame 1)
+flow.lift(C5, -UP, 0); flow.lift(C6, -1.1, 0); flow.lift(at('get your staff'), 0., 2.6)
 # ---------------------------------------------------------------- 1  the coffee machine: it stands in the real office and eats money
 tCof, tEnt, tAll, tThis, tThat, tId, tBroke = at('coffee machine'), at('we entertained'), at('all this and'), at('this and that'), at('that', 0, at('all this and')), at("I'd be broke"), at('broke')
 MO, MK = A((.95, 8.7, ZF)), 1.04; MM = lambda p: MO + A(p, float) * MK       # where it stands, how big; a point of the model -> the room
@@ -156,10 +157,81 @@ def breast(c, T, k=1., sink=0.):
     q = PF.face(T, 14); ch = q[18]; x0, z0 = (ch[0] - 1080) / 200, (1920 - ch[1]) / 200; f = FRONT; o = np.argsort(f['v']); x = f['x'][o]; v = f['v'][o]; rim = -.55 + 1.9 * np.clip((np.abs(x) - 2.3) / 3.4, 0, 1) ** 1.2 + .25 * np.sin(x * 2.1); zt = rim - 5.8 * v - sink; sz = A((3.3, 4.6)); P = np.c_[x0 * .75 + x, 1.6 - 2.6 * v, z0 + zt - sz[1] * .30 * np.cos(f['rx'][o])]; R = np.einsum('ij,njk->nik', PF.FACE, PF.euler(f['rz'][o], f['rx'][o], f['ry'][o]))
     c.fill([(0, ch[1] + 260 + sink * 200), (2160, ch[1] + 260 + sink * 200), (2160, 3900), (0, 3900)], (14, 11, 9)) if sink < 4 else None
     PF.sheets(c, P, R, sz, f['b'][o], dim=(.62 + .38 * f['u'][o]) * k, write=np.where(f['u'][o] < .6, 1., 0.), seed=f['seed'][o], w=15, halo=9., shade=30, light=(.2, -.5, .85), order=np.arange(NF))
+tMake, tMoney, tM2 = at('make the money'), at('money'), at('Make money'); tPaid1, tPaid2, tKeepW, tLove = at('paid'), at('staff paid') + .30, at('keep working'), at('what they love')
+def seat(yaw_, x, y, z): return view(yaw_) @ A((x, y, z))
+SGN5, SGN7 = seat(10.5, 1.45, 9., 6.3), seat(8., .0, 9., 8.9)                 # where the sign hangs while he is buried, and in the next clip
+def lamp_on(T):
+    """the lamp over the sign: on, gone on `lights on`, back when the money comes"""
+    if T < tLights: return 1.
+    if T < C6: x = T - tLights - .06; return 1. if x < 0 else math.exp(-x / .10) * (1 - .0)
+    return float(ease(seg(T, tPaid1 + .02, .28)))
+def turn(T):
+    """how the sign hangs: 0 = OPEN, pi = CLOSED, 2 pi = OPEN again"""
+    if T >= C6: return math.pi + math.pi * spring(T - tPaid1 - .02, .42, 7.) if T > tPaid1 + .02 else math.pi + .03 * math.sin(T * 1.9)
+    a = .10 * math.exp(-1.6 * (T - C5)) * math.sin(6 * (T - C5)); x = T - tClose + .06; a += math.pi * spring(x, .36, 6.5) if x > 0 else 0.; y = T - tDoors + .30; a -= 1.15 * math.sin(math.pi * cl(y / .8)) ** 1.0 * (1 if y > 0 else 0); z = y - .8; a += .32 * math.exp(-2.6 * z) * math.sin(8 * z) if z > 0 else 0.; return a
+def sign(c, T, pos, k=1., base=0.):
+    """a board on two cords, OPEN on one side, CLOSED on the other, and a small lamp that lights it"""
+    ph = turn(T); on_ = lamp_on(T); w, h = 3.9 * k, 1.45 * k; R = rot(yaw=base + ph); pos = np.asarray(pos, float); f = lambda x, z, y=0.: pos + R @ A((x, y, z)); hook = pos + (0, 0, 2.35 * k); a = .16 + .84 * on_; col = mix(CARD, WH, a); face_ = math.cos(ph) >= 0
+    for s_ in (-1, 1): c.path([f(s_ * w * .40, h / 2), hook], col, 10, 1, seed=3 + s_)
+    c.path([hook, hook + (0, 0, 9)], col, 12, 1, seed=6); c.fill(c.px([f(-w / 2, h / 2), f(w / 2, h / 2), f(w / 2, -h / 2), f(-w / 2, -h / 2)]), mix(CARD, WH, .05 * on_)); q = c.px([f(-w / 2, h / 2), f(w / 2, h / 2), f(w / 2, -h / 2), f(-w / 2, -h / 2)]); ink = GRN if face_ else RED; e = abs(math.cos(ph)); c.outline(q, mix(CARD, WH, a), 16, 1, seed=11)
+    if e > .12: g = 1 if face_ else -1; P = [f(-g * w * .43, h * .34, -.02 * g), f(g * w * .43, h * .34, -.02 * g), f(g * w * .43, -h * .34, -.02 * g), f(-g * w * .43, -h * .34, -.02 * g)]; c.words('OPEN' if face_ else 'CLOSED', c.px(P), 1, mix(CARD, ink, .20 + .80 * on_), fit=True)
+    # the lamp: a shade on an arm over the board, a short cone of light
+    L = pos + (0, -1.0 * k, 1.42 * k); s_ = np.array([(-.24, .34), (.24, .34), (.62, -.12), (-.62, -.12)]) * k; Q = [L + (x, 0, z) for x, z in s_]; c.path([L + (0, 0, .34 * k), L + (0, .5 * k, .9 * k), hook + (0, 0, .2)], col, 11, 1, seed=14)
+    if on_ > .02: c.fill(c.px([Q[3], Q[2], pos + (w * .62, 0, -h * .5), pos + (-w * .62, 0, -h * .5)]), WH if T < C6 else GRN, .10 * on_); c.path([L + (.34 * k * math.cos(u), 0, -.12 * k - .22 * k * math.sin(u)) for u in np.linspace(0, math.pi, 12)], mix(CARD, WH if T < C6 else GRN, on_), 15, 1, seed=15); c.glow(L + (0, 0, -.6), 5., (225, 240, 255) if T < C6 else GRN, .55 * on_)
+    c.fill(c.px(Q)); c.outline(c.px(Q), col, 13, 1, seed=16); return L
+def lamplit(g, L, a, r=5.5, base=.20, col=None, tint=0.):
+    """how much of the lamp each sheet gets"""
+    d = np.linalg.norm(g['P'] - np.asarray(L, float), axis=1); l = a / (1 + (d / r) ** 2) ** 1.4; g = dict(g); g['dim'] = np.minimum(1.15, g['dim'] * (base + 2.1 * l)); g['shade'] = 26 * base + 90 * l
+    if tint: k = np.clip(l * 1.5 * tint, 0, 1)[:, None]; g['ink'] = A(WH, float) * (1 - k) + A(col, float) * k; g['tone'] = A(CARD, float) + A(col, float) * (.16 * k)
+    return g
 @shot(C5 - .4, C6, dim=1.)
 def buried(c, t):
     T = c.T
     if not on(T, C5, C6): return
-    with W.on(c): g = PF.join(mountain(T)); g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=(.3, -.5, .8), **g)
-    with PF.tucked(c) if False else c.front():
-        with PF.tucked(c): breast(c, T)
+    l = lamp_on(T)
+    with W.on(c): g = PF.join(lamplit(mountain(T, k=.62), SGN5 + (0, -1.5, 1.), l, base=.10 + .22 * l)); g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=(.3, -.5, .8), **g); sign(c, T, SGN5, base=-math.radians(10.5))
+    with c.front():
+        with PF.tucked(c): breast(c, T, k=.30 + .70 * l)
+# ---------------------------------------------------------------- 6 / 7  under all that paper one small green light still burns: somebody is being treated. That pays the lamp, and the people, and round again
+CAVE = seat(8., .0, 8.2, 5.75); TK = 1.50; TO = seat(8., .02, 8.4, 3.75)    # the middle of the hollow; the table: size, where it stands
+def TP(x, y, z): """a point of the table model in the room"""; return TO + view(8.) @ (A((x, y, z)) * TK)
+def cave(T):
+    """how far the paper has slid away from the light"""
+    return .55 * ease(seg(T, tMake, .7)) + 2.75 * ease(seg(T, tMoney + .28, tM2 - tMoney - .30))
+def sink(T): return into(seg(T, tKeepW - .25, C8 - tKeepW + .1), 1.7)
+def hollow(g, T):
+    """sheets are pushed aside around the light, along the face of the hill"""
+    R0 = cave(T)
+    if R0 <= .01: return g
+    V_ = view(8.); q = (g['P'] - CAVE) @ V_; x, z = q[:, 0] / 1.22, q[:, 2]; r = np.hypot(x, z) + 1e-6; n = 3.2; r2 = (r ** n + R0 ** n) ** (1 / n); q[:, 0] *= r2 / r; q[:, 2] *= r2 / r; q[:, 1] -= .5 * np.exp(-((r - R0) / 1.2) ** 2) * min(1., R0); g = dict(g); g['P'] = q @ V_.T + CAVE; return g
+def ember(T): return .10 + .55 * ease(seg(T, C6 + .15, 1.3)) + .35 * ease(seg(T, tMake - .05, .35)) + .06 * math.sin(T * 3.1)
+POPC = tM2 - .02; COINS = ((POPC, at('you paid') + .02, .50, 'you'), (at('get your staff') + .06, tPaid2 + .02, .42, 'staff')) + tuple((x, x + .46, .40, 'staff') for x in (tKeepW + .12, tKeepW + .62, tKeepW + 1.12))      # (leaves the hands, sets off, flight, for whom)
+HANDS = TP(-.02, -.10, 1.62); HANG = TP(.98, -.35, 2.36)
+def press(T): """the hands work: down, hold, up"""; return max(0., math.sin(T * 3.3)) ** 1.6
+def coins(c, T):
+    """what the treatment earns: up out of the hands, then to whom it belongs"""
+    for i, (t0, t1, d, who) in enumerate(COINS):
+        if not t0 <= T < t1 + d: continue
+        big = .62 if i < 2 else .40; e = spring(T - t0, .50, 10.); p = HANDS * (1 - min(1, e)) + (HANG if i < 2 else TP(-.02, -.2, 2.0)) * min(1, e) + (0, 0, .25 * max(0, e - 1) + .05 * math.sin(T * 2.4)); u = seg(T, t1, d)
+        if u > 0:
+            q = W.canvas(T, p)[0][0]; to = (W.pick(T, tuple((A((PF.face(T)[0][0] + 20, PF.face(T)[0][1] - 40)) - M.VIEW(T)[:2, 2]) / M.VIEW(T)[0, 0]), world.Plane(p, A((0, -1., 0)))) if who == 'you' else TP(-.02, .30, 1.62)); v = u ** 1.6; p = p + (to - p) * v + A((0, 0, 1.)) * (1.25 if who == 'you' else .9) * 4 * v * (1 - v) * .5
+        sp = 2.2 * T + 5.5 * math.exp(-3.2 * (T - t0)) + 7 * u; c.coin(p, big * min(1., e) * (1 - .35 * u), .13, rot(yaw=-math.radians(8) + .75 * math.sin(sp)), GRN, 14, 1, seed=4 + i); c.glow(p + (0, -.6, 0), 2.6, GRN, .32 * min(1, e))
+def staff_paid(T): return ease(seg(T, COINS[1][1] + COINS[1][2] - .06, .22))
+def treating(c, T, a):
+    """the table, the one who lies on it, the one who treats"""
+    k = press(T); g = staff_paid(T); up = (0, 0, -.045 * k); B.draw(c, [B.item('pf_treat', pos=TO, rot=(0, 0, -math.radians(8)), scale=TK, dim=a, parts=dict(staff=up, staff_h=up), pc=dict(staff=mix(WH, GRN, g), staff_h=mix(WH, GRN, g)))], w=15); col = mix(CARD, mix(WH, GRN, g), a); h = lambda x, z: TP(-.02 + x, .40 - .30, 2.22 + z - .045 * k); sm = ease(seg(T, tLove - .05, .3))
+    for s_ in (-1, 1): e = c.px(h(s_ * .085, .05))[0]; c.pen([e, e + (0, 3)], col, 17 * a, 1, seed=50 + s_)
+    c.path([h(.10 * math.cos(u), -.075 - (.015 + .055 * sm) * math.sin(u) + .02 * sm) for u in np.linspace(math.pi, 0, 10)], col, 11 * a, 1, seed=53)
+@shot(C6 - .4, C8, dim=1.)
+@flow.shutter(2)
+def light(c, t):
+    T = c.T
+    if not on(T, C6, C8): return
+    e = ember(T); dn = sink(T); yd = A((math.sin(math.radians(8)), math.cos(math.radians(8)), 0))
+    with W.on(c):
+        g = mountain(T, h=lambda x, y, T: hill(x, y, T) + 5.2 * smv((y - 4.) / 5.) + 1.0 - 19. * dn, k=.62); g = hollow(g, T); g = lamplit(g, CAVE + (0, -.6, 0), e * (1 - dn) * 1.15, r=3.7, base=.085, col=GRN, tint=1.); g = PF.join(g); g['dim'] = PF.hush(c, g['P'], g['dim'])
+        op = ease(seg(cave(T), .5, 1.0)); c.glow(CAVE + (0, -1.2, .4), 3.4, GRN, .5 * e * (1 - .7 * dn)); d = (g['P'] - W.ray(T, (1920, 1080))[0]) @ yd; back_ = d > 9.2; PF.sheets(c, light=(.3, -.5, .8), **{k: v[back_] for k, v in g.items()})
+        if op > .01: treating(c, T, op)
+        PF.sheets(c, light=(.3, -.5, .8), **{k: v[~back_] for k, v in g.items()}); coins(c, T)
+    with c.front():
+        with PF.tucked(c): breast(c, T, k=.30, sink=8.5 * into(seg(T, tPaid2, C8 - tPaid2 - .5), 1.8))

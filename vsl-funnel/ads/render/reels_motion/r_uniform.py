@@ -35,38 +35,76 @@ def sound(a=0, b=None):
     for p in range(0, len(z) - k, k // 3): r = np.roll(quiet, int(g.integers(k)), 0) * (1 if g.random() < .5 else -1); z[p:p + k] += r * w; e[p:p + k] += w ** 2
     z = (z / np.sqrt(np.maximum(e, .05)))[k // 2:k // 2 + j - i]; f = int(.012 * sr); m = np.ones((j - i, 1), np.float32); m[:f, 0] = np.linspace(0, 1, f); m[-f:, 0] = np.linspace(1, 0, f); q[i:j] = (z * m + q[i:j] * (1 - m) * 0 + .5).clip(-32768, 32767).astype(np.int16); b = V.R['n'] if b is None else b; return q[round(a * 1001 / 24000 * sr):round(b * 1001 / 24000 * sr)], sr
 V.sound = sound
-# ---------------------------------------------------------------- the source is a finished edit: two titles are burned into it, white letters on dark glass. The glass is measured along its edges and taken off again (his jaw behind it is his real jaw); only the letters are filled from their neighbours
-TITLES = [(1470, 1514, (152, 1632, 1070, 1968)), (1538, 1650, (152, 1632, 1395, 1968))]
-_ti = {}
-def titles():
-    if 't' not in _ti: f = V.LF + '/sims/ci_titles.npz'; _ti['t'] = np.load(f, allow_pickle=False) if os.path.exists(f) else None; _ti['z'] = {k: _ti['t'][k] for k in _ti['t'].files} if _ti['t'] is not None else {}
-    return _ti['z']
+# ---------------------------------------------------------------- the source is a finished edit: two titles are burned into it
+# A dark glass plate (corner radius 34, rim 3 px) that slid up by whole pixels while it faded in. Its shape is known to the pixel, so every pixel is an equation: seen = picture x (1 - a) + a x glass.
+# It is solved before anything else sees the frame, the cut-out included: his cheek behind the glass is his real cheek, nothing is painted there. Only what lies under the letters is filled, from what is right next to it
+import matte as SRC; from PIL import Image as _I, ImageDraw as _D
+PLATE = [(1470, 1514, 923), (1538, 1650, 1247)]; GLASS, RIM, AG, AR = np.float32((17.62, 14.31, 13.18)), np.float32((203.9, 199.8, 199.3)), .8127, .2297          # source frames, width; it stands at 150, 1630 and is 341 high. Colours and strengths measured along its edges over 99 frames
+_ti = {}; _raw = SRC.reader; full = lambda r: np.frombuffer(r.stdout.read(SRC.W * SRC.H * 3), np.uint8).reshape(SRC.H, SRC.W, 3)
+def plate(j, dy, q, pad=24):
+    """at this picture size: where the plate is, its rim, its glass"""
+    if (j, dy, q) not in _ti:
+        w, h = PLATE[j][2], 341; M_ = []
+        for o in ({'outline': 255, 'width': 3}, {'fill': 255}): i = _I.new('L', (w + 2 * pad, h + 2 * pad)); _D.Draw(i).rounded_rectangle([pad, pad, pad + w - 1, pad + h - 1], radius=34, **o); M_.append(np.array(i) > 0)
+        x0, y0 = 150 - pad, 1630 - pad + dy; k = (round(x0 * q), round(y0 * q), round((x0 + w + 2 * pad) * q), round((y0 + h + 2 * pad) * q)); r = lambda m: m.astype(np.float32) if q == 1 else cv2.resize(m.astype(np.float32), (k[2] - k[0], k[3] - k[1]), interpolation=cv2.INTER_AREA)
+        rim, inn = M_[0], M_[1] & ~M_[0]; R1, G1 = r(rim), r(inn); all_ = np.float32(R1 + G1 > .5); K = lambda v: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(1, round(v * q)) + 1,) * 2); ero = lambda v: cv2.erode(np.float32(G1 > .98), K(v)); dil = lambda v: cv2.dilate(all_, K(v))
+        # how far a pixel can be trusted near the rim: the video codec smeared it over a few rows, and inside the glass that is multiplied by five
+        sure = 1 - .6 * (dil(2) - all_) - .75 * (R1 > .02) - .99 * np.maximum(0, np.float32(G1 > .02) - ero(4)) - .8 * np.maximum(0, ero(4) - ero(8)); edge = cv2.GaussianBlur(np.float32((dil(3) - ero(9)) > 0), (0, 0), max(.4, 1.6 * q)).clip(0, 1)
+        _ti[j, dy, q] = (k, R1[..., None], G1[..., None], sure.clip(.01, 1)[..., None], edge[..., None], ero(6), np.maximum(0, ero(8) - ero(18)), dil(12) - dil(3))
+    return _ti[j, dy, q]
+def knit(v, k, n=7):
+    """fill the holes (k = 0) from their surroundings, near ones first"""
+    P = [(v * k, k)]
+    while len(P) < n and min(P[-1][1].shape[:2]) > 8: x, w = P[-1]; x, w = cv2.pyrDown(x), cv2.pyrDown(w)[..., None]; g = np.minimum(1, w * 4) / np.maximum(w, 1e-4); P.append((x * g, w * g))
+    o = P[-1][0] / np.maximum(P[-1][1], 1e-4)
+    for x, w in P[-2::-1]: u = cv2.pyrUp(o, dstsize=(x.shape[1], x.shape[0])); o = x + u * (1 - w)
+    return o
 def patch(im, f):
-    z = titles()
-    for j, (a, b, (x0, y0, x1, y1)) in enumerate(TITLES):
-        if a <= f < b and f'g{j}' in z and z[f'g{j}'][f - a, 0] < .97:
-            q = im.shape[1] / 3840; X0, Y0, X1, Y1 = (int(round(v * q)) for v in (x0 - 16, y0 - 16, x1 + 16, y1 + 16)); r = im[Y0:Y1, X0:X1].astype(np.float32); h, w = r.shape[:2]; g = z[f'g{j}'][f - a]; glass = cv2.resize(z[f'm{j}'], (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255; let = cv2.resize(z[f'l{j}'], (w, h), interpolation=cv2.INTER_AREA); let = cv2.dilate(let, np.ones((max(3, int(96 * q)), max(1, int(10 * q))), np.uint8)) if f - a < 27 else let; o = (r - g[1:] * glass) / (1 - (1 - g[0]) * glass); o = cv2.GaussianBlur(o, (0, 0), max(.5, 2.2 * q)) * glass + o * (1 - glass); s = max(1, int(6 * q)); k = np.uint8(cv2.dilate(let, np.ones((3, 3), np.uint8)) > 24) * 255; small = cv2.resize(o.clip(0, 255).astype(np.uint8), (w // s, h // s), interpolation=cv2.INTER_AREA); km = np.uint8(cv2.resize(k, (w // s, h // s), interpolation=cv2.INTER_AREA) > 8) * 255; fill = cv2.resize(cv2.GaussianBlur(cv2.inpaint(small, cv2.dilate(km, np.ones((3, 3), np.uint8)), 3, cv2.INPAINT_TELEA), (0, 0), .8), (w, h), interpolation=cv2.INTER_CUBIC).astype(np.float32); m = cv2.GaussianBlur(k, (0, 0), max(.6, 2.5 * q)).astype(np.float32)[..., None] / 255; m = np.clip(m * 1.5, 0, 1); im = im.copy(); im[Y0:Y1, X0:X1] = (o * (1 - m) + fill * m + np.random.default_rng(f).normal(0, 1.6, (h, w, 1)) * glass).clip(0, 255).astype(np.uint8)
+    for j, (a, b, _) in enumerate(PLATE):
+        if not a <= f < b: continue
+        if 'z' not in _ti: p = V.LF + '/sims/ci_titles.npz'; _ti['z'] = dict(np.load(p)) if os.path.exists(p) else {}
+        if f's{j}' not in _ti['z'] or (s := float(_ti['z'][f's{j}'][f - a])) <= 0: continue
+        q = im.shape[1] / 3840; (X0, Y0, X1, Y1), R_, G, sure, edge, solid, ins, out = plate(j, int(_ti['z'][f'y{j}'][f - a]), q); r = im[Y0:Y1, X0:X1].astype(np.float32); al = G * AG * s + R_ * AR * s; o = (r - G * AG * s * GLASS - R_ * AR * s * RIM) / (1 - al); sg = lambda v: max(.4, v * q)
+        # the letters: brighter than anything can be behind this glass
+        k = np.uint8((r.max(2) > (1 - AG * s) * 255 + AG * s * 18 + 5) * solid); k = cv2.dilate(k, np.ones((2 * max(1, round(6 * q)) + 1,) * 2, np.uint8)).astype(np.float32); free = (1 - k)[..., None]
+        # what is left of a step between inside and outside is spread over the whole plate; the rim itself is knitted together from both sides
+        z = max(1, round(8 * q)); sz = (max(4, r.shape[1] // z), max(4, r.shape[0] // z)); mean = lambda m: (cv2.resize(o * m[..., None], sz, interpolation=cv2.INTER_AREA), cv2.resize(m, sz, interpolation=cv2.INTER_AREA)); B = lambda v, g: cv2.GaussianBlur(v, (0, 0), g); I, O = (tuple(B(v, 2.5) for v in mean(m)) for m in (ins * free[..., 0], out)); w = np.minimum(I[1], O[1]); d = (O[0] / np.maximum(O[1], 1e-4)[..., None] - I[0] / np.maximum(I[1], 1e-4)[..., None]).clip(-14, 14) * w[..., None]
+        o = o + cv2.resize(sum(B(d, g) * v for g, v in ((5, 1.), (22, .08))) / np.maximum(sum(B(w, g) * v for g, v in ((5, 1.), (22, .08))), 1e-5)[..., None], (r.shape[1], r.shape[0]), interpolation=cv2.INTER_LINEAR) * G
+        nb = lambda v, w, g: B(v * w, g) / np.maximum(B(w[..., 0], g), 1e-3)[..., None]; o = o + (nb(o, free, sg(2.2)) - o) * G * free          # (the glass was frosted: nothing sharp to lose, and the five-step grain of the division goes)
+        o = knit(o, free); o = o + (nb(o, sure, sg(3.4)) - o) * edge; im = im.copy(); im[Y0:Y1, X0:X1] = (o + .5).clip(0, 255).astype(np.uint8)
     return im
+class reader:
+    """the source without the titles, for the cut-out and the final picture"""
+    def __init__(s, a, n): s.r, s.f, s.stdout = _raw(a, n), a, s
+    def read(s, n): q = s.r.stdout.read(n); s.f += 1; return patch(np.frombuffer(q, np.uint8).reshape(SRC.H, SRC.W, 3), s.f - 1).tobytes() if len(q) == SRC.W * SRC.H * 3 and any(a <= s.f - 1 < b for a, b, _ in PLATE) else q
+    def wait(s): return s.r.wait()
+SRC.reader = reader
 def fit_titles():
-    """once: where the letters are, and frame by frame how dark the glass is -> $LF/sims/ci_titles.npz"""
-    import matte as L; o = {}
-    for j, (a, b, (x0, y0, x1, y1)) in enumerate(TITLES):
-        x0_, y0_, x1_, y1_ = x0 - 16, y0 - 16, x1 + 16, y1 + 16; rd = L.reader(a, b - a); S = []
-        for f in range(a, b): q = np.frombuffer(rd.stdout.read(L.W * L.H * 3), np.uint8); S.append(q.reshape(L.H, L.W, 3)[y0_ - 24:y1_ + 24, x0_ - 24:x1_ + 24].copy()); 
-        rd.wait(); full = [i for i in range(len(S)) if i > 26]; lum = np.min([cv2.cvtColor(S[i], cv2.COLOR_BGR2GRAY) for i in full[::4]], 0); let = np.uint8(lum > 78) * 255; let = cv2.dilate(let, np.ones((9, 9), np.uint8))[24:-24, 24:-24]; h, w = let.shape; m = np.zeros((h, w), np.uint8); r = 34; cv2.rectangle(m, (16 + r, 16), (w - 16 - r, h - 16), 255, -1); cv2.rectangle(m, (16, 16 + r), (w - 16, h - 16 - r), 255, -1); [cv2.circle(m, (x, y), r, 255, -1, cv2.LINE_AA) for x in (16 + r, w - 16 - r) for y in (16 + r, h - 16 - r)]; rim = cv2.dilate(m, np.ones((11, 11), np.uint8)) - cv2.erode(m, np.ones((11, 11), np.uint8)); let = np.maximum(let, rim); G = []
-        for q in S:
-            q = q.astype(np.float32); d = 14; I, O = [], []
-            for y in (24 + 16, 24 + h - 16): t = -1 if y < 200 else 1; I.append(q[y - t * d, 90:-90]); O.append(q[y + t * d, 90:-90])
-            for x in (24 + 16, 24 + w - 16): t = -1 if x < 400 else 1; I.append(q[90:-90, x - t * d]); O.append(q[90:-90, x + t * d])
-            I, O = np.concatenate(I), np.concatenate(O); best = (1., 0, 0, 0)
-            def fit(k): X, Y = O[k], I[k]; mx, my = X.mean(0), Y.mean(0); t = float(((X - mx) * (Y - my)).sum() / (((X - mx) ** 2).sum() + 1e-6)); return t, my - t * mx
-            k = np.ones(len(I), bool)
-            for _ in range(8): t, c = fit(k); e = np.abs(I - t * O - c).max(1); k = e < max(4., np.median(e) * 1.6)
-            G.append((min(1., max(.05, t)), *c))
-        G = np.array(G, np.float32); lo = np.median(G[-30:] if j else G[28:40], 0); print('title', j, 'light that gets through', lo.round(3), 'start', G[:22, 0].round(2)); G[26:] = lo; o[f'g{j}'], o[f'l{j}'], o[f'm{j}'] = G, let, m
+    """once: where the plate stands and how far it has faded in, in every single frame -> $LF/sims/ci_titles.npz"""
+    o = {}
+    for j, (a, b, _) in enumerate(PLATE):
+        rd = _raw(a, b - a); S, Y = np.zeros(b - a), np.zeros(b - a, int)
+        for i in range(b - a):
+            q = full(rd); g = q[1600:1700, 200:1000].astype(np.float32).mean(2); d = np.abs(np.diff(g, axis=0)).mean(1); k = int(np.argmax(d[:-3] + d[3:])); num = den = 0.
+            if d[k] + d[k + 3] < 12: continue
+            Y[i] = k - 29; r = q[1630 + Y[i]:1971 + Y[i]].astype(np.float32); u = q[1600 + Y[i]:1630 + Y[i]].astype(np.float32); v = q[1971 + Y[i]:2001 + Y[i]].astype(np.float32)
+            for x in range(200, 150 + PLATE[j][2] - 74, 24):
+                m = lambda p, y0, y1: p[y0:y1, x:x + 24].mean((0, 1))
+                for I_, O_, B_ in ((m(r, 6, 14), m(u, 20, 27), m(r, 0, 3)), (m(r, -14, -6), m(v, 3, 10), m(r, -3, None))):
+                    for y, c, al in ((I_, GLASS, AG), (B_, RIM, AR)): e = al * (c - O_); w = float(np.abs(y - O_ - e).max() < 60); num += w * float(((y - O_) * e).sum()); den += w * float((e * e).sum())
+            S[i] = num / den
+        rd.wait(); on = np.nonzero(S)[0]; S[on[Y[on] == 0]] = 1.; o[f's{j}'], o[f'y{j}'] = S.clip(0, 1), Y; print('title', j, [(a + int(i), int(Y[i]), round(float(S[i]), 3)) for i in on[:14]])
     np.savez_compressed(V.LF + '/sims/ci_titles.npz', **o)
+def corner(bg, ctx):
+    """the lower left of the room falls into the dark while a title is there (the room only, never him)"""
+    T = ctx['T']; e = ease((T - DARK[0]) / .5) * (T < DARK[1])
+    if e <= 0: return bg
+    h, w = bg.shape[:2]; k = (h, w)
+    if k not in _ti: x, y = np.meshgrid(np.linspace(0, 1, w, dtype=np.float32), np.linspace(0, 1, h, dtype=np.float32)); _ti[k] = (1 - .90 * np.clip((y - .80) / .09, 0, 1) ** 1.2 * np.clip((.72 - x) / .30, 0, 1))[..., None]
+    return (bg * (1 - e + e * _ti[k])).astype(np.uint8)
+M.HOOKS['room'].append(corner)
 _frame = V.frame
-def frame(im, m, T, K): return _frame(patch(im, V.srcf(T)), m, T, K)
+def frame(im, m, T, K): return _frame(im if im.shape[1] == SRC.W else patch(im, V.srcf(T)), m, T, K)
 V.frame = frame
 # ---------------------------------------------------------------- times, all from his words
 CUT = lambda phrase, after=0.: max(n0 / F for n0, *_ in V.R['seg'] if n0 / F <= at(phrase, 0, after) + .1)
@@ -176,6 +214,7 @@ def boss_of_boss(c, T):
 def no_answer(c, T):
     with W.on(c): boss_ink(c, 'ci_boss_b')
 
+DARK = (T_(1470), T_(1633) + 1 / F)                                         # while a title is burned in
 # ---------------------------------------------------------------- the studio: the camera stands still, so ink lives in plain picture units (1 unit = 200 px, middle of the frame = 0)
 def track(ids, T0, T1, sig=1.6):
     """the middle of these points of his real hand, frame by frame, gaps bridged, steadied -> fn(T) in room units"""

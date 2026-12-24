@@ -69,17 +69,12 @@ def deepness(X):
 def quiet(c, v, X, tone):
     """blocks behind his caption step back"""
     y = v.px(X[:, :2])[:, 1]; x = v.px(X[:, :2])[:, 0]; d = np.abs(y - V.capy(c.T)); return tone * (1 - .74 * np.clip((230 - d) / 120, 0, 1) * np.clip((960 - np.abs(x - 1080)) / 160, 0, 1))
-def ground_of(c, v, X, H, lies):
-    """dark mortar behind everything that lies still, from the floor up to its surface: the room never shows through a gap between two crooked blocks"""
-    i = np.flatnonzero(lies & np.isfinite(X[:, 0]))
-    if len(i) < 3: return
-    u = np.linspace(0, PW, 90); a = np.abs(X[i, 2] - np.pi * np.round(X[i, 2] / np.pi)); hx, hz = H[i, 0] * np.cos(a) + H[i, 1] * np.sin(a), H[i, 0] * np.sin(a) + H[i, 1] * np.cos(a); on = np.abs(u[:, None] - X[i, 0]) < hx; top = np.where(on, X[i, 1] + hz * np.where(a > .12, .35, 1.), -99.).max(1); top = np.where(top < -90, X[i, 1].min(), top) - .03; c.fill(v.px(np.r_[[(0, -16.)], np.c_[u, top], [(PW, -16.)]]), mix(CARD, RED, .045))
 def pile(c, v, m, t, only=None, w=6., lone=False):
     """all blocks at sim second t. lone = everybody lies still already and only the last one is on its way"""
     X, fly = m.blocks(t)
     if lone: i = m.order[-1]; Y, _ = m.blocks(max(t, .9)); Y[i] = X[i]; X, fly = Y, (np.arange(m.n) == i) & fly
     fly = fly | (X[:, 1] - m.T[-1][:, 1] - m.up > .10)                     # (it lies when it lies, not when it was due)
-    age = t - m.land; tone = np.where(fly, .74, np.interp(age, (0, .5), (1.05, 1.)) * deepness(X)); tone = quiet(c, v, X, tone); sz = np.where(fly, m.size(t), 1.)[:, None]; ground_of(c, v, X, m.H, ~fly); bricks(c, v, X, m.H * sz, tone if only is None else tone * only, w=w, inset=.018, apart=fly, mortar=True); return X
+    age = t - m.land; tone = np.where(fly, .74, np.interp(age, (0, .5), (1.05, 1.)) * deepness(X)); tone = quiet(c, v, X, tone); sz = np.where(fly, m.size(t), 1.)[:, None]; bed(c, v, X, m.H, ~fly, 0, PW); bricks(c, v, X, m.H * sz, tone if only is None else tone * only, w=w, inset=.018, apart=fly, mortar=True); return X
 # ---------------------------------------------------------------- 1  500 people have said no to me in a row, and back to the start
 RW0, RW1 = K1 * 0 + W_('Because') - .06, W_('people get') + .05              # the rewind
 def wind(T): """sim second shown at reel second T: the last block lands at .26, then everything runs backwards, slowly at first"""; return min(.9, T - .26) if T < RW0 else lerp(.9, -9.9, (lambda u: u * u * (3 - 2 * u) * .35 + .65 * u ** 1.7)(cl((T - RW0) / (RW1 - RW0))))
@@ -97,9 +92,10 @@ class No:
         t = max(0., T - s.T - STOP); return s.p[0] + s.v[0] * t, s.p[1] + s.v[1] * t - 16.5 * t * t, s.w * t, 1.
 STOP = .075
 def held(T, info): """hit stop: his clock stands still for two frames when it hits"""; t = info['hit'][0]; return T if T < t + .01 else max(t + .01, T - STOP)
-def duel(c, v, T, clip, info, no, col=WH):
-    P = clip(held(T, info)); shake = .03 * math.sin(T * 190) if info['hit'][0] <= T < info['hit'][0] + STOP else 0.; figure(c, v, P, HR, col, at=(0, shake)); q = no.at(T)
-    if q: bricks(c, v, A([[q[0], q[1], q[2]]]), A([no.size]) * q[3], A([1.]), w=8, inset=0.)
+def duel(c, v, T, clip, info, no, col=WH, drift=0.):
+    """one runner, one NO. drift = units per second he is thrown less far back (keeps him clear of the ledge)"""
+    P = clip(held(T, info)); shake = .03 * math.sin(T * 190) if info['hit'][0] <= T < info['hit'][0] + STOP else 0.; figure(c, v, P, HR, col, at=(drift * max(0., held(T, info) - info['hit'][0]), shake)); q = no.at(T)
+    if q: X = A([[q[0], q[1], q[2]]]); bricks(c, v, X, A([no.size]) * q[3], quiet(c, v, X, A([1.])), w=8, inset=0.)
     drops(c, v, no.p - (.2, 0), T - no.T)
 def drops(c, v, p, age, n=9, seed=0):
     """ink thrown off by a hit"""
@@ -247,7 +243,7 @@ def dips(T, X, m, feet):
     for x, z, w in feet:
         d = np.abs(X[:, 0] - x) / m.H[:, 0]; k = (X[:, 1] > -.5) * np.clip(1.5 - d, 0, 1) * w; X[:, 1] -= .030 * k; X[:, 2] -= .05 * k * np.sign(x - X[:, 0]) * np.clip(d, 0, 1)
     return X
-def road_ink(c, v, X, m, w=6., tone=1.): b = deepness(X) * tone; ground_of(c, v, X, m.H, np.ones(m.n, bool)); bricks(c, v, X, m.H, quiet(c, v, X, b), w=w, inset=.018, mortar=True)
+def road_ink(c, v, X, m, w=6., tone=1.): b = deepness(X) * tone; bed(c, v, X, m.H, np.ones(m.n, bool), 0, PW); bricks(c, v, X, m.H, quiet(c, v, X, b), w=w, inset=.018, mortar=True)
 @scene(K10, K11, fine=3)
 def testing_it(c, T):
     v = NEAR; m = money(); X, _ = m.blocks(1.5); P = testing(T); a, b, d = REJ; press = lambda t: ease((T - t) / .07) - .35 * ease((T - t - .07) / .2)
@@ -323,7 +319,7 @@ RUNQ, IQ = attempt(K4 - .20, hit=.24, seed=21); NOQ = No(IQ, v0=(-1.5, 1.9), spi
 @scene(K4, K5, fine=2)
 def most_men(c, T):
     v = QUIT; Q_ = quitters(); look = lambda P, k=.55, o=0.: act(P, T, tilt=((K4 - .1, -.26), (K4 + .20 + o * .5, -.26), (K4 + .62 + o * .5, k), (K4 + 1.3 + o, k)), eyz=((K4 - .1, .8), (K4 + .20 + o, .8), (K4 + .6 + o, -.9)), eyx=((K4, .9), (K4 + .5, .5)))
-    if T < K4 + 1.: duel(c, v, T, RUNQ, IQ, NOQ)                              # one more goes down, four heads go with him
+    if T < K4 + 1.: duel(c, v, T, RUNQ, IQ, NOQ, drift=1.)                              # one more goes down, four heads go with him
     ground(c, v)
     P = look(Q_['a'](T), .5, .1); u = ease((T - Q3 - .10) / .3); P[LEAN] += .20 * u; P[TILT] = lerp(P[TILT], .55, u); P[G.AL] *= 1 - .7 * u; P[G.AR] *= 1 - .7 * u; P[G.MOUTH] = -1. * u; figure(c, v, P, HR * .97, at=(0, 0), hair=2); tag(c, v, P, 3, T - Q3 + .02)
     P = look(Q_['b'](T), .5, .25); u = ease((T - Q4 - .55) / .34); s_ = sit(P[PX] - .02, 0., lean=.16, tilt=.62, al=2.2, bl=1.5, ar=1.95, br=1.7, lid=1.); w = max(0, T - Q4 - .89); s_[SQ] = 1 - .16 * math.exp(-w * 9) * (w > 0); P = blend(P, s_, u); figure(c, v, P, HR, mix(CARD, WH, 1 - .45 * ease((T - Q4 - 1.0) / .5)), hair=1); tag(c, v, P, 4, T - Q4 + .02, 1 - .45 * ease((T - Q4 - 1.0) / .5))
