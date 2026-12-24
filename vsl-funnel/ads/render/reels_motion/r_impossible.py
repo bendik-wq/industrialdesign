@@ -219,7 +219,7 @@ def shown(c, T):
     if not inhand: thing(c, T)
     if T > tM and not near(T):
         go = seg_(T, tUp - .05, tUp + .75); u = flow.land(T - tM, .55, .05); amaz = at('amazing') + .02; am = flow.land(T - amaz, .22, .16) if T > amaz else 0.; lean = seg_(T, at('and he goes') - .1, at('amazing') - .1); chk = seg_(T, at('check out') - .5, at('check out') - .05); six = at('six figures') - .1; sx = six < T < at('and he goes') - .25
-        h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
+        h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, CC2 + .02, CD + .02)])      # (he blinks exactly where the take jumps)
         look = (lerp(0, (h[0] + 1.1 * lean) / 6, chk), lerp(0., -.95, chk)); fr = seg_(T, at('100% vendor', after=20) - .1, at('100% vendor', after=20) + .35) * (1 - seg_(T, six - .2, six)); one = seg_(T, at('first ever') - .1, at('first ever') + .25) * (1 - fr); up = [-.22 * chk - .20 * fr + .90 * am, -.22 * chk + .55 * one - .20 * fr + .80 * am]; tl = [.05 + .22 * fr - .16 * am, .05 + .22 * fr - .10 * one - .16 * am]
         f0 = tr(-1.1 * lean - 10.5 * go, 2.25 + 7.5 * (1 - u) + .02 * math.sin(T * 1.3) - .35 * chk * (1 - am) - .60 * am, 1. + .05 * am, .10 * lean + .006 * math.sin(T * .9) + .055 * one * (1 - lean) - .03 * fr)
         mentor(c, f0, look, up, tl, open_=bl * (1 - .25 * fr) + .12 * am, pup=.46 - .10 * am, inside=figures(T) if sx else None, shine=am)
