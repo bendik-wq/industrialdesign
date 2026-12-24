@@ -330,12 +330,13 @@ def old_head(c, p, r, kind, a=0., look=(0., 0.), lid=0., smile=1., w=13, tie=Fal
         if kind == 1: c.path(P([(x - .24, .40 + (.05 if i else .12)), (x, .52), (x + .24, .40 + (.12 if i else .05))], 4), WH, w * 1.5, seed=534 + i)
     if kind in (0, 2): c.path(P([(-.08, .16), (0, .21), (.08, .16)], 3), WH, w * .6, seed=536)
 def heads_on(c, T, k, X, top, axes, S):
-    """each one falls out of the dark, lands, bounces once and sits"""
+    """each one comes over the edge of the picture in one low arc (under his words, over his real hair), lands, bounces once and sits"""
     R_ = .47 * S; seats = [(top + axes @ A(0, -.05, .56) * S, 0), (k.on(X, [(-.86, -.13)])[0] + A(0, 0, .43) * S, 1), (k.on(X, [(.86, -.13)])[0] + A(0, 0, .43) * S, 2)]; a0 = math.atan2(axes[0, 2], axes[2, 2])
     for i, (t, (q, kind)) in enumerate(zip(PLOP, seats)):
-        x = T - t
-        if x < -.42: continue
-        z = 15. * (x * x) + 2.2 * -x if x < 0 else .22 * abs(math.sin(9. * x)) * math.exp(-7 * x); sp = (0, 1.4, -1.4)[i] * max(0, -x); sq = .16 * math.exp(-11 * max(0, x)) * math.cos(20 * x) if x > 0 else 0.; blink = 1. if (T * .9 + i * .37) % 1 < .07 else 0.; old_head(c, q + A(sp, 0, z - .1 * sq), R_ * (1. - .12 * i * 0) * (.92 if i else 1.), kind, a0 + (.07 * math.sin(T * 2.1 + i * 2) if x > .4 else 0), look=(.25 * math.sin(T * 1.3 + i), -.6 if .3 < x < 1.6 else 0.), lid=blink)
+        x = T - t; far, high = ((-4.8, .95), (-3.9, .80), (6.6, 1.15))[i]
+        if x < -.46: continue
+        u = max(0., -x) / .46; z = 4 * high * u * (1 - u) + .25 * u if x < 0 else .22 * abs(math.sin(9. * x)) * math.exp(-7 * x); sq = .16 * math.exp(-11 * max(0, x)) * math.cos(20 * x) if x > 0 else 0.; blink = 1. if (T * .9 + i * .37) % 1 < .07 else 0.; go = -math.copysign(1, far) * (u > 0)
+        old_head(c, q + A(far * u, 0, z - .1 * sq), R_ * (.92 if i else 1.), kind, a0 + (.07 * math.sin(T * 2.1 + i * 2) if x > .4 else go * .5 * u), look=(.9 * go if u > 0 else .25 * math.sin(T * 1.3 + i), -.6 if .3 < x < 1.6 or u > 0 else 0.), lid=blink)
 def chute(c, T):
     k = C.take('ci_chute'); tie = mix(RED, GRN, ease((T - PLOP[0]) / .25)); q = k.draw(c, w=15, wire=False, tag='MANAGER' if T < PLOP[0] else None, tag_at=(.62, -1.62), tag_w=.62, tie=tie); X = k.at(T); H = man(T); on_hand = T < tJump; free = tJump <= T < tCatch; fall = ease((T - tNone) / .5) * (1 - ease((T - PLOP[0]) / .4)); x = T - tCatch
     kick = math.sin(T * 9.) * .85 * fall + .55 * math.exp(-1.6 * x) * math.sin(7 * x) if x > 0 else 0.; pk = (cl((T - at('money,') - .04) / .22), cl((T - at('savings,') - .04) / .22)); pk = tuple(p * (1 - ease((T - PLOP[0] - .3) / .3)) for p in pk); u = cl((T - tJump) / .52); ap = 1. if on_hand else 1 - ease((u - .55) / .4) if free else 0.
@@ -356,16 +357,16 @@ S4 = 2.5; tOne, tTwo, tMore, tBoil = at('own', after=52.), at('two', after=52.),
 QUIET = (118, 124, 124)
 def house(c, base, k, yaw, lit=0., p=1., quiet=False, tilt=0.):
     """a clinic standing on base (room point), k = size"""
-    B.draw(c, [B.item('clinic', pos=base, rot=(0, tilt, yaw), scale=k, p=p, col=QUIET if quiet else None, dim=.8 if quiet else 1., pc=dict(window=mix(WH, GRN, lit), door=mix(WH, GRN, lit)) if not quiet else {})], w=12, key=('h', round(float(base[0]), 3), quiet))
+    B.draw(c, [B.item('clinic', pos=base, rot=(0, tilt, yaw), scale=k, p=p, col=QUIET if quiet else None, dim=.8 if quiet else 1., pc=dict(window=mix(WH, GRN, lit), door=mix(WH, GRN, lit)) if not quiet else {})], w=15 if quiet else 20, key=('h', round(float(base[0]), 3), quiet))
 def steam(c, p, T, a):
     """something is cooking"""
     for i in range(3):
-        u = np.linspace(0, 1, 14); ph = (T * .55 + i / 3) % 1; z = [p + A((.20 * (i - 1) + .13 * math.sin(6.5 * v + T * 3 + i * 2) * (.3 + v)), 0, .15 + (ph * .35 + v * .85)) for v in u]; c.path(z, mix(CARD, WH, .75 * a * math.sin(math.pi * ph) ** .5), 9, seed=600 + i)
+        u = np.linspace(0, 1, 14); ph = (T * .55 + i / 3) % 1; z = [p + A((.20 * (i - 1) + .13 * math.sin(6.5 * v + T * 3 + i * 2) * (.3 + v)), 0, .12 + (ph * .16 + v * .42)) for v in u]; c.path(z, mix(CARD, WH, .75 * a * math.sin(math.pi * ph) ** .5), 9, seed=600 + i)
 def giant(c, T):
     k = C.take('ci_giant'); X = k.at(T); wr = k.ch('wr', T); G = k.G; S = k.S; q = k.draw(c, w=16, wire=False, tag=None, tie=GRN); O, R = q['neck'], q['axes']; a = math.atan2(R[0, 2], R[2, 2]); more = T - tMore
     x1, x2 = ease((T - tOne + .02) / .20), ease((T - tTwo + .02) / .20); lk = (-.7 if tOne - .1 < T < tTwo - .12 or tSmile[1] + .1 < T < tMore - .3 else .7 if tTwo - .1 < T < tTwo + .5 else .25, .9 if T > tMore - .25 else .15 if T < tTwo + .5 else -.7)
-    if more > -.36:
-        z = 15. * more ** 2 if more < 0 else .16 * abs(math.sin(9 * more)) * math.exp(-6 * more); h = O + R @ A(0, -.05, .56 + .50) * S + A(0, 0, z); house(c, h, .30, .35, quiet=True, tilt=.05 * math.sin(4 * T) * (more > .2)); more > 0 and steam(c, h + A(.18, -.1, 1.16), T, ease((T - tBoil + .25) / .4))
+    if more > -.22:                                                          # the next one draws itself on top of its head: not finished yet, and it steams
+        x3 = ease((more + .22) / .30); h = O + R @ A(0, -.05, 1.04) * S + A(0, 0, .14 * abs(math.sin(9 * max(0, more))) * math.exp(-6 * max(0, more))); house(c, h, .29 * (.6 + .4 * x3), .35, p=x3, quiet=True, tilt=.05 * math.sin(4 * T) * (more > .2)); more > 0 and steam(c, h + A(.16, -.1, 1.10), T, ease((T - tBoil + .25) / .4))
     old_head(c, O + R @ A(0, -.05, .56) * S, .47 * S, 0, a, look=lk, lid=1. if (T * .8) % 1 < .05 else 0., w=16)
     for g, x, yw, sd in ((0, x1, .38, -1), (1, x2, -.38, 1)):
         if x > .01: house(c, wr[g] + A(0, -.05, .16 * S), .50 * (.6 + .4 * x), yw, lit=ease((T - tSmile[0]) / .1), p=x)

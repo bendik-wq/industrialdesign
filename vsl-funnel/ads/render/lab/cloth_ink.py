@@ -202,7 +202,7 @@ class Act:
     """one performance. Times are reel seconds everywhere"""
     def __init__(s, G=None, S=1.2, hook=(0, 0, 0), stem=.62, g=22., feel=None, sub=36, at0=None):
         """S = world units per pattern unit (the solver itself always runs at 1.2, so a giant moves like a man, only bigger). hook = fn(T): world point of the top of the hook"""
-        G = G or garment(); hk = hook if callable(hook) else (lambda T, h=np.array(hook, float): h); s.k = S / 1.2; s.o = None if at0 is None else np.asarray(at0, float); s.G, s.S, s.W, s.hookw, s.stem, s.g, s.sub = G, 1.2, S, hk, stem, g, sub; s.rods = []; s.stands = None; s.fall = None; s.face = lambda T: 0.; s.roll = lambda T: 0.; s.sway = 1.; s.swivel = None; s.keys = {k: [] for k in REST}; s.feel = {**FEEL, **(feel or {})}; s.gone = {}; s.aim = {}; s.pins = []; s.wind = lambda T: (0., 0., 0.); s.gust = 0.; s.press = lambda T: 0.; s.thick = lambda T: 0.; s.air = lambda T: .55; s.grow = lambda T: (1., 1.); s.loose = lambda T: 0.; s.drag = .9; s.floor = -1e9; s.taps = []; s.kick = []
+        G = G or garment(); hk = hook if callable(hook) else (lambda T, h=np.array(hook, float): h); s.k = S / 1.2; s.o = None if at0 is None else np.asarray(at0, float); s.G, s.S, s.W, s.hookw, s.stem, s.g, s.sub = G, 1.2, S, hk, stem, g, sub; s.rods = []; s.stands = None; s.fall = None; s.face = lambda T: 0.; s.roll = lambda T: 0.; s.sway = 1.; s.swivel = None; s.keys = {k: [] for k in REST}; s.feel = {**FEEL, **(feel or {})}; s.gone = {}; s.aim = {}; s.pins = []; s.wind = lambda T: (0., 0., 0.); s.gust = 0.; s.press = lambda T: 0.; s.thick = lambda T: 0.; s.air = lambda T: .55; s.grow = lambda T: (1., 1.); s.loose = lambda T: 0.; s.drag = .9; s.floor = -1e9; s.damp = .15; s.taps = []; s.kick = []
     def hook(s, T): return s.inn(s.hookw(T))
     def inn(s, P): """world -> solver"""; return (np.asarray(P, float) - s.o) / s.k
     def stand(s, fn, drop=1e9, catch=None):
@@ -254,7 +254,7 @@ class Act:
                         if s.caught is None: s.caught = T
                         P[2] = to[2]; fell[1][2] = -fell[1][2] * .22 if fell[1][2] < -1.2 else 0.
                     H = P.copy()
-                H0 = H if H0 is None else H0; v1 = (H - H0) / dt; a = np.clip((v1 - vh) / dt, -220, 220) * (0. if own else s.sway); vh, H0 = v1, H; R0 = rotv((0, 0, 1), float(c['yaw']) + s.face(T)); al = R0.T @ a; ln, nd = float(c['lean']), float(c['nod']); z = .62 if own else .15 if s.fall or s.loose(T) > .5 else .42; stiff = 3.2 if own else 1.6 if not s.fall else 1.
+                H0 = H if H0 is None else H0; v1 = (H - H0) / dt; a = np.clip((v1 - vh) / dt, -220, 220) * (0. if own else s.sway); vh, H0 = v1, H; R0 = rotv((0, 0, 1), float(c['yaw']) + s.face(T)); al = R0.T @ a; ln, nd = float(c['lean']), float(c['nod']); z = .62 if own else s.damp if s.fall or s.loose(T) > .5 else .42; stiff = 3.2 if own else 1.6 if not s.fall else 1.
                 for kt, kv in s.kick:
                     if kt <= T < kt + dt * 1.01: om += np.asarray(kv, float)
                 om[0] += dt * (-w2 * stiff * (th[0] - ln) - 2 * z * math.sqrt(w2 * stiff) * om[0] - al[0] / (1.55 * S) * .8); om[1] += dt * (-w2 * stiff * (th[1] - nd) - 2 * z * math.sqrt(w2 * stiff) * om[1] + al[1] / (1.55 * S) * .8); th = th + dt * om; R = R0 @ rotv((0, 1, 0), -th[0] - s.roll(T)) @ rotv((1, 0, 0), th[1])

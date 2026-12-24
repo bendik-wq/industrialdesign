@@ -30,7 +30,7 @@ def boss_a(save=True, t1=None):
     a.pose(-9, to_l=1., to_r=1., nod=.26, lean=.05, breath=1.08, look=.42, chin=.42, shrug_r=.16, **UP)
     a.pose(1.12, d=.26, to_r=0., arm_r=(.74, -.34, -1.40), pole_r=(1., .05, .30), finger_r=0., wrist_r=.35, nod=.40, lean=.10, chin=.64, look=.46, shrug_r=.04)      # one cuff on the hip: it looks him up and down
     a.pose(1.50, d=.18, chin=.02).pose(1.84, d=.20, chin=.68)
-    n = w('new') - .10; a.pose(n, d=.24, to_l=0., arm_l=(-.05, -.50, -.34), pole_l=(-1., -.15, -.25), nod=.04, lean=0., look=0., chin=-.10, breath=1.28, shrug_l=.10, shrug_r=.06)      # the tie
+    n = w('new') - .10; H.append((1.78, -.34, .50)); H.append((w('at', after=3.2) + .06, .34, .34)); a.pose(n, d=.24, to_l=0., arm_l=(-.05, -.50, -.34), pole_l=(-1., -.15, -.25), nod=.04, lean=0., look=0., chin=-.10, breath=1.28, shrug_l=.10, shrug_r=.06)      # the tie
     for i in range(4): a.pose(n + .30 + .12 * i, d=.09, arm_l=(-.05 + (.07 if i % 2 else -.05), -.50, -.34 + (.03 if i % 2 else -.02)), tilt=.07 if i % 2 else -.06)
     a.pose(w('at', after=3.2) + .06, d=.30, to_l=1., to_r=1., wrist_r=0., nod=.24, lean=.04, tilt=0., chin=.26, look=.28, breath=1.05, shrug_l=.03, shrug_r=.03)
     m = w('It', after=4.) - .05; H.append((m, -.28, .40)); a.pose(m, d=.35, nod=.42, chin=.50, look=.36, tilt=.16)                          # gets comfortable
@@ -41,9 +41,9 @@ def boss_a(save=True, t1=None):
     f = w('uniform', nth=1) - .02; a.pose(f - .16, d=.10, breath=1.25, shrug_l=.16, shrug_r=.16).pose(f, 'fold', d=.26, to_l=0., to_r=0., nod=.02, lean=-.05, look=-.10, chin=-.06, tilt=0., breath=1.08)
     k = w('wore') - .04; [a.pose(k + .27 * i, d=.17, look=.46 if i % 2 else -.34, chin=.10) for i in range(4)]; a.pose(k + 1.08, d=.2, look=.30, chin=.18)
     return a.bake('ci_boss_a', 0, t1 or U.tB, save=save)
-def boss_b(save=True, t1=None):
+def boss_b(save=True, t1=None, t0=None, name='ci_boss_b'):
     """12 s to the stare: listens, stands to attention for the one above it, holds the target higher and higher, is asked, has no answer, is a shirt on a hanger"""
-    S = U.SB; w = at; H = Rise(1.52); back_ = [(U.tB - 9, -.9, .1), (w('CEO') + .10, -1.0, .30), (U.CEO[1] + .05, 1.7, .45), (U.tFace[1] - .9, -1.25, .2)]; root = lambda T: U.boss_x(T) + sum(k * ss((T - t) / d) for t, k, d in back_); a = C.Act(S=S, at0=U.pipe(-12.)); stand(a, S, root, H); on_pipe(a, root, U.tB, U.tS, S, until=w('answer.') + .3)
+    S = U.SB; w = at; H = Rise(1.52); back_ = [(U.tB - 9, -.9, .1), (w('CEO') + .10, -1.0, .30), (U.CEO[1] + .05, 1.7, .45), (U.tFace[1] - .9, -1.25, .2)]; root = lambda T: U.boss_x(T) + sum(k * ss((T - t) / d) for t, k, d in back_); a = C.Act(S=S, at0=U.pipe(-12.)); stand(a, S, root, H); on_pipe(a, root, U.tB, U.tS, S, until=w('answer.') + .5)
     grip = a.aim['l'], a.aim['r']; hold = lambda g: (lambda T: BO(T, g)); fr = {}
     def BO(T, g):                                                            # both cuffs carry the target
         yaw = U.lens_yaw(T); R = C.rotv((0, 0, 1), yaw); O = U.pipe(root(T)) + A(-np.sin(yaw), np.cos(yaw), 0) * .22 * S + A(0, 0, H(T) * S); return O + S * R @ (U.board(T) + A(g * .52, .02, -.06))
@@ -59,10 +59,12 @@ def boss_b(save=True, t1=None):
     q = U.tFace[1]; a.pose(q - .9, 'hips', d=.2, to_l=0., to_r=0., nod=.10, lean=.04, look=-.20, chin=-.12, breath=1.18, tilt=0., open=0., perk=0.); H.append((q - .9, .72, .2))
     a.pose(w('Why do') + .10, d=.16, look=.52, chin=.18)                                                                               # who, me?
     p = w('problem', nth=1) - .02; a.pose(p, d=.26, to_r=0., arm_r=(.86, -.42, .52), pole_r=(1., -.05, -.45), finger_r=1., wrist_r=0., breath=1.42, shrug_l=.12, shrug_r=.18, look=.40, chin=-.16, nod=-.02, lean=-.03)      # well!
-    z = end('with it?') - .06; H.append((z - .1, .10, .25)); a.pose(z, d=.12, open=1., perk=.45, breath=1.62)                                       # opens the collar to speak ...
-    a.pose(w("couldn't") + .02, d=.10, open=.12).pose(w('give') - .02, d=.09, open=.9).pose(w('me an') + .02, d=.10, open=.10, arm_r=(.80, -.40, .22)).pose(w('an answer') + .02, d=.09, open=.62, finger_r=.4)
-    o = w('answer.') + .05; H.append((o, -.62, .42)); a.pose(o, d=.20, open=0., perk=-.35, breath=.05, shrug_l=-.16, shrug_r=-.16, chin=.55, look=.12, nod=.16, lean=0., finger_r=0.); a.pose(o, d=.30, arm_r=(1.10, -.10, -1.9), arm_l=(-1.10, -.06, -1.9), pole_l=C.REST['pole_l'], pole_r=C.REST['pole_r'], wrist_l=0.); a.let_go(o, body=.05, arm_l=.24, arm_r=.30, sh_l=1e6, sh_r=1e6, neck=1e6)
-    d = o + .40; a.pose(d, d=.2, chin=.30, look=0., nod=0., shrug_l=-.05, shrug_r=-.05); a.stand(a.stands, drop=d, catch=U.pipe(U.pipe_at(d + .3, 505.)) + A(0, 0, U.PR)); a.kick = [(d + .30, (1.25, .25))]; a.thick = lambda T: 1.1 * ss((T - d - .30) / .3); a.air = lambda T: .55 - .43 * ss((T - o) / .3); return a.bake('ci_boss_b', U.tB, t1 or U.tS + .1, save=save)
+    z = end('with it?') - .06; H.append((z - .1, .10, .25)); a.pose(z, d=.12, open=.50, perk=.60, breath=1.52)                                      # opens the collar to speak ...
+    a.pose(w("couldn't") + .02, d=.10, open=.06).pose(w('give') - .02, d=.09, open=.46).pose(w('me an') + .02, d=.10, open=.04, arm_r=(.84, -.40, .26)).pose(w('an answer') + .02, d=.09, open=.34, finger_r=.5)
+    o = w('answer.') + .05                                                   # nothing. One thing after the other, so the outline stays a shirt: the collar falls, the arm swings out and down, the air goes, and only then it drops
+    a.pose(o, d=.16, open=0., perk=-.30, chin=.50, look=.10, nod=.14, lean=0., finger_r=0., shrug_l=.02, shrug_r=.02, wrist_l=0., wrist_r=0.); a.pose(o + .02, d=.15, arm_r=(1.52, -.14, -.62), pole_r=(.5, .1, .8)).pose(o + .17, d=.20, arm_r=(1.13, -.08, -1.96), pole_r=C.REST['pole_r']); a.pose(o + .06, d=.26, arm_l=(-1.13, -.08, -1.96), pole_l=C.REST['pole_l'])
+    a.pose(o + .10, d=.30, breath=.62, shrug_l=-.10, shrug_r=-.10).pose(o + .38, d=.26, breath=.12, chin=.30, look=0., nod=0.); H.append((o + .12, -.20, .45)); d = o + .48; a.damp = .30; a.let_go(o, body=.38, arm_l=.40, arm_r=.44, sh_l=1e6, sh_r=1e6, neck=1e6)
+    a.stand(a.stands, drop=d, catch=U.pipe(U.pipe_at(d + .3, 485.)) + A(0, 0, U.PR)); a.kick = [(d + .30, (.55, .12))]; a.thick = lambda T: 1.1 * ss((T - d - .30) / .3); a.air = lambda T: .55 - .43 * ss((T - o - .1) / .3); return a.bake(name, t0 or U.tB, t1 or U.tS + .1, save=save)
 def ceo(save=True):
     """the one above: comes up behind him, looks at what he is wearing, shrugs"""
     S = U.SB * 1.02; w = at; a0, a1 = U.CEO; cx = U.pipe_at; r_ = U._smooth(lambda t: U.pipe_at(t, 1500.), U.tB, U.tB + 7, .5); H = Rise(-1.7); H += [(a0, 3.62, .42), (a1, -3.7, .42)]; a = C.Act(S=S, at0=U.pipe(-6.)); stand(a, S, r_, H, back=.50); on_pipe(a, r_, U.tB + 1, a1 + .7, S, reach=(1.12, 1.12))
