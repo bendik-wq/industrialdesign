@@ -242,7 +242,7 @@ class Man:
         if paper and 'head' not in skip: B.fill(c, o['head'], a)
         for k in ('head', 'hair', 'mouth', 'eyeL', 'eyeR', 'browL', 'browR'):
             if k not in o or k in skip: continue
-            if k[:3] == 'eye' and p['lid'] < .5: B.put(c, m.st[k], o[k], w=max(p['eye'] * p['s'], p['eye'] * least * 1.15 / (8. * B.size(c.T) * .5)), **{**z, 'least': 0})
+            if k[:3] == 'eye' and p['lid'] < .5: B.put(c, m.st[k], o[k], w=max(p['eye'] * p['s'], p['eye'] * least * 1.75 / (8. * B.size(c.T) * .5)), **{**z, 'least': 0})
             elif k[:3] == 'eye' or k[:4] == 'brow': B.put(c, m.dash, o[k], w=th * .8, **z)
             else: B.put(c, m.st[k], o[k], w=th, **z)
         return o
