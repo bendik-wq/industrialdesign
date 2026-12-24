@@ -72,16 +72,20 @@ def naming(c, T): BILLY.draw(B, c, **a(T))
 # ================================================================ things he is surrounded by, all drawn with his own ink
 WRD = K.load(LF + '/room/words.npz') if os.path.exists(LF + '/room/words.npz') else {}
 RC, RR, H0, FT = A_((2066., 1096.)), 93., BILLY.H, BILLY.foot; HD = BILLY.hand; _rq = np.asarray(INK['ring'].c, float) - RC; _ra = np.degrees(np.arctan2(_rq[:, 1], _rq[:, 0])); _o = np.argsort(_ra); _rr = np.hypot(*_rq.T)[_o] / RR; _ra = _ra[_o]
+_ta = np.radians(np.arange(-58., -58. - 374., -2.)); _k = np.exp(-.5 * (np.arange(-60, 61) / 22.) ** 2); _k /= _k.sum(); _rqs = A_([(math.cos(q), math.sin(q)) for q in _ta]) * RR * A_([(np.interp((math.degrees(q) + np.arange(-60, 61) + 180) % 360 - 180, _ra, _rr, period=360) * _k).sum() for q in _ta])[:, None]      # the same ring for large sizes: closed, the wobble of a small circle would be a dent in a big one
 def rho(a, even=0.): """how far the ring is from its middle in direction a (degrees): he did not draw a perfect circle"""; return lerp(float(np.interp((a + 180) % 360 - 180, _ra, _rr, period=360)), 1., even)
 Rt = lambda a: A_([[math.cos(math.radians(a)), -math.sin(math.radians(a))], [math.sin(math.radians(a)), math.cos(math.radians(a))]])
 class Spin:
     """a wheel: (second, degrees a second), ... -> its angle, a pure function of time"""
     def __init__(s, *k): s.t, s.w = A_([a for a, _ in k], float), A_([b for _, b in k], float); s.a = np.r_[0, np.cumsum((s.w[1:] + s.w[:-1]) / 2 * np.diff(s.t))]
     def __call__(s, t): t = min(max(t, s.t[0]), s.t[-1]); i = min(len(s.t) - 2, int(np.searchsorted(s.t, t, 'right') - 1)); u = t - s.t[i]; g = (s.w[i + 1] - s.w[i]) / (s.t[i + 1] - s.t[i]); return float(s.a[i] + s.w[i] * u + g * u * u / 2)
-def ring(c, x, y, r, ang=0., even=0., ticks=1., a=1., w=1.):
-    q = _rq / RR; m = np.hypot(*q.T)[:, None]; q = q / m * lerp(m, 1., even); B.put(c, 'ring', q @ (Rt(ang) * r).T + (x, y), a=a, w=w)
+def ring(c, x, y, r, ang=0., even=0., ticks=1., a=1., w=1., feet_=True):
+    q = (_rq if r < 130 else _rqs) / RR; m = np.hypot(*q.T)[:, None]; q = q / m * lerp(m, 1., even); B.put(c, 'ring', q @ (Rt(ang) * r).T + (x, y), a=a, w=w)
     if ticks > 0:
-        for i in range(12): b = i * 30 + ang; k = r * rho(i * 30, even); d = A_((math.cos(math.radians(b)), math.sin(math.radians(b)))); B.put(c, 'small', A_((x, y)) + d * np.linspace(k * .93, k * (.93 - (.15 if i % 3 else .22) * ticks), 4)[:, None], w=.8 * w, a=a)
+        for i in range(12):
+            b = i * 30 + ang; v = min(1., max(0., (abs((b - 90 + 180) % 360 - 180) - 34) / 14.)) if feet_ else 1.; k = r * rho(i * 30, even)
+            if v <= 0: continue
+            d = A_((math.cos(math.radians(b)), math.sin(math.radians(b)))); B.put(c, 'small', A_((x, y)) + d * np.linspace(k * .93, k * (.93 - (.15 if i % 3 else .22) * ticks), 4)[:, None], w=.8 * w, a=a * v)
 _rk = A_([(0, 62, 0), (.10, 28, 0), (.20, -6, 0), (.30, -40, 0), (.38, -70, 0), (.48, -100, 46), (.58, -78, 88), (.68, -20, 92), (.78, 40, 74), (.88, 84, 36), (.95, 84, 8), (1., 62, 0)], float); _ru = np.linspace(0, 1, 240, endpoint=False); _rx, _ry = (np.interp(_ru, _rk[:, 0], _rk[:, i]) for i in (1, 2)); _g = np.exp(-.5 * (np.arange(-15, 16) / 5.) ** 2); _g /= _g.sum(); _rx, _ry = (np.convolve(np.r_[v[-15:], v, v[:15]], _g, 'valid') for v in (_rx, _ry))
 def step(q, v): return float(np.interp(q % 1 * 240, np.arange(241), np.r_[v, v[:1]]))
 def feet(s, L, R): return dict(flx=L[0] / s - FT['L'][0], fly=L[1] / s - FT['L'][1], frx=R[0] / s - FT['R'][0], fry=R[1] / s - FT['R'][1])
@@ -89,7 +93,7 @@ def hands(lx, ly, rx, ry): return dict(hlx=lx - HD['L'][0], hly=ly - HD['L'][1],
 def runner(ph, x, y, r, ang, s, lift=1., lean=13., tired=0., even=0., back=1.):
     """he runs at the bottom of the wheel; y = its middle, the ground is the ring itself, bumps included"""
     g0 = y + r * rho(90 - ang, even) * .97; ground = lambda fx: g0 - (r - math.sqrt(max(1., r * r - min(abs(fx), r * .95) ** 2))); hh = (138 - 14 * tired + 9 * math.cos(4 * pi * (ph - .30))) * s; hip = A_((x - 6 * s, g0 - hh)); F_ = []
-    for k in (0., .5): fx, fy = step(ph + k, _rx) * lift ** .5 * s, step(ph + k, _ry) * lift * s; F_.append((fx, ground(x - 6 * s + fx) - fy - hip[1]))
+    for k in (0., .5): fx, fy = step(ph + k, _rx) * lift ** .5 * s, step(ph + k, _ry) * lift * s; F_.append((fx, ground(fx - 6 * s) - fy - hip[1]))
     sw = math.sin(2 * pi * (ph + .06)); arm = lambda g: (lerp(-58, 66, g * .5 + .5), lerp(46, 6, g * .5 + .5) + 26 * tired); L, R_ = arm(-sw), arm(sw)
     return dict(x=hip[0] - H0[0], y=hip[1] - H0[1], s=s, ll=1.9, bl=.72, lean=lean + 3 * math.sin(4 * pi * ph) + 10 * tired, kl=-1, kr=-1, el=1, er=1, tilt=8 + 5 * math.sin(4 * pi * ph + 1.2) + 12 * tired, fx=.55, fy=.25 * tired, al=1., hx=-.5 - .3 * math.sin(4 * pi * ph + 2), hair=1.15, smile=.55 * (1 - tired), **feet(s, *F_), **hands(*L, *R_))
 def stand(x, ground, s, wide=34., **k): """on both feet""" ; d = dict(x=x - H0[0], y=ground - 148 * s - H0[1], s=s, ll=1.62, bl=.72, kl=1, kr=-1, **feet(s, (-wide * s, 148 * s), (wide * s, 148 * s)), **hands(-34, 92, 38, 92)); d.update(k); return d
@@ -104,11 +108,12 @@ def box(c, x=CN[0], y=CN[1], k=1., sq=0., a=1., fill=True):
     g = lambda q: (np.asarray(q, float) - CN) * (k * (1 + sq * .5), k * (1 - sq)) + (x, y + 120 * k * sq)
     if fill: B.fill(c, g(np.r_[INK['boxL'].c, INK['boxR'].c[::-1], INK['boxT'].c[::-1]]), a)
     for n in ('boxT', 'boxR', 'boxL', 'S', 'bar'): B.put(c, n, g(INK[n].c), a=a)
+STRIP = [INK['legR'].part(.22, .95), INK['bL'].part(.12, .75), INK['bar'].part(.12, .88), INK['small'].part(.16, .9), INK['legL'].part(.3, .92)]
 def tower(c, x, base, n, w=230., dy=19., part=1., seed=3, wide=1., a=1.):
     """n notes on top of each other seen from the edge: one line = one note of twenty"""
     g = np.random.default_rng(seed); j = g.uniform(-7, 7, (160, 2)); m = int(math.ceil(n))
     for i in range(m):
-        p = part if i == m - 1 else 1.; q = np.linspace(0, 1, 6)[:, None]; B.put(c, 'legR', A_((x - w / 2 + j[i, 0], base - i * dy + j[i, 1] * .3)) * (1 - q) + A_((x + w / 2 + j[i, 0], base - i * dy - j[i, 1] * .3)) * q, w=wide * (1. if i % 10 != 9 else 1.35), green=True, p1=p, a=a)
+        p = part if i == m - 1 else 1.; q = np.linspace(0, 1, 6)[:, None]; B.put(c, STRIP[(i * 7 + i // 5) % 5], A_((x - w / 2 + j[i, 0], base - i * dy + j[i, 1] * .3)) * (1 - q) + A_((x + w / 2 + j[i, 0], base - i * dy - j[i, 1] * .3)) * q, w=wide * (1. if i % 10 != 9 else 1.35), green=True, p1=p, a=a)
 WM = {k: np.asarray(INK[k].c, float).mean(0) for k in ('w1', 'w2', 'w3')}
 def waves(c, T, e=(1., 1., 1.), at_=None, k=1.):
     """the three wavy lines he drew for energy: e = how much is left in each"""
@@ -173,11 +178,11 @@ a.go(N(270), .4, 'io', fx=-.75, fy=1., tilt=-8, lean=-6, bend=-8, eye=1.); a.go(
 a.go(N(326), .35, 'io', fx=-.8, fy=1., tilt=-12, lean=-12, bend=-12, **hands(-70, 40, -8, 74)); a.go(N(374), .3, 'io', fx=-.7, fy=.9, tilt=-6, lean=-8, smile=.3); a.go(N(392), .25, 'io', fx=.7, fy=1., tilt=14, lean=6, bend=8, **hands(-62, 62, 66, 50))
 a.go(N(412), .2, 'out', fx=0., fy=0., tilt=0., lean=0, bend=0, smile=.9, mw=1.); a.go(N(414), .22, 'back', el=-1, er=1, al=1.15, **hands(-66, -52, 72, -54))      # energy? He has plenty
 @scene(S(57), CUT[460])
-def meeting(c, T): BILLY.draw(B, c, **touch(T, a(T)))
+def meeting(c, T): BILLY.draw(B, c, least=7.5 * ease((T - S(60)) / 1.2), **touch(T, a(T)))      # (no jump in weight when he is taken over)
 
 
 # ================================================================ 4  "to make the money": down his own line into the clock, and it turns
-P4 = CUT[460]; B.own('ring big small', P4, CUT[1204]); look(P4, 2200, 1020, 2.75); look(S(500), 2230, 1290, 2.2, 1.0); tL = S(471); tR = S(486)
+P4 = CUT[460]; B.own('ring big small', P4, CUT[1204]); look(P4, 2180, 1010, 3.1); look(S(500), 2230, 1290, 2.2, 1.0); tL = S(471); tR = S(486)
 sp4 = Spin((tL - .3, 0.), (tL, 0.), (tL + .1, 60.), (tL + .3, -40.), (tL + .5, 0.), (tR, 0.), (tR + .5, 150.), (S(560), 160.), (S(582), 265.), (CUT[633], 265.), (S(655), 185.), (S(690), 185.), (S(691), 185.))
 W4 = dict(x=RC[0], y=RC[1], r=RR, s=.36); aLq = np.asarray(INK['aL'].c, float)
 def in_wheel(T, ang, **k): return runner(ang / 75., W4['x'], W4['y'], W4['r'], ang, W4['s'], **k)
@@ -194,13 +199,13 @@ def machine(c, T):
     else:
         g = K.Act(**stand(RC[0], RC[1] + 88, .36, lid=0., smile=0.)); g.go(tL - 1, .01, 'lin', y=RC[1] + 88 - 60 * .36 - H0[1], bl=.5, lid=1, tilt=20, hair=.8, **feet(.36, (-22, 22), (22, 22))); g.go(tL + .16, .2, 'back', **stand(RC[0], RC[1] + 88, .36, lid=0., hair=1.1, tilt=0.)); g.go(tL + .3, .14, 'out', fx=-.8); g.go(tL + .42, .14, 'out', fx=.8); pose = g(T)
         k = ease((T - tR) / .25); pose = pose if k <= 0 else mixp(pose, in_wheel(T, ang, lift=ease((T - tR) / .6)), k)
-    if T > S(556): e = ease((T - S(556)) / .2); pose = dict(pose, fx=lerp(pose['fx'], 1., e), fy=lerp(pose['fy'], .75, e), eye=lerp(1., 1.5, e), smile=lerp(pose['smile'], 1., e), hair=lerp(pose['hair'], 1.6, e))      # a dollar sign
+    if T > S(556): e = ease((T - S(556)) / .2); pose = {**K.Man.REST, **pose}; pose = dict(pose, fx=lerp(pose['fx'], 1., e), fy=lerp(pose['fy'], .75, e), eye=lerp(1., 1.5, e), smile=lerp(pose['smile'], 1., e), hair=lerp(pose['hair'], 1.6, e))      # a dollar sign
     BILLY.draw(B, c, **pose)
 
 
 # ================================================================ 5  "you only have so much time": the giant pen takes the wheel. "so much energy": three lines, one after another
 P5 = CUT[633]; B.own('aL aR bL bR tip boxT boxR boxL S bar w1 w2 w3', P5, CUT[1204]); WA = np.load(LF + '/room/writing.npz')['a'].copy(); WA[1290 // 2:1540 // 2, 1640 // 2:2050 // 2] = 0; WA[1270 // 2:1540 // 2, 2550 // 2:3010 // 2] = 0; B.foreign(WA, 617, 1188)      # what he writes about money stays: twenty and a thousand an hour
-look(P5, 2230, 1290, 2.2); look(S(650), 2158, 1180, 3.0, .7); look(S(758), 2380, 1200, 2.6, .55)
+look(P5, 2230, 1290, 2.2); look(S(650), 2092, 1085, 3.7, .7); look(S(758), 2380, 1200, 2.6, .55)
 PEN = lambda f: float(np.interp(f, (692, 696, 700, 704, 708, 712), (0, -75, -135, -215, -315, -435)))      # how far the real pen has gone round the real clock
 tP = S(692); sp5 = Spin((S(712), -560.), (S(717), -210.), (S(724), 40.), (S(731), -26.), (S(739), 8.), (S(744), 0.), (S(747), 0.), (S(757), 165.), (S(809), 120.), (CUT[968], 150.)); A5 = sp4(tP)
 def wheel5(T): return sp4(T) if T < tP else A5 + (PEN(M.SRCF(T) + (T * F - round(T * F))) if T < S(712) else PEN(712) + sp5(T))
@@ -225,7 +230,7 @@ def limits(c, T):
 
 
 # ================================================================ 6  a toilet cleaner, a lawyer: one clock
-P6, P6b, P6c = CUT[841], CUT[968], CUT[1104]; look(P6, 2158, 1180, 3.0); look(S(866), 2070, 1235, 2.28, .7); look(P6b, 2560, 1080, S0); look(S(1130), 2265, 1080, S0, .55)
+P6, P6b, P6c = CUT[841], CUT[968], CUT[1104]; look(P6, 2092, 1085, 3.7); look(S(868), 2070, 1235, 2.28, .7); look(P6b, 2560, 1080, S0); look(S(1130), 2265, 1080, S0, .55)
 sp6 = Spin((P6, 160.), (CUT[1204], 172.)); TX, TB = 2705., 1288.; t20 = S(907)
 def tie(c, o, s, T, lag=0.):
     n, b = o['body'][-1], o['body'][len(o['body']) // 3]; d = (b - n) / (np.hypot(*(b - n)) + 1e-6); e = A_((-d[1], d[0])); sw = 14 * s * math.sin(T * 11) - 20 * s; q = [n, n + d * 20 * s + e * 13 * s, n + d * 92 * s + e * sw * .9, n + d * 112 * s + e * sw, n + d * 86 * s + e * (sw - 17 * s), n + d * 20 * s - e * 11 * s, n]; q = A_(q); B.fill(c, q); B.put(c, 'legR', K.resample(q, 2.), w=.8)
@@ -259,7 +264,7 @@ def lid(f, x):
     i = int(np.clip(round(f) - 1204, 1, len(CAP['y']) - 2)); q = [np.interp(x, CAP['x'], r) for r in CAP['y'][i - 1:i + 2]]; q = [v for v in q if np.isfinite(v) and 1050 < v < 1500]; return float(np.median(q)) if q else np.nan
 @scene(P7, CUT[1577])
 def capped(c, T):
-    f = M.SRCF(T); x = 2205.; s = .74; grow = ease((T - P7) / (S(1254) - P7)); top = lerp(2420., 1500., grow); l = lid(f, x - 10); n = int((2160 - top) / 19) + 2; tower(c, x, top + (n - 1) * 19, n); full = 402 * s; y0 = top - full; press = max(0., min((l if np.isfinite(l) and f > 1256 else -1e9) - y0 + 10, full * .62)); k = press / full
+    f = M.SRCF(T); x = 2205.; s = .84; grow = ease((T - P7) / (S(1254) - P7)); top = lerp(2460., 1545., grow); l = lid(f, x - 10); n = int((2160 - top) / 19) + 2; tower(c, x, top + (n - 1) * 19, n); full = 402 * s; y0 = top - full; press = max(0., min((l if np.isfinite(l) and f > 1256 else -1e9) - y0 + 10, full * .62)); k = press / full
     st = stand(x, top - 6, s, 30, fx=0., smile=.9 * (1 - ease((T - S(1240)) / .3)), **hands(-70, -70 - 30 * abs(math.sin(T * 6)), 74, -70 - 30 * abs(math.sin(T * 6 + 1)))); st.update(fy=-.8 * ease((T - S(1236)) / .25), mo=.7 * ease((T - S(1246)) / .15) * (1 - ease((T - S(1262)) / .2)), eye=1.2)
     if k > 0: st.update(y=st['y'] + press * .55, bl=.72 * (1 - .55 * k), sy=1 - .28 * k, sx=1 + .12 * k, tilt=10 * math.sin(T * 7), brow=1, ba=18, smile=-.7, mo=0., lid=1. if k > .45 else 0., **feet(s, (-30 * s - 26 * k, 148 * s - press * .55), (30 * s + 26 * k, 148 * s - press * .55)), **hands(-62, -112 * (1 - .4 * k), 66, -112 * (1 - .4 * k)))
     o = BILLY.draw(B, c, **st); tie(c, o, s, T); k > .1 and drops(c, T, o['head'].mean(0), s, 7., -1); k > .1 and drops(c, T + .07, o['head'].mean(0), s, 7., 1)
@@ -267,76 +272,92 @@ def capped(c, T):
 
 # ================================================================ 8  you stop, it stops
 P8, F8, P8b, P9, P10 = CUT[1577], S(1625), S(1683), CUT[1832], CUT[1924]; B.foreign(np.load(LF + '/room/writing.npz')['c'], 1570, 1816); B.foreign(np.load(LF + '/room/writing.npz')['d'], 1816, 2132)
-look(P8, 2560, 1010, 2.1); look(F8, 1580, 1080, S0); look(P8b, 2560, 1010, 2.1); W8 = dict(x=2620., y=640., r=205., s=.72); BX = (2620., 1330.); WV = (2935., 660.)
-tStop = S(1692); sp8 = Spin((P8 - 1, 200.), (tStop, 190.), (tStop + 1.1, 34.), (tStop + 1.7, 0.), (tStop + 2.05, -20.), (tStop + 2.5, 0.), (99., 0.))
+look(P8, 2600, 990, 2.1); look(F8, 1580, 1080, S0); look(P8b, 2600, 575, 3.05); look(P9, 2640, 1081, 2.3); look(S(1884), 2605, 660, 3.4, .8); look(P10, 2597, 682, 3.7); look(S(2024), 2480, 1064, 2.2, .8)
+W8 = dict(x=2590., y=640., r=235., s=.82); BX = (2590., 1330.); WV = (2932., 650.)
+tStop = S(1692); sp8 = Spin((P8 - 1, 195.), (tStop, 185.), (tStop + .9, 40.), (tStop + 1.4, 0.), (tStop + 1.75, -20.), (tStop + 2.2, 0.), (99., 0.))
 def conn(k):
     """the two lines from time and energy to the money in the big drawing"""
-    return K.resample(K.smooth(K.resample(A_([(2585., 862.), (2578., 960.), (2590., 1060.), (2604., 1150.)]), 4.), 6), 2.) if k == 'bL' else K.resample(K.smooth(K.resample(A_([(2925., 800.), (2900., 930.), (2810., 1050.), (2706., 1160.)]), 4.), 8), 2.)
-def big_machine(c, T, ang, on=1., e=(1., 1., 1.), box_=True, sq=0., cut_=0.):
-    ring(c, W8['x'], W8['y'], W8['r'], ang, .45); waves(c, T, e, WV, 1.1); [line(c, k, T=T, on=on, path=conn(k)) for k in ('bL', 'bR')] if cut_ <= 0 else None; box_ and box(c, *BX, 1., sq)
+    q = A_([(2556., 892.), (2550., 980.), (2560., 1070.), (2574., 1155.)]) if k == 'bL' else A_([(2915., 790.), (2890., 925.), (2795., 1050.), (2686., 1165.)]); return K.resample(K.smooth(K.resample(q, 4.), 6), 2.)
+def big_machine(c, T, ang, e=(1., 1., 1.), sq=0.): ring(c, W8['x'], W8['y'], W8['r'], ang, .45); waves(c, T, e, WV, 1.1); [B.put(c, k, conn(k)) for k in ('bL', 'bR')]; box(c, *BX, 1., sq)
 def out_note(c, e, dy=0.): note(c, BX[0] + 60 + 235 * e, BX[1] + 14 + dy, .74, 0., 1., .05 * e) if e > 0 else None
+def sitting(x, y, r, s): return dict(x=x - 34 - H0[0], y=y + r * .97 - 12 * s - H0[1], lean=-10, bend=12, tilt=20, **feet(s, (108 * s, -22 * s), (132 * s, -40 * s)), kl=-1, kr=-1, **hands(-66, 84, 62, 60))
+def lying(x, y, r, s): return dict(x=x - 104 - H0[0], y=y + r * .78 - H0[1], lean=72, bend=16, tilt=-44, bl=.72, smile=.25, mw=.8, fx=.1, fy=.3, kl=-1, kr=-1, **feet(s, (-84, -76), (-68, -56)), **hands(-34, 26, 44, 6))
+SLOT = dict(fx=.75, fy=.95, tilt=20)                                         # his face when he looks at the slot
 @scene(P8, CUT[2148])
 def stops(c, T):
     if F8 <= T < P8b - 1e-3: return
-    x, y, r, s = (W8[k] for k in 'xyrs'); ang = sp8(T); k = ease((T - tStop) / 1.3); hang = (T * 1.25) % 1; tB = S(1862); e = .55 + .02 * math.sin(T * 3); e = e if T < tB else .55 * (1 - ease((T - tB - .05) / .5)) + .10 * math.sin(pi * cl((T - tB + .22) / .27)); e = lerp(ease(cl(hang * 1.6)), e, ease((T - tStop - .1) / .4)) if T < tStop + .6 else e; out_note(c, e)
-    big_machine(c, T, ang, on=1 - ease((T - tStop) / .8), e=[1 - ease((T - tStop - .3 - .28 * i) / .3) * .92 for i in range(3)]); run = runner(ang / 71., x, y, r, ang, s, even=.45, tired=.35 + .3 * k, lift=1 - .75 * k); e8 = ease((T - S(1686)) / .16); run.update(fx=lerp(run['fx'], -.9, e8), fy=lerp(run['fy'], -.5, e8), eye=lerp(1., 1.4, e8)) if e8 > 0 else None      # did he say stop?
-    g = K.Act(**dict(stand(x, y + r * .96, s, smile=0., fx=.4, fy=.4, tilt=12, lean=10), **hands(-30, 84, 44, 84))); g.go(S(1750), .45, 'io', x=x - 34 - H0[0], y=y + r * .97 - 12 * s - H0[1], lean=-10, bend=12, tilt=22, fx=.5, fy=.7, **feet(s, (108 * s, -22 * s), (132 * s, -40 * s)), kl=-1, kr=-1, **hands(-66, 84, 34, 92)); g.go(P9 + .1, .3, 'io', fx=.7, fy=.95, tilt=16); g.go(tB - .12, .2, 'io', eye=1.3, lean=4); g.go(S(1885), .3, 'io', fx=0., fy=0., tilt=2, eye=1., lean=-4); g.go(P10 + .1, .3, 'io', fx=-.7, fy=.2)
-    g.go(S(1950), .25, 'back', ny=8, tilt=8, fx=0., fy=0., **hands(-92, -18, 96, -22)); g.go(S(1972), .35, 'io', ny=0, **hands(-66, 84, 34, 92)); g.go(S(1996), .3, 'io', mo=1., lid=1, tilt=-14, **hands(-30, -96, 96, -84)); g.go(S(2012), .4, 'io', mo=0., tilt=24, **hands(-66, 84, 34, 92)); zz = S(2024); g.go(zz, .55, 'io', x=x - 96 - H0[0], y=y + r * .80 - H0[1], rot=0., lean=72, bend=16, tilt=-44, bl=.72, smile=.25, mw=.8, fx=.1, fy=.3, kl=-1, kr=-1, **feet(s, (-58 * s, -74 * s), (-22 * s, -66 * s)), **hands(30, 64, 74, 44))
-    pose = run if T < tStop + 1. else mixp(run, g(T), ease((T - tStop - 1.) / .5)); br = math.sin(2 * pi * T / 2.6) if T > zz + .5 else 0.; pose = {**K.Man.REST, **pose}; pose.update(bl=pose['bl'] * (1 + .03 * br), ny=pose['ny'] - 3 * br); o = BILLY.draw(B, c, **pose); T < tStop and drops(c, T, o['head'].mean(0), s, 7.)
+    x, y, r, s = (W8[k] for k in 'xyrs'); ang = sp8(T); k = ease((T - tStop) / 1.1); hang = (T * 1.25) % 1; tB = S(1862); e = .55 + .02 * math.sin(T * 3); e = e if T < tB else .55 * (1 - ease((T - tB - .05) / .5)) + .10 * math.sin(pi * cl((T - tB + .22) / .27)); e = lerp(ease(cl(hang * 1.6)), e, ease((T - tStop - .1) / .4)) if T < tStop + .6 else e; out_note(c, max(0., e) if T < tB + .5 else 0.)
+    big_machine(c, T, ang, e=[1 - ease((T - tStop - .3 - .28 * i) / .3) * .92 for i in range(3)]); run = runner(ang / 71., x, y, r, ang, s, even=.45, tired=.35 + .3 * k, lift=1 - .75 * k); e8 = ease((T - S(1686)) / .16)
+    if e8 > 0: run.update(fx=lerp(run['fx'], -.9, e8), fy=lerp(run['fy'], -.5, e8), eye=lerp(1., 1.4, e8))      # did he say stop?
+    g = K.Act(**dict(stand(x, y + r * .96, s, smile=0., mw=.8, fx=.4, fy=.4, tilt=12, lean=10), **hands(-30, 84, 44, 84))); g.go(S(1732), .25, 'io', fx=0., fy=0., lean=2, tilt=4); g.go(S(1754), .45, 'io', **sitting(x, y, r, s), fx=.3, fy=.6); g.go(S(1796), .3, 'io', **SLOT); g.go(tB - .10, .12, 'out', eye=1.5, lean=-2); g.go(tB + .7, .4, 'io', eye=1.)
+    g.go(S(1933), .30, 'io', fx=0., fy=.05, tilt=3); g.go(S(1950), .07, lid=1); g.go(S(1953), .07, lid=0); g.go(S(1970), .30, 'io', **SLOT); g.go(S(1984), .2, 'io', ny=5, lean=-6, smile=-.35)      # the slot. Us. The slot
+    g.go(S(1997), .16, 'snap', mo=1.); g.go(S(1997), .28, 'io', mw=1.35, lid=1, fx=0., fy=-.3, tilt=-16, smile=0., ny=0, **hands(-92, -72, 96, -80)); g.go(S(2011), .12, 'snap', mo=0.); g.go(S(2011), .3, 'io', mw=.8, tilt=18, fy=.4, **hands(-66, 84, 62, 60)); zz = S(2018); g.go(zz, .55, 'io', **lying(x, y, r, s))
+    pose = run if T < tStop + .8 else mixp(run, g(T), ease((T - tStop - .8) / .45)); br = math.sin(2 * pi * T / 2.6) if T > zz + .5 else 0.; pose = {**K.Man.REST, **pose}; pose.update(bl=pose['bl'] * (1 + .03 * br), ny=pose['ny'] - 3 * br); o = BILLY.draw(B, c, **pose)
+    if T < tStop: drops(c, T, o['head'].mean(0), s, 7.)
     if T > S(2094): q = WRD['zzz']; B.put(c, q, q.c + (0, 4 * br))
 NIGHT.append((S(2088), CUT[2422]))
 
 
 # ================================================================ 9  "eliminate the connection": he does it himself, with the real eraser, in the dark
-P11, P12, P13 = CUT[2148], CUT[2422], CUT[2560]; B.foreign(np.load(LF + '/room/writing.npz')['e'], 2132, 2406); look(P11, 2500, 1080, S0)
-E0, E1, E2 = A_((2790., 2040.)), A_((2960., 1010.)), A_((2500., 1010.)); tG, tU, tW, tX, tI = S(2184), S(2196), S(2258), S(2300), S(2349)
+P11, P12, P13 = CUT[2148], CUT[2422], CUT[2560]; B.foreign(np.load(LF + '/room/writing.npz')['e'], 2132, 2420)
+E0, EM, E1, E2 = A_((2790., 2040.)), A_((2352., 1540.)), A_((2432., 1020.)), A_((2985., 1020.)); tG, tU, tW, tX, tI = S(2192), S(2202), S(2258), S(2300), S(2349); tE = S(2160)
+look(P11, 2590, 622, 3.3); look(S(2174), 2560, 1300, S0, .45); look(S(2196), 2560, 1480, 2.15, .4); look(S(2214), 2625, 1040, 2.2, 1.3)
 def er(T):
-    """the eraser: where, turned how far"""
+    """the eraser: where, turned how far. He gets it up in four pushes"""
     if T < tU: return E0 + (0, 3 * math.sin(T * 60) * ease((T - tG) / .2)), -38. * (1 - .2 * ease((T - tG) / .3))
-    u = (T - tU) / (tW - .12 - tU); n = 4; st_ = min(n, math.floor(cl(u) * n) + ease(min(1, (cl(u) * n % 1) * 1.7))) / n if u < 1 else 1.; p = E0 + (E1 - E0) * st_; a_ = lerp(-30., -84., ease(cl(u) * 1.2))
-    if T >= tW:
-        v = (T - tW) / (tX - tW); w = ease(v) if v < 1 else 1.; p = E1 + (E2 - E1) * w + (0, 46 * math.sin(w * 5 * pi) * (v < 1)); a_ = -84 + 9 * math.sin(w * 5 * pi)
+    u = (T - tU) / (tW - .12 - tU); n = 4; st_ = min(n, math.floor(cl(u) * n) + ease(min(1, (cl(u) * n % 1) * 1.7))) / n if u < 1 else 1.; p = (1 - st_) ** 2 * E0 + 2 * st_ * (1 - st_) * (2 * EM - (E0 + E1) / 2) + st_ ** 2 * E1; a_ = lerp(-30., -84., ease(cl(u) * 1.2))
+    if T >= tW: v = (T - tW) / (tX - tW); w = ease(v) if v < 1 else 1.; p = E1 + (E2 - E1) * w + (0, 46 * math.sin(w * 5 * pi) * (v < 1)); a_ = -84 + 9 * math.sin(w * 5 * pi)
     return p, a_
 @scene(P11, P12)
 def cut_it(c, T):
     x, y, r, s = (W8[k] for k in 'xyrs'); p, an = er(T); gone = T > tX; q = .10
-    slots = [(T - t0) for t0 in (tI, tI + .8, tI + 1.45)]; out_note(c, 0)
-    for i, t in enumerate(slots):
+    for t0 in (tI, tI + .8, tI + 1.45):
+        t = T - t0
         if t > 0: e = back(t / .45, 1.2) * .62 + ease((t - .6) / .25) * .5; z = max(0., t - .85); z < 1.4 and note(c, BX[0] + 60 + 235 * e + 40 * z, BX[1] + 14 + 380 * z ** 1.5, .74, 18 * math.sin(z * 5), 1., .06)
-    ring(c, x, y, r, 0., .45); waves(c, T, (.08, .08, .08), WV, 1.1); jig = .06 * math.sin(T * 40) * (tI - .35 < T < tI + .1); box(c, *BX, 1., jig)
+    ring(c, x, y, r, 0., .45, feet_=T < tE + .6); waves(c, T, (.08, .08, .08), WV, 1.1); box(c, *BX, 1., .06 * math.sin(T * 40) * (tI - .35 < T < tI + .1))
     for k in ('bL', 'bR'):                                                   # what the felt has passed is gone, a breath of it stays
         l = conn(k)
-        if T < tW: B.put(c, 'bL' if k == 'bL' else 'bR', l)
+        if T < tW: B.put(c, k, l)
         else:
-            keep = l[:, 0] < p[0] - 40; w = np.nonzero(keep)[0]; B.put(c, k, l, a=q)
+            w = np.nonzero(l[:, 0] > p[0] + 40)[0]; B.put(c, k, l, a=q)
             if len(w) > 3 and not gone: B.put(c, k, l[w[0]:w[-1] + 1], a=1. - q)
-    tE = S(2160); g0 = dict(s=s, ll=1.62, lid=1, x=x - 96 - H0[0], y=y + r * .80 - H0[1], lean=72, bend=16, tilt=-44, bl=.72, smile=.25, mw=.8, fx=.1, fy=.3, kl=-1, kr=-1, **feet(s, (-58 * s, -74 * s), (-22 * s, -66 * s)), **hands(30, 64, 74, 44))
-    if T < tG: g = K.Act(**g0); g.go(tE, .08, lid=0, eye=1.2); g.go(tE + .45, .3, 'io', **stand(x, y + r * .96, s, fx=.6, fy=.8, smile=.3, lid=0)); g.go(tE + .75, max(.1, tG - tE - .8), 'io', x=E0[0] - 150 - H0[0], y=E0[1] - 148 * s + 60 - H0[1]); pose = g(T); sw = math.sin((T - tE) * 24) * cl((T - tE - .75) / .1); T > tE + .75 and pose.update(**feet(s, (-34 * s + 46 * s * sw, 148 * s - 30 * s * max(0, sw)), (34 * s - 46 * s * sw, 148 * s - 30 * s * max(0, -sw))))
+    if T < tG:
+        g = K.Act(s=s, ll=1.62, lid=1, **lying(x, y, r, s)); g.go(tE, .08, lid=0, eye=1.2); g.go(tE + .3, .26, 'io', **stand(x, y + r * .96, s, fx=.6, fy=.8, smile=.3, lid=0, tilt=8, lean=0, bend=0)); g.go(tE + .56, max(.1, tG - tE - .6), 'io', x=E0[0] - 170 - H0[0], y=E0[1] - 148 * s + 60 - H0[1]); pose = g(T); sw = math.sin((T - tE) * 26) * cl((T - tE - .56) / .1); T > tE + .56 and pose.update(**feet(s, (-34 * s + 50 * s * sw, 148 * s - 34 * s * max(0, sw)), (34 * s - 50 * s * sw, 148 * s - 34 * s * max(0, -sw))))
     else:
-        if T < tW: h = p + (-150 * s, 120 * s + 40); lean = 30 + 12 * math.sin(T * 9)
+        if T < tW: q_ = ease((T - tU) / .5) * (1 - ease((T - tW + .22) / .22)); h = p + (lerp(-205 * s, -40 * s, q_), lerp(60 * s, 395 * s, q_)); lean = lerp(24, 4, q_) + 7 * math.sin(T * 9)
         elif not gone: h = p + (-190 * s, 80 * s); lean = -18 + 10 * math.sin(T * 14)
-        else: h = p + (-205 * s, 60 * s); lean = lerp(-18, 12, ease((T - tX) / .4))
-        ph = T * 2.2 * (T < tX); f1, f2 = math.sin(2 * pi * ph) * 40 * s, -math.sin(2 * pi * ph) * 40 * s; pose = dict(x=h[0] - H0[0], y=h[1] - H0[1], s=s, ll=1.62, bl=.72, lean=lean, kl=1, kr=-1, fx=.7, fy=-.2, smile=.2, tilt=0, **feet(s, (-40 * s + f1, 146 * s), (40 * s + f2, 146 * s))); o = BILLY.curves(**pose); sh = o['armL'][0]; t1, t2 = p + Rt(an) @ (-60, 0), p + Rt(an) @ (40, 0); v1, v2 = (t1 - sh) / s, (t2 - sh) / s; pose.update(al=max(1., np.hypot(*v1) / BILLY.la['L'] * 1.05), **hands(*v1, *v2)) if not gone else pose.update(**hands(-40, 88, *(v2 * min(1., 125 / np.hypot(*v2)))))
-        if gone: a9 = K.Act(fx=.7, fy=.6, lid=0., tilt=8., smile=.1, hair=1., eye=1., ny=0.); a9.go(S(2312), .06, lid=1); a9.go(S(2315), .06, lid=0); a9.go(S(2322), .2, 'io', fx=0., fy=0.); a9.go(S(2338), .2, 'io', fx=.6, fy=.8); a9.go(tI + .12, .08, 'snap', hair=2., eye=1.5, ny=-14); a9.go(tI + .32, .3, 'io', hair=1.1, eye=1.15, ny=0.); a9.go(S(2374), .18, 'out', fx=0., fy=0., tilt=0.); a9.go(S(2386), .3, 'io', smile=1.); pose.update(a9(T))
+        else: h = p + (-196 * s, 60 * s); lean = lerp(-18, 12, ease((T - tX) / .4))
+        ph = T * 2.2 * (T < tX); f1, f2 = math.sin(2 * pi * ph) * 40 * s, -math.sin(2 * pi * ph) * 40 * s; pose = dict(x=h[0] - H0[0], y=h[1] - H0[1], s=s, ll=1.62, bl=.72, lean=lean, kl=1, kr=-1, fx=.7 * (1 - .6 * (T < tW)), fy=-.2 - .5 * (T < tW), smile=.2, mw=.8, tilt=0, **feet(s, (-40 * s + f1, 146 * s), (40 * s + f2, 146 * s))); o = BILLY.curves(**pose); sh = o['armL'][0]; q_ = q_ if T < tW else 0.; t1, t2 = p + Rt(an) @ (lerp(-60, -116, q_), lerp(0, -30, q_)), p + Rt(an) @ (lerp(40, -116, q_), lerp(0, 34, q_)); v1, v2 = (t1 - sh) / s, (t2 - sh) / s
+        if not gone: pose.update(all=max(1., np.hypot(*v1) / BILLY.la['L'] * 1.05), alr=max(1., np.hypot(*v2) / BILLY.la['R'] * 1.05), **hands(*v1, *v2))
+        else:                                                                # done. Nothing. And then
+            pose.update(alr=max(1., np.hypot(*v2) / BILLY.la['R'] * 1.05), **hands(-40, 88, *v2)); a9 = K.Act(fx=.7, fy=.6, lid=0., tilt=8., smile=.1, hair=1., eye=1., ny=0.); a9.go(S(2312), .06, lid=1); a9.go(S(2315), .06, lid=0); a9.go(S(2322), .2, 'io', fx=0., fy=0.); a9.go(S(2338), .2, 'io', fx=.6, fy=.9); a9.go(tI + .12, .08, 'snap', hair=2., eye=1.5, ny=-14); a9.go(tI + .32, .3, 'io', hair=1.1, eye=1.15, ny=0.); a9.go(S(2374), .18, 'out', fx=0., fy=0., tilt=0.); a9.go(S(2386), .3, 'io', smile=1.); pose.update(a9(T))
     B.thing(c, 'eraser', *p, an, 1.05); BILLY.draw(B, c, **pose)
 
 
-# ================================================================ 10  graduate: nobody pushes the notes any more, and they lift him to the real edge of the board
-W_ = np.load(LF + '/room/writing.npz'); hm = np.zeros_like(W_['g']); hm[372 // 2:566 // 2, 2070 // 2:2556 // 2] = 255; B.foreign(np.minimum(W_['g'], 255 - hm), 2406, 2543); hm[566 // 2:800 // 2, 2064 // 2:2440 // 2] = 255; B.foreign(np.minimum(np.maximum(W_['g'], W_['h']), 255 - hm), 2544, 2653)
-RAIL = np.load(LF + '/room/rail.npy') if os.path.exists(LF + '/room/rail.npy') else np.zeros(3840); look(P12, 2500, 1080, S0); look(S(2478), 2500, 620, S0, 1.5); look(P13, 2500, 470, S0)
-def hat(c, o, s, p, low=0.):
-    """a straw hat: a brim and a crown"""
-    hd = o['head']; m = hd.mean(0); ax, ay = BILLY.ax, BILLY.ay; t = m - ay * (52 - 40 * low) * s; q = lambda *v: A_([t + ax * a_ * s + ay * b_ * s for a_, b_ in v]); cr = q((-52, 0), (-46, -46), (-20, -62), (20, -62), (46, -46), (52, 0)); br = q((-118, 8), (-60, -2), (0, 6), (60, -2), (118, 8)); f = lambda v: K.resample(K.smooth(K.resample(v, 3.), 3), 3.); cr, br = f(cr), f(br); cr, br = cr + (0, p), br + (0, p); B.fill(c, np.r_[cr, br[::-1]]); B.put(c, 'boxL', cr, w=.9); B.put(c, 'boxL', br, w=1.)
+# ================================================================ 10  graduate: nobody pushes the notes any more, and they lift him to the real edge of the board and past it
+W_ = np.load(LF + '/room/writing.npz'); hm = np.zeros_like(W_['g']); hm[372 // 2:566 // 2, 2070 // 2:2556 // 2] = 255; B.foreign(np.minimum(W_['g'], 255 - hm), 2406, 2543); hm = hm.copy(); hm[566 // 2:800 // 2, 2064 // 2:2440 // 2] = 255; B.foreign(np.minimum(np.maximum(W_['g'], W_['h']), 255 - hm), 2544, 2653)
+RAIL = np.load(LF + '/room/rail.npy') if os.path.exists(LF + '/room/rail.npy') else np.zeros(3840); X10, YT0, YT1 = 2745., 1600., 150.; tR, tO = S(2468), at('owner')
+def lift(T): return ease((T - tR) / (S(2526) - tR))
+def ytop(T): return lerp(YT0, YT1, lift(T)) - 16 * ease((T - S(2432)) / .1)
+look(P12, 2640, YT0 - 170, 2.4); [look(tR + i * .15, 2640, lerp(YT0 - 170, YT1 - 130, lift(tR + i * .15 + .1)), 2.4 if i < 9 else 2.1, .22) for i in range(1, 15)]; look(P13, 2500, 470, S0); look(tO - .12, 2590, -150, 2.55, .55)
+def hat(c, o, s, up_, low=0.):
+    """a straw hat: a brim and a crown. low = pulled over his eyes"""
+    m = o['head'].mean(0); ax, ay = BILLY.ax, BILLY.ay; t = m - ay * (46 - 34 * low) * s - A_((0., up_)); q = lambda *v: A_([t + ax * a_ * s + ay * b_ * s for a_, b_ in v]); cr = q((-98, 0), (-88, -54), (-42, -80), (42, -80), (88, -54), (98, 0)); br = q((-166, 12), (-90, -3), (0, 8), (90, -3), (166, 12)); f = lambda v: K.resample(K.smooth(K.resample(v, 3.), 3), 3.); cr, br = f(cr), f(br); B.fill(c, np.r_[cr, br[::-1]]); B.put(c, 'mouth', cr, least=7.5); B.put(c, 'mouth', br, least=7.5)
 def lounge(x, y, s, T): w = math.sin(T * 2.1) * 8; return dict(x=x - H0[0], y=y - H0[1], s=s, ll=1.7, bl=.72, lean=-24, bend=-8, tilt=4, fx=0., fy=0., smile=.9, kl=-1, kr=-1, el=-1, er=1, **feet(s, (78 * s, 40 * s), (96 * s, 26 * s + w * s)), **hands(-54, -44, 40, -66))
+def hang(c, o, s, T):
+    """legs that hang over an edge"""
+    h = o['body'][0]
+    for k_, sg, ph in (('legL', -1, 0.), ('legR', 1, 1.1)): q_ = math.sin(T * 2.6 + ph) * 13 * s; B.put(c, BILLY.st[k_], K.resample(K.smooth(K.resample(A_([h, h + (sg * 40 * s, 10 * s), h + (sg * 46 * s + q_ * .3, 34 * s), h + (sg * 44 * s + q_, 122 * s), h + (sg * 58 * s + q_ * 1.2, 128 * s)]), 3.), 2), 3.), least=7.5)
 @scene(P12, END + 1)
 def owner(c, T):
-    s = .8; X = 2790.; up_ = ease((T - P12 - .1) / (S(2520) - P12)); yT = lerp(1560., 150., up_); n = int((2160 - yT) / 19) + 2
-    if T < P13: tower(c, X, yT + (n - 1) * 19, n + cl((T * 9) % 1), part=(T * 9) % 1); o = BILLY.draw(B, c, **lounge(X - 10, yT - 26 * s, s, T))
+    s = .84; X = X10
+    if T < P13:
+        yT = ytop(T); wob = 9 * math.sin((T - S(2432)) * 34) * math.exp(-max(0, T - S(2432)) * 5) * (T > S(2432)); g = (T - tR) * 9 if T > tR else 0.; n = int((2160 - yT) / 19) + 2; tower(c, X + wob * .5, yT + (n - 1) * 19, n)
+        a10 = K.Act(x=X - H0[0], y=-22 * s, s=s, ll=1.62, bl=.72, lean=0., tilt=2., smile=.35, mw=.8, fx=-.3, fy=.1, eye=1., hair=1., el=1, er=-1, bend=0., **hands(-70, 60, 72, 60)); a10.go(S(2433), .08, 'snap', eye=1.5, hair=1.7, ny=-10, smile=0.); a10.go(S(2436), .14, 'out', lean=-4, ny=0., **hands(-88, 116, 90, 116)); a10.go(S(2441), .2, 'io', fx=.2, fy=1., tilt=14, hair=1.1); a10.go(S(2457), .2, 'io', fx=0., fy=0., tilt=0, eye=1.2)      # it moved. Both hands on the paper, a look down, a look at us
+        a10.go(tR, .1, 'snap', hair=.6, ny=8, sy=.92); a10.go(tR + .3, .3, 'io', hair=1., ny=0., sy=1.); up_ = ease((T - S(2490)) / .5); p1 = a10(T); p1['y'] += yT - H0[1]; p2 = lounge(X - 10, yT - 26 * s, s, T); pose = mixp(p1, p2, up_)
+        o = BILLY.draw(B, c, skip=('legL', 'legR') if up_ < .5 else (), **pose); up_ < .5 and hang(c, o, s, T)
     else:
-        yT = 150.; n = int((2160 - yT) / 19) + 2; m = 34 * ease((T - P13 - .3) / (END - .5 - P13)); tower(c, X, yT + (n - 1) * 19, n + m, part=m % 1 if m % 1 > .02 else 1., a=1. if lit(T) < .5 else .4); x1 = 2560.; yr = RAIL[int(x1)] - 8; g = K.Act(**lounge(X - 10, yT - 26 * s, s, T)); g.go(P13 + .02, .3, 'io', **stand(X - 30, yT - 4, s, fx=-.8, fy=-.3, smile=.6)); w = math.sin(T * 2.3) * 14
-        sit = dict(x=x1 - H0[0], y=yr - H0[1], s=s, ll=1.62, bl=.72, lean=-3, tilt=0, fx=0., fy=0., smile=.9, bend=0., kl=-1, kr=1, **feet(s, (-34 * s, 40 * s), (34 * s, 40 * s)), **hands(-84, 98, 88, 98)); g.go(P13 + .36, .42, 'io', **sit); pose = g(T); hop = math.sin(pi * cl((T - P13 - .36) / .42)) * 90; pose['y'] = pose.get('y', 0.) - hop; pose.update({k: sit[k] for k in ('flx', 'fly', 'frx', 'fry')}) if T > P13 + .8 else None; dn = ease((T - P13 - .62) / .2); o = BILLY.draw(B, c, skip=('legL', 'legR') if dn > .5 else (), **pose)
-        if dn > .5:                                                        # legs that hang over the real metal edge
-            h = o['body'][0]
-            for k_, sg, ph in (('legL', -1, 0.), ('legR', 1, 1.1)): q_ = math.sin(T * 2.6 + ph) * 13 * s; B.put(c, BILLY.st[k_], K.resample(K.smooth(K.resample(A_([h, h + (sg * 40 * s, 10 * s), h + (sg * 46 * s + q_ * .3, 34 * s), h + (sg * 44 * s + q_, 122 * s), h + (sg * 58 * s + q_ * 1.2, 128 * s)]), 3.), 2), 3.))
-        t = T - at('owner'); t > -.02 and hat(c, o, s, -420 * (1 - out((t + .02) / .24, 2)), ease((t - .42) / .22))
-NIGHT.append((END - .24, END + 9))                                          # the hat goes down, the lamp goes out, and he dreams frame one
+        yT = YT1 - 16; n = int((2160 - yT) / 19) + 2; m = 44 * ease((T - P13 - .3) / (END + .3 - P13)); tower(c, X, yT + (n - 1) * 19, n + m, part=m % 1 if m % 1 > .02 else 1.); x1 = 2520.; yr = RAIL[int(x1)] - 8; g = K.Act(**lounge(X - 10, yT - 26 * s, s, T)); g.go(P13 + .02, .24, 'io', **stand(X - 40, yT - 4, s, fx=-.8, fy=-.3, smile=.6))
+        sit = dict(x=x1 - H0[0], y=yr - H0[1], s=s, ll=1.62, bl=.72, lean=-3, tilt=0, fx=0., fy=0., smile=.9, bend=0., kl=-1, kr=1, el=1, er=-1, **feet(s, (-34 * s, 40 * s), (34 * s, 40 * s)), **hands(-84, 98, 88, 98)); g.go(P13 + .28, .38, 'io', **sit); t = T - tO; g.go(tO + .10, .2, 'io', **hands(-84, 98, 62, -104)); g.go(tO + .42, .16, 'io', **hands(-84, 98, 74, -66)); g.go(tO + .80, .3, 'io', **hands(-84, 98, 88, 98)); pose = {**K.Man.REST, **g(T)}
+        pose['y'] -= 90 * math.sin(pi * cl((T - P13 - .28) / .38)); dn = ease((T - P13 - .5) / .2); o = BILLY.draw(B, c, skip=(('legL', 'legR') if dn > .5 else ()) + (('hair',) if t > .17 else ()), **pose); dn > .5 and hang(c, o, s, T)
+        if t > -.05: hat(c, o, s, 420 * (1 - out((t + .05) / .24, 2)), ease((t - .42) / .18))      # a hat, and down over his eyes. What he dreams is frame one

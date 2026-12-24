@@ -47,6 +47,16 @@ class Stroke:
         i = int(np.clip(round(-math.log2(max(k, 1e-3))), 0, 3))
         if i not in s._p: h, w = s.t.shape[:2]; s._p[i] = s.t if i == 0 else cv2.resize(s.t, (max(3, w >> i | 1), max(2, h >> i)), interpolation=cv2.INTER_AREA)
         return s._p[i]
+    def core(s):
+        """how wide the ink is at half its strength, in board pixels"""
+        if 'w' not in s._p: d = 1 - s.t.min(2); n = len(d) // 6; m = np.median(d[n:len(d) - n] if n else d, 0); i = np.nonzero(m >= m.max() / 2)[0]; s._p['w'] = (i[-1] - i[0] + 1) * (2 * s.h + 1) / len(m)
+        return s._p['w']
+    def bold(s, w):
+        """the same ink, w times as wide, with an edge as crisp as before (a stroke that is only stretched goes soft)"""
+        k = round(w * 20) / 20
+        if k <= 1: return s
+        if ('b', k) not in s._p: d = 1 - s.t; m = np.maximum(d.max((1, 2), keepdims=True), .05); m = cv2.GaussianBlur(np.repeat(m[:, :, 0], 3, 1), (0, 0), 6)[:, :1, None]; g = 1 + .9 * (k - 1); lum = d.max(2, keepdims=True); z = np.clip((lum / m - .5) * g + .5, 0, 1) * m; s._p['b', k] = Stroke(s.c, 1 - d * (z / np.maximum(lum, 1e-3)), s.h)
+        return s._p['b', k]
     def part(s, a, b): """a piece of it, a..b in shares of its length"""; n = len(s.c) - 1; i, j = int(round(a * n)), max(int(round(a * n)) + 1, int(round(b * n))); h = s.t.shape[0] - 1; return Stroke(s.c[i:j + 1], s.t[int(round(a * h)):max(int(round(a * h)) + 2, int(round(b * h)) + 1)], s.h)
 
 
@@ -97,7 +107,7 @@ def _lay(im, q, S, tex, k, h, day, col, a, M, tint, bare, has):
             for di, wi in ((0, 1 - fu), (1, fu)):
                 for dj, wj in ((0, 1 - fv), (1, fv)): z = wi * wj; t0 += tex[i + di, j + dj, 0] * z; t1 += tex[i + di, j + dj, 1] * z; t2 += tex[i + di, j + dj, 2] * z
             if tint: b, g, r = 1 - t0, 1 - t1, 1 - t2; t0, t1, t2 = 1 - (M[0, 0] * b + M[0, 1] * g + M[0, 2] * r), 1 - (M[1, 0] * b + M[1, 1] * g + M[1, 2] * r), 1 - (M[2, 0] * b + M[2, 1] * g + M[2, 2] * r)
-            al = min(1., max(0., (1 - min(t0, t1, t2)) * 1.75)) * a
+            al = min(1., max(0., (1 - min(t0, t1, t2)) * 2.3)) * a
             for c, t in ((0, t0), (1, t1), (2, t2)):
                 p = float(im[y + y0, x + x0, c]); d = p * (1 - a * (1 - min(1.02, max(.02, t)))) if not has else min(p, float(bare[y + y0, x + x0, c]) * (1 - a * (1 - min(1.02, max(.02, t))))); n = p * (1 - al) + col[c] * al; o = d * day + n * (1 - day); im[y + y0, x + x0, c] = np.uint8(min(255., max(0., o + .5)))
 
@@ -125,7 +135,7 @@ class Board:
     """B = Board(ink)             ink: {name: Stroke} in pixels of the reference frame
     B.own(names, t0, t1=1e9)      from t0 on these real strokes are ours: they vanish from the picture, now it is up to you to draw them
     B.foreign(mask, f0, f1)       other writing in source frames f0..f1 (a mask from writing()) that has to go
-    B.put(c, name or Stroke, path=None, **k)   path in board pixels; None = where he drew it
+    B.put(c, name or Stroke, path=None, **k)   path in board pixels; None = where he drew it. least = thinnest line in pixels of the finished picture
     B.fill(c, poly)               the bare board inside a shape: what is behind it is hidden (paper)"""
     def __init__(s, ink):
         s.ink = dict(ink); s.P = np.load(LF + '/room/board.npz')['P']; s.mine, s.other = [], []; s._m = {}; s._t = {}; s.bare = s.sky = None; import motion as M; s.M = M; M.HOOKS['room'].append(s.room); s.day = lambda T: 1 - M.lit(T)
@@ -137,8 +147,9 @@ class Board:
     def px(s, T, q): """board pixels -> canvas pixels"""; A = s.mat(T); return np.asarray(q, float) @ A[:2, :2].T + A[:2, 2]
     def size(s, T): return math.sqrt(abs(np.linalg.det(s.mat(T)[:2, :2])))
     # -- pen
-    def put(s, c, st, path=None, w=1., p0=0., p1=1., col=(248, 252, 252), a=1., tint=None, green=False):
+    def put(s, c, st, path=None, w=1., p0=0., p1=1., col=(248, 252, 252), a=1., tint=None, green=False, least=5.5):
         st = s.ink[st] if isinstance(st, str) else st; q = s.px(c.T, st.c if path is None else path); small = c.K < .2; d = 0. if small else s.day(c.T); k = s.size(c.T) * c.K; q = q * c.K
+        if least and st.h < 20: g = max(1., least / (st.core() * w * s.size(c.T) * .5)); w, st = w * g, st.bold(g)      # never thinner than this on the finished picture (1080 wide)
         if green: tint = GREEN_INK; col = (128, 226, 70)
         if q[:, 0].max() < -40 or q[:, 1].max() < -40 or q[:, 0].min() > s.M.W * c.K + 40 or q[:, 1].min() > s.M.H * c.K + 40: return
         c._do(lambda im: coat(im, q, st, k, w, p0, p1, d, col, a, tint, None if small else s.bare))
@@ -200,6 +211,7 @@ class Man:
         m.st['armL'] = Stroke(m.st['armL'].c[::-1], m.st['armL'].t[::-1, ::-1]); m.st.update({k: I[k] for k in ('head', 'hair', 'eyeL', 'eyeR', 'mouth', 'body', 'legL', 'legR')}); m.st['body'] = Stroke(I['body'].c[::-1], I['body'].t[::-1, ::-1])
         for k, p, r in (('body', m.H, m.N), ('armL', m.S0, a[0]), ('armR', m.S0, a[-1]), ('legL', m.H, lL[-1]), ('legR', m.H, lR[-1])):          # what makes his line his: how far it wanders from a straight one
             q = np.asarray(m.st[k].c, float); d = r - p; l = np.hypot(*d); d = d / l; n = np.array((-d[1], d[0])); u = np.linspace(0, 1, len(q)); w = q - (p + d * l * u[:, None]); m.res[k] = np.stack([w @ d, w @ n], 1)
+        q = np.asarray(m.st['body'].c, float); m.dS = m.S0 - q[int(round(m.us * (len(q) - 1)))]      # his arms do not cross the body exactly on its middle line
         h = c('head'); m.hc = h.mean(0); m.eye0 = {k: np.array(c(k).mean(0)) for k in ('eyeL', 'eyeR')}; e = m.eye0['eyeR'] - m.eye0['eyeL']; m.ax = e / np.hypot(*e); m.ay = np.array((-m.ax[1], m.ax[0])); m.dash = I['small'] if 'small' in I else I['legR']
     def _limb(m, k, p, r, l, sign, corner=.09):
         """from joint to end point through an elbow or a knee"""
@@ -209,7 +221,7 @@ class Man:
     def curves(m, **pose):
         p = dict(m.REST); p.update(pose); o = {}; rad = math.radians; Ro = lambda a: np.array([[math.cos(rad(a)), -math.sin(rad(a))], [math.sin(rad(a)), math.cos(rad(a))]]); H, N = m.H, m.N; Lb = np.hypot(*(N - H)); d0 = (N - H) / Lb
         d = Ro(p['lean']) @ d0; n = np.array((-d[1], d[0])); u = np.linspace(0, 1, len(m.res['body'])); q = H + d * (Lb * p['bl'] * u)[:, None] + n * (p['bend'] * 4 * u * (1 - u))[:, None]; t = np.gradient(q, axis=0); t /= np.hypot(*t.T)[:, None]; q = q + t * m.res['body'][:, :1] + np.stack([-t[:, 1], t[:, 0]], 1) * m.res['body'][:, 1:]; o['body'] = q; sh = q[int(round(m.us * (len(q) - 1)))]; top = q[-1]; nd = t[-1]
-        sh = sh + (m.S0 - (H + d0 * Lb * m.us)) * 0; o['armL'] = m._limb('armL', sh, sh + m.hand['L'] + (p['hlx'], p['hly']), m.la['L'] * p['al'] * p['all'], p['el']); o['armR'] = m._limb('armR', sh, sh + m.hand['R'] + (p['hrx'], p['hry']), m.la['R'] * p['al'] * p['alr'], p['er'])
+        sh = sh + Ro(p['lean']) @ m.dS; o['armL'] = m._limb('armL', sh, sh + m.hand['L'] + (p['hlx'], p['hly']), m.la['L'] * p['al'] * p['all'], p['el']); o['armR'] = m._limb('armR', sh, sh + m.hand['R'] + (p['hrx'], p['hry']), m.la['R'] * p['al'] * p['alr'], p['er'])
         o['legL'] = m._limb('legL', H, H + m.foot['L'] + (p['flx'], p['fly']), m.ll['L'] * p['ll'], p['kl']); o['legR'] = m._limb('legR', H, H + m.foot['R'] + (p['frx'], p['fry']), m.ll['R'] * p['ll'], p['kr'])
         R = Ro(p['tilt'] + p['lean'] + math.degrees(math.atan2(nd[0] * d[1] - nd[1] * d[0], nd @ d)) * -.6); A = R @ np.stack([m.ax, m.ay], 1) @ np.diag([p['sx'], p['sy']]) @ np.stack([m.ax, m.ay]); hp = lambda v: (np.asarray(v, float) - N) @ A.T + top + (p['nx'], p['ny'])
         o['head'] = hp(m.st['head'].c); hc = np.asarray(m.st['hair'].c, float); z = np.array((np.interp(hc[:, 0], [hc[:, 0].min(), hc[:, 0].max()], [393, 358]))); up = np.maximum(0, z - hc[:, 1]); hc = hc + np.stack([up * p['hx'] - p['fx'] * 9 * 1., -up * (p['hair'] - 1) + p['fy'] * 5], 1); o['hair'] = hp(hc)
@@ -223,14 +235,14 @@ class Man:
         if p['brow'] > 0:
             for k, sg in (('eyeL', -1), ('eyeR', 1)): e = m.eye0[k] - m.ay * (20 + 8 * p['fy']) + m.ax * sg * 3; w = 13 * p['brow']; r = math.radians(p['ba'] * -sg); v = np.stack([e - (m.ax * math.cos(r) + m.ay * math.sin(r)) * w, e + (m.ax * math.cos(r) + m.ay * math.sin(r)) * w]); o['brow' + k[-1]] = hp(f(resample(v, 2.)))
         G = Ro(p['rot']) * p['s']; pv = H - (0, 0); at = np.array((H[0] + p['x'], H[1] + p['y'])); m.last = p; return {k: (v - pv) @ G.T + at for k, v in o.items()}
-    def draw(m, B, c, a=1., w=1., paper=True, col=(248, 252, 252), skip=(), green=False, **pose):
-        o = m.curves(**pose); p = m.last; z = dict(col=col, a=a, green=green); th = w * float(np.clip(p['s'] ** .28, .62, 1.3))                  # the same marker draws a small man, only a little finer
+    def draw(m, B, c, a=1., w=1., paper=True, col=(248, 252, 252), skip=(), green=False, least=7.5, **pose):
+        o = m.curves(**pose); p = m.last; z = dict(col=col, a=a, green=green, least=least); th = w * float(np.clip(p['s'] ** .28, .62, 1.3))                  # the same marker draws a small man, only a little finer
         for k in ('legL', 'legR', 'armL', 'body', 'armR'):
             if k not in skip: B.put(c, m.st[k], o[k], w=th, **z)
         if paper and 'head' not in skip: B.fill(c, o['head'], a)
         for k in ('head', 'hair', 'mouth', 'eyeL', 'eyeR', 'browL', 'browR'):
             if k not in o or k in skip: continue
-            if k[:3] == 'eye' and p['lid'] < .5: B.put(c, m.st[k], o[k], w=p['eye'] * p['s'], **z)
+            if k[:3] == 'eye' and p['lid'] < .5: B.put(c, m.st[k], o[k], w=max(p['eye'] * p['s'], p['eye'] * least * 1.15 / (8. * B.size(c.T) * .5)), **{**z, 'least': 0})
             elif k[:3] == 'eye' or k[:4] == 'brow': B.put(c, m.dash, o[k], w=th * .8, **z)
             else: B.put(c, m.st[k], o[k], w=th, **z)
         return o
