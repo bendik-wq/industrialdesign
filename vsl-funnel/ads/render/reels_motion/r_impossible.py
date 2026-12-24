@@ -189,9 +189,9 @@ def key(c, f, a=1., col=GRN):
     q = [oval(0, -.36, .33), np.array([(-.075, -.66), (.075, -.66), (.075, -1.72), (-.075, -1.72)]), np.array([(.05, -1.34), (.36, -1.34), (.36, -1.48), (.05, -1.48)]), np.array([(.05, -1.58), (.44, -1.58), (.44, -1.72), (.05, -1.72)])]; body(c, f, q, 11, col=col, fill=(26, 44, 16)); body(c, f, [oval(0, -.36, .12)], 8, col=col, fill=CARD)
 def bag(c, f): body(c, f, [oval(0, .62, .78, .66), np.array([(-.20, 1.2), (-.34, 1.62), (.34, 1.62), (.20, 1.2)])], 12); ink(c, f, [[(-.28, 1.24), (0, 1.17), (.28, 1.24)]], 12); c.words('$', pxy(f(np.array([(-.5, 1.12), (.5, 1.12), (.5, .10), (-.5, .10)]))), 1, WH, fit=True)
 # ================================================================ the shots
-cam(-9, 1.0, .5, d=0); cam(CB, V.S0, .5, d=0); cam(CB2, 1.98, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, 1.98, .5, d=0); cam(CF, 1.0, .72, d=0); cam(CG, 1.0, .5, d=tG1 - tG0)
+cam(-9, 1.0, .5, d=0); cam(CB, V.S0, .5, d=0); cam(CB2, 1.98, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, 1.98, .5, d=0); cam(CF, 1.0, .72, d=0); cam(CF2 - .38, 1.07, .72, d=.9); cam(CF3 - .38, 1.0, .72, d=.9); cam(CG, 1.0, .5, d=tG1 - tG0)      # (two small moves carry the jumps in his take)
 CLOSE = 2750.                                                               # captions: one height over the set, one under his chin
-CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('in corporate') - .06, 590), (at('in corporate') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, CB), (at('in corporate') - .2, at('in corporate') + .22)]
+CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('in corporate') - .06, 590), (at('in corporate') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, CB), (at('to my billionaire') - .20, at('to my billionaire') + .13), (at('in corporate') - .2, at('in corporate') + .22)]
 def act(t0, t1, **k):
     """a scene that begins and ends exactly on a cut"""
     def d(f): h = lambda c, t: (stand(c, c.T), f(c, c.T)) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, **k)(flow.shutter(3)(h)); return f
@@ -245,7 +245,7 @@ def opened(c, T):
     if there:
         if tKey - .2 < T < tG0 - .3: hp = owner(c, px_, pz_, OK_ * s_, arm_only=True, **kw)
         if tKey - .1 < T < tDrop: sw = .30 * math.exp(-(T - tKey) * 1.3) * math.sin((T - tKey) * 7.5) if T > tKey else 0.; key(c, tr(hp[0], hp[1] - .10, 1.15 * ease((T - tKey + .1) / .2), sw))
-        elif tDrop <= T < tDrop + .6: t = T - tDrop; key(c, tr(hp[0] + .25 * t, hp[1] - .10 - 11. * t * t, 1.15, .5 * t))
+        elif tDrop <= T < tDrop + .85: t = T - tDrop; q = P(1.95 * OK_ - 3.0, FLOOR); key(c, tr(q[0] + .09 + 2.9 * t, q[1] + 3.08 - 13. * t * t, 1.15, .5 * t))      # behind his shoulder, and a moment later he has something in his hands
         bx, bz = P(-.75, FLOOR); u = T - tBag
         if u < 0: bag(c, tr(bx, bz, 1.05))
         elif u < 1.1: bag(c, tr(bx + 9.5 * u, bz + 5.8 * u - 7.5 * u * u, 1.05, -4.6 * u))
