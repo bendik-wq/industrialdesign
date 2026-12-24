@@ -464,7 +464,9 @@ def page_glow(bg, ctx):
     if top < 4 or not len(x): return bg
     h, w = bg.shape[:2]; m = int(.17 * w); a, b = int((x.min() * 4 * v[0, 0] + v[0, 2]) * K) - m, int((x.max() * 4 * v[0, 0] + v[0, 2]) * K) + m; a, b = max(a, -1), min(b, w); R = bg[:top + 2].astype(np.float32); la = R[:, a:a + 1] if a > 0 else None; lb = R[:, b - 1:b] if b < w - 1 else None; la = lb if la is None else la; lb = la if lb is None else lb
     if la is None: return bg
-    a, b = max(a, 0), b; u = np.linspace(0, 1, b - a, dtype=np.float32)[None, :, None]; bg = bg.copy(); bg[:top + 2, a:b] = (la * (1 - u) + lb * u).astype(np.uint8); return bg
+    a, b = max(a, 0), min(b, bg.shape[1])
+    if b - a < 2: return bg                                                # his page has left the picture
+    u = np.linspace(0, 1, b - a, dtype=np.float32)[None, :, None]; bg = bg.copy(); bg[:top + 2, a:b] = (la * (1 - u) + lb * u).astype(np.uint8); return bg
 def readable(k, T0, link, times, words, taken=(), y=(300, 2300)):
     """which of these flights show their face to us, the right way up, somewhere in the picture? The best ones get the words. -> art number for every sheet (-1 = none)"""
     n = k.n; sc = np.zeros(n)
