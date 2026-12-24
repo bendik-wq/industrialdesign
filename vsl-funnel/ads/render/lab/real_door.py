@@ -12,10 +12,21 @@ import motion as M
 from motion import ease, lerp, cl, WH, GRN, RED, CARD
 _world = lambda: __import__('world').get()
 LUM = lambda n: 1.                                                           # how much light a face with this normal gets, compared with a wall that stands as filmed: set per place, fn(normal, wall normal) -> (b, g, r)
+_CAM = {}
+@contextlib.contextmanager
+def front(name):
+    """inside this block the camera is the one measured on a real front (../longform/sims/real_door_pose.py), front point = (u, 0, v). For one house far away it is ten times steadier than the solve of the whole street"""
+    W = _world(); keep = W.__dict__.get('cam')
+    if name:
+        if name not in _CAM: d = np.load(f'{M.LF}/sims/rd_cam_{name}.npz'); _CAM[name] = int(d['f0']), d['Q'], d['q']
+        f0, Q, q = _CAM[name]; W.cam = lambda f: (Q[int(np.clip(f - f0, 0, len(Q) - 1))], q[int(np.clip(f - f0, 0, len(Q) - 1))], W.K[W.runs[f]])
+    try: yield W
+    finally:
+        if name: W.__dict__.pop('cam', None); keep is not None and W.__dict__.__setitem__('cam', keep)
 def eye(T): W = _world(); Q, q, K = W.cam(M.SRCF(T)); return -Q.T @ q
-def rays(T, X, Y):
-    """canvas px -> eye and directions in the world (any shape)"""
-    W = _world(); Q, q, K = W.cam(M.SRCF(T)); v = M.VIEW(T); a = ((X - v[0, 2]) / v[0, 0] / 4 - K[1]) / K[0]; b = ((Y - v[1, 2]) / v[1, 1] / 4 - K[2]) / K[0]; x, y = a, b
+def rays(T, X, Y, src=False):
+    """canvas px (or source px) -> eye and directions in the world (any shape)"""
+    W = _world(); Q, q, K = W.cam(M.SRCF(T)); v = np.eye(3) if src else M.VIEW(T); a = ((X - v[0, 2]) / v[0, 0] / 4 - K[1]) / K[0]; b = ((Y - v[1, 2]) / v[1, 1] / 4 - K[2]) / K[0]; x, y = a, b
     for _ in range(3): r = 1 + K[3] * np.minimum(1.2, x * x + y * y); x, y = a / r, b / r
     return -Q.T @ q, np.stack([x, np.ones_like(x), -y], -1) @ Q
 def shape(T, P): q, y = _world().canvas(T, np.asarray(P, float).reshape(-1, 3)); return q, y
@@ -29,9 +40,9 @@ def box(polys, K, w, h, pad=6):
 class Tex:
     """a flat picture on a plane: t[y, x] = (u, v) with x = (u - u0) * k, y = (v1 - v) * k. Smaller copies are kept, the right one is picked by how small it is seen"""
     def __init__(s, t, u0, v1, k): s.t = [t]; s.u0, s.v1, s.k = u0, v1, k; [s.t.append(cv2.resize(s.t[-1], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)) for _ in range(4) if min(s.t[-1].shape[:2]) > 24]
-    def warp(s, T, K, bx, o, x, up, n, wrap=False):
+    def warp(s, T, K, bx, o, x, up, n, wrap=False, src=False):
         """what is seen of it in the canvas box bx when it lies on the plane (o, x, up)"""
-        x0, y0, x1, y1 = bx; st = 8; gx, gy = np.arange(x0, x1 + st, st, float), np.arange(y0, y1 + st, st, float); X, Y = np.meshgrid(gx / K, gy / K); e, d = rays(T, X, Y); q = d @ n; q = np.where(np.abs(q) < 1e-6, 1e-6, q); l = ((o - e) @ n) / q; P = e + d * l[..., None] - o; u, v = P @ x, P @ up; bad = l <= 0; u[bad] = -1e4; v[bad] = -1e4
+        x0, y0, x1, y1 = bx; st = 8; gx, gy = np.arange(x0, x1 + st, st, float), np.arange(y0, y1 + st, st, float); X, Y = np.meshgrid(gx / K, gy / K); e, d = rays(T, X, Y, src); q = d @ n; q = np.where(np.abs(q) < 1e-6, 1e-6, q); l = ((o - e) @ n) / q; P = e + d * l[..., None] - o; u, v = P @ x, P @ up; bad = l <= 0; u[bad] = -1e4; v[bad] = -1e4
         i = np.unravel_index(int(np.argmin(np.hypot(gx.mean() - gx[None], gy.mean() - gy[:, None]))), u.shape); i = (min(i[0], u.shape[0] - 2), min(i[1], u.shape[1] - 2)); z = math.sqrt(abs((u[i[0], i[1] + 1] - u[i]) * (v[i[0] + 1, i[1]] - v[i]) - (u[i[0] + 1, i[1]] - u[i]) * (v[i[0], i[1] + 1] - v[i]))) / st * s.k; lv = int(np.clip(round(math.log2(max(z, 1e-3)) - .1), 0, len(s.t) - 1)); k = s.k / 2 ** lv
         w, h = x1 - x0, y1 - y0; A = np.float32([[1 / st, 0, 0], [0, 1 / st, 0]]); mp = lambda z: cv2.warpAffine(np.float32(z), A, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP); return cv2.remap(s.t[lv], mp((u - s.u0) * k - .5), mp((s.v1 - v) * k - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP if wrap else cv2.BORDER_REPLICATE)
 def section(n=48, k=24, seed=4):
@@ -42,9 +53,38 @@ def section(n=48, k=24, seed=4):
 SEC = None
 class Wall:
     def __init__(s, name=None, **k):
-        d = k or dict(np.load(f'{M.LF}/sims/rd_{name}.npz')); s.name = name; s.o, s.x, s.up, s.n = (np.asarray(d[q], float) for q in ('o', 'x', 'up', 'n')); s.tex = Tex(np.asarray(d['tex']), float(d['u0']), float(d['v1']), float(d['k'])); s.nudge = d.get('nudge'); s.R = np.stack([s.x, -s.n, s.up], 1); s.front = None
-    def at(s, u, v, off=0.): u, v, off = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float), np.asarray(off, float)); return s.o + u[..., None] * s.x + v[..., None] * s.up + off[..., None] * s.n
-    def clean(s, T, K, bx): return s.tex.warp(T, K, bx, s.o, s.x, s.up, s.n)
+        d = k or dict(np.load(f'{M.LF}/sims/rd_{name}.npz')); s.name = name; s.o, s.x, s.up, s.n = (np.asarray(d[q], float) for q in ('o', 'x', 'up', 'n')); s.tex = Tex(np.asarray(d['tex']), float(d['u0']), float(d['v1']), float(d['k'])); s.nudge = np.asarray(d['nudge']) if 'nudge' in d else None; s.f0 = int(d.get('f0', 0)); s.R = np.stack([s.x, -s.n, s.up], 1); s.front = None; s.s = 1.
+    def moved(s, o, x, up, n, size):
+        """the same real wall set up somewhere else: (0, 0) at world point o, one of its units = size world units"""
+        w = Wall.__new__(Wall); w.__dict__.update(s.__dict__); w.o, w.x, w.up, w.n = (np.asarray(q, float) for q in (o, x, up, n)); w.s = size; w.R = np.stack([w.x, -w.n, w.up], 1); w.front = None; w.nudge = None; return w
+    def at(s, u, v, off=0.): u, v, off = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float), np.asarray(off, float)); return s.o + (u[..., None] * s.x + v[..., None] * s.up + off[..., None] * s.n) * s.s
+    def paint(s, c, poly, tone=1., soft=1.2):
+        """the clean wall itself, inside this outline (u, v): for a wall that is set up, or to carry a real one on above the picture"""
+        T = c.T; P3 = s.at(*dense(poly, 10).T)
+        def f(im):
+            if im.shape[1] <= M.LW: return
+            Door._face(s, im, T, im.shape[1] / M.W, P3, s.tex, (s.o, s.x / s.s, s.up / s.s, s.n), np.broadcast_to(np.float32(tone), 3), soft)
+        c._do(f)
+    def clean(s, T, K, bx): return s.tex.warp(T, K, bx, s.o, s.x / s.s, s.up / s.s, s.n)
+    def off(s, T): return np.zeros(2) if s.nudge is None else s.nudge[int(np.clip(M.SRCF(T) - s.f0, 0, len(s.nudge) - 1))]
+    @contextlib.contextmanager
+    def on(s, c):
+        """W.on(c) with the last pixel put right: the small step between solve and picture that real_door_flat.py measured in every frame"""
+        W = _world(); d = s.off(c.T); keep = W.K; W.K = keep.copy(); W.K[W.runs[M.SRCF(c.T)], 1:3] += d / 4
+        try:
+            with W.on(c): yield s
+        finally: W.K = keep
+    def twigs(s, poly, top=None, z=.5, lo=.62, hi=.90):
+        """real things in front of the wall stay in front of the slab: how much of the light of the clean wall (and of the clean sky above it) still gets through, 0..1. poly = outline of the front (u, v)"""
+        import giant_ink as G; C = {}
+        def f(T, K, bx):
+            k = (M.SRCF(T), round(K, 3))
+            if C.get('k') != k:
+                r = G._src(T)
+                if r is None: return None
+                im, S = r[3], r[2]; w = int(3840 * z); h = w * 9 // 16; a = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32); S = cv2.resize(S, (w, h), interpolation=cv2.INTER_LINEAR); W = _world(); gy, gx = np.mgrid[0:h, 0:w]; v = M.VIEW(T); q, _ = W.src(T, s.at(*dense(poly, 10).T)); m = mask((w, h), [q], w / 3840.).astype(np.float32) / 255; t = s.tex.warp(T, w / 3840., (0, 0, w, h), s.o, s.x / s.s, s.up / s.s, s.n, src=True).astype(np.float32); ok = (m > .98) & (t.min(2) > 60); g = np.median(a[ok] / t[ok], 0) if ok.sum() > 500 else 1.; g = np.clip(g, .8, 1.25); cl_ = S * (1 - m[..., None]) + t * g * m[..., None]; l = np.float32((.35, .45, .2)); q = (a @ l + 6) / (cl_ @ l + 6); q = cv2.GaussianBlur(q, (0, 0), .8); u = np.clip((q - lo) / (hi - lo), 0, 1); u = u * u * (3 - 2 * u); C['r'] = np.where(q > hi, 1., q * (1 - u) + u).clip(.12, 1).astype(np.float32); C['k'] = k; C['A'] = np.diag([K, K, 1.]) @ v @ np.diag([3840 / w, 3840 / w, 1.])
+            x0, y0, x1, y1 = bx; A = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1.]]) @ C['A']; return cv2.warpAffine(C['r'], np.float32(A[:2]), (x1 - x0, y1 - y0), flags=cv2.INTER_AREA if A[0, 0] < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.)[..., None]
+        s.front = f
 class Door:
     def __init__(s, wall, poly, hinge='l', d=2., soft=1.6, cut='block'):
         global SEC
@@ -54,8 +94,8 @@ class Door:
     def frame(s, th):
         """the leaf at angle th: fn(u, v, off) -> world, with .x .up .n .R"""
         w = s.w; A = s.a2[0] * w.x + s.a2[1] * w.up; E = s.e2[0] * w.x + s.e2[1] * w.up; c, q = math.cos(th), math.sin(th); E1 = E * c + w.n * q; N = w.n * c - E * q; O = w.at(*s.h[0]); X = s.a2[0] * A + s.e2[0] * E1; U = s.a2[1] * A + s.e2[1] * E1; h0 = s.h[0]
-        def at(u, v, off=0.): u, v, off = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float), np.asarray(off, float)); return O + (u - h0[0])[..., None] * X + (v - h0[1])[..., None] * U + off[..., None] * N
-        at.x, at.up, at.n, at.R, at.o = X, U, N, np.stack([X, -N, U], 1), O - h0[0] * X - h0[1] * U; return at
+        def at(u, v, off=0.): u, v, off = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float), np.asarray(off, float)); return O + ((u - h0[0])[..., None] * X + (v - h0[1])[..., None] * U + off[..., None] * N) * w.s
+        at.x, at.up, at.n, at.R, at.o = X, U, N, np.stack([X, -N, U], 1), O - (h0[0] * X + h0[1] * U) * w.s; return at
     # ---- the hole
     def outline(s, T, off=0., n=10): return shape(T, s.w.at(*dense(s.P, n).T, off))[0]
     @contextlib.contextmanager
@@ -64,7 +104,9 @@ class Door:
         def f(im):
             h, w = im.shape[:2]; K = w / M.W; q_ = s.outline(T); bx = box([q_], K, w, h)
             if bx is None: return
-            b = im.copy(); [g(b, *a) for g, a in q]; x0, y0, x1, y1 = bx; m = mask((x1 - x0, y1 - y0), [q_], K, (x0, y0)); m = cv2.GaussianBlur(m, (0, 0), max(.4, s.soft * K)).astype(np.float32) / 255; r = im[y0:y1, x0:x1]; r[:] = cv2.blendLinear(b[y0:y1, x0:x1], r, m, 1 - m)
+            b = im.copy(); [g(b, *a) for g, a in q]; x0, y0, x1, y1 = bx; r_ = s.w.front(T, K, bx) if s.w.front is not None and w > M.LW else None
+            if r_ is not None: b[y0:y1, x0:x1] = (b[y0:y1, x0:x1] * (.35 + .65 * r_) + im[y0:y1, x0:x1] * (.10 * (1 - r_))).clip(0, 255).astype(np.uint8)
+            m = mask((x1 - x0, y1 - y0), [q_], K, (x0, y0)); m = cv2.GaussianBlur(m, (0, 0), max(.4, s.soft * K)).astype(np.float32) / 255; r = im[y0:y1, x0:x1]; r[:] = cv2.blendLinear(b[y0:y1, x0:x1], r, m, 1 - m)
         c._do(f)
     def room(s, c, deep=(20, 15, 12), near=(74, 68, 62), reach=.55):
         """the dark behind the hole: a little daylight falls in at the edge we look past, further in it is night"""
@@ -83,7 +125,8 @@ class Door:
         x0, y0, x1, y1 = bx; t = tex.warp(T, K, bx, *frame, wrap=wrap).astype(np.float32) * np.float32(tone); m = mask((x1 - x0, y1 - y0), [q], K, (x0, y0)).astype(np.float32) / 255
         if grad is not None: t *= grad(T, K, bx)[..., None]
         if soft * K > .35: m = cv2.GaussianBlur(m, (0, 0), soft * K)
-        if s.w.front is not None: r_ = s.w.front(T, K, bx); t = t * r_ if r_ is not None else t
+        w_ = getattr(s, 'w', s)
+        if w_.front is not None: r_ = w_.front(T, K, bx); t = t * r_ if r_ is not None else t
         r = im[y0:y1, x0:x1]; m = m * alpha; r[:] = (r * (1 - m[..., None]) + t.clip(0, 255) * m[..., None] + .5).astype(np.uint8)
     def _edges(s, T, at, hole):
         """the cut faces that are seen: (corner points, plane, normal, length, from the hinge?)"""
@@ -91,7 +134,7 @@ class Door:
         for i in range(n):
             a, b = s.P[i], s.P[(i + 1) % n]; t = b - a; L = np.linalg.norm(t); t = t / L; m = np.array((t[1], -t[0])) * (-1 if hole else 1); N = m[0] * at.x + m[1] * at.up; A = at(*a)
             if (e - A) @ N <= 0: continue
-            D_ = t[0] * at.x + t[1] * at.up; u = np.linspace(0, 1, 9)[:, None]; P3 = np.concatenate([at(*(a + (b - a) * u).T, 0.), at(*(a + (b - a) * u[::-1]).T, -s.d)]); o.append((P3, (A, at.n * -1 / s.d, D_ / s.course, N), N, L, float(np.linalg.norm(e - at(*((a + b) / 2), -s.d / 2)))))
+            D_ = t[0] * at.x + t[1] * at.up; u = np.linspace(0, 1, 9)[:, None]; P3 = np.concatenate([at(*(a + (b - a) * u).T, 0.), at(*(a + (b - a) * u[::-1]).T, -s.d)]); k = s.w.s; o.append((P3, (A, at.n * -1 / (s.d * k), D_ / (s.course * k), N), N, L, float(np.linalg.norm(e - at(*((a + b) / 2), -s.d / 2)))))
         return sorted(o, key=lambda q: -q[4])
     course = 1.6
     def _tone(s, N): t = LUM(N) if LUM.__code__.co_argcount == 1 else LUM(N, s.w.n); return np.broadcast_to(np.float32(t), 3)
@@ -112,8 +155,8 @@ class Door:
             if im.shape[1] <= M.LW: return
             K = im.shape[1] / M.W
             for P3, fr, N, L, _ in s._edges(T, at, False): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N), s.soft, wrap=True)
-            if front: s._face(im, T, K, at(*q2.T, 0.), s.w.tex, (at.o, at.x, at.up, at.n), s._tone(at.n), s.soft, grad=shade)
-            elif (e - at(*s.P.mean(0), -s.d)) @ at.n < 0: s._face(im, T, K, at(*q2.T, -s.d), s.w.tex, (at.o - at.n * s.d, at.x, at.up, at.n), s._tone(-at.n) * back, s.soft, grad=shade)
+            if front: s._face(im, T, K, at(*q2.T, 0.), s.w.tex, (at.o, at.x / s.w.s, at.up / s.w.s, at.n), s._tone(at.n), s.soft, grad=shade)
+            elif (e - at(*s.P.mean(0), -s.d)) @ at.n < 0: s._face(im, T, K, at(*q2.T, -s.d), s.w.tex, (at.o - at.n * s.d * s.w.s, at.x / s.w.s, at.up / s.w.s, at.n), s._tone(-at.n) * back, s.soft, grad=shade)
         c._do(f)
         if front and outer: outer(at)
         if not front and inner: inner(at)
