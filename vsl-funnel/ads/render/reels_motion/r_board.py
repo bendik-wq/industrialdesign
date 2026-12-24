@@ -118,7 +118,7 @@ V_SH = (1640, 1155)                                                            #
 # ================================================================ time runs: the sun crosses the room, and they are still there
 tFF, tNow = at('fast forward') - .05, at('they are my') - .30
 ROW = {'fin': (1010, 1080, 14), 'leo': (1490, 1100, 8), 'max': (2370, 1100, -8), 'ada': (2820, 1080, -14)}
-def row(n, T, **k): x, z, y = ROW[n]; return but(P(at=stand(x, z, MID), yaw=y, h=TALL, **{'fin': HIPS, 'leo': FOLD, 'max': HIPS, 'ada': FOLD}[n]), **k)
+def row(n, T, **k): x, z, y = ROW[n]; x -= 110 if n == 'leo' and CA <= T < CB else 0; return but(P(at=stand(x, z, MID), yaw=y, h=TALL, **{'fin': HIPS, 'leo': FOLD, 'max': HIPS, 'ada': FOLD}[n]), **k)
 def advise(n, T):
     """the two beside him lean in, a hand at the mouth"""
     q = row(n, T)
