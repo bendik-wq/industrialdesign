@@ -89,6 +89,7 @@ describe('the one-page agreement', () => {
     expect(m.html).toContain('Review and sign');
     expect(m.html).toContain('Test send');
     expect(m.text).toContain('https://x/sign/abc');
+    expect(m.html + m.text).not.toContain('Unsubscribe'); // an agreement is not marketing
   });
 });
 

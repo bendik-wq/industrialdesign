@@ -29,10 +29,14 @@ export function calendarPara(c: NonNullable<Mail['calendar']>) {
 /** Plain text to HTML: escaped, with bare https links made clickable. */
 const toHtml = (p: string) => escHtml(p).replace(/(https:\/\/[^\s<]+[^\s<.,;:)])/g, '<a href="$1" style="color:#0f2c5c">$1</a>');
 
-/** The email exactly as sendOnce sends it (Funnel HQ → Sandbox previews it with this). */
-export function renderMail(rt: Runtime, mail: Mail) {
+/**
+ * The email exactly as sendOnce sends it (Funnel HQ → Sandbox previews it with this). Marketing mail passes the lead's
+ * unsubscribe link: it goes in the footer, unless the email already shows it in its own words (lifecycle2).
+ */
+export function renderMail(rt: Runtime, mail: Mail, unsubscribe?: string) {
   const co = company(rt);
-  return contractEmail({ preheader: mail.preheader, heading: mail.heading, paras: [...mail.paras.map(toHtml), ...(mail.calendar ? [calendarPara(mail.calendar)] : []), ...(mail.after ?? []).map(toHtml)], button: mail.button, sender: co.signer, company: co.name, address: co.address });
+  const shown = Boolean(unsubscribe && mail.after?.some((l) => l.includes(unsubscribe)));
+  return contractEmail({ preheader: mail.preheader, heading: mail.heading, paras: [...mail.paras.map(toHtml), ...(mail.calendar ? [calendarPara(mail.calendar)] : []), ...(mail.after ?? []).map(toHtml)], button: mail.button, sender: co.signer, company: co.name, address: co.address, unsubscribe: shown ? undefined : unsubscribe });
 }
 
 export async function sendOnce(rt: Runtime, lead: Pick<Lead, 'id' | 'email'>, sequence: string, step: number, template: string, mail: Mail, o: { unsubscribe?: boolean } = {}) {
@@ -46,13 +50,13 @@ export async function sendOnce(rt: Runtime, lead: Pick<Lead, 'id' | 'email'>, se
   ).bind(newId('m'), lead.id, sequence, step, template, lead.email, now, now).run();
   if (!claim.meta.changes) return false;
   const co = company(rt);
-  const m = renderMail(rt, mail);
   const where = 'WHERE lead_id = ? AND sequence = ? AND step = ?';
   try {
+    const unsubscribeUrl = o.unsubscribe ? `${rt.origin}/u/${lead.id}/${await unsubscribeSig(rt, lead.id)}` : undefined;
+    const m = renderMail(rt, mail, unsubscribeUrl);
     let status = 'simulated';
     let providerId: string | null = null;
     if (emailConfigured(rt)) {
-      const unsubscribeUrl = o.unsubscribe ? `${rt.origin}/u/${lead.id}/${await unsubscribeSig(rt, lead.id)}` : undefined;
       providerId = await sendViaResend(rt, { to: lead.email, subject: mail.subject, html: m.html, text: m.text, from: co.from, unsubscribeUrl, tags: { sequence, template } });
       status = 'sent';
     }

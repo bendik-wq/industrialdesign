@@ -9,6 +9,7 @@ import { dailyCap, lc2Cron, lc2Report, lc2Toggles, leadinBlock, saveLc2 } from '
 import { lcReg, saveQuestion, saveWorksheet, sendPost, touch } from '../src/live/lifecycle-db';
 import { type LiveReg, getEvent, hostAction, registerLive, saveEvent } from '../src/live/events';
 import { getLead } from '../src/funnel/leads';
+import { renderMail } from '../src/live/mail';
 
 // ───────────── a real SQLite database shaped like D1, with every migration applied (the lifecycle.test.ts harness) ─────────────
 
@@ -338,6 +339,15 @@ describe('copy audit', () => {
     expect(missedEmail('missed1', 'none', ctx).paras.join(' ')).toContain('both close Thursday 12 November at 5:00 pm EST');
     expect(leadinEmail('essentials', ctx).calendar).toEqual(ctx.calendar);
     expect(JSON.stringify(all)).not.toMatch(/\bfree\b/i);
+  });
+  it('shows one way to unsubscribe: its own line, or the footer link of every other marketing email', () => {
+    const rt = { settings: {}, origin: 'https://apply.test' } as unknown as Runtime;
+    const mail = leadinEmail('welcome', ctx), link = ctx.unsubscribe!;
+    const own = renderMail(rt, mail, link);
+    expect([own.html.includes('To stop emails like this one'), own.html.includes('>Unsubscribe</a>'), own.text.includes('Unsubscribe:')]).toEqual([true, false, false]);
+    const footer = renderMail(rt, { ...mail, after: [] }, link);
+    expect([footer.html.includes(`<a href="${link}"`), footer.html.includes('>Unsubscribe</a>'), footer.text.includes(`Unsubscribe: ${link}`)]).toEqual([true, true, true]);
+    expect(renderMail(rt, { ...mail, after: [] }).html).not.toContain('Unsubscribe');
   });
   it('the page strings pass the house rules', () => {
     const sample = Object.fromEntries(Object.entries(LC2_PAGE).map(([k, v]) => [k, typeof v === 'function' ? (v as (a: unknown) => string)(2) : v]));

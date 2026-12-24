@@ -866,7 +866,9 @@ export async function detail(rt0: Runtime, inp: SbInput, id: string): Promise<De
       out.email = { subject: m.subject, preheader: '', html: m.html, from: rt.settings.EMAIL_FROM || 'your sending address' };
     } else {
       const mail = liveMailFor(rt, inp, ev);
-      if (mail) out.email = { subject: mail.subject, preheader: mail.preheader, html: renderMail(rt, mail).html, from: co.signer };
+      // Marketing mail carries the unsubscribe link: the replay emails and everything after the event but the buyer's documents.
+      const marketing = ev.ref.kind === 'post' ? ev.ref.key !== 'buyer_docs' : ev.ref.kind === 'live' && (ev.ref.key === 'replay' || ev.ref.key === 'replay_last');
+      if (mail) out.email = { subject: mail.subject, preheader: mail.preheader, html: renderMail(rt, mail, marketing ? `${rt.origin}/u/sample/preview` : undefined).html, from: co.signer };
     }
   }
   if (out.kind === 'sms') {

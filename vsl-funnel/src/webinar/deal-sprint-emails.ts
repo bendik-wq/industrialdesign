@@ -172,13 +172,13 @@ async function deliver(rt: Runtime, lead: Lead, step: number, template: string, 
   ).bind(newId('m'), lead.id, SEQUENCE, step, template, lead.email, now, now).run();
   if (!claim.meta.changes) return false;
   const co = company(rt);
-  const m = contractEmail({ preheader: mail.preheader, heading: mail.heading, paras: mail.paras.map(toHtml), button: mail.button, sender: co.signer, company: co.name, address: co.address });
   const where = 'WHERE lead_id = ? AND sequence = ? AND step = ?';
   try {
+    const unsubscribeUrl = o.unsubscribe ? `${rt.origin}/u/${lead.id}/${await unsubscribeSig(rt, lead.id)}` : undefined;
+    const m = contractEmail({ preheader: mail.preheader, heading: mail.heading, paras: mail.paras.map(toHtml), button: mail.button, sender: co.signer, company: co.name, address: co.address, unsubscribe: unsubscribeUrl });
     let status = 'simulated';
     let providerId: string | null = null;
     if (emailConfigured(rt)) {
-      const unsubscribeUrl = o.unsubscribe ? `${rt.origin}/u/${lead.id}/${await unsubscribeSig(rt, lead.id)}` : undefined;
       providerId = await sendViaResend(rt, { to: lead.email, subject: mail.subject, html: m.html, text: m.text, from: co.from, unsubscribeUrl, tags: { sequence: SEQUENCE, template } });
       status = 'sent';
     }

@@ -129,20 +129,32 @@ describe('data-quiz: scoring', () => {
     expect(sent.filter((n) => !CLIENT_EVENTS.has(n))).toEqual([]);
   });
 
-  it('score email passes the copy rules, counts the gaps it lists and never promises a price', async () => {
+  it('score email passes the copy rules, counts the gaps it lists, never promises a price and ends where the page ends', async () => {
     const { auditEmail } = await import('../src/content/copy-rules');
     const { scoreDataQuiz, scoreEmail } = await import('../src/data-recap/quiz');
     const best = { ...ALL, sites: '11', years: '10', volume: '100k', structure: 'unified', rights: 'yes' };
-    for (const [answers, gaps] of [[{ ...best, sites: '1', volume: 'lt5k' }, 2], [{ ...best, sites: '1' }, 1], [best, 0]] as const) {
+    const early = { ...ALL, sites: '1', years: 'lt2', volume: 'lt5k', structure: 'paper', rights: 'no' };
+    const untapped = { ...early, years: '10', volume: '25_100k' };
+    for (const [answers, gaps] of [[{ ...best, sites: '1', volume: 'lt5k' }, 2], [{ ...best, sites: '1' }, 1], [best, 0], [untapped, 2], [early, 2]] as const) {
       const r = scoreDataQuiz(answers);
       expect(r.gaps).toHaveLength(gaps);
-      const m = scoreEmail('Dana', r, 'https://apply.test/data-recap');
+      const m = scoreEmail('Dana', r, ORIGIN);
       expect(auditEmail({ subject: m.subject, preheader: m.preheader, body: m.paras })).toEqual([]);
       const text = [m.preheader, ...m.paras].join('\n');
       expect(text.match(/two gaps to close first/g)?.length ?? 0).toBe(gaps === 2 ? 2 : 0);
       expect(text.match(/the gap to close first/gi)?.length ?? 0).toBe(gaps === 1 ? 2 : 0);
       expect(text).not.toMatch(/data could be worth/i);
+      expect(m.button).toEqual({ label: "Talk to Josh's team", href: `${ORIGIN}/apply` }); // short, so the arrow stays on its line on a phone
     }
+    // The last line is the result page's last loop, for the same tiers and in the same words.
+    const page = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
+    const last = (a: typeof ALL) => { const r = scoreDataQuiz(a); return [r.tier.id, scoreEmail('Dana', r, ORIGIN).paras.at(-1)]; };
+    const much = 'That depends on your records, your consents and the buyer.', first = 'That depends on your area, your industry and who’s ready to sell.';
+    expect(last(best)).toEqual(['goldmine', `A quiz can't tell you how much AI companies would pay. ${much}`]);
+    expect(last(ALL)).toEqual(['hidden', `A quiz can't tell you how much AI companies would pay. ${much}`]);
+    expect(last(untapped)).toEqual(['untapped', `A quiz can't tell you who to buy first. ${first}`]);
+    expect(last(early)).toEqual(['early', `A quiz can't tell you who to buy first. ${first}`]);
+    for (const words of [much, first, 'href="/apply"', "const price = r.tier.id === 'goldmine' || r.tier.id === 'hidden';"]) expect(page).toContain(words);
   });
 });
 
@@ -249,6 +261,32 @@ describe('data-quiz: gate', () => {
     await settle();
     expect(q("SELECT tag FROM lead_tags WHERE lead_id = ? AND tag LIKE 'data-quiz:goal:%'", lead.id)).toEqual([{ tag: 'data-quiz:goal:cash' }]);
     expect(q("SELECT COUNT(*) AS n FROM emails WHERE sequence = 'data-quiz'")).toEqual([{ n: 1 }]);
+  });
+
+  it('the score email shows an unsubscribe link, and the link works', async () => {
+    extraEnv = { RESEND_API_KEY: 're_test', EMAIL_FROM: 'Josh Li <josh@apply.test>', BUSINESS_ADDRESS: '1 Test Street, Sheridan, WY' };
+    const offline = globalThis.fetch;
+    const sent: { html: string; text: string; headers: Record<string, string> }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: { body: string }) => {
+      if (String(url) !== 'https://api.resend.com/emails') return offline(url, init as unknown as RequestInit);
+      sent.push(JSON.parse(init.body));
+      return Response.json({ id: 're_1' });
+    }));
+    const b = browser();
+    try { await b.post('/api/data-quiz', { first_name: 'Dana', email: 'dana@example.com', answers: ALL }); await settle(); } finally { vi.stubGlobal('fetch', offline); }
+    expect(sent).toHaveLength(1);
+    const [mail] = sent;
+    const link = mail.html.match(/<a href="([^"]+)"[^>]*>Unsubscribe<\/a>/)![1];
+    expect(link).toMatch(/^https:\/\/apply\.test\/u\/[^/]+\/[0-9a-f]{20}$/);
+    expect(mail.headers['List-Unsubscribe']).toBe(`<${link}>`);
+    expect(mail.html).toContain('1 Test Street, Sheridan, WY<br><a href=');
+    expect(mail.text).toContain(`1 Test Street, Sheridan, WY\nUnsubscribe: ${link}`);
+    // Opening the link only asks (mail scanners open links too); pressing the button does it.
+    const gone = () => q('SELECT unsubscribed_at IS NOT NULL AS gone FROM leads');
+    expect(await (await b.call(new URL(link).pathname)).text()).toContain('Stop all emails to <strong>dana@example.com</strong>?');
+    expect(gone()).toEqual([{ gone: 0 }]);
+    expect((await b.call(new URL(link).pathname, { method: 'POST' })).status).toBe(200);
+    expect(gone()).toEqual([{ gone: 1 }]);
   });
 
   it('needs every answer, a name and a real email', async () => {

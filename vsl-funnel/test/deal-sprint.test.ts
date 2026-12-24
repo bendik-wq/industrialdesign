@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runtime } from '../src/app';
 import { auditEmail, auditFields } from '../src/content/copy-rules';
 import {
@@ -219,6 +219,22 @@ describe('Sprint emails', () => {
     db.exec(`UPDATE deal_sprints SET proposal_sent_at = ${Date.now() - 1.5 * DAY}`);
     expect(await processDealSprintEmails(rt)).toEqual({ sent: 1 });
     expect(emails(db).map((e) => e.template)).toContain('deal_sprint_proposal1');
+  });
+
+  it('the proposal follow-ups show an unsubscribe link; the emails a buyer needs do not', async () => {
+    const sent: { html: string; text: string; headers?: Record<string, string> }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: { body: string }) => { sent.push(JSON.parse(init.body)); return Response.json({ id: `re_${sent.length}` }); }));
+    try {
+      const db = freshDb();
+      seed(db, Date.now() - 25 * 3_600_000);
+      const rt = makeRt(db, { ...SETTINGS, RESEND_API_KEY: 're_x', EMAIL_FROM: 'Josh Li <josh@apply.test>' });
+      await processDealSprintEmails(rt);
+      await updateDealSprint(rt, 'wp1', { outcome: 'proposal_sent' });
+      db.exec(`UPDATE deal_sprints SET proposal_sent_at = ${Date.now() - 1.5 * DAY}`);
+      await processDealSprintEmails(rt);
+    } finally { vi.unstubAllGlobals(); }
+    // Welcome and intake reminder, then the first follow-up.
+    expect(sent.map((m) => [m.html.includes('>Unsubscribe</a>'), /^Unsubscribe: https:/m.test(m.text), Boolean(m.headers)])).toEqual([[false, false, false], [false, false, false], [true, true, true]]);
   });
 });
 

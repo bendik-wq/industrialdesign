@@ -143,12 +143,14 @@ export async function sendScoreEmail(rt: Runtime, lead: Lead, r: ReturnType<type
   const { sendOnce } = await import('../live/mail');
   const { safeFirstName } = await import('../lib/text');
   const day = Math.floor(Date.now() / 86_400_000);
-  return sendOnce(rt, lead, 'data-quiz', day, 'data_quiz_score', scoreEmail(safeFirstName(lead.first_name) ?? 'there', r, `${rt.origin}/data-recap`), { unsubscribe: true });
+  return sendOnce(rt, lead, 'data-quiz', day, 'data_quiz_score', scoreEmail(safeFirstName(lead.first_name) ?? 'there', r, rt.origin), { unsubscribe: true });
 }
 
-export function scoreEmail(name: string, r: ReturnType<typeof scoreDataQuiz>, href: string) {
+export function scoreEmail(name: string, r: ReturnType<typeof scoreDataQuiz>, origin: string) {
   const gaps = r.gaps.map((g) => `${g.title}: ${g.fix}`);
   const n = gaps.length > 1 ? 'two gaps' : 'gap';
+  // The result page ends on the same question, by the same tiers: the quiz scores the data, the call answers this.
+  const price = r.tier.id === 'goldmine' || r.tier.id === 'hidden';
   return {
     subject: `Your Data Value Score: ${r.score}/100 (${r.tier.name})`,
     preheader: `Would AI companies pay for your data? ${gaps.length ? `Your score, and the ${n} to close first.` : 'Your score, and what to do next.'}`,
@@ -157,9 +159,12 @@ export function scoreEmail(name: string, r: ReturnType<typeof scoreDataQuiz>, hr
       `Hi ${name},`,
       r.tier.line,
       ...(gaps.length ? [`The ${n} to close first:`, ...gaps] : []),
-      "The play Josh Li teaches: license the data you already hold, buy competitors with no money down using debt, seller finance and seller rollover, then recapitalize each deal with its data. You're on the list for his free training, The Data Dividend, and we'll email the date.",
+      "The play Josh Li teaches: license the data you already hold, buy competitors with no money down using debt, seller finance and seller rollover, then recapitalize each deal with its data.",
+      `You're on the list for his free training, The Data Dividend, and we'll email the date. What it covers: ${origin}/data-recap`,
       'Your score is an indicator of how licensable your data looks, not a valuation or an offer. If you didn’t take the quiz, ignore this email.',
+      price ? "A quiz can't tell you how much AI companies would pay. That depends on your records, your consents and the buyer."
+        : "A quiz can't tell you who to buy first. That depends on your area, your industry and who’s ready to sell.",
     ],
-    button: { label: 'See what the training covers', href },
+    button: { label: "Talk to Josh's team", href: `${origin}/apply` },
   };
 }

@@ -169,12 +169,17 @@ describe('Sandbox is read-only and sends nothing', () => {
       const inp = cleanInput({ journey: j, anchor: ANCHOR, choices: { leaveMin: 50, noShow: true } }, ANCHOR);
       const sim = simulate(rt, inp);
       const ids = sim.events.filter((e) => ['email', 'sms', 'call'].includes(e.ch)).map((e) => e.id);
+      const withLink: string[] = [], without: string[] = [];
       for (const id of ids) {
         const d = await detail(rt, inp, id);
+        const { ref } = sim.events.find((e) => e.id === id)!;
+        if (d!.kind === 'email' && (ref.kind === 'live' || ref.kind === 'post')) (d!.email!.html.includes('>Unsubscribe</a>') ? withLink : without).push(ref.key);
         expect(d, id).toBeTruthy();
         if (d!.kind === 'email') expect(d!.email?.html, id).toMatch(/<html/);
         if (d!.kind === 'call') expect(d!.call?.firstMessage, id).toMatch(/AI/);
       }
+      // The preview shows the unsubscribe link where the real email has one: on the marketing mail, not on the reminders.
+      if (j === 'live') { expect(withLink).toContain('replay'); expect(without).toContain('confirm'); expect(without.filter((k) => k.startsWith('replay'))).toEqual([]); }
       expect(sql.length).toBeGreaterThan(0);
       for (const q of sql) expect(q.trim(), q).toMatch(/^(SELECT|WITH)\b/i);
     }

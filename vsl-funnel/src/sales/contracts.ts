@@ -264,8 +264,11 @@ export async function updateDraft(rt: Runtime, c: Contract, body: ContractInput)
 
 // ───────────── Email (from Josh) ─────────────
 
-/** A clean, branded transactional email that renders in Gmail, Outlook and Apple Mail (tables, inline styles). */
-export function contractEmail(o: { preheader: string; heading: string; paras: string[]; rows?: [string, string][]; button?: { label: string; href: string }; sender: string; company: string; address: string; test?: boolean }) {
+/**
+ * A clean, branded email that renders in Gmail, Outlook and Apple Mail (tables, inline styles). Marketing mail passes
+ * `unsubscribe`, shown as a link under the address; transactional mail (contracts, receipts, room links) has none.
+ */
+export function contractEmail(o: { preheader: string; heading: string; paras: string[]; rows?: [string, string][]; button?: { label: string; href: string }; sender: string; company: string; address: string; test?: boolean; unsubscribe?: string }) {
   const e = escHtml;
   const [senderName, ...role] = o.sender.split(',');
   const rows = (o.rows ?? []).filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:10px 0;color:#6b7280;font-size:14px;border-top:1px solid #f0eee8">${e(k)}</td><td style="padding:10px 0;color:#111827;font-size:14px;font-weight:600;text-align:right;border-top:1px solid #f0eee8">${e(v)}</td></tr>`).join('');
@@ -284,10 +287,10 @@ ${o.button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="
 <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.5">Button not working? Copy this link: <span style="color:#6b7280;word-break:break-all">${e(o.button.href)}</span></p>` : ''}
 <p style="margin:26px 0 0;font-size:15px;line-height:1.5;color:#111827;font-weight:600">${e(senderName.trim())}<br><span style="color:#6b7280;font-size:13px;font-weight:400">${e([role.join(',').trim(), o.company].filter(Boolean).join(', '))}</span></p>
 </td></tr>
-<tr><td style="padding:16px 8px;font-size:12px;color:#9ca3af;text-align:center;line-height:1.6">${e(o.company)}${o.address ? `<br>${e(o.address)}` : ''}</td></tr>
+<tr><td style="padding:16px 8px;font-size:12px;color:#9ca3af;text-align:center;line-height:1.6">${e(o.company)}${o.address ? `<br>${e(o.address)}` : ''}${o.unsubscribe ? `<br><a href="${e(o.unsubscribe)}" style="color:#4b5563;text-decoration:underline">Unsubscribe</a>` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
   const strip = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, '’').replace(/&quot;/g, '"');
-  const text = [o.heading, '', ...o.paras.map(strip), '', ...(o.rows ?? []).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), '', o.button ? `${o.button.label}: ${o.button.href}` : '', '', o.sender, o.company].join('\n');
+  const text = [o.heading, '', ...o.paras.map(strip), '', ...(o.rows ?? []).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), '', o.button ? `${o.button.label}: ${o.button.href}` : '', '', o.sender, o.company, ...(o.unsubscribe ? [o.address, `Unsubscribe: ${o.unsubscribe}`].filter(Boolean) : [])].join('\n');
   return { html, text };
 }
 
