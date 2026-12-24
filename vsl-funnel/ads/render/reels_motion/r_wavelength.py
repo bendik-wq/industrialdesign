@@ -68,6 +68,13 @@ def lit(T):
     return v
 M.lit = lit; V.CAPY.append((-9, 999, 580.))                                 # one height for every caption
 ti.KEEP += ["no one's going to be like you", 'on the same wavelength', 'as you', 'a good team', 'for a few years', 'some new guy', 'some new manager', 'some new boss', 'freaks people out', "They're not the ones", 'get the upside', 'you inherit it', 'the average human', 'comes in and', 'where you are', 'to reconsider', "You're an entrepreneur", 'who get the upside']
+_cg = ti.caption_groups
+def groups(words, cen=None, most=22, cuts=(), keep=()):
+    """a line that starts on a cut starts on its first frame, not one frame before it"""
+    G = [[next((z for z in cuts if a < z <= a + .09), a), b, ws] for a, b, ws in _cg(words, cen, most, cuts, keep)]
+    for p, q in zip(G, G[1:]): p[1] = q[0] if 0 < q[0] - p[1] < .13 else p[1]
+    return [tuple(g) for g in G]
+ti.caption_groups = groups
 def places():
     """where the left edge of his picture stands, frame by frame, at both sizes: while he walks the frame goes with him, and it never shows more than the camera saw"""
     o = {}
