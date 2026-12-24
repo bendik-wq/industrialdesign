@@ -22,7 +22,7 @@ S0U, S1U = tIn - EX - 6.2, LEN + tIn + .3; _t = np.linspace(tIn, tY1, 4000); _u 
 # ---------------------------------------------------------------- the cast
 LW_, HP, BODY = 1.7, .2, (.47, .21, 1.05); KG, LG = 2.4, 1.5; BG = (.40, .17, 1.05); N = 12
 SG = A([s for k in range(N // 2) for s in (-1, 1)]); X0 = A([s * (.625 + 1.25 * k) for k in range(N // 2) for s in (-1, 1)]); ONE = 1     # ONE = its right neighbour
-uL = LEN                                                                    # u = LEN is frame 1
+uL = LEN; gDown = end('taking') + .20                                       # u = LEN is frame 1; it comes down again from its one corner
 W1, W2 = at('you', 0) + .06, at('entrepreneur', 1) + .33
 ARM = [(gLand + .75, 0), (gGo - .72, -11), (gGo + .28, 50), (gGo + 1.36, -50), (gGo + 2.44, 50), (gGo + 3.5, -50), (gGo + 4.55, 50), (gGo + 5.6, -46), (tGreen - 1.1, 38), (tGreen + .12, -38),
        (at('ambitions') + .36, 46), (at('desires', 1) + .22, -52), (tR1 + .30, 58), (end('taking') + .02, 58), (tAsk + .55, 40), (at('care as') + .1, 44), (at('as you', 1) + .16, 44), (tF3 + .1, 0), (tF3 + .7, -30), (tUp - .6, 34), (tUp + .75, -44),
@@ -37,17 +37,22 @@ rise = lambda u: P.swing(u, RISE) if u < gLand - TF else HOP * max(0, 1 - ((u - 
 LOOKS = [(gGuy + .22, 0), (gGuy + .42, deg(-13)), (gGuy + .52, deg(-13)), (gMan - .10, deg(13)), (gMan + .1, 0)]                               # it looks left, it looks right
 BIG = [(uL + at('dreams') - .10, 1.), (uL + at('dreams') + .22, 1.10), (uL + at('visions') - .10, 1.10), (uL + at('visions') + .22, 1.21), (uL + at('desires') - .16, 1.21), (uL + at('desires') + .16, 1.34), (uL + tF1 + .2, 1.34), (uL + tF1 + .9, 1.)]       # dreams, visions, desires: it needs more room every time
 SHOVE = [(gGuy - .2, 0), (gGuy + .10, .14), (gMan - .12, .14), (gMan + .12, .60), (gBoss - .08, .60), (gBoss + .16, 1.16), (gLand + .2, 1.125)] + [(t, 1.125 + (k - 1) * .96) for t, k in BIG]
-TILT = [(tR1 + .02, 0), (tR1 + .42, .27), (tR1 + .62, .22), (tR1 + .84, .275), (end('taking') - .02, .25), (end('taking') + .22, 0), (tR2 - .14, 0), (tR2 + .20, -.27), (tR2 + .42, -.22), (tR2 + .66, -.27), (tF4 + .3, 0)]
+TILT = [(tR1 + .02, 0), (tR1 + .42, .27), (tR1 + .62, .22), (tR1 + .84, .275), (gDown - .22, .245), (gDown - .001, .245), (gDown, 0), (tR2 - .14, 0), (tR2 + .20, -.27), (tR2 + .42, -.22), (tR2 + .66, -.27), (tF4 + .3, 0)]
 slide = lambda u: (lambda w: 16.5 * (1 + w + w * w / 2) * math.exp(-w))(8.6 * max(0, u - tSlide)) if u > tSlide - 2 else 0.                     # the bought team arrives on its board
+THUD = [(gLand, 1.), (gDown, .55)]            # it lands; it comes down from its one corner
 def give(x, u):
     """the board gives where the boss lands, and the bend runs outward"""
-    t = u - gLand - abs(x) / 11.; return 0. if t <= 0 or t > 2.5 else -.17 * math.exp(-abs(x) / 5.) * math.exp(-3.4 * t) * sin(2 * pi * 3. * t) * 1.6
+    o = 0.
+    for g, a in THUD:
+        t = u - g - abs(x) / 11.
+        if 0 < t < 2.5: o -= .27 * a * math.exp(-abs(x) / 5.) * math.exp(-3.4 * t) * sin(2 * pi * 3. * t)
+    return o
 uu = np.arange(int((S1U - S0U) * HZ) + 2) / HZ + S0U; tr = lambda K_: A([P.swing(u, K_) for u in uu])
-gth = tr(ARM) + tr(LOOKS) * (uu < gMan + .2); gti, sh, gk = tr(TILT), tr(SHOVE), KG * tr(BIG); gz = A([rise(u) for u in uu]); sl = A([slide(Tof(u)) for u in uu]); jol = np.gradient(np.gradient(sl)) * HZ * HZ; jol[uu < U(tSlide)] = 0; push = -jol / LW_ * .16; XX = X0[None] + SG[None] * sh[:, None]
+gth = tr(ARM) + tr(LOOKS) * (uu < gMan + .2); fall = (uu > gDown - .22) & (uu < gDown); gti = tr(TILT); gti[fall] = .245 * (1 - ((uu[fall] - gDown + .22) / .22) ** 2); sh, gk = tr(SHOVE), KG * tr(BIG); gz = A([rise(u) for u in uu]); sl = A([slide(Tof(u)) for u in uu]); jol = np.gradient(np.gradient(sl)) * HZ * HZ; jol[uu < U(tSlide)] = 0; push = -jol / LW_ * .16; XX = X0[None] + SG[None] * sh[:, None]
 SPEC = dict(t0=S0U, t1=S1U, X=XX, L=LW_, hp=HP, P=1.25, A=deg(17), seed=5, hero=dict(x=0, L=gk * LG, hp=gk * HP, th=np.where(uu > gLand + .5, gth, 0.)), push=push,
             K=[(0, .35), (gGo - .1, .35), (gGo + .3, .02), (tF2, .02), (tF2 + 1.5, .3), (99, .35)], nerve=[(gGo, 0), (gGo + .1, 8.), (tF2 - .2, 8.), (tF2, 0)], calm=[(0, .6), (gGo, .6), (gGo + .1, .05), (tF2, .05), (tF2 + 1, 1.2), (99, 1.2)], hurt=[(gGo, 0), (gGo + .05, 1.), (tF2, 1.), (tF2 + .5, .15), (99, .15)],
             kinds=[(1.35, 1.7), (.8, 1.9), (.9, .12), (2., .8), (2.1, .75), (1.25, 1.6), (.75, 1.7), (2.4, .5), (1.5, 1.3), (.7, 1.5), (1.9, .8), (1.2, 1.5)],      # how each of them takes it: one overdoes it, one freezes, one rushes, one trembles
-            look=[(gHappy + .5, tF5 + .02, deg(20))], stop={ONE: gStop}, act=[(ONE, at('care as') + .02, at('as you', 1) + .10, deg(24)), (3, tUp + .75, at('upside') + .30, deg(21)), (5, tUp + .92, at('upside') + .42, deg(-21))], hit=[(gLand + abs(x) / 11., i, float(np.sign(x)) * .9) for i, x in enumerate(X0)])
+            look=[(gHappy + .5, tF5 + .02, deg(20))], stop={ONE: gStop}, act=[(ONE, at('care as') + .02, at('as you', 1) + .10, deg(24)), (3, tUp + .75, at('upside') + .30, deg(21)), (5, tUp + .92, at('upside') + .42, deg(-21))], hit=[(g + abs(x) / 11., i, float(np.sign(x)) * .9 * a) for g, a in THUD for i, x in enumerate(X0)])
 SIM = P.bake('wavelength', SPEC); TH = SIM['th'].astype(float); n_ = min(len(TH), len(uu)); TH, XX, gth, gti, gz, gk, uu = (q[:n_] for q in (TH, XX, gth, gti, gz, gk, uu))
 XT, ZT = P.tip(XX, TH, 1., LW_, HP, BODY[0]); GX, GZ = P.tip(0., gth, gk, LG, HP, BG[0], gti, gz)
 ON = np.ones(XT.shape); ON[uu > gStop + .75, ONE] = 0; GON = (uu > gLand + .3)[:, None] * 1.
@@ -135,8 +140,8 @@ def crowd(c, st, u, al=1., aw=None, w=11):
 def paper(c, st, u, v=1.5, al=1., aw=None, green=1., top=TOP, w=13, gw=22):
     aw = np.ones(N) if aw is None else aw
     P.lines(c, st, XT, ZT, u - S0U, v=v, top=top / st.k, w=w, a=aw * al * .95, on=ON); green > 0 and P.lines(c, st, GX[:, None], GZ[:, None], u - S0U, v=v, top=top / st.k, col=GRN, w=gw, a=green, on=GON, relax=.35, zt=KG * (LG + HP), rim=8)
-def green(c, st, u, a=1.): u >= gGuy - .2 and P.metronome(c, st, 0, float(get(gth, u)), k=float(get(gk, u)), L=LG, hp=HP, col=GRN, w=11, marks=7, body=BG, tilt=float(get(gti, u)), z=float(get(gz, u)) + (give(0., u) if u > gLand else 0), a=a)
-def plank(c, st, u, a=-9., b=9.): screws(c, c.T, st); P.board(c, st, a, b, give=(lambda x: give(x, u)) if gLand < u < gLand + 2.4 else None)
+def green(c, st, u, a=1.): u >= gGuy - .2 and P.metronome(c, st, 0, float(get(gth, u)), k=float(get(gk, u)), L=LG, hp=HP, col=GRN, w=11, marks=7, body=BG, tilt=float(get(gti, u)), z=float(get(gz, u)) + give(0., u), a=a)
+def plank(c, st, u, a=-9., b=9.): screws(c, c.T, st); P.board(c, st, a, b, give=(lambda x: give(x, u)) if any(g < u < g + 2.4 for g, _ in THUD) else None)
 def wedge(c, st, u):
     """the gap under it while it stands on one corner: that is the risk"""
     t = float(get(gti, u)); k = float(get(gk, u)); b = BG[0] * k; s = 1 if t > 0 else -1; e = cl(abs(t) / .12)
@@ -177,7 +182,7 @@ def team(c, T):
 @scene(tGreen, tAsk)
 def risk(c, T): u = U(T); st = stage(T, 1.45); paper(c, st, u, al=.32, green=.45); crowd(c, st, u, .45); green(c, st, u); wedge(c, st, u); plank(c, st, u)
 @scene(tAsk, tF3)
-def why(c, T): u = U(T); st = stage(T, 1.6, .85); aw = np.full(N, .3); aw[ONE] = 1; paper(c, st, u, al=.32, green=.35, aw=aw); crowd(c, st, u, aw=aw); green(c, st, u); plank(c, st, u)
+def why(c, T): u = U(T); st = stage(T, 1.6, .85); aw = np.full(N, .3); aw[ONE] = 1; paper(c, st, u, al=.32, green=.35, aw=aw); crowd(c, st, u, aw=aw); green(c, st, u); abs(float(get(gti, u))) > .01 and wedge(c, st, u); plank(c, st, u)
 def bell(c, st, x, z, k, a, col, seed=0):
     """a bell on its hook, swung by a"""
     R = lambda q: st.px(c, [(x + (u * cos(a) + w * sin(a)) * k, -.02, z + (-u * sin(a) + w * cos(a)) * k) for u, w in q]); q = R([(-.62, -1.16), (-.50, -1.0), (-.40, -.52), (-.26, -.24), (0, -.14), (.26, -.24), (.40, -.52), (.50, -1.0), (.62, -1.16)]); c.fill(q); c.pen(q, col, 14, 1, seed); c.pen(q[[0, -1]], col, 14, 1, seed + 1); c.pen(R([(0, 0), (0, -.14)]), col, 12, 1, seed + 2); c.pen(R([(-.10, -1.2), (0, -1.32), (.10, -1.2)]), col, 14, 1, seed + 3)
