@@ -5,6 +5,7 @@ import contextlib, math
 from vert import *
 from motion import *
 from vert import at, end                                                   # reel second he says something (motion has its own at)
+from vert import MUTE as vert_mute
 import motion as M, blend_ink as B, giant_ink as G, giant_ink_parts as P, world, flow
 pi = math.pi; W = world.get(); G.install(); V3 = P.V3; seg_ = lambda T, a, b: ease((T - a) / (b - a)); fr = M.SRCF
 END = R['len']
@@ -35,7 +36,7 @@ def solids2(T):
     return o
 def lines2(T):
     # where captions sit up there the pen lines trail off below them
-    f = fr(T); v = M.VIEW(T); y0 = ((760. if CUT1 <= T < 10.7 or T >= CUT3 else -60.) - v[1, 2]) / v[1, 1]; o = []; k = lambda a, b, y: a + (b - a) * ((y - a[1]) / (b[1] - a[1]))      # the point of a line at height y
+    f = fr(T); v = M.VIEW(T); y0 = (760. - v[1, 2]) / v[1, 1]; o = []; k = lambda a, b, y: a + (b - a) * ((y - a[1]) / (b[1] - a[1]))      # the point of a line at height y
     if f < 860: a, b = WALL(T); o.append(([k(a, b, 330), k(a, b, y0)], 13, 1 - seg_(T, 2.1, 2.75)))
     if f >= 790:
         cb, cb2, ct, ct2 = canopy(T)
@@ -71,10 +72,18 @@ def awn(T):
     return o
 def solids0(T): q = awn(T); u = q[-1] + (q[-1] - q[-2]) * 12; return [[q[0] + (-12, 14), *q, u, (9000, u[1]), (9000, 9000), (q[0, 0], 9000)]]
 def lines0(T): v = M.VIEW(T); y0 = (760. - v[1, 2]) / v[1, 1]; q = awn(T)[-2:]; return [([_cross(q, 170), _cross(q, y0)], 13, seg_(T, 24.5, 25.35))]
+# scene 3, the corner: a grey canopy on the left (pin `canopy3`), a white house, and a long cream one with a tower (pin `town`)
+def solids3(T):
+    if fr(T) < 1660: return []
+    q = G.pin('canopy3').at(T, [(1292, 0), (1338, 940), (720, 1160), (260, 1130)]); u = _cross((q[1], q[0]), -4500); return [[u, q[0], q[1], q[2], q[3], (-9000, q[3, 1]), (-9000, u[1])]]
+def pale3(T):
+    if fr(T) < 1660: return []
+    a = G.pin('town').at(T, [(2380, 1040), (2395, 1000), (2395, 850), (2515, 868), (2505, 1030), (2720, 1062), (2885, 1078), (2935, 1060), (3010, 1100), (3290, 1158), (3330, 1200), (3340, 1700), (2380, 1700)]); b = G.pin('white3').at(T, [(250, 1130), (1000, 1050), (1140, 1030), (1290, 1036), (1312, 1420), (1340, 1700), (200, 1700)]); return [a, b, a[-3] + np.array([(215, -30), (520, -80), (520, 700), (215, 700)])]
+G.street(3, b0=150., b1=246., solids=solids3, notsky=pale3, tones=lambda T: [(q, (122, 116, 108), .95, .55) for q in solids3(T)])
 G.street(0, solids=solids0, lines=lines0, tones=lambda T: [(solids0(T)[0], (40, 36, 34), .9, .8)])
 G.street(2, solids=solids2, notsky=pale2, lines=lines2)
 TICKS = [at('items'), at('materials'), at('present,'), at('answer'), at('even')]
-KLIGHT = [(CUT4 - .02, 1.), (CUT4, 0.), (24.5, 0.), (26.5, 1.), (TICKS[0], 1.)] + [(t + .55, 1 - (i + 1) / 5) for i, t in enumerate(TICKS) for t in (t,)]
+KLIGHT = [(CUT4 - .02, 1.), (CUT4, 0.), (24.5, 0.), (26.5, 1.), (TICKS[0], 1.)] + [(t + .55, 1 - (i + 1) / 5) for i, t in enumerate(TICKS) for t in (t,)] + [(59.9, 0.), (END - .1, .62)]
 KL = [(0, .62), (1.5, 1.)] + KLIGHT
 G.LIGHT = lambda T: float(keys(T, *KL))
 # ================================================================ 1  most people go to the bank
@@ -90,6 +99,10 @@ def place(keys_, T, z=7.6):
     for i in range(len(ts) - 1):
         if T < ts[i + 1]: return G.between(A[i], A[i + 1], ease((T - ts[i]) / (ts[i + 1] - ts[i])))
     return A[-1]
+def below(T, at_, y, z=7.6):
+    """while he walks and the camera swings: his eyes never come higher than canvas y (his hat stays under the caption)"""
+    pos, rt, sk = at_; (q,), (d,) = W.canvas(T, pos + rt @ (V3(0, 0, z) * sk)); over = (y - q[1]) / 14.; k = 14 * (math.log1p(math.exp(min(60., over)))) if over > -8 else 0.
+    return pos - V3(0, 0, k * d / (4 * 588.2 * M.VIEW(T)[1, 1])), rt, sk
 def giant(c, at_, pose, w=13, paper=(26, 20, 15), only=HIP, z=7.6, front=False):
     pos, rt, sk = at_; it = G.body(P.banker(**pose), pos=pos, rot=rt, scale=sk, paper=paper, only=only)
     with contextlib.nullcontext() if front else G.behind(c), G.on(c): G.ink(c, it, w=G.px(c, pos + rt @ (V3(0, 0, z) * sk), w), tol=TOL)
@@ -106,7 +119,7 @@ def postpen(c, T, p):
     for i, (l, w) in enumerate((([(700, 372), (728, 190), (755, -260), (830, -3600)], 11), ([(892, 392), (890, 190), (893, -260), (900, -3600)], 11), (el((596, 452), (945, 552), 46), 13), (el((690, 312), (902, 372), 30), 11), ([(690, 340), (596, 452)], 11), ([(902, 392), (945, 552)], 11))): c.pen(q(l), WH, w, p, seed=90 + i)
 # ================================================================ 1  most people go to the bank and they go: please
 PL = at('please'); BUY = at('I want'); HOW = at('how much money')
-A1 = [(-1.2, 850, 1760, 600., 120., {}), (1.35, 850, 1190, 600., 120., {}), (2.5, 720, 1190, 600., 120., {}), (4.7, 610, 1560, 540., 108., dict(roll=.06))]
+A1 = [(-1.3, 850, 2560, 600., 100., {}), (1.5, 850, 1530, 600., 100., {}), (2.5, 735, 1530, 600., 100., {}), (4.7, 640, 1680, 540., 103., dict(roll=.06))]
 @act(0, CUT1)
 def rise(c, T):
     lk = seg_(T, 1.0, 1.75); du = seg_(T, 2.9, 4.9); sm = .3 * seg_(T, HOW + .2, HOW + .9)
@@ -117,7 +130,7 @@ def rise(c, T):
     J = dict(hip=(.03, .43 + .03 * a), neck=(.03 + tr, .74 + .04 * a), head=(.05 + tr, .87 + .04 * a), el=(.14, .74 + .16 * a + .06 * hg), hl=(.10 + .13 * a, .88 + .26 * a + .10 * hg), er=(-.13, .70 - .06 * hg), hr=(-.02 - .13 * a, .84 - .24 * a - .10 * hg), kl=(.10, .24 + .05 * hg), fl=(.09, .02 * a + .04 * max(0, hg)), kr=(-.05, .23 - .05 * hg), fr=(-.04, .02 * a + .04 * max(0, -hg)), look=(.3, .9), brow=1., mouth=talk or 0., smile=-.25)
     if T > .3:
         with post(c): o = POST - V3(0, 0, 1) * 5.0 * cl_; f = G.guy(c, o, 5.6, J); a > .01 and G.sheet(c, f, (.27, 1.02 + .24 * a), (.25, .31), -.16 + .05 * math.sin(T * 6))
-cam(-9, .8, .62, d=0); cam(2.7, .75, .80, d=2.1)
+cam(-9, .8, .62, d=0); cam(2.7, .75, .80, d=2.1); CAPY.append((0, CUT4, 570))              # one caption height as long as he is a giant: over his hat
 # ================================================================ 2  they laugh at you: so hard that he hangs on the post like a flag
 NOT, LGH = at("That's not"), at('laugh')
 A2 = [(5.4, 760, 2330, 420., 78., {}), (7.6, 760, 2330, 420., 78., {}), (8.35, 800, 2230, 420., 78., dict(tip=-.05)), (8.9, 740, 2370, 400., 78., dict(tip=.06)), (11., 740, 2370, 400., 78., dict(tip=.06))]
@@ -135,7 +148,7 @@ def laugh(c, T):
         f = G.guy(c, POST, 5.6, J)
         if t <= 0: G.sheet(c, f, (.27, 1.26), (.25, .31), -.16 + .04 * math.sin(T * 6))
         elif t < 1.: u = t / 1.; G.sheet(c, f, (.27 - 3.6 * u ** 1.1, 1.26 + .9 * u + .16 * math.sin(u * 9)), (.25, .31), -.16 + 7 * u)
-cam(CUT1, .75, .735, d=0); CAPY.append((CUT1, CUT2, 570))
+cam(CUT1, .75, .735, d=0)
 # ================================================================ 3  they are going to take you for a ride
 RIDE = at('going to take you for'); TOY = 5.6; HANDS = ('arm', 'cuff', 'palm', 'thumb', 'f0', 'f1', 'f2', 'f3', 'nail0', 'nail1', 'nail2', 'nail3')
 hand_ = lambda n: P.PINCH['at'](n) * 1.25
@@ -149,11 +162,11 @@ def layers(c, T, at_, pose, sides='r', more=(), no=(), w=12, only=HIP, z=7.6, pa
     G.edges(c); mid and mid()
     with G.on(c): G.ink(c, G.body(R_, only=lambda n: near(n) and n not in no, **kw), w=G.px(c, ref, w), tol=TOL)
 SW = [(-9, 0.), (RIDE - .55, 0.), (RIDE + .05, -.85), (RIDE + .72, 1.05), (RIDE + 1.42, -1.15), (RIDE + 2.1, 1.)]
-A3 = [(9.5, 850, 1500, 600., 104., {}), (10.6, 850, 1500, 600., 104., {}), (12.1, 1190, 960, 600., 108., {}), (13.7, 1190, 960, 600., 108., {})]
+A3 = [(9.5, 850, 1530, 600., 104., {}), (10.6, 850, 1530, 600., 104., {}), (12.1, 1180, 1530, 600., 104., {}), (13.7, 1180, 1530, 600., 104., {})]
 FLAIL = lambda T, w_=0.: dict(head=(-.03, .87), neck=(0, .74), hip=(.02, .44), kl=(.12 + w_, .27), fl=(.16 + 1.8 * w_, .09), kr=(-.09 + w_, .26), fr=(-.13 + 1.5 * w_, .07), el=(.10, .93), hl=(.03, 1.15), er=(-.17, .70), hr=(-.31, .62 - 1.6 * w_), mouth=.9, brow=1., look=(.3, .6))      # hanging by one arm
 @act(CUT2, CUT3)
 def ride(c, T):
-    at_ = place(A3, T); v = M.VIEW(T); pk = CUT2 + 1.0; up = seg_(T, pk + .18, pk + 1.25); sg = float(keys(T, *SW)); a = G.pin('post_a').at(T, PA)[0] * v[0, 0] + v[:2, 2]
+    at_ = below(T, place(A3, T), 1530.); v = M.VIEW(T); pk = CUT2 + 1.0; up = seg_(T, pk + .18, pk + 1.25); sg = float(keys(T, *SW)); a = G.pin('post_a').at(T, PA)[0] * v[0, 0] + v[:2, 2]
     x, y = np.array((a[0] + 8, a[1] - 232.)) * (1 - up) + np.array((470., 1760.)) * up; come = 1 - ease((T - CUT2 - .05) / (pk - CUT2 - .05)); y -= 820 * come; x += 40 * come - 130 * math.sin(sg) * up
     Rh = P.grip((.16 + .25 * math.sin(sg) * up, -.25, -1), (.9, -.5, 0)); op = 1 - seg_(T, pk - .24, pk + .02); hx = G.reach(T, at_, x, y, -2.2); cr = tuple(tuple(b * (1 - .45 * op) for b in q) for q in P.PINCH['curl'])
     ch = max(0., 1 - (T - CUT2) / 1.0); sh = abs(math.sin(pi * (T - CUT2 + .1) / .46)) * ch
@@ -164,18 +177,18 @@ def ride(c, T):
         layers(c, T, at_, pose, no=('nail0_r',)); return
     layers(c, T, at_, pose, no=('nail0_r',))
     with G.on(c): hanging(c, T, G.space(at_, hx), sg * up, 215 + 195 * up, FLAIL(T, .06 * math.sin(T * 13)))
-cam(CUT2, .75, .735, d=0); CAPY.append((CUT2, 10.8, 570)); CAPY.append((10.8, CUT3, 2130))
+cam(CUT2, .75, .735, d=0)
 # ================================================================ 4  the shakedown: everything you own falls into his hat
 TAKE = [(at('guarantee'), 'gi_paper'), (at('assets'), 'gi_car'), (at('home'), 'gi_house'), (at('your business') + .22, 'gi_shop')]; ALL = at('take everything')
-A4 = [(13.9, 1090, 1290, 600., 96., {}), (15.2, 1090, 1290, 600., 96., {}), (17.6, 1040, 1290, 600., 96., {}), (CUTB - .02, 1040, 1290, 600., 96., {}), (CUTB, 1040, 1290, 600., 96., {})]
+A4 = [(13.9, 1100, 1450, 600., 96., {}), (15.2, 1100, 1450, 600., 96., {}), (17.6, 1060, 1450, 600., 96., {}), (CUTB - .02, 1060, 1450, 600., 96., {}), (CUTB, 1060, 1450, 600., 96., {})]
 LIE = [((-.70, .30, -.16), -.20, .86), ((-.40, -.50, -.12), .09, .44), ((.20, .40, -.16), -.05, .66), ((.72, -.25, -.12), -.10, .48)]      # where each thing ends up in the hat: right, away, up from the brim; tilt; size
 @act(CUT3, CUT4)
 def shakedown(c, T):
-    at_ = place(A4, T); off = seg_(T, CUT3 + .10, CUT3 + 1.15); on_ = seg_(T, ALL + .42, CUT4 - .02); hits = [t for t, _ in TAKE]; dip = sum(.20 * math.exp(-(T - t) * 5.) * math.cos((T - t) * 15) * (T > t) for t in hits); hold = off * (1 - on_)
+    at_ = place(A4, T); off = seg_(T, CUT3 + .10, CUT3 + 1.15); on_ = seg_(T, ALL + .26, CUT4 + .16); hits = [t for t, _ in TAKE]; dip = sum(.20 * math.exp(-(T - t) * 5.) * math.cos((T - t) * 15) * (T > t) for t in hits); hold = off * (1 - on_)
     # the hat: off the head, over, and out like a collection plate; at the end back on, with all of it inside
     head = dict(head=(-.24 * hold, .16 + .10 * hold, .05), headp=(0, 0, 0)); q0 = {**P.P0, **GR, **head}; Rq, mid = P.headframe(q0); on0 = np.array(mid + Rq @ V3(0, 0, .70)); tgt = G.reach(T, at_, 560, 2470, -2.6) + V3(0, 0, -dip); arc = math.sin(pi * hold) ; pos_h = on0 * (1 - hold) + tgt * hold + V3(.9, -1.6, .5) * arc * .9; flip = pi * hold
     Hw = P.ry(-flip) @ P.rx(.46 * hold); hat_ = Rq.T @ (pos_h - on0); hatr_ = Hw
-    shk = sum(math.sin(pi * cl((T - t + .42) / .30)) * (1 if i < 4 else .7) for i, t in enumerate(hits + [ALL + .02, ALL + .24])); x, y = 500. + 22 * math.sin(T * 3.1), 1560. - 190 * shk; drop = seg_(T, ALL + .30, ALL + .55); hx = G.reach(T, at_, x, y, -2.4); Rh = P.grip((.10, -.25, -1), (.9, -.5, 0))
+    shk = sum(math.sin(pi * cl((T - t + .42) / .30)) * (1 if i < 4 else .7) for i, t in enumerate(hits + [ALL + .02])); x, y = 490. + 22 * math.sin(T * 3.1), 1660. - 190 * shk; drop = seg_(T, ALL + .10, ALL + .36); hx = G.reach(T, at_, x, y, -2.4); Rh = P.grip((.10, -.25, -1), (.9, -.5, 0))
     gR = P.grip((-1, -.10, .10 - .2 * hold), (0, .35, -1 if hold > .5 else 1)); brim = pos_h + V3(1.36, .0, .0) * (1 if True else 0)
     pose = dict(GR, **head, gaze=(-.8, .75), lid=(.24 + blink(T, 14.9, 18.4) * .8,) * 2, brow=(.4 + .3 * shk, .4 + .3 * shk), browz=(-.2, -.2), smile=1., must=.45 + .2 * shk, hr=hx - Rh @ hand_(-1), hr_R=Rh, curl_r=P.PINCH['curl'], thumb_r=P.PINCH['thumb'], hand=1.25, arm=1.15, pole_r=(-1, -.1, .25), spread=.2, hl=brim + V3(.62, .10, -.05), hl_R=gR, curl_l=((.9, .9, .4),) * 4, thumb_l=(.2, .5), pole_l=(1, .2, -.6), hat=tuple(hat_), hatr=(0, 0, 0))
     pose['hatM'] = Hw
@@ -185,7 +198,7 @@ def shakedown(c, T):
         for i, ((t, n), (p, tl, k)) in enumerate(zip(TAKE, LIE)):
             u = (T - t + .20) / .32                                         # leaves his pocket before the word, lands on it
             if u <= 0 or hold < .02: continue
-            up_ = V3(0, 0, 1.) if hold > .98 else -(Hw @ V3(0, 0, 1.)); inh = pos_h + V3(p[0], p[1], 0) + up_ * p[2]; a0 = G.reach(T, at_, x + 6, 2010, -2.5); s_ = k * (.45 + .55 * min(1., u * 1.4))
+            up_ = V3(0, 0, 1.) if hold > .98 else -(Hw @ V3(0, 0, 1.)); inh = pos_h + V3(p[0], p[1], 0) + up_ * p[2]; a0 = G.reach(T, at_, x + 6, 2110, -2.5); s_ = k * (.45 + .55 * min(1., u * 1.4))
             if u < 1: P_ = a0 * (1 - u) + inh * u; P_[2] = a0[2] + (inh[2] - a0[2]) * u * u; r_ = tl + (1 - u) * (.9 if i % 2 else -.9)
             else: b = math.exp(-(T - t) * 6.5) * abs(math.sin((T - t) * 17)) * .20; P_ = inh + V3(0, 0, b); r_ = tl + .10 * math.exp(-(T - t) * 5) * math.sin((T - t) * 19)
             it.append(B.item(n, pos=G.space(at_, P_), rot=rt @ P.ry(r_ - (flip - pi)) @ P.rz(-.18), verts=B.model(n).V * s_ * sk, paper=(26, 20, 15)))
@@ -195,7 +208,7 @@ def shakedown(c, T):
     with G.on(c):
         X = G.space(at_, hx) if drop <= 0 else G.space(at_, hx * (1 - drop) + (pos_h + Hw @ V3(0, 0, -.3)) * drop)
         if drop < 1: hanging(c, T, X, .30 * math.sin(T * 4.2) + .5 * shk * math.sin(T * 31), 390 * (1 - .45 * drop), {**FLAIL(T, .05 * math.sin(T * 17)), 'hl': (.20, 1.05), 'hr': (-.20, 1.08), 'el': (.18, .88), 'er': (-.18, .9), 'look': (0, -.5), 'kl': (.05, .22), 'fl': (.02, .0), 'kr': (-.13, .30), 'fr': (-.22, .16)}, held=.04, down=True)
-cam(CUT3, .75, .675, d=0); cam(CUTB, .75, .635, d=0); CAPY.append((CUT3, CUT4, 560))
+cam(CUT3, .75, .675, d=0); cam(CUTB, .75, .635, d=0)
 # ================================================================ 5  if you let them: his face, no ink
 cam(CUT4, S0, .64, d=0); cam(CUT4 + .08, S0, .47, d=.5)                       # (he turns to us: the crop goes with him)
 # ================================================================ 6  how are you removing the risk? ... fingers drum on the roof behind him
@@ -341,3 +354,29 @@ def money(c, T):
         w_ = G.px(c, pos + rt @ (V3(0, 0, 7.6) * sk), 12); G.ink(c, G.body(R_, only=lambda m: not front_(m), **kw), w=w_, tol=TOL)
         G.ink(c, [B.item('gi_money', pos=G.space(at_, hp + V3(0, 0, .10 * abs(jog))), rot=rt @ P.ry(.05 + .05 * jog), verts=B.model('gi_money').V * np.array((1.12, 1., 1.05)) * sk, paper=(38, 62, 24))], w=w_ * .85, tol=.03)
         G.ink(c, G.body(R_, only=lambda m: front_(m) and m != 'thumb_r', **kw), w=w_, tol=TOL)
+# ================================================================ 10  and nobody gives a damn: the small one on the post is now him
+def tx_(t): return float(R['md'][min(R['n'] - 1, round(t * F) + 2)]) * .8                          # (where the view has to stand so that a street point keeps its place: x = (tx_ + shift) / 2160)
+cam(CUT9, S0, .5, d=0); cam(52.45, .8, (tx_(CUT9) - 410) / 2160, d=.8); CAPY.append((52.5, CUT10, 1180)); vert_mute.append((CUT10, CUT10 + .36))
+SIGN = np.array((5.467, 2.682, 7.935)); _fix = ((1480, 1486, 1492, 1498, 1501, 1538, 1547, 1556, 1560), (8., 4., 4., 1., -4., 6.7, 9.5, 9.2, 6.), (-11., -3., 3., 5., 2., 2.7, 3.4, 2.3, -2.))
+def poletop(T): f = fr(T); return W.src(T, SIGN)[0][0] + (np.interp(f, _fix[0], _fix[1]), np.interp(f, _fix[0], _fix[2]))       # the post of the round-about sign: solved in 3D from the frames that show it, set right where it is seen
+BUT = at('but corporate'); UNREG = at('unregulated'); GIVES = at('gives a')
+@act(BUT + .16, CUT10)
+def ignored(c, T):
+    n = lambda a, b: seg_(T, a, b); up = n(BUT + .24, BUT + .98); cl_ = 1 - up; hg = math.sin(T * 14) * cl_; px_ = 42.; s = M.VIEW(T)[0, 0]; hid = n(54.15, 54.4) * (1 - n(55.15, 55.45)) + n(56.1, 56.35); sad = n(GIVES + .1, GIVES + .6); wave = math.sin(T * 9.5) * hid * (1 - sad); hop = abs(math.sin(T * 6.2)) * .28 * max(hid * (1 - sad), .35 * n(BUT + .9, BUT + 1.1))
+    o = poletop(T); at_ = G.facing(T, o + (0, 7.2 * cl_ * px_ / s), 4 * 588.2 * s / px_, 0., 1., roll=.05 * wave + .06 * (1 - hid)); pos, rt, sk = at_
+    lo, hi = V3(3.0, -1.4, 5.7), V3(.35 + .9 * wave, -.8, 11.1); hp = (lo * (1 - hid) + hi * hid) * up + V3(1.1, -1.2, 9.6) * cl_ + V3(0, 0, .12 * math.sin(T * 5)) - V3(0, 0, 5.2) * sad; Hw = P.ry(pi + .12 * wave) @ P.rx(.12); q0 = dict(head=(-.35 * (1 - hid) - .1, .05 - .12 * hid + .4 * sad, .04 * wave), headp=(0, 0, 0)); Rq, mid = P.headframe({**P.P0, **q0}); on0 = np.array(mid + Rq @ V3(0, 0, .70))
+    hr = hp + V3(-1.35 + .9 * (1 - hid), .1, -.9 - .5 * (1 - hid)); hl = (hp + V3(1.35, .1, -.9)) * hid + V3(1.2, -1.0, 5.2) * (1 - hid) + V3(-.7, -.4, 3.6) * cl_
+    pose = dict(q0, gaze=(.9, -.1), lid=(.05 + .35 * sad + blink(T, 53.9, 55.9) * .8,) * 2, brow=(.7 - .3 * sad,) * 2, browz=(.5 + .5 * sad,) * 2, smile=.7 - 1.2 * sad, must=.2 - .4 * sad, eye=1.1, hat=tuple(Rq.T @ (hp - on0)), hatM=Hw, hr=hr, hl=hl, hr_R=P.grip((.2, -.2, 1), (.6, 0, -.2)), hl_R=P.grip((-.2, -.2, 1), (-.6, 0, -.2)), curl_l=((.6, .9, .5),) * 4, curl_r=((.6, .9, .5),) * 4, arm=1.5, hand=1.1, fl=(.34, -.1, hop + .5 * max(0, hg)), fr=(-.34, -.1, hop + .5 * max(0, -hg)), toe=(.5, -.5), pole_l=(1, .2, -.4), pole_r=(-1, .2, -.4))
+    R_ = P.banker(**pose); kw = dict(pos=pos + rt @ (V3(0, 0, hop) * sk), rot=rt, scale=sk, paper=(26, 20, 15)); front_ = lambda m: m in ('hat', 'band0'); small = lambda m: SMALL(m) and not m.startswith(('thumb', 'cuff'))
+    with G.on(c):
+        w_ = G.px(c, pos + rt @ (V3(0, 0, 7.6) * sk), 7.5); G.ink(c, G.body(R_, only=lambda m: small(m) and not front_(m), **kw), w=w_, tol=TOL * .5)
+        G.ink(c, [B.item('gi_money', pos=G.space((kw['pos'], rt, sk), hp), rot=rt @ P.ry(.12 * wave), verts=B.model('gi_money').V * np.array((1.15, 1., 1.25)) * sk, paper=(38, 62, 24), hide=[m for m in B.model('gi_money').names if m[0] == 'c'])], w=w_ * .85, tol=.03)
+        G.ink(c, G.body(R_, only=front_, **kw), w=w_, tol=TOL * .5)
+# ================================================================ 11  let me say that again: he looks round, nobody there, and then
+cam(CUT10, S0, .5, d=0); cam(59.15, .8, (tx_(CUT10) - 740) / 2160, d=.85); CAPY.append((59.5, END + 1, 1180))
+FACE_ = ('head', 'ear', 'nose', 'hat', 'eye', 'pupil', 'lid', 'lidline', 'shut', 'brow', 'must', 'mline', 'mouth', 'band0', 'band1')      # the roof hides the rest
+@act(59.9, END + 1)
+def heard(c, T):
+    up = ease((T - 60.15) / 1.75); px_ = 235.; q = G.pin('town').at(T, [(2900, 1085)])[0]; v = M.VIEW(T); s = v[0, 0]; roof = q[1] * s + v[1, 2]; x = q[0] * s + v[0, 2] - 40; y = roof + 2.95 * px_ - 4.15 * px_ * up
+    nar = seg_(T, END - .62, END - .3); pose = dict(GR, head=(-.10, .12, .03), gaze=(-.75, .62), lid=(.16 + .28 * nar,) * 2, brow=(.3 - .3 * nar, .3 + .5 * nar), browz=(-.25 - .3 * nar, -.25), smile=.2, must=.1)
+    giant(c, G.facing(T, spot(T, x, y), 700., 7.6, px_ * 700. / (4 * 588.2 * s)), pose, w=12, only=lambda m: m.split('_')[0] in FACE_)
