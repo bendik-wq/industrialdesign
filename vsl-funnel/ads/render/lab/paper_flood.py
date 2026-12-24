@@ -275,18 +275,38 @@ def page(c, w=17., col=WH, tone=(30, 25, 21), wr=1.):
     if r in QUAD and P['H'][i].any() and wr > 0:
         Q = cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), np.float32(QUAD[r]) * 4); X = P['H'][i] @ Q; g = (X[2, 0] * .5 + X[2, 1] * .5 + X[2, 2])
         if abs(g) > 1e-6: W_ = [can((lambda z: z[:, :2] / z[:, 2:])(np.c_[l, np.ones(len(l))] @ X.T)) for l in words_on(r)]
+    try: import vert; cy_ = vert.capy(c.T)
+    except Exception: cy_ = -9999.
+    def ink_(l): m_ = l.mean(0); q_ = np.clip((230 - abs(m_[1] - cy_ + 15)) / 90, 0, 1) * np.clip((900 - abs(m_[0] - M_W / 2)) / 120, 0, 1); return tuple(t_ + (x * .86 - t_) * (1 - .75 * q_) for x, t_ in zip(col, tone))                      # what passes behind his caption goes quiet
     def f_(im):
         K = c.K; A_ = np.diag([K, K, 1.]) @ v @ np.diag([4., 4., 1.]); s = A_[0, 0]; mm = cv2.warpAffine(m, np.float32(A_[:2]), (im.shape[1], im.shape[0]), flags=cv2.INTER_LINEAR if s > .5 else cv2.INTER_AREA).astype(np.float32) / 255; ys, xs = np.nonzero(mm > .01)
         if not len(ys): return
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; k = np.clip((mm[y0:y1, x0:x1] - .25) / .5, 0, 1)[..., None]; R = im[y0:y1, x0:x1]; q = np.empty_like(R); q[:] = tone; cc = M.Canvas(q, c.T, K, c.v)
-        for j, l in enumerate(W_): cc.pen((l - (x0 / K, y0 / K)), tuple(x * .86 for x in col), w * .55, 1, seed=j)
+        for j, l in enumerate(W_): cc.pen((l - (x0 / K, y0 / K)), ink_(l), w * .55, 1, seed=j)
         R[:] = (R * (1 - k) + q * k + .5).astype(np.uint8)
     c._do(f_); top = v[1, 2]
     if top > 4 and (C[:, 1] < 14).sum() > 6:                                 # the photo ends in the middle of the page: the pen draws the rest of it
         if W_: q4 = can((lambda z: z[:, :2] / z[:, 2:])(np.array([(0, 0, 1.), (1, 0, 1), (1, 1, 1), (0, 1, 1)]) @ X.T))
         else:                                                               # no hold on the page in this frame (it is turning): its two edges simply go on
             u = C[C[:, 1] < 14]; xa, xb = u[:, 0].min(), u[:, 0].max(); sl = lambda x0: (lambda q: float(np.median(np.diff(q[np.argsort(q[:, 1])][::6, 0]) / np.maximum(1, np.diff(q[np.argsort(q[:, 1])][::6, 1])))) if len(q) > 20 else 0.)(C[(np.abs(C[:, 0] - x0) < 260) & (C[:, 1] > 14) & (C[:, 1] < 260)]); L_ = 340.; q4 = can([(xa - np.clip(sl(xa), -2, 2) * L_, -L_), (xb - np.clip(sl(xb), -2, 2) * L_, -L_), (xb, 20), (xa, 20)])
-        def clip_(q, close=True):
+        L_ = []                                                             # its edges are laid exactly onto the real ones where they leave the photo
+        real = can(C[fl & (C[:, 1] > 20)]) if fl.any() else np.zeros((0, 2))
+        for j in range(4):
+            a_, b_ = q4[j], q4[(j + 1) % 4]; d_ = (b_ - a_) / (np.hypot(*(b_ - a_)) + 1e-6); n_ = np.array((-d_[1], d_[0])); e_ = 0.
+            if len(real) and min(a_[1], b_[1]) < top + 40: h_ = (real - a_) @ n_; u_ = (real - a_) @ d_; k_ = (np.abs(h_) < 90) & (u_ > -40) & (u_ < np.hypot(*(b_ - a_)) + 40) & (real[:, 1] < top + 420); e_ = float(np.median(h_[k_])) if k_.sum() > 6 else 0.
+            L_.append((a_ + n_ * e_, d_))
+        for j in range(4):
+            (p0, d0), (p1, d1) = L_[j - 1], L_[j]; x_ = d0[0] * d1[1] - d0[1] * d1[0]
+            if abs(x_) > .2: q4[j] = p0 + d0 * (((p1 - p0)[0] * d1[1] - (p1 - p0)[1] * d1[0]) / x_)
+        low_ = [46.] * 4
+        if W_:
+            Cc = can(C); near_ = Cc[:, 1] < top + 460; D_ = np.full((4, len(Cc)), 1e9)
+            for j in range(4): a_, b_ = q4[j], q4[(j + 1) % 4]; l_ = np.hypot(*(b_ - a_)) + 1e-6; d_ = (b_ - a_) / l_; u_ = np.clip((Cc - a_) @ d_, 0, l_); D_[j] = np.hypot(*(Cc - a_ - u_[:, None] * d_).T)
+            for j in range(4):
+                a_, b_ = q4[j], q4[(j + 1) % 4]; y0_, y1_ = max(top, min(a_[1], b_[1])), min(top + 460, max(a_[1], b_[1]))
+                if min(a_[1], b_[1]) < top and y1_ - y0_ > 60: got = Cc[fl & (D_[j] < 34) & (Cc[:, 1] > y0_) & (Cc[:, 1] < y1_), 1]; full = len(np.unique((got // 20))) * 20 / (y1_ - y0_); low_[j] = y1_ - top if full < .55 else 46.
+            fl = fl & ~(near_ & (D_.min(0) > 34))
+        def clip_(q, close=True, top=top):
             o = []; m_ = len(q)
             for a_ in range(m_ if close else m_ - 1):
                 p0, p1 = q[a_], q[(a_ + 1) % m_]; i0, i1 = p0[1] < top + 3, p1[1] < top + 3
@@ -296,10 +316,10 @@ def page(c, w=17., col=WH, tone=(30, 25, 21), wr=1.):
         pl = clip_(q4)
         if len(pl) > 2:
             c.fill(pl, tone)
-            for j, l in enumerate(W_): k_ = l[:, 1] < top + 6; k_.sum() > 1 and c.pen(l[k_], tuple(x * .86 for x in col), w * .55, 1, seed=j)
-            keep_, top = top, top + 46                                         # the lines overlap a little, so the edge of the photo never shows as a gap
+            for j, l in enumerate(W_): k_ = l[:, 1] < top + 6; k_.sum() > 1 and c.pen(l[k_], ink_(l), w * .55, 1, seed=j)
+            top0 = top                                         # the lines overlap a little, so the edge of the photo never shows as a gap
             for j in range(4):
-                e_ = clip_(np.array([q4[j], q4[(j + 1) % 4]]), False); e_ = np.array([q4[j], q4[(j + 1) % 4]]) if len(e_) < 2 and q4[j][1] < top and q4[(j + 1) % 4][1] < top else np.r_[e_, [q4[(j + 1) % 4]]] if len(e_) == 1 and q4[(j + 1) % 4][1] < top + 3 else e_; len(e_) > 1 and c.pen(e_, col, w, 1, seed=80 + j, wob=.5)
+                top = top0 + low_[j]; e_ = clip_(np.array([q4[j], q4[(j + 1) % 4]]), False, top); e_ = np.array([q4[j], q4[(j + 1) % 4]]) if len(e_) < 2 and q4[j][1] < top and q4[(j + 1) % 4][1] < top else np.r_[e_, [q4[(j + 1) % 4]]] if len(e_) == 1 and q4[(j + 1) % 4][1] < top + 3 else e_; len(e_) > 1 and c.pen(e_, col, w, 1, seed=80 + j, wob=.5)
     n = len(C); st = np.flatnonzero(~fl); o = int(st[0]) if len(st) else 0; C, fl = np.roll(C, -o, 0), np.roll(fl, -o); j = 0; s_ = 0
     while j < n:
         if not fl[j]: j += 1; continue
@@ -451,6 +471,14 @@ def readable(k, T0, link, times, words, taken=(), y=(300, 2300)):
     for i in np.argsort(-sc):
         if len(used) >= len(words) or sc[i] <= 0: break
         o[i] = words[len(used)]; used.append(i)
+    return o
+def seen(project, P, R, S, words, both=False, apart=420., least=9000., keep=(0, 0, 2160, 3300), avoid=None, clear=.55):
+    """which of these lying sheets can really be read from here: large in the picture, not covered by others, upright, face to us? The best ones get the words. project(points) -> canvas pixels, distance. avoid = (x0, y0, x1, y1) where he stands in front, clear = how much of a sheet must be free. both = they are printed on both sides (art + 1000). -> art number for every sheet (-1 = none)"""
+    P, R = np.asarray(P, float), np.asarray(R, float); S = np.broadcast_to(np.asarray(S, float), (len(P), 2)); n = len(P); X = P[:, None] + np.einsum('nij,nkj->nki', R[:, :, :2], np.array([(-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5)])[None] * S[:, None]); q, d = project(X.reshape(-1, 3)); q = q.reshape(n, 4, 2); d = d.reshape(n, 4); m = project(P)[1]; ok = d.min(1) > .8; b = np.full((480, 270), -1, np.int32); [cv2.fillPoly(b, [np.int32(np.clip(q[i] / 8, -2000, 4000))], int(i)) for i in np.argsort(-m) if ok[i]]
+    vis = np.bincount(b[b >= 0], minlength=n) * 64.; e = q[:, 1] - q[:, 0]; f = q[:, 3] - q[:, 0]; ar = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]; u = (q[:, 0] + q[:, 1] - q[:, 2] - q[:, 3]) / 2; u = -u[:, 1] / (np.hypot(*u.T) + 1e-6); u = np.where(ar > 0, u, -u if both else 0.); c_ = q.mean(1); sc = np.where(ok & (vis > least) & (u > .72) & (vis > clear * np.abs(ar)) & (c_[:, 0] > keep[0]) & (c_[:, 0] < keep[2]) & (c_[:, 1] > keep[1]) & (c_[:, 1] < keep[3]), vis * u ** 3, 0.) * (1 if avoid is None else ~((c_[:, 0] > avoid[0]) & (c_[:, 0] < avoid[2]) & (c_[:, 1] > avoid[1]) & (c_[:, 1] < avoid[3]))); o = np.full(n, -1); at_ = []
+    for i in np.argsort(-sc):
+        if len(at_) >= len(words) or sc[i] <= 0: break
+        if all(np.hypot(*(c_[i] - z)) > apart for z in at_): o[i] = words[len(at_)] + (1000 if both else 0); at_.append(c_[i])
     return o
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 _FC = {}

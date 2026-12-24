@@ -39,11 +39,11 @@ def path_cost(k, see, T, want):
 def room():
     """the coffee machine's page sails through the empty treatment room and lies down on the carpet; later two pages come over the privacy screen"""
     _E.clear(); eyes(0, 1); V = _E['V']; V.CAM.clear(); V.cam(-9., 1.5, .41, d=0); C2, C3 = 6.465, 12.26; see = eyes(C2, 140)
-    def one(s):
-        g = np.random.default_rng(100 + s); R = rot(yaw=g.uniform(-.9, .3), pitch=g.uniform(-1.3, .3), roll=g.uniform(-.6, .6)) @ PF.FACE; return PF.fly([(g.uniform(-4.8, -3.6), g.uniform(5., 6.4), g.uniform(1.4, 3.))], V=(g.uniform(0, 4), g.uniform(-1, 2), g.uniform(-4, -1)), R=R, W=g.normal(0, 1.2, 3), size=(1.9, 2.7), secs=6., wind=(g.uniform(.8, 2.6), g.uniform(.2, 1.6), g.uniform(-.2, .6)), ground=FLOOR0, seed=s, sig=g.uniform(.18, .28))
-    want = np.array([(-4.2, 5.6, 2.0), (-3.3, 6.0, .9), (-2.3, 6.6, -.4), (-1.1, 7.2, -2.0), (.0, 7.9, -3.7), (.8, 8.5, -5.4)])
-    def c1(k): up = PF.r_of(k.Q[-1, 0])[2, 2]; d = np.linalg.norm((k.P[::12, 0][:6] - want) * (1, .5, 1), axis=1); return d.mean() + .5 * d.max() + 5 * (up < .8) + 2 * abs((k.land[0] if k.land[0] == k.land[0] else 9) - 2.8) + np.hypot(*(k.P[-1, 0, :2] - (1.1, 8.7)))
-    a, b = cast(one, 1500, c1); print('page', b, a.land, a.P[-1, 0].round(2)); K = [a]; GO = 11.72; see2 = eyes(GO, 40)
+    n = 24000; g = np.random.default_rng(12); W = _E['W']; WANT = [(1.44, 1420, 420), (1.80, 900, 1050), (2.20, 1180, 1650), (2.60, 760, 2250), (3.0, 820, 2850)]      # he swings the camera round by 60 degrees first: the page comes in when the picture stands
+    R0 = np.array([rot(yaw=y, pitch=p_, roll=r) @ PF.FACE for y, p_, r in zip(g.uniform(-1., 1., n), g.uniform(-1.4, .4, n), g.uniform(-.8, .8, n))]); wd = np.c_[g.uniform(-1.5, 1.5, n), g.uniform(-1., 1., n), np.zeros(n)]
+    k = PF.fly(np.c_[g.uniform(-.5, 3., n), g.uniform(5.2, 8.4, n), g.uniform(3.4, 5.2, n)], V=np.c_[g.normal(0, 1.5, (n, 2)), g.uniform(-4, 0, n)], R=R0, W=g.normal(0, 1.2, (n, 3)), size=(1.9, 2.7), secs=6., t0=g.uniform(.9, 1.35, n), wind=wd[None], ground=FLOOR0, seed=12, sig=g.uniform(.10, .30, n)); C = np.zeros(n)
+    for t, x, y in WANT: p_, d_ = W.canvas(C2 + t, k.P[int(t * PF.F)]); C += np.hypot((p_[:, 0] - x) / 420, (p_[:, 1] - y) / 420) + 4 * (d_ < 4.)
+    ld = np.where(np.isfinite(k.land), k.land, 9.); C += 1.5 * np.abs(ld - 3.35) + 4 * (np.abs(PF.r_of(k.Q[-1])[:, 2, 2]) < .9) + np.hypot(*(k.P[-1][:, :2] - (1.45, 8.3)).T) * 1.2 + 4 * (k.P[:, :, 1].max(0) > 10.2); i = int(np.argmin(C)); a = k.pick([i]); print('page', i, 'cost', C[i].round(2), 'let go', a.t0.round(2), 'lands', a.land, a.P[-1, 0].round(2), 'path', [W.canvas(C2 + t, a.P[int(t * PF.F)])[0][0].round().astype(int).tolist() for t in (1.2, 1.4, 1.6, 1.8, 2., 2.2, 2.4, 2.6, 2.8, 3., 3.5, 4., 5.)]); K = [a]; GO = 11.72; see2 = eyes(GO, 40)
     for i, (u, w) in enumerate(((.12, [(8, 860, 1700, 1.), (13, 780, 1950, 1.)]), (.92, [(8, 1500, 1680, 1.), (13, 1620, 1900, 1.)]))):
         def three(s, u=u):
             g = np.random.default_rng(900 + 1000 * i + s); p = SCREEN[0] * (1 - u) + SCREEN[1] * u + (0, -.45, .8); R = rot(yaw=g.uniform(-.4, .4), pitch=g.uniform(-.6, .2), roll=g.uniform(-.35, .35)) @ PF.FACE; return PF.fly([p], V=(g.uniform(-2.5, 2.5), g.uniform(-2.4, -.6), g.uniform(-.6, .8)), R=R, W=g.normal(0, .8, 3), size=(1.5, 2.1), secs=5., ground=FLOOR0, seed=s, sig=.20)
