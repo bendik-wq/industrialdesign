@@ -12,6 +12,22 @@ import stories
 cv2.setNumThreads(1); LF, F = M.LF, M.F; HEADF = int(os.environ.get('HEADF', 352))     # final.wav frame = clean frame + 352 (the sellers film's intro); 0 for a reel with its own folder (shoot.py)
 OWN = json.load(open(LF + '/story.json')) if os.path.exists(LF + '/story.json') else None; import stage; LIVE = stage.KIND == 'live'; M.DRIFT = 0. if LIVE else 1.
 if OWN: import matte as _mt; M.HOOKS['him'].append(_mt.clean_edge)
+DUSK = [1.]                                                                # 0 in a reel file switches dusk_above off
+def dusk_above(bg, ctx):
+    """The original picture often cuts off the top of his hair. As soon as the set goes on above it his head would end in a flat line. So in such a stretch the light in the room falls off towards the ceiling: black hair on black, no line. Only on a dimmed set (in daylight stay close or put a drawing there; flat_top.py finds the seconds)"""
+    T = ctx['T']; a = _cut_hair()[_i(T)] * min(1., ctx['L'] / .35) * wide(T) * DUSK[0]
+    if a < .01: return bg
+    h = bg.shape[0]; K = ctx['K']; y0 = view(T)[1, 2] * K; y = np.arange(h, dtype=np.float32); u = np.clip((y - y0) / (620 * K), 0, 1); u = u * u * (3 - 2 * u); g = 1 - a * (1 - (.10 + .90 * u)); n = int(min(h, y0 + 620 * K + 1))
+    if n < 2: return bg
+    bg[:n] = (bg[:n].astype(np.float32) * g[:n, None, None]).astype(np.uint8); return bg
+def _cut_hair():
+    """per reel frame 0 or 1: this wide stretch contains cut-off hair (the whole stretch gets the same light)"""
+    if 'cuth' not in R or R['cuth'][0] != len(CAM):
+        w = np.array([wide(i / F) > .02 for i in range(R['n'])]); o = np.zeros(R['n']); e = np.flatnonzero(np.diff(np.r_[0, w.astype(int), 0]))
+        for a, b in zip(e[::2], e[1::2]): o[a:b] = float((R['top'][a:b] < 7).sum() >= 6)
+        R['cuth'] = (len(CAM), o)
+    return R['cuth'][1]
+if OWN: M.HOOKS['room'].append(dusk_above)
 S0 = 1.78                                                                  # canvas px per source px when his picture fills the frame
 FONT = HERE + '/../../remotion/public/fonts/Inter-700.ttf'; CEN = {'fucking': 'f*cking', 'fuck': 'f*ck', 'fucked': 'f*cked', 'shit': 'sh*t', 'shitty': 'sh*tty'}
 R = {}; CAM = []; CAPY = []
@@ -82,7 +98,7 @@ def frame(im, m, T, K):
         h = m.shape[0]; col = cv2.GaussianBlur(cv2.dilate(m[:max(2, h // 300)].max(0)[None], np.ones((1, m.shape[1] // 14 | 1), np.uint8)), (0, 0), m.shape[1] / 160)[0] * wide(T)
         if col.max() > .02:
             hd = np.load(LF + '/head.npz')['h'][srcf(T)] * m.shape[1] / 3840 if '_h' not in R else R['_h'][srcf(T)] * m.shape[1] / 3840; m = m.copy(); x = np.arange(m.shape[1]); his = np.clip((x - hd[2]) / 20 + 1, 0, 1) * np.clip((hd[3] - x) / 20 + 1, 0, 1); y = np.arange(int(h * .17), dtype=np.float32)[:, None]     # a short fade in his hair, a long one along an arm
-            g = np.clip(y / (h * (.055 * his + .165 * (1 - his)))[None], 0, 1); g = g * g * (3 - 2 * g); m[:len(y)] *= (1 - col[None] * (1 - g)).astype(np.float32)
+            g = np.clip(y / (h * ((.055 - .038 * _cut_hair()[_i(T)] * min(1., M.lit(T) / .35) * DUSK[0]) * his + .165 * (1 - his)))[None], 0, 1); g = g * g * (3 - 2 * g); m[:len(y)] *= (1 - col[None] * (1 - g)).astype(np.float32)
     raw = None if raw is im or M.lit(T) > .996 else raw      # (his hair was worked on: in daylight the untouched picture stays behind him)
     im = cv2.warpAffine(im, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); raw = None if raw is None else cv2.warpAffine(raw, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); busy = needs(T); m = cv2.warpAffine(m, np.float32(A[:2]), sz, flags=cv2.INTER_LINEAR) if busy else None
     im = M.compose(im, m, T, K, raw); return im if any(a <= T < b for a, b in MUTE) else caption(im, T, K)
