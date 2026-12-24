@@ -38,7 +38,7 @@ def scene(t0, t1):
     """drawn from cut to cut: nothing before it, nothing after it"""
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(max(0., t0 - .45) if t0 > .1 else 0., t1, dim=DUSK)(flow.shutter(3)(h)); return f
     return d
-for (t0, k_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): (t0, t1) not in FACE and CAPY.append((t0, t1, 570. if k_[0][1] < 1.5 else 3090.))
+for (t0, k_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): (t0, t1) not in FACE and CAPY.append((t0, t1, 570. if k_[0][1] < 1.5 else 2900. if k_[0][1] < 2 else 2960.))      # over his shoulder: between two floor lines
 CAPY.append((C8, C9, 3270.))                                                  # here his chin is low
 MUTE.append((WORDS[0][1] - .5, at('That', after=55.) - .08))                                   # the wall says it word for word
 # ================================================================ the place

@@ -46,6 +46,9 @@ with X.in_light(c): X.joints(c, W, y, z, r)                           # the real
 - Label the empty vessels first, then let the money come. While it runs nobody reads.
 - The framing belongs to the place (`fixed_view` in the reel): over his jump cuts the wall stands still and only he jumps. It is also how his hand is kept out of the picture: `hands_*.npz` says when and where it comes in.
 - Chalk is laid over a bright stone (real transparency). Mixed into dark first it looks like dirt.
+- **His face alone every 5 to 8 seconds**, in full daylight, one second is enough. Cut in on the first word of the sentence that matters ("the asset"), cut out on the next one; the lamp takes up its new pose while nobody sees it.
+- **Things that circle him** (the sharks, `swim` and `fin` in the reel): a flat ring in picture space round his shoulders. The front half is drawn with `c.front()` and stays below his chin, the back half runs behind his head. Change from back to front outside the frame, or where the fin does not touch his outline, and it never pops. Head-on a fin is thin, its tip trails, a dark patch with two ripples is all the water it needs.
+- A word on a vessel stands lower than the lowest level it will ever have, otherwise the surface crosses it out.
 - `spill`: the engine lights the room from every bright drawing. A big red bulb paints the wall pink; .42 of it is enough.
 
 ## Tried and dropped
@@ -54,6 +57,7 @@ with X.in_light(c): X.joints(c, W, y, z, r)                           # the real
 - Two columns of rooms: half of them behind his head.
 - The four lenders on four arms from the left: a heap. Two reach in, one peeks over the roof.
 - The bank's name on the shade: unreadable as soon as it turns. A board that hangs from the arm is always upright and swings a beat late.
+- Small fins high up in the dark that turn into lamps: too small, too much black, nobody saw that it was the same thing. Now they are big, close and all round him, they dive, and the stage lights drop from above.
 - Turned-out pockets for "no money", coins for sparkle.
 - Depending on the camera's follow in close framings (`vert.view` follows his head): the wall slid under the ink.
 
