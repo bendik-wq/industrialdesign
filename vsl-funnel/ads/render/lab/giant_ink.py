@@ -1,12 +1,14 @@
-"""GIANT INK: a drawn figure of any size that stands in a real street. He is behind the real roofs, twigs and signs, he holds on to real edges, and above the picture the street goes on.
-    import giant_ink as G
-    G.street(1, lo=205, hi=262, solids=lambda T: [...], lines=lambda T: [...])     how scene 1 of the solved footage is cut (see street())
+"""GIANT INK: a drawn figure of any size that stands in a real, handheld street. He is behind the real roofs, twigs and signs, he holds on to real edges, and above the picture the street goes on. Notes: giant_ink.md, first reel: ../reels_motion/r_more.py
+    import giant_ink as G, giant_ink_parts as P; G.install()
+    G.street(1, solids=lambda T: [outline, ...], tones=lambda T: [(outline, BGR, by day, in the storm)], lines=lambda T: [([a, b], width, progress)])      how scene 1 of the solved footage is cut (see street())
     G.LIGHT = lambda T: ...                                                        0 = the day as filmed .. 1 = storm light: dark clean sky, sunlit street
     @shot(..., dim=.02)
     def rise(c, t):
-        with G.behind(c), G.on(c): G.ink(c, G.body(P.banker(head=(0, .3, 0)), pos=.., scale=..), w=G.px(c, dist))     behind everything real
-        with G.on(c, pin=G.pin('roof', (900, 400), p3)): ...                                                         in front of it, nailed to a real edge
-HOW   1 the camera solve (reels_motion/world.py) gives him true far parallax. 2 a sky key with the spill taken out of every twig is his hold-out; plain walls are excluded by their real outlines. 3 pins (../longform/sims/giant_ink_track.py) measure the thing he touches in the picture itself, so fingers do not swim. 4 the photo dissolves upward into one continuous sky, and the pen carries the real edges on. 5 slow(): time runs with the square root of size.
+        pos, rot, k = G.facing(c.T, (900, 400), 600., 7.6, 100.)                   his eyes at that source pixel, 600 units away, 100 times as big as the parts
+        with G.on(c), G.behind(c): G.ink(c, G.body(P.banker(head=(0, .3, 0)), pos=pos, rot=rot, scale=k), w=G.px(c, 600.))        behind everything real
+        G.edges(c)                                                                 the pen takes over where the photo ends
+        with G.on(c, 'roof', (900, 400), X): ...                                   in front of it, nailed to a real edge
+HOW   1 the camera solve (reels_motion/world.py) gives him true far parallax. 2 a sky key with the spill taken out of every twig is his hold-out; plain walls are excluded by their real outlines. 3 pins (../longform/sims/giant_ink_track.py) measure the thing he touches in the picture itself, so fingers do not swim. 4 the photo dissolves upward into one continuous sky, real walls go on in their own colour, in the storm the pen draws their edges. 5 slow(): time runs with the square root of size.
 The figure: ../longform/sims/giant_ink_parts.py (Blender builds the parts once, numpy poses them, the pen of blend_ink draws them on flat paper)."""
 import contextlib, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../longform', HERE + '/../longform/sims', HERE + '/../reels_motion']

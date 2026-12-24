@@ -230,7 +230,7 @@ def drum(c, T):
     G.edges(c)
     with G.on(c), G.behind(c): G.ink(c, it, w=G.px(c, X, 13), tol=TOL)
 # ================================================================ 7  a whole gamut of questions: every tick costs him a head of height
-cam(CUT6, .8, .64, d=0); CAPY.append((CUT6, CUT7, 570)); T6 = 30.                  # canvas places in this scene are meant as seen at second T6
+cam(CUT6, .8, .64, d=0); cam(33.2, .9, .64, d=6.3); CAPY.append((CUT6, CUT7, 570)); T6 = 30.                  # canvas places in this scene are meant as seen at second T6
 _wl = {}
 def on_wall(T, x, y=None, T0=T6):
     """the point of the real wall that is at canvas (x, y) at second T0 (y None = on the parapet's edge), wherever it is now"""
@@ -281,10 +281,11 @@ def tap(T, K, amp=1.):
     return tuple(o)
 @act(CUT6, CUT7)
 def gamut(c, T):
-    k = stage_(T); px_ = float(lerp_([(q,) for q in SIZES], k)[0]); x, h = lerp_(FACE, k); up = seg_(T, ROLL - .55, ROLL - .12) * (1 - seg_(T, ROLL - .08, ROLL + .30)); nod = seg_(T, ROLL - .05, ROLL + .25) * (1 - seg_(T, ROLL + 1.05, ROLL + 1.7)); s = M.VIEW(T)[0, 0]; D = 400.; br = .02 * math.sin(T * 1.7)
+    k = stage_(T); z = M.VIEW(T)[0, 0] / .8; pr = float(lerp_([(q,) for q in SIZES], k)[0]); px_ = pr * z; x, h = lerp_(FACE, k);      # pr = his size as seen at T6, px_ = now that the camera has come closer
+    up = seg_(T, ROLL - .55, ROLL - .12) * (1 - seg_(T, ROLL - .08, ROLL + .30)); nod = seg_(T, ROLL - .05, ROLL + .25) * (1 - seg_(T, ROLL + 1.05, ROLL + 1.7)); s = M.VIEW(T)[0, 0]; D = 400.; br = .02 * math.sin(T * 1.7)
     e = on_wall(T, x); at_ = G.facing(T, spot(T, e[0], e[1] - (h + br + .16 * up - .06 * nod) * px_), D, 7.6, px_ * D / (4 * 588.2 * s))
     jolt = sum(math.exp(-(T - t) * 4.5) * (T > t) for t in TICKS); look = sum(seg_(T, t - .06, t + .06) * (1 - seg_(T, t + .5, t + .8)) for t in TICKS) + nod; g = 1.25; w_ = min(k, 4.) / 4
-    wl, Rl = roofgrip(T, at_, on_wall(T, x - 1.75 * px_), g); wr, Rr = roofgrip(T, at_, on_wall(T, x + 1.75 * px_), g)
+    wl, Rl = roofgrip(T, at_, on_wall(T, x - 1.75 * pr), g); wr, Rr = roofgrip(T, at_, on_wall(T, x + 1.75 * pr), g)
     pose = dict(GR, head=(.06 - .10 * look, .15 - .10 * jolt + .06 * nod - .05 * up, .02), gaze=(.42 - 1.05 * look, .62 + .25 * look), lid=(max(0., .22 * (1 - jolt) - .2 * w_) + blink(T, 28.35, 30.3, 34.3, 38.2) * .8,) * 2, brow=(.3 + .6 * jolt + .35 * up,) * 2, browz=(-.2 + 1.2 * jolt + .25 * min(k, 4),) * 2, smile=.75 - .3 * k, must=.25 + .1 * up - .15 * k, mouth=.2 * jolt, mw=.42 - .15 * jolt, eye=1 + .06 * k + .25 * jolt, hr=wl, hr_R=Rl, hl=wr, hl_R=Rr, curl_r=CUR, curl_l=tap(T, DRUM), thumb_r=(1.1, .2), thumb_l=(1.1, .2), hand=g, arm=1.1, spread=.10, pole_r=(-1, .3, -.3), pole_l=(1, .3, -.3))
     pos, rt, sk = at_; R_ = P.banker(**pose); kw = dict(pos=pos, rot=rt, scale=sk); ref = pos + rt @ (V3(0, 0, 7.6) * sk); fing = lambda n: n[0] == 'f' and n[1].isdigit() or n.startswith('nail'); lw = 12
     with G.on(c), G.behind(c): G.ink(c, G.body(R_, only=lambda n: HIP(n) and not fing(n), paper=(26, 20, 15), **kw), w=G.px(c, ref, lw), tol=TOL)
@@ -292,7 +293,7 @@ def gamut(c, T):
     with G.on(c): G.ink(c, G.body(R_, only=fing, paper=(26, 20, 15), **kw), w=G.px(c, ref, lw), tol=TOL)
 # ================================================================ 8  you present everything up front: an ordinary man climbs down his own list and asks, politely
 def place_x(x): return x + (float(R['md'][min(R['n'] - 1, round(CUT7 * F) + 2)]) - float(R['md'][round(CUT6 * F) + 2])) * .8 / 2160       # (the street stays where it was, only he has moved)
-cam(CUT7, .8, place_x(.64), d=0); CAPY.append((CUT7, CUT8, 1180))
+cam(CUT7, .8, place_x(.64), d=0); cam(44.75, .9, (float(R['md'][round(CUT7 * F) + 2]) * .9 - 213) / 2160, d=1.7); CAPY.append((CUT7, CUT8, 1180))
 EVERY, HOWM = at('everything', after=39.), at('how', after=44.8); OVER, LAND, NEAR_ = EVERY + .45, EVERY + 1.40, EVERY + 3.66      # he climbs over, he lands, he stands beside him
 SMALL = lambda n: n.split('_')[0] not in ('lidline', 'mline', 'nail0', 'nail1', 'nail2', 'nail3', 'button0', 'button1', 'pocket', 'hanky', 'band1', 'ear')      # what a pen leaves out of a figure as tall as a thumb
 def man(c, T, x, y, px_, pose, w=12, front=False, **o):
@@ -301,9 +302,9 @@ def man(c, T, x, y, px_, pose, w=12, front=False, **o):
     with G.on(c): G.ink(c, G.body(P.banker(**pose), pos=pos, rot=rt, scale=sk, paper=(26, 20, 15), only=SMALL if px_ < 75 else None), w=G.px(c, pos + rt @ (V3(0, 0, 7.6) * sk), w), tol=TOL * (1 if px_ > 75 else .5))
     return at_
 def beside(T, gap=330.):
-    """canvas x of the left edge of his hair, calmed down over half a second, minus a gap: where somebody can stand next to him without being covered"""
-    o = []
-    for d in np.linspace(-.30, .30, 13): t = min(max(T + d, CUT7 + .03), CUT8 - .03); v = M.VIEW(t); o.append(R['_h'][fr(t), 2] * v[0, 0] + v[0, 2])
+    """canvas x (as at the start of the scene) of the left edge of his hair, calmed down over half a second, minus a gap: where somebody can stand next to him without being covered"""
+    o = []; tx = M.VIEW(CUT7 + .05)[0, 2]
+    for d in np.linspace(-.30, .30, 13): t = min(max(T + d, CUT7 + .03), CUT8 - .03); o.append(R['_h'][fr(t), 2] * .8 + tx)
     w = np.hanning(15)[1:-1]; return float(np.array(o) @ w / w.sum()) - gap
 def stride(ph, a=1.):
     """walking toward us: feet, arms and the rise of the body for phase ph"""
@@ -343,7 +344,8 @@ def ordinary(c, T):
     head = dict(head=(.30 * n(NEAR_ - .3, NEAR_ + .2), .02 + .26 * bow - .04 * ask, .05 * off + .05 * sum(more)), headp=(0, 0, 0))
     pose = dict(J, **head, gaze=(.75, .10 - .1 * ask), lid=(.10 + blink(T, NEAR_ + .1, 45.75, 47.55) * .8 + .5 * bow,) * 2, brow=(.35 + .5 * ask,) * 2, browz=(.35 + .35 * ask,) * 2, smile=.45 + .35 * want, must=.1 + .25 * want, mouth=talk, jaw=talk * .5, eye=1.05)
     if up_ > 0: pose |= hat_off(pose, V3(.0, -2.15, 4.55 + .10 * sum(more)), up_, off, two)      # hat off, in both hands before his chest
-    man(c, T, x + 34 * sum(more) / 2, y, px_, pose, w=8 + 4 * cl((px_ - 32) / 100), roll=.045 * math.sin(ph) * w_ + .035 * sum(more), tip=.05 * bow)
+    v = M.VIEW(T); v0 = M.VIEW(CUT7 + .05); z = v[0, 0] / v0[0, 0]; x = (x + 17 * sum(more) - v0[0, 2]) * z + v[0, 2]; y = (y - v0[1, 2]) * z + v[1, 2]      # (the camera comes closer while he asks)
+    man(c, T, x, y, px_ * z, pose, w=8 + 4 * cl((px_ - 32) / 100), roll=.045 * math.sin(ph) * w_ + .035 * sum(more), tip=.05 * bow)
 # ================================================================ 9  do you want some more money: he turns up at the other shoulder, the hat full
 cam(CUT8, .8, .30, d=0); CAPY.append((CUT8, CUT9, 1180)); MORE = at('more money', after=48.)
 @act(CUT8, CUT9)
@@ -358,7 +360,7 @@ def money(c, T):
         G.ink(c, G.body(R_, only=lambda m: front_(m) and m != 'thumb_r', **kw), w=w_, tol=TOL)
 # ================================================================ 10  and nobody gives a damn: the small one on the post is now him
 def tx_(t): return float(R['md'][min(R['n'] - 1, round(t * F) + 2)]) * .8                          # (where the view has to stand so that a street point keeps its place: x = (tx_ + shift) / 2160)
-cam(CUT9, S0, .5, d=0); cam(51.85, .8, (tx_(CUT9) - 410) / 2160, d=1.15); CAPY.append((at('but corporate') - .02, CUT10, 1180)); vert_mute.append((CUT10, CUT10 + .36))
+cam(CUT9, S0, .5, d=0); cam(51.85, .8, (tx_(CUT9) - 410) / 2160, d=1.15); CAPY.append((at('but corporate') - .02, CUT10, 1180)); vert_mute.append((CUT10, CUT10 + .36)); vert_mute.append((52.12, at('but corporate') - .04))      # (while the camera pulls back nothing stands on his forehead)
 SIGN = np.array((5.467, 2.682, 7.935)); _fix = ((1480, 1486, 1492, 1498, 1501, 1538, 1547, 1556, 1560), (8., 4., 4., 1., -4., 6.7, 9.5, 9.2, 6.), (-11., -3., 3., 5., 2., 2.7, 3.4, 2.3, -2.))
 def poletop(T): f = fr(T); return W.src(T, SIGN)[0][0] + (np.interp(f, _fix[0], _fix[1]), np.interp(f, _fix[0], _fix[2]))       # the post of the round-about sign: solved in 3D from the frames that show it, set right where it is seen
 BUT = at('but corporate'); UNREG = at('unregulated'); GIVES = at('gives a')
