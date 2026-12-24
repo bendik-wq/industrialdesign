@@ -296,7 +296,7 @@ def R_TOP(T):
 M.HOOKS['him'].append(crown_of_hair)
 # ---------------------------------------------------------------- the reel
 B_ = beats(); [V.CAPY.append((a, b, 385)) for a, b in ((B_['c2'] - .02, B_['s2'] - .02), (B_['butno'] - .02, B_['s4'] - .02), (33.9, B_['w5'] - .02), (B_['tell'] - .10, B_['sec'] + .04), (B_['job'] + .10, B_['nothing'] - .85))]; V.CAPY.append((0, 1e9, 500))
-cam(-9, .8, .36, d=0); cam(B_['c2'] - .02, 1.78, .5, d=0); cam(B_['s2'] - .02, .8, .44, d=0); cam(B_['butno'] - .02, 1.78, .5, d=0); cam(B_['s4'] - .02, .8, .33, d=0); cam(B_['blow1'], .8, .42, 1.6); cam(B_['s5'], .8, .5, d=0); cam(33.9, 1.78, .5, d=0); cam(B_['w5'] - .02, 1.12, .71, d=0); cam(B_['lookat'] - .30, .8, .68, d=1.0); cam(B_['tell'] - .10, 1.78, .5, d=0); cam(B_['sec'] + .04, .8, .68, d=0); cam(B_['job'] + .10, 1.78, .5, d=0); cam(B_['nothing'] - .85, .8, .62, d=0)
+cam(-9, .8, .36, d=0); cam(B_['c2'] - .02, 1.78, .5, d=0); cam(B_['s2'] - .02, .8, .44, d=0); cam(B_['butno'] - .02, 1.78, .5, d=0); cam(B_['s4'] - .02, .8, .33, d=0); cam(B_['blow1'], .8, .42, 1.6); cam(B_['s5'], .8, .5, d=0); cam(33.9, 1.78, .5, d=0); cam(B_['w5'] - .02, 1.12, .71, d=0); cam((V._i(B_['lookat'] - .25) - .5) / F, .8, .68, d=0); cam(B_['tell'] - .10, 1.78, .5, d=0); cam(B_['sec'] + .04, .8, .68, d=0); cam(B_['job'] + .10, 1.78, .5, d=0); cam(B_['nothing'] - .85, .8, .62, d=0)
 DIMS = .5
 def arm_out(c, S, k, t, wr, ang=.1, base=(1.55, -.55), fr=(.45, -.12), fa=-.04, turn=0., grip=.5, big=1., fk=1.):
     """his right arm squeezes out between the cushions and holds out the form. wr, base: from the middle of his face"""
@@ -425,6 +425,7 @@ def held(c, S, q, k, u, T, names=PARTS, tight=None, back_=True):
         back_ and c.fill(S(ell(*f, 2.3, 2.4)), CARD)
         for v in names: rubber(c, S, q[v], k.press(v, u), 100 + 70 * PARTS.index(v), tight=1. if tight is None else tight[v], mod=md)
     groove(c, T, [md(S(I.round_(q[v]))) for v in names if v[:5] in ('belly', 'sleev')])
+CUT5 = (V._i(B_['lookat'] - .25) - .5) / F                                  # between two frames, so that no open shutter sees both shots
 # ---------------------------------------------------------------- no
 def feet(c, S, q, turn=0.):
     """two small shoes, squeezed out at the bottom"""
@@ -436,7 +437,7 @@ def sign_no(c, S, P, w, h, seed):
 @flow.shutter(3)
 def no_(c, t):
     T = c.T; b = B_
-    if not b['w5'] - .02 <= T < b['lookat'] - .25: return
+    if not b['w5'] - .02 <= T < CUT5: return
     k = I.take('if_s5'); u = T - b['w5']; q = k.at(u); S = Stage(); hit = (b['no'] + .05, b['fk'] + .06); a = turn_of(q); h = max([0.] + [math.exp(-(T - x) / .20) for x in hit if T >= x]); st = dict(visor=0., gaze=keys(T, (hit[0] - .2, (.7, -.8)), (hit[0] - .05, (.6, -1)), (hit[0] + .5, (.6, -1)), (hit[0] + .7, (.7, -.8))), smile=.7 - 1.2 * h, open=.5 * h if h > .3 else 0., lid=max([.96 * (h > .35)] + [math.exp(-((T - x) / .05) ** 2) for x in (hit[0] + .62, hit[1] + 1.28)]), brow=(.2 + .3 * h, .2 + .9 * h))
     held(c, S, q, k, u, T); collar(c, S, q); head(c, S, q, st); m = q['head'].mean(0); tie(c, S, m + A(1.02 * sn(a), -1.02 * cs(a)), .1, turn=a); arm_out(c, S, k, u, (2.55 + .35 * h, .10 - .2 * h), .1, turn=a)
     feet(c, S, q, a)
@@ -461,7 +462,7 @@ import inflate_security as BK; GAS = BK.GAS(B_); V.MUTE.append((B_['sec'] + .04,
 @flow.shutter(3)
 def deal(c, t):
     T = c.T; b = B_; T0 = b['lookat'] - .25
-    if not T0 <= T < JC or b['tell'] - .10 <= T < b['sec'] + .04: return
+    if not CUT5 <= T < JC or b['tell'] - .10 <= T < b['sec'] + .04: return
     k = I.take('if_s6'); u = T - T0; q = k.at(u); n = nail(T) * ease((T - T0) / .8); near = alone_(T); f = q['head'].mean(0)
     S = aim(f, (-1.30, .75), 3.0) if near else Stage(*n); st = face6(T); tight = {k_: 1 - .9 * seg(T, GAS + d, .9) for k_, d in BK.ORDER.items()}
     names = [v for v in PARTS if abs(I.area(q[v])) > .22]
@@ -475,7 +476,7 @@ def deal(c, t):
     head(c, S, q, st); T < GAS + 2.4 and tie(c, S, f + A(0, -1.02), .06 * sn(2 * T))
     if tk > 0:                                                               # the form is the last thing he holds in front of him. Then he lets it go
         p1 = q['body'].mean(0) + A(0, .52); p0 = f + A(wr) + A(fr); fk = 1 - .26 * tk; fl = max(0., T - DROP); pf = p0 + (p1 - p0) * tk + A(.30 * math.sin(5 * fl) * min(1, fl * 3), -3.4 * fl ** 1.7); fl < 1.2 and form(c, S, pf, (-.04 + .03 * sn(2.2 * T)) * (1 - tk) + .5 * math.sin(6 * fl) * min(1, fl * 2), fk)
-        op = ease(fl / .25); g_ = lambda k_, s_: mitten(c, S, q['arm' + k_][-1] + A(s_ * .12 * (1 - op), 0), (0. if s_ < 0 else pi) * (1 - op) + (-pi / 2 + s_ * .35) * op + s_ * .25 * (1 - op), 1.30, 700 + 20 * (s_ > 0), flip=1 if s_ < 0 else -1, grip=.6 * (1 - op)); g_('L', -1); g_('R', 1)
+        op = ease(fl / .25); g_ = lambda k_, s_: mitten(c, S, q['arm' + k_][-1] + A(s_ * .12 * (1 - op), 0), (0. if s_ < 0 else pi) * (1 - op) + (-pi / 2 + s_ * .35) * op + s_ * .25 * (1 - op), 1.30, 700 + 20 * (s_ > 0), flip=1 if s_ < 0 else -1, grip=.6 * (1 - op)); g_('L', -1); e_ = ease((T - GAS - 1.5) / .55); (g_('R', 1) if e_ >= 1 else mitten(c, S, (f + A(wr)) * (1 - e_) + (q['armR'][-1] + A(.12, 0)) * e_, -1.2 * (1 - e_) + (-pi + .25) * e_, 1 + .30 * e_, 720, flip=1 if e_ < .5 else -1, grip=.55))
     if GAS - .02 < T < GAS + BK.BREATH - .2:                                 # the air, out of the valve on his shoulder
         e0 = 1 - seg(T, GAS + 2.6, .9)
         for j_ in range(3): e = (T * 2.2 + j_ / 3) % 1; p0 = f + A(-1.0, 1.25); d = A(-.45 - .2 * j_, .80 - .14 * j_); z = curve([p0 + d * (.4 + 1.1 * e), p0 + d * (.62 + 1.1 * e) + A(-.07, -.05), p0 + d * (.85 + 1.1 * e)]); line(c, S(z), 9 * math.sin(pi * e) * e0, GREY, 1700 + j_)
