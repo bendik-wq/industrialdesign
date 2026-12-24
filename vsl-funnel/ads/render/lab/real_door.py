@@ -74,7 +74,7 @@ class Wall:
         try:
             with W.on(c): yield s
         finally: W.K = keep
-    def twigs(s, poly, top=None, z=.5, lo=.62, hi=.90):
+    def twigs(s, poly, z=.5, lo=.045, hi=1.2):
         """real things in front of the wall stay in front of the slab: how much of the light of the clean wall (and of the clean sky above it) still gets through, 0..1. poly = outline of the front (u, v)"""
         import giant_ink as G; C = {}
         def f(T, K, bx):
@@ -82,7 +82,7 @@ class Wall:
             if C.get('k') != k:
                 r = G._src(T)
                 if r is None: return None
-                im, S = r[3], r[2]; w = int(3840 * z); h = w * 9 // 16; a = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32); S = cv2.resize(S, (w, h), interpolation=cv2.INTER_LINEAR); W = _world(); gy, gx = np.mgrid[0:h, 0:w]; v = M.VIEW(T); q, _ = W.src(T, s.at(*dense(poly, 10).T)); m = mask((w, h), [q], w / 3840.).astype(np.float32) / 255; t = s.tex.warp(T, w / 3840., (0, 0, w, h), s.o, s.x / s.s, s.up / s.s, s.n, src=True).astype(np.float32); ok = (m > .98) & (t.min(2) > 60); g = np.median(a[ok] / t[ok], 0) if ok.sum() > 500 else 1.; g = np.clip(g, .8, 1.25); cl_ = S * (1 - m[..., None]) + t * g * m[..., None]; l = np.float32((.35, .45, .2)); q = (a @ l + 6) / (cl_ @ l + 6); q = cv2.GaussianBlur(q, (0, 0), .8); u = np.clip((q - lo) / (hi - lo), 0, 1); u = u * u * (3 - 2 * u); C['r'] = np.where(q > hi, 1., q * (1 - u) + u).clip(.12, 1).astype(np.float32); C['k'] = k; C['A'] = np.diag([K, K, 1.]) @ v @ np.diag([3840 / w, 3840 / w, 1.])
+                im, S = r[3], r[2]; w = int(3840 * z); h = w * 9 // 16; a = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32); S = cv2.resize(S, (w, h), interpolation=cv2.INTER_LINEAR); W = _world(); gy, gx = np.mgrid[0:h, 0:w]; v = M.VIEW(T); q, _ = W.src(T, s.at(*dense(poly, 10).T)); m = mask((w, h), [q], w / 3840.).astype(np.float32) / 255; t = s.tex.warp(T, w / 3840., (0, 0, w, h), s.o, s.x / s.s, s.up / s.s, s.n, src=True).astype(np.float32); ok = (m > .98) & (t.min(2) > 60); g = np.median(a[ok] / t[ok], 0) if ok.sum() > 500 else 1.; g = np.clip(g, .8, 1.25); cl_ = S * (1 - m[..., None]) + t * g * m[..., None]; l = np.float32((.35, .45, .2)); q = (a @ l + 6) / (cl_ @ l + 6); q = cv2.GaussianBlur(q, (0, 0), .8); C['r'] = np.clip(1 - (1 - q - lo) * hi, .1, 1).astype(np.float32); C['k'] = k; C['A'] = np.diag([K, K, 1.]) @ v @ np.diag([3840 / w, 3840 / w, 1.])
             x0, y0, x1, y1 = bx; A = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1.]]) @ C['A']; return cv2.warpAffine(C['r'], np.float32(A[:2]), (x1 - x0, y1 - y0), flags=cv2.INTER_AREA if A[0, 0] < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.)[..., None]
         s.front = f
 class Door:
@@ -146,7 +146,7 @@ class Door:
             K = im.shape[1] / M.W
             for P3, fr, N, L, _ in s._edges(T, at, True): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N) * dark, .5, wrap=True)
         c._do(f)
-    def leaf(s, c, th, outer=None, inner=None, back=.50, shade=None):
+    def leaf(s, c, th, outer=None, inner=None, back=.50, shade=None, ink=None):
         """the slab"""
         T = c.T; at = s.frame(th); e = eye(T); P0 = at(*s.P.mean(0)); front = (e - P0) @ at.n > 0; q2 = dense(s.P, 8)
         if not front and outer: outer(at)
@@ -156,6 +156,7 @@ class Door:
             K = im.shape[1] / M.W
             for P3, fr, N, L, _ in s._edges(T, at, False): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N), s.soft, wrap=True)
             if front: s._face(im, T, K, at(*q2.T, 0.), s.w.tex, (at.o, at.x / s.w.s, at.up / s.w.s, at.n), s._tone(at.n), s.soft, grad=shade)
+            elif ink is not None: q = shape(T, at(*q2.T, -s.d))[0]; cv2.fillPoly(im, [np.round(np.clip(q, -2e4, 2e4) * K * 16).astype(np.int32)], tuple(float(v) for v in ink), cv2.LINE_AA, 4)
             elif (e - at(*s.P.mean(0), -s.d)) @ at.n < 0: s._face(im, T, K, at(*q2.T, -s.d), s.w.tex, (at.o - at.n * s.d * s.w.s, at.x / s.w.s, at.up / s.w.s, at.n), s._tone(-at.n) * back, s.soft, grad=shade)
         c._do(f)
         if front and outer: outer(at)
