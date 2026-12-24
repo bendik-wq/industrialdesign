@@ -41,13 +41,16 @@ def framing(T):
     for t, x1, y1, s1, d in sorted(PLAN):
         if T >= t - 1e-4: e = ease((T - t) / d) if d > 0 else 1.; x, y, s = lerp(x, x1, e), lerp(y, y1, e), s * (s1 / s) ** e
     w, h = 1080 / s, 1920 / s; return min(max(x, w), 3840 - w), (min(max(y, h - 640), 2160 - h) if s >= S0 else 2160 - h), s
-SINK = []                                                                    # (from, how long, how far, until): he leaves downwards
-def sink(T): return sum(d * ease((T - a) / l) for a, l, d, b in SINK if a <= T < b)
+GLOBE = [(S(1404), S(1557)), (S(1592), CUT[1755])]                             # the camera has left him: the footage cuts the top of his head, so he is only seen in daylight and close enough that his picture fills the frame
+def gone(T): T = round(T * F) / F + 1e-6; return any(a - 1e-4 <= T < b - 1e-4 for a, b in GLOBE)
+def sink(T): return -5200. if gone(T) else 0.                                # his picture lies far above the frame then
 def view(T): x, y, s = framing(T); return ar([[s, 0, 1080 - s * x], [0, s, 1920 - s * y + sink(T)], [0, 0, 1.]])
 V.view = V.viewr = M.VIEW = M.VIEWR = view; V.camera = lambda T: (framing(T)[2], .5); cam(0, S0); M.wake = lambda *a, **k: []
 def look(t, x, y, s=S0, d=0.): PLAN.append((t, x, y, s, d))
 NIGHT = []                                                                   # (from, to): the light in the room is off
-def lit(T): T = round(T * F) / F + 1e-6; return max([0.] + [ease((T - a) / .07) * (1 - ease((T - b) / .07)) for a, b in NIGHT if a - 1e-4 <= T < b + .1])
+def lit(T):
+    if gone(T): return 1.
+    T = round(T * F) / F + 1e-6; return max([0.] + [ease((T - a) / .07) * (1 - ease((T - b) / .07)) for a, b in NIGHT if a - 1e-4 <= T < b + .1])
 M.lit = lit; V.wide = M.WIDE = lambda T: ease((S0 - framing(T)[2]) / .12) if lit(T) > .5 else 0.
 
 
@@ -63,13 +66,28 @@ def _seam(bg, ctx):
     if y0 < 2 or ctx['L'] > .5 or SEAM is None: return bg
     i = int(R['cl'][V._i(T)]); x = (np.arange(bg.shape[1]) / K_ - v[0, 2]) / v[0, 0]; q = np.stack([np.interp(x, np.arange(240) * 16 + 8, SEAM[min(i, 8) if i < 9 else 5, :, k]) for k in range(3)], 1); bg = bg.copy(); bg[:y0] = (bg[:y0] * q[None]).clip(0, 255).astype(np.uint8); return bg
 M.HOOKS['room'].append(_seam)
+def _fresh(bg, ctx):
+    """in the take whose board is full of writing: the empty board itself behind him, in the light of this moment"""
+    T, K_ = ctx['T'], ctx['K']
+    if ctx['L'] > .5 or not CUT[1371] - 1e-4 <= T < CUT[1755] - 1e-4: return bg
+    H_, W_ = bg.shape[:2]; A_ = np.diag([K_, K_, 1.]) @ B.mat(T); c = cv2.warpAffine(CLEAN, np.float32(A_[:2]), (W_, H_), flags=cv2.INTER_AREA if A_[0, 0] < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); n = max(2, int(16 * K_)); sz = (W_ // n, H_ // n); r_ = lambda v: cv2.resize(v, sz, interpolation=cv2.INTER_AREA)
+    b = np.zeros((H_, W_), np.float32); q = ar([(1662, 96), (3040, 74), (3062, 2150), (1636, 2150)]) @ A_[:2, :2].T + A_[:2, 2]; cv2.fillPoly(b, [np.round(q * 16).astype(np.int32)], 1., cv2.LINE_AA, 4); ink_ = cv2.warpAffine(B.mask(T), np.float32((A_ @ np.diag([2., 2., 1.]))[:2]), (W_, H_)).astype(np.float32) / 255; him = np.float32(ctx['matte'])
+    ok = r_(b) * (r_(ink_) < .02) * (cv2.dilate(r_(him), np.ones((5, 5), np.uint8)) < .02); x = (r_(bg.astype(np.float32)) + 1) / (r_(c) + 1); x = np.clip(x, .6, 1.3); md = np.median(x[ok > .9], 0) if (ok > .9).any() else np.ones(3); ok = ok.astype(np.float32); g = md[None, None] * np.ones_like(x); u = 90 * A_[0, 0] / n
+    for sg in (u * 3, u): w_ = cv2.GaussianBlur(ok, (0, 0), sg)[..., None]; g = (cv2.GaussianBlur(x * ok[..., None], (0, 0), sg) + .05 * g) / (w_ + .05)
+    a = cv2.GaussianBlur(b, (0, 0), max(.6, 3 * K_))[..., None]; o = c * cv2.resize(g.astype(np.float32), (W_, H_), interpolation=cv2.INTER_LINEAR); return (bg * (1 - a) + o * a).clip(0, 255).astype(np.uint8)
+M.HOOKS['room'].append(_fresh)
+def _threads(im, ctx):
+    """blue lines of the old writing that the cut-out took along at his edge"""
+    T, K_ = ctx['T'], ctx['K']
+    if ctx['L'] > .5 or not CUT[1371] - 1e-4 <= T < CUT[1755] - 1e-4: return im
+    m = ctx['matte']; f = cv2.GaussianBlur(im, (0, 0), .8).astype(np.int16); z = B.size(T) * K_; e = (m > .004) & (cv2.erode(m, np.ones((max(3, int(20 * z)) | 1,) * 2, np.uint8)) < .9); k = e & (f[..., 0] - f[..., 2] > 16) & (f[..., 0] - f[..., 1] > 5) & (f.max(2) > 70); k = cv2.GaussianBlur(cv2.dilate(k.astype(np.float32), np.ones((max(3, int(6 * z)) | 1,) * 2, np.uint8)), (0, 0), max(.6, 1.4 * z)); m *= 1 - np.clip(k * 1.3, 0, 1); return im
 def _crumbs(im, ctx):
     T, K_ = ctx['T'], ctx['K']
     if T < LAST or ctx['L'] > .5: return im
     m = ctx['matte']; f = im.astype(np.int16); q, z = hanging(T)[0], B.size(T) * K_; p = B.px(T, [q])[0] * K_; edge = (m > .004) & (cv2.erode(m, np.ones((max(3, int(26 * z)) | 1,) * 2, np.uint8)) < .9); ink_ = (f[..., 0] - f[..., 2] > 14) & (f[..., 0] - f[..., 1] > 3)
     for a, b, c, d_ in ((-262, -128, 20, 140), (18, 78, -52, 30)): y0, y1, x0, x1 = int(p[1] + c * z), int(p[1] + d_ * z), int(p[0] + a * z), int(p[0] + b * z); ink_[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = False      # (the blue caps of the marker stay)
     k = cv2.GaussianBlur(cv2.dilate((edge & ink_).astype(np.float32), np.ones((max(3, int(7 * z)) | 1,) * 2, np.uint8)), (0, 0), max(.6, 1.6 * z)); m *= 1 - np.clip(k * 1.3, 0, 1); return im
-M.HOOKS['him'].append(_crumbs)
+M.HOOKS['him'].append(_crumbs); M.HOOKS['him'].append(_threads)
 HANDS = np.concatenate([np.load(f'{LF}/hands_{i}.npz')['p'] for i in range(4)])
 def hand(f, h=0):
     """where he pinches, in pixels of the picture, holes closed"""
@@ -400,16 +418,16 @@ _SM = {}
 def small(im, T, K_):
     k = round(T * F)
     if k not in _SM:
-        T = k / F; q = np.zeros_like(im); globe1(q, T, K_) if PULL <= T < CUT[1755] else paint(q, T, K_)
+        T = k / F; q = np.zeros_like(im); (globe1(q, T, K_) if T >= PULL else None) if gone(T) else paint(q, T, K_)
         if len(_SM) > 6: _SM.clear()
         _SM[k] = q
     im[:] = np.maximum(im, _SM[k])
 def everything(c, t):
     T = c.T
-    if PULL <= T < CUT[1755]: c.void(ease((T - PULL) / .5) * .92)
+    if gone(T): c.void(.92)
     if c.K < .2 and lit(T) > .5: c._do(lambda im: small(im, T, c.K)); return
     if c.K < .2 or any(a <= T < b for a, b in AWAY): return
-    if PULL <= T < CUT[1755]: c._do(lambda im: globe(im, T, c.K)); tags(c, T); return
+    if gone(T): c._do(lambda im: (board0 if T < PULL else globe)(im, T, c.K)); tags(c, T); return
     for a, b in ((CUT[698], CUT[1371]),):
         if a <= T < b: [B.put(c, n, green=(T >= {'cf': CF + .62, 'e': EQ + .30}.get(n, 1e9))) for n in ('word', 'under', 'cf', 'plus', 'e')]
     c._do(lambda im: paint(im, T, c.K)); after(c, T)
@@ -439,7 +457,8 @@ def flow(c, T):
 shot(-1., END + 1., dim=0.)(everything)
 
 # ================================================================ "all around the world": the street is one page of a paper globe
-PULL, PEND = S(1396), S(1396) + 2.2; LAND = [int(x, 16) for x in '000000000000 001ffc000000 11de78107ff8 3ff2607fffff 03fb007fffe4 01ff00ffffe0 01fc013fffc0 00fc01cfff00 006003ffff00 003003ff2e00 000203fe2400 0007807c0500 0007e0780020 0003e0380000 0003e03a00f0 0003c03801f0 0003801000b0 000300000000 000200000000 000000000000 000000000000 000301fffffc 0ffe1ffffffc ffffffffffff'.split()]
+T0 = S(1404); PULL, PEND = T0 + .40, T0 + 2.40; PX, PY, PS = 2360., 850., 1.42      # the board alone for a breath, the light goes out, the camera pulls back
+LAND = [int(x, 16) for x in '000000000000 001ffc000000 11de78107ff8 3ff2607fffff 03fb007fffe4 01ff00ffffe0 01fc013fffc0 00fc01cfff00 006003ffff00 003003ff2e00 000203fe2400 0007807c0500 0007e0780020 0003e0380000 0003e03a00f0 0003c03801f0 0003801000b0 000300000000 000200000000 000000000000 000000000000 000301fffffc 0ffe1ffffffc ffffffffffff'.split()]
 land = lambda la, lo: bool(LAND[int(np.clip((90 - la) / 7.5, 0, 23))] >> (47 - int((lo + 180) / 7.5) % 48) & 1)
 RG, PW, PH, CW_, CH_ = 880., 152., 104., 1560., 1062.; HLA, HLO = 49., 33.
 def pages():
@@ -467,6 +486,14 @@ def street_card():
     _st.setdefault('g', None)
     if _st['g'] is None: c = _st['c']; q = P.Card(CW_, CH_, 1.); f = c.front.astype(np.float32); m = f.mean(2, keepdims=True); k_ = np.clip((m - 60) / 60, 0, 1); q.front = (f * (1 - k_) + m * np.float32((.60, 1.06, .34)) * k_).clip(0, 255).astype(np.uint8); q.al, q.em = c.al, c.em; _st['g'] = q
     return _st['c'], _st['o'], _st['g']
+_PT = cv2.imread(LF + '/room/top.png'); _PH = len(_PT); _PL = np.concatenate([_PT, CLEAN]); _PL = cv2.resize(_PL, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+def plate(im, M_, a):
+    """the real room without anybody in it, a = how light"""
+    if a > .003: A_ = M_ @ ar([[2., 0, .5], [0, 2., .5 - _PH], [0, 0, 1.]]); q = cv2.warpAffine(_PL, np.float32(A_[:2]), (im.shape[1], im.shape[0]), flags=cv2.INTER_AREA if A_[0, 0] < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); im[:] = (q.astype(np.float32) * a).clip(0, 255).astype(np.uint8)
+    else: im[:] = 0
+def board0(im, T, K_):
+    """the street on the board, nobody in front of it, and the light goes out"""
+    L = ease((T - T0 - .27) / .10); M_ = np.diag([K_, K_, 1.]) @ ar([[PS, 0, 1080. - PS * PX], [0, PS, 1920. - PS * PY], [0, 0, 1.]]); plate(im, M_, 1 - .93 * L); S_ = world(PULL); S_.dim = 1 - .70 * L; S_.light(eye(PULL), step=11. if K_ < .3 else 8., board=(1560., -60., 3200., 2230.)); f = im.astype(np.float32); S_.draw(f, M_, eye(PULL)); im[:] = f.clip(0, 255).astype(np.uint8)
 def globe(im, T, K_):
     if S(1660) < T < S(1716):                                                # it flies: an open shutter
         a = 0.
@@ -474,23 +501,23 @@ def globe(im, T, K_):
         im[:] = (a / 4).astype(np.uint8)
     else: globe1(im, T, K_)
 def globe1(im, T, K_):
-    c, oc, gc = street_card(); PR = S(1581); u = ease((T - PULL) / (PEND - PULL)); cu = .015 + .985 * ease((T - PULL - .30) / (PEND - PULL - .15)); Rc = RG / cu; sp_ = -math.radians(5.5 * max(0, T - PEND) + 328 * ease((T - S(1650)) / 2.42)); up_ = ease((T - S(1684)) / .72); q1 = .94 + .17 * up_; q = q1 * math.exp(math.log(framing(T)[2] * CW_ / PW / q1) * (1 - u)); e = ar((0, 0, 5200.)); S_ = P.Scene()
+    c, oc, gc = street_card(); PR = S(1594); u = ease((T - PULL) / (PEND - PULL)); cu = .015 + .985 * ease((T - PULL - .30) / (PEND - PULL - .15)); Rc = RG / cu; sp_ = -math.radians(5.5 * max(0, T - PEND) + 328 * ease((T - S(1650)) / 2.42)); up_ = ease((T - S(1684)) / .9); q1 = 1.10 + .012 * max(0., T - PEND) + .12 * up_; q0 = PS * CW_ / (PW * 1.05); q = q0 ** (1 - u) * q1 ** u; e = ar((0, 0, 5200.)); S_ = P.Scene()
     al = math.radians((HLA - 17.) * u); ca, sa = math.cos(al), math.sin(al); Rx_ = ar([[1, 0, 0], [0, ca, -sa], [0, sa, ca]]); k_ = ar((0, -math.cos(math.radians(HLA)), math.sin(math.radians(HLA)))); Kx = ar([[0, -k_[2], k_[1]], [k_[2], 0, -k_[0]], [-k_[1], k_[0], 0]]); Rg = Rx_ @ (np.eye(3) + math.sin(-sp_) * Kx + (1 - math.cos(sp_)) * Kx @ Kx); ctr = Rg @ UZ * RG * u
-    p0 = B.px(T, [(1580 + CW_ / 2, 56 + CH_ / 2)])[0] - (0, sink(T)); C_ = p0 * (1 - u) + ar((1080., 1035. + 505. * up_)) * u; M_ = np.diag([K_, K_, 1.]) @ ar([[q, 0, C_[0]], [0, q, C_[1]], [0, 0, 1.]]); come = ease((T - PULL - .12) / .55); hx_, top_ = M.head(T)['x'], view(T)[1, 2]
+    bc = ar((1580 + CW_ / 2, 56 + CH_ / 2)); p0 = ar((1080. + PS * (bc[0] - PX), 1920. + PS * (bc[1] - PY))); C_ = p0 * (1 - u) + ar((1080., 1620.)) * u; M_ = np.diag([K_, K_, 1.]) @ ar([[q, 0, C_[0]], [0, q, C_[1]], [0, 0, 1.]]); come = ease((T - PULL - .12) / .55)
+    k0 = q * PW * 1.05 / CW_; h_ = C_ + q * ctr[:2]; plate(im, np.diag([K_, K_, 1.]) @ ar([[k0, 0, h_[0] - k0 * bc[0]], [0, k0, h_[1] - k0 * bc[1]], [0, 0, 1.]]), .07 * (1 - ease((T - PULL) / .6)))      # the dark board goes back with its street
     for j, ((la, lo, ld, dd), (th, tx, ty, a, b)) in enumerate(zip(PAGES, LOC)):
         o = th * cu; T0 = ar((tx, ty, 0)); W0 = ar((-ty, tx, 0)); so_, co_ = math.sin(o), math.cos(o); n = Rg @ (T0 * so_ + UZ * co_)
         if n[2] < .07: continue
         X = Rg @ (Rc * (so_ * T0 + (co_ - 1) * UZ)) + ctr; y_ = C_[1] + q * X[1] * 1.1; x_ = C_[0] + q * X[0]
         if abs(x_ - 1080) > 1080 + PW * q or abs(y_ - 1920) > 1920 + PW * q: continue
-        ea = Rg @ (a * (co_ * T0 - so_ * UZ) + b * W0); so2 = np.cross(n, ea); low_ = 1 - u * (1 - min(1., max(0., (1790. + 1900. * up_ - y_) / 330.)))           # it sinks into the dark behind his head: his hair ends at the edge of the picture
-        low_ *= min(1., max(.04, (math.hypot((x_ - hx_) / 400., (y_ - top_) / 330.) - .62) / .6)) if j else 1.
-        on = 1. if j == 0 else ease((T - PULL - .40 - dd / 58. - .35 * _j[j]) / .2) if ld else 0.; cd = (gc if T > PR + dd / 75. + .5 * _j[-j] else c) if ld else oc; sh_ = .35 + .65 * max(0., n @ ar((-.45, -.62, .64))); z = 1.05 if j == 0 else 1.; pw, ph = PW * z, PH * z; f_ = 1. if j == 0 else come; pc = S_.put(cd, X + n * (4 if j == 0 else 0) - ea * pw / 2 - so2 * ph / 2, ea * pw / cd.w, so2 * ph / cd.h, order=X[2] + (2 if j == 0 else 0), edge=None, glow=(.10 + 1.75 * on) * (.45 + .55 * min(1, n[2] * 1.6)) * low_ * f_); pc.lm = np.full((2, 2, 3), (.75 if ld else 1.05) * sh_ * low_ * f_, np.float32)
+        ea = Rg @ (a * (co_ * T0 - so_ * UZ) + b * W0); so2 = np.cross(n, ea)
+        on = 1. if j == 0 else ease((T - PULL - .40 - dd / 58. - .35 * _j[j]) / .2) if ld else 0.; cd = (gc if T > PR + dd / 75. + .5 * _j[-j] else c) if ld else oc; sh_ = .35 + .65 * max(0., n @ ar((-.45, -.62, .64))); z = 1.05 if j == 0 else 1.; pw, ph = PW * z, PH * z; f_ = 1. if j == 0 else come; pc = S_.put(cd, X + n * (4 if j == 0 else 0) - ea * pw / 2 - so2 * ph / 2, ea * pw / cd.w, so2 * ph / cd.h, order=X[2] + (2 if j == 0 else 0), edge=None, glow=(.10 + 2.3 * on) * (.45 + .55 * min(1, n[2] * 1.6)) * f_ if j else 1. + .85 * u); pc.lm = np.full((2, 2, 3), (.75 if ld else 1.05) * sh_ * f_, np.float32)
     f = im.astype(np.float32); S_.draw(f, M_, e); im[:] = f.clip(0, 255).astype(np.uint8)
 def tags(c, T):
     """one paper sign, two sides: the two ranges he names"""
     t0, t1 = S(1474), S(1604)
     if T < t0: return
-    y = lerp(-420., 640., fold(T - t0, .42)) + 330 * ease((T - S(1684)) / .72); th = pi * slap(T - t1, .42) + .02 * math.sin(T * 2.3); W2, H2 = 640., 178.; ct, st_ = math.cos(th), math.sin(th); back = ct < 0; q = lambda x, v: ar((1080. + x * (1 + .16 * v * st_), y + v * H2 * ct)); E_ = [q(-W2, -1), q(W2, -1), q(W2, 1), q(-W2, 1)]
+    y = lerp(-420., 1270., fold(T - t0, .42)); th = pi * slap(T - t1, .42) + .02 * math.sin(T * 2.3); W2, H2 = 640., 178.; ct, st_ = math.cos(th), math.sin(th); back = ct < 0; q = lambda x, v: ar((1080. + x * (1 + .16 * v * st_), y + v * H2 * ct)); E_ = [q(-W2, -1), q(W2, -1), q(W2, 1), q(-W2, 1)]
     for x in (-W2 * .72, W2 * .72): c.pen([(1080. + x, y), (1080. + x * .96, -60.)], WH, 6)
     if abs(ct) > .02: c.fill(E_, (30, 24, 20)); c.outline(E_, GRN if back else WH, 13)
     c.pen([(1080. - W2 - 34, y), (1080. + W2 + 34, y)], WH, 8) if abs(ct) < .3 else None; s_ = -1 if back else 1; k = .80
@@ -504,6 +531,6 @@ look(CUT[16], 1520, 1080, S0); look(S(34), 2390, 836, 2.1); look(S(113), 1410, 1
 look(CUT[315], 2342, 1080, 1.40); look(CUT[315] + .02, 2342, 1080, 1.50, 3.1); look(S(513), 1400, 1080, S0); look(S(563), 2224, 880, 1.9)
 look(S(724), 2780, 1027, 2.1, 1.0); look(CUT[803], 2740, 1027, 2.1); look(S(833), 1450, 1080, S0); look(S(856), 2790, 1046, 2.2)
 look(CUT[948], 2690, 1020, 2.75); look(S(1036), 2342, 1080, 1.405); look(CUT[1127], 1380, 1080, S0); look(S(1206), 2850, 729, 2.8); look(S(1268), 2700, 990, 1.95, .8)
-look(CUT[1371], 1700, 1080, S0); look(PULL, 1900, 1080, .95); look(CUT[1755], 2342, 1080, WIDE_); look(S(1798), 1905, 1080, S0); look(LAST, 2470, 1190, 2.0)
+look(CUT[1371], 1700, 1080, S0); look(S(1557), 1760, 1080, S0); look(CUT[1755], 2385, 960, 2.0); look(S(1798), 1905, 1080, S0); look(LAST, 2470, 1190, 2.0)
 MUTE.append((S(411), S(470)))                                                # he has just written the word on the real board
-NIGHT.append((NI, DAY)); NIGHT.append((PULL - .10, CUT[1755])); SINK.append((S(1684), .66, 2300., CUT[1755])); CAPY.append((LAST, END + 1., 3130.)); CAPY.append((-1., END + 1., 2880.)); MUTE.append((S(1836), S(1851))); MUTE.append((LAST + .62, END + 1.)); MUTE.append((S(1478), S(1522))); MUTE.append((S(1612), S(1652)))
+NIGHT.append((NI, DAY)); CAPY.append((LAST, END + 1., 3130.)); CAPY.append((-1., END + 1., 2880.)); MUTE.append((S(1836), S(1851))); MUTE.append((LAST + .62, END + 1.)); MUTE.append((S(1478), S(1522))); MUTE.append((S(1612), S(1652)))
