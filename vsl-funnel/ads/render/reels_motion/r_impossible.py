@@ -31,11 +31,12 @@ def thumb(T):
 UH = 2.05 / (DOOR.n + 2)                                                     # its size in his hand
 def hand(T, full=False):
     """it stands with its foot on the tip of his thumb: the foot never leaves the skin, the top is late when he moves"""
-    p = thumb(T); v = sum(thumb(T - .05 * j) - thumb(T - .05 * j - .07) for j in range(1, 5)) / 4 / .07; r = -.13 + .05 * math.sin(T * 2.3) + float(np.clip(-.055 * v[0], -.22, .22)); h = DOOR.H * UH; L = h + I.S * UH; x, z = p[0] + L * math.sin(r), p[1] + .05 + L * math.cos(r) - h / 2; return (x, z, UH, r) if full else (x, z, UH)
+    p = thumb(T); v = sum(thumb(T - .05 * j) - thumb(T - .05 * j - .07) for j in range(1, 5)) / 4 / .07; r = -.13 - .26 * ease((p[0] + 2.3) / .45) + .05 * math.sin(T * 2.3) + float(np.clip(-.055 * v[0], -.22, .22)); h = DOOR.H * UH; L = h + I.S * UH; x, z = p[0] + L * math.sin(r), p[1] + .05 + L * math.cos(r) - h / 2; return (x, z, UH, r) if full else (x, z, UH)
 def arc(T, a, b, p, q):
     """from place p to place q round the left side of his head"""
     e = (T - a) / (b - a); x, z = flow.glide(e, (0, p[:2]), (.42, (-4.1, -3.4) if q[1] < p[1] else (-3.5, -.6)), (1, q[:2])) if False else (0, 0); w = ease(e); B = [A(p[:2]), A(-5.4, (p[1] + q[1]) / 2 + .4), A(q[:2])]; xz = (1 - w) ** 2 * B[0] + 2 * w * (1 - w) * B[1] + w * w * B[2]; k = ease(e * 1.25) if q[2] < p[2] else ease((e - .2) / .8); return xz[0], xz[1], p[2] * (q[2] / p[2]) ** k
-def sway(T): return -21 * math.sin(2 * pi * T / 6.6) * (1 - ease((T - 5.2) / 1.7)) if T < 7 else 0.
+REST = .28                                                                  # the loop: the last bit of the film already is the first swing
+def sway(T): return -21 * math.sin(2 * pi * (T + REST) / 6.6) * (1 - ease((T - 5.2) / 1.7)) if T < 7 else 0.
 def hero(T):
     """yaw, x, z, u, lock, roll"""
     if T < CB: return sway(T), *P1, True, ring(T)
@@ -46,7 +47,8 @@ def hero(T):
     if T < tIn: a = ease((T - tTurn) / 2.1); b = ease((T - tTurn - .25) / 1.85); return a * TH, 0., lerp(Z1, Z2, b), U1 * (U2 / U1) ** b, False, 0.
     if T < CE: e = ease((T - tIn) / (tDay - tIn - .12)); u = U2 * 3.35 ** e; return TH, 0., (M.H / 2 - V.viewr(T)[1, 2]) / M.Z - .02 - (DOOR.H / 2 - I.S) * u + .35 * ease(e * 3 - 2), u, False, 0.      # its lintel stays on the upper edge of the real picture
     if T < CG: return TH, *PF, False, 0.
-    b = ease((T - tG0) / (tG1 - tG0)); a = ease((T - tBack) / (tShut - tBack)); k = ease((T - tBack) / (tShut - tBack + .02)); q = [lerp(p, r, b) for p, r in zip(PF, P2)]; q = [lerp(p, r, k) for p, r in zip(q, P1)]; return TH * (1 - a), *q, False, 0.
+    if T >= tShut: return sway(T - END), *P1, True, 0.
+    b = ease((T - tG0) / (tG1 - tG0)); h = tShut - tBack; a = float(flow._h5(max(0., T - tBack) / h, h, TH, 0., 0., -21 * 2 * pi / 6.6)); k = ease((T - tBack) / h); q = [lerp(p, r, b) for p, r in zip(PF, P2)]; q = [lerp(p, r, k) for p, r in zip(q, P1)]; return a, *q, False, 0.
 def ring(T):
     """every blow makes it ring"""
     return sum(.030 * k * math.exp(-(T - t) * 5.) * math.sin((T - t) * 46) for t, k in ((IMP + .06, 1), (IMP2 + .06, .8), (SCAM + .06, 1.1)) if T > t + .06)
@@ -87,9 +89,9 @@ def inside(c, q):
 def stamp(T, t): return cl((T - t) / .13)
 def words(c, T, H, said=1., imp=1., scam=1.):
     y, x, z, u, lock, roll = H; d = 0. if lock else -.76 * ease((y - 12) / 20); a = (y, x, z, u, lock, roll); n = DOOR.n
-    c.words('100% VENDOR FINANCE', DOOR.quad('sign', -.5 * n + 1.10 + d, .5 * n + .42 + d, *a, lo=.15, hi=.90), said, WH)
+    big = ease((u - .26) / .22); big > .02 and c.words('100% VENDOR FINANCE', DOOR.quad('sign', -.5 * n + 1.10 + d, .5 * n + .42 + d, *a, lo=.15, hi=.90), said, mix(I.TONE['a'], WH, big))      # (too small to read in his hand)
     if y < TH - 3:
-        if imp > 0: g = .22 * (1 - imp); c.words('IMPOSSIBLE', DOOR.quad('left', 1.9 - g, n - .3 + g, *a, lo=.15 - g, hi=.88 + g), 1, RED)
+        if imp > 0: g = .22 * (1 - imp); q = 0. if lock else .80 * ease((y - 3) / 13); c.words('IMPOSSIBLE', DOOR.quad('left', 1.9 - g - q, n - .3 + g - q, *a, lo=.15 - g, hi=.88 + g), 1, RED)
         if scam > 0: g = .3 * (1 - scam); c.words('SCAM', DOOR.quad('right', 1.7 - g, 4.4 + g, *a, lo=.12 - g, hi=.85 + g), 1, RED)
 def thing(c, T, w=15., **k):
     H = hero(T); w = w * float(np.clip((H[3] / U1) ** .55, .55, 1.25)); DOOR.draw(c, *H[:4], lock=H[4], roll=H[5], w=w); words(c, T, H, **k)
