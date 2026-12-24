@@ -1,7 +1,12 @@
-"""paper_flood: sheets of paper that fall, land, pile up and rise like a flood in the real, moving place, drawn with the pen.
+"""paper_flood: paper as physics in the real, moving place, drawn with the pen. How to use it: paper_flood.md
 
-FLIGHT    fly(...)       true falling paper: a thin plate drags a lot of air with it when it moves flat and none when it moves on edge. Out of that one fact come the swoop, the stall, the tumble and the long glide.
-DRAW      sheets(c, ...) hundreds of sheets in one call, far to near: dark paper, white outline, a dark gap round every sheet so that overlapping ones stay readable, bent sheets with their back side, writing on the near ones."""
+FLIGHT    fly, Flight, take, Rain       true falling paper, thousands of throws a second; land on ground that moves
+MASS      Swell, Heap                   a wave and a hill shingled with sheets: they rise because more paper comes up from below
+DRAW      sheets, art, art_from         hundreds of sheets in one call, far to near: dark paper, white outline, a dark gap round each, bent sheets with their back side, writing, drawings (also of 3D models)
+WORDS     lettered, readable, seen      a few sheets carry his words: the ones that can really be read from here
+HIM       page, page_glow, tucked       the page he really holds up becomes a drawing; paper in front of him that never touches his face
+LIGHT     confess, shadows              a lamp behind the heap: its shadow on the wall is one clean picture (places from longform/sims/paper_flood_heap.py)
+HELP      hush, join, Link              quiet under the caption; several groups in one drawing order; one scene's world carried into the next"""
 import math, os, sys
 import cv2, numpy as np
 from numba import njit
@@ -267,6 +272,13 @@ def words_on(seed, lines=7, x0=.13, x1=.87, y0=.15, dy=.105, last=.5):
         x = x0; e = x1 if i < lines - 1 else x0 + (x1 - x0) * last
         while x < e - .02: l = min(g.uniform(.09, .24), e - x); u = np.linspace(x, x + l, max(4, int(l * 60))); O.append(np.c_[u, y0 + dy * i + .010 * np.sin(u * 95 + g.uniform(0, 6))]); x += l + .035
     return O
+FOLDED = {444}                                                              # this one has a folded corner: its outline comes from the cut-out, not from four straight edges
+def _above(P, i, r):
+    """how far the page goes on above the photo (source pixels), also in frames where nothing holds on to its writing: the nearest frame that knows is asked"""
+    if r not in QUAD: return 340.
+    z = next((z for d in range(0, 7) for z in (i - d, i + d) if 0 <= z < P['n'] and P['H'][z].any()), None)
+    if z is None: return 340.
+    q = np.float64(QUAD[r]) * 4; q = np.c_[q, np.ones(4)] @ P['H'][z].T; return float(np.clip(-(q[:, 1] / q[:, 2]).min(), 0, 340))
 def page(c, w=17., col=WH, tone=(30, 25, 21), wr=1.):
     """the page he really holds up is a drawing: dark paper exactly where the real paper is (his fingers stay in front), white outline on its real edge, writing that moves with it. True if there is a page in this frame"""
     P = _page(); f = M.SRCF(c.T); i = f - P['f0']
@@ -284,42 +296,33 @@ def page(c, w=17., col=WH, tone=(30, 25, 21), wr=1.):
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; k = np.clip((mm[y0:y1, x0:x1] - .25) / .5, 0, 1)[..., None]; R = im[y0:y1, x0:x1]; q = np.empty_like(R); q[:] = tone; cc = M.Canvas(q, c.T, K, c.v)
         for j, l in enumerate(W_): cc.pen((l - (x0 / K, y0 / K)), ink_(l), w * .55, 1, seed=j)
         R[:] = (R * (1 - k) + q * k + .5).astype(np.uint8)
-    c._do(f_); top = v[1, 2]
-    if top > 4 and (C[:, 1] < 14).sum() > 6:                                 # the photo ends in the middle of the page: the pen draws the rest of it
-        if W_: q4 = can((lambda z: z[:, :2] / z[:, 2:])(np.array([(0, 0, 1.), (1, 0, 1), (1, 1, 1), (0, 1, 1)]) @ X.T))
-        else:                                                               # no hold on the page in this frame (it is turning): its two edges simply go on
-            u = C[C[:, 1] < 14]; xa, xb = u[:, 0].min(), u[:, 0].max(); sl = lambda x0: (lambda q: float(np.median(np.diff(q[np.argsort(q[:, 1])][::6, 0]) / np.maximum(1, np.diff(q[np.argsort(q[:, 1])][::6, 1])))) if len(q) > 20 else 0.)(C[(np.abs(C[:, 0] - x0) < 260) & (C[:, 1] > 14) & (C[:, 1] < 260)]); L_ = 340.; q4 = can([(xa - np.clip(sl(xa), -2, 2) * L_, -L_), (xb - np.clip(sl(xb), -2, 2) * L_, -L_), (xb, 20), (xa, 20)])
-        L_ = []                                                             # its edges are laid exactly onto the real ones where they leave the photo
-        real = can(C[fl & (C[:, 1] > 20)]) if fl.any() else np.zeros((0, 2))
-        for j in range(4):
-            a_, b_ = q4[j], q4[(j + 1) % 4]; d_ = (b_ - a_) / (np.hypot(*(b_ - a_)) + 1e-6); n_ = np.array((-d_[1], d_[0])); e_ = 0.
-            if len(real) and min(a_[1], b_[1]) < top + 40: h_ = (real - a_) @ n_; u_ = (real - a_) @ d_; k_ = (np.abs(h_) < 90) & (u_ > -40) & (u_ < np.hypot(*(b_ - a_)) + 40) & (real[:, 1] < top + 420); e_ = float(np.median(h_[k_])) if k_.sum() > 6 else 0.
+    c._do(f_); top = v[1, 2]; up_ = _above(P, i, r); real = can(C[fl & (C[:, 1] > 20)]) if fl.any() else np.zeros((0, 2))
+    def clip_(q):
+        """the part of a shape above the photo"""
+        o = []; m_ = len(q)
+        for a_ in range(m_):
+            p0, p1 = q[a_], q[(a_ + 1) % m_]; i0, i1 = p0[1] < top + 3, p1[1] < top + 3
+            if i0: o.append(p0)
+            if i0 != i1: o.append(p0 + (p1 - p0) * (top + 3 - p0[1]) / (p1[1] - p0[1]))
+        return np.array(o)
+    if W_ and r not in FOLDED:                                               # the page is tracked and flat: its four straight edges come from the track in every frame, so nothing flickers. They break off only where his fingers are
+        q4 = can((lambda z: z[:, :2] / z[:, 2:])(np.array([(0, 0, 1.), (1, 0, 1), (1, 1, 1), (0, 1, 1)]) @ X.T)); L_ = []
+        for j in range(4):                                                  # laid exactly onto the edges of the real page
+            a_, b_ = q4[j], q4[(j + 1) % 4]; l_ = np.hypot(*(b_ - a_)) + 1e-6; d_ = (b_ - a_) / l_; n_ = np.array((-d_[1], d_[0])); e_ = 0.
+            if len(real): h_ = (real - a_) @ n_; u_ = (real - a_) @ d_; k_ = (np.abs(h_) < 90) & (u_ > .06 * l_) & (u_ < .94 * l_); e_ = float(np.median(h_[k_])) if k_.sum() > 10 else 0.
             L_.append((a_ + n_ * e_, d_))
         for j in range(4):
             (p0, d0), (p1, d1) = L_[j - 1], L_[j]; x_ = d0[0] * d1[1] - d0[1] * d1[0]
             if abs(x_) > .2: q4[j] = p0 + d0 * (((p1 - p0)[0] * d1[1] - (p1 - p0)[1] * d1[0]) / x_)
-        low_ = [46.] * 4
-        if W_:
-            Cc = can(C); near_ = Cc[:, 1] < top + 460; D_ = np.full((4, len(Cc)), 1e9)
-            for j in range(4): a_, b_ = q4[j], q4[(j + 1) % 4]; l_ = np.hypot(*(b_ - a_)) + 1e-6; d_ = (b_ - a_) / l_; u_ = np.clip((Cc - a_) @ d_, 0, l_); D_[j] = np.hypot(*(Cc - a_ - u_[:, None] * d_).T)
-            for j in range(4):
-                a_, b_ = q4[j], q4[(j + 1) % 4]; y0_, y1_ = max(top, min(a_[1], b_[1])), min(top + 460, max(a_[1], b_[1]))
-                if min(a_[1], b_[1]) < top and y1_ - y0_ > 60: got = Cc[fl & (D_[j] < 34) & (Cc[:, 1] > y0_) & (Cc[:, 1] < y1_), 1]; full = len(np.unique((got // 20))) * 20 / (y1_ - y0_); low_[j] = y1_ - top if full < .55 else 46.
-            fl = fl & ~(near_ & (D_.min(0) > 34))
-        def clip_(q, close=True, top=top):
-            o = []; m_ = len(q)
-            for a_ in range(m_ if close else m_ - 1):
-                p0, p1 = q[a_], q[(a_ + 1) % m_]; i0, i1 = p0[1] < top + 3, p1[1] < top + 3
-                if i0: o.append(p0)
-                if i0 != i1: o.append(p0 + (p1 - p0) * (top + 3 - p0[1]) / (p1[1] - p0[1]))
-            return np.array(o)
-        pl = clip_(q4)
-        if len(pl) > 2:
-            c.fill(pl, tone)
-            for j, l in enumerate(W_): k_ = l[:, 1] < top + 6; k_.sum() > 1 and c.pen(l[k_], ink_(l), w * .55, 1, seed=j)
-            top0 = top                                         # the lines overlap a little, so the edge of the photo never shows as a gap
-            for j in range(4):
-                top = top0 + low_[j]; e_ = clip_(np.array([q4[j], q4[(j + 1) % 4]]), False, top); e_ = np.array([q4[j], q4[(j + 1) % 4]]) if len(e_) < 2 and q4[j][1] < top and q4[(j + 1) % 4][1] < top else np.r_[e_, [q4[(j + 1) % 4]]] if len(e_) == 1 and q4[(j + 1) % 4][1] < top + 3 else e_; len(e_) > 1 and c.pen(e_, col, w, 1, seed=80 + j, wob=.5)
+        pl = clip_(q4) if top > 4 else []
+        if len(pl) > 2: c.fill(pl, tone); [c.pen(l[l[:, 1] < top + 6], ink_(l), w * .55, 1, seed=j) for j, l in enumerate(W_) if (l[:, 1] < top + 6).sum() > 1]
+        md = cv2.dilate(m, np.ones((15, 15), np.uint8)); Cc = can(C); D_ = np.full(len(Cc), 1e9)
+        for j in range(4):
+            a_, b_ = q4[j], q4[(j + 1) % 4]; l_ = np.hypot(*(b_ - a_)) + 1e-6; u_ = np.clip((Cc - a_) @ (b_ - a_) / l_ ** 2, 0, 1); D_ = np.minimum(D_, np.hypot(*(Cc - a_ - u_[:, None] * (b_ - a_)).T)); E_ = a_ + np.linspace(0, 1, 81)[:, None] * (b_ - a_); z_ = np.int32((E_ - v[:2, 2]) / (v[0, 0], v[1, 1]) / 4); in_ = (z_[:, 0] >= 0) & (z_[:, 0] < m.shape[1]) & (z_[:, 1] >= 0) & (z_[:, 1] < m.shape[0]); ok = (E_[:, 1] < top + 8) & (top > 4); ok[in_] |= md[z_[in_, 1], z_[in_, 0]] > 110; e_ = np.flatnonzero(np.diff(np.r_[0, ok.astype(int), 0]))
+            for x0_, x1_ in zip(e_[::2], e_[1::2]): x1_ - x0_ > 4 and c.pen(E_[x0_:x1_], col, w, 1, seed=80 + j, wob=.5)
+        fl = fl & (D_ > 44) & (Cc[:, 1] > top + 460 if top > 4 else True)    # only what is not a straight edge (a folded corner) still comes from the cut-out
+    elif top > 4 and (C[:, 1] < 14).sum() > 6 and up_ > 40:                    # no hold on the page (it is turning) and the photo ends in the middle of it: its two edges simply go on, as far as the nearest tracked frame says
+        u = C[C[:, 1] < 14]; xa, xb = u[:, 0].min(), u[:, 0].max(); sl = lambda x0: (lambda q: float(np.median(np.diff(q[np.argsort(q[:, 1])][::6, 0]) / np.maximum(1, np.diff(q[np.argsort(q[:, 1])][::6, 1])))) if len(q) > 20 else 0.)(C[(np.abs(C[:, 0] - x0) < 260) & (C[:, 1] > 14) & (C[:, 1] < 260)]); h_ = max(60., up_); q4 = can([(xa - np.clip(sl(xa), -2, 2) * h_, -h_), (xb - np.clip(sl(xb), -2, 2) * h_, -h_), (xb, 12), (xa, 12)]); c.fill(clip_(q4), tone); c.pen(q4[[3, 0, 1, 2]], col, w, 1, seed=80, wob=.5)
     n = len(C); st = np.flatnonzero(~fl); o = int(st[0]) if len(st) else 0; C, fl = np.roll(C, -o, 0), np.roll(fl, -o); j = 0; s_ = 0
     while j < n:
         if not fl[j]: j += 1; continue

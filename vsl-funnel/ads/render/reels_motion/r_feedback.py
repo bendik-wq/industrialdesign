@@ -16,9 +16,9 @@ tYou, tPri, tConc, tCompl = at('You address'), at('priority concerns'), at('conc
 # ---------------------------------------------------------------- camera
 flow.rig()                                                                 # lets the picture rise (lift): below its lower edge the paper takes over
 tHave = at('have written')                                                  # he leans back and lifts the pages: until then his hair is cut off by the photo, so we stay close
-S5, UP = .95, 3.2                                                           # buried: how large he is, how far his picture is lifted
-for t_, s_, x_, d_ in ((-9., S1, .5, 0), (C2, 1.5, .41, 0), (C3, CLOSE, .5, 0), (C3b, CLOSE, .40, 0), (tHave - .12, .92, .32, .75), (at('down full pages'), .92, .45, 1.2), (C4, S1, .5, 0), (C5, S5, .5, 0), (C6, S1, .5, 0), (C8, CLOSE, .5, 0), (C9, S1, .5, 0)): cam(t_, s_, x_, d=d_)      # (the first key lies before 0: motion blur looks a little to the left of frame 1)
-flow.lift(C5, -UP, 0); flow.lift(C6, -1.1, 0); flow.lift(at('get your staff'), 0., 2.6)
+HF = .5 / F; S5, UP = .95, 3.2                                                           # buried: how large he is, how far his picture is lifted
+for t_, s_, x_, d_ in ((-9., S1, .5, 0), (C2, 1.5, .41, 0), (C3, CLOSE, .5, 0), (C3b, CLOSE, .40, 0), (tHave - .12, .92, .32, .9), (at('down full pages'), .92, .45, 1.2), (C4, S1, .5, 0), (C5, S5, .5, 0), (C6, S1, .5, 0), (C8, CLOSE, .5, 0), (C9, S1, .5, 0)): cam(t_ - (0 if d_ else HF), s_, x_, d=d_)      # (motion blur looks a third of a frame to the left: the first key lies before 0, and every cut half a frame early, or its first picture shows both cameras)
+flow.lift(C5 - HF, -UP, 0); flow.lift(C6 - HF, -1.1, 0); flow.lift(at('get your staff'), 0., 2.6)
 # ---------------------------------------------------------------- 1  the coffee machine: it stands in the real office and eats money
 tCof, tEnt, tAll, tThis, tThat, tId, tBroke = at('coffee machine'), at('we entertained'), at('all this and'), at('this and that'), at('that', 0, at('all this and')), at("I'd be broke"), at('broke')
 MO, MK = A((.95, 8.7, ZF)), 1.04; MM = lambda p: MO + A(p, float) * MK       # where it stands, how big; a point of the model -> the room
@@ -93,7 +93,7 @@ def pop(T, a): x = T - a; return 0. if x < 0 else min(1.12, spring(x, .55, 11.))
 bell_ = lambda x: 16 * cl(x) ** 2 * (1 - cl(x)) ** 2
 ROOM = PF.take('pf_room')
 @shot(C2 - .4, C3, dim=.38)
-@flow.shutter(3)
+@flow.shutter(7)
 def treatment(c, t):
     T = c.T
     if not on(T, C2, C3): return
@@ -111,7 +111,7 @@ def still_(k, t, i, d):
 def flying(k, T, T0, link, near=5., write=.6, k_=1., arts=None):
     P, R, Bn, on = k.at(T - T0); P, R = link.here(T, P, R); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); i = np.flatnonzero(on & (y > 1.6)); return dict(P=P[i], R=R[i], S=k.S[i], bend=Bn[i], dim=np.clip(1.2 - (y[i] - near) / 16, .42, 1) * k_, write=np.where((k.seed[i] % 1 < write) & (True if arts is None else arts[i] < 0), still_(k, T - T0, i, y[i]), 0.), seed=k.seed[i], w=14., arts=-1 if arts is None else arts[i])
 @shot(tHave - .30, C4, dim=.55)
-@flow.shutter(3)
+@flow.shutter(5)
 def pages(c, t):
     T = c.T
     if not on(T, tHave - .30, C4): return
@@ -119,7 +119,7 @@ def pages(c, t):
     with c.front(): PF.page(c)
 # ---------------------------------------------------------------- 4  the wave: every "blah" lifts it
 def view(yaw): """design coordinates (x right, y ahead of him) -> the room, for a lens that looks `yaw` degrees to the right of the door"""; a = math.radians(yaw); return A([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1.]])
-YAWS = ((-99., 32.5), (C4b, 20.))                                            # the way he looks while he says it: the wave is laid out for each clip, then nailed to the room
+YAWS = ((-99., 32.5), (C4b - HF, 20.))                                            # the way he looks while he says it: the wave is laid out for each clip, then nailed to the room
 def yaw(T): return [y for t, y in YAWS if T >= t][-1]
 SIZE = (1.3, 1.8); SWELL = PF.Swell(wid=9.5, length=46., da=1.12, dm=1.18, size=SIZE); UNDER = SWELL.under(); HEAP = PF.Heap(x=(-10., 14.), y=(1.7, 12.3), step=1.02, size=SIZE)
 def surge(T, a):
@@ -130,7 +130,7 @@ def heap(x, y, T):
     """the flood in the room: low where he stands, higher towards the walls"""
     r = np.hypot(x, y); u = np.clip((r - 3.8) / 8.5, 0, 1); return level(T) + 2.9 * u * u * (3 - 2 * u) + .22 * np.sin(x * .9 + y * .5) + .16 * np.sin(y * 1.3 - x * .6 + 2) + .10 * np.sin(x * 1.1 - 2.2 * T) * np.clip((T - BLAH[0] + .5), 0, 1) * np.clip(BLAH[3] + 1.5 - T, 0, 1)
 def tall(T): return 1.5 + sum(k * surge(T, a) for a, k in zip((tPri, tConc, tCompl, *BLAH), (2.0, 3.7, 3.7, 1.3, 1.5, 1.8, 2.3))) + .5 * ease(seg(T, tNoise + .3, 1.6))      # a pile at 'priority', over his shoulder at 'concerns', over his head at 'complaints', and the four blahs lift it to the top edge of the picture
-def curl(T): return .50 + .10 * ease(seg(T, tConc - .1, .8)) + .10 * ease(seg(T, tCompl - .1, .8)) + sum(k * surge(T, a) for a, k in zip(BLAH, (.10, .15, .22, .32))) + .05 * ease(seg(T, tNoise + .3, 1.4)) + .16 * into(seg(T, tBut + .2, C5 - tBut - .2), 2.2)
+def curl(T): return .50 + .10 * ease(seg(T, tConc - .1, .8)) + .10 * ease(seg(T, tCompl - .1, .8)) + sum(k * ease(seg(T, a - .06, .62)) for a, k in zip(BLAH, (.10, .15, .22, .32))) + .05 * ease(seg(T, tNoise + .3, 1.4)) + .16 * into(seg(T, tBut + .2, C5 - tBut - .2), 2.2)
 def drift(T): return .3 * max(0., T - tYou) + 2.2 * ease(seg(T, BLAH[0] - .1, 1.6)) + .35 * max(0., T - BLAH[3])
 SW_K = []
 def swell(T):
@@ -147,11 +147,11 @@ def _rain():
     """which flights we keep: none right in front of the lens, none that would still be coming down once the wave stands. The ones that turn their face to us get his words"""
     k = RAIN.k; ok = np.ones(k.n, bool); n = np.zeros(k.n)
     for T in np.arange(C4 + .05, C5 - .05, .1):
-        P, R, _, on_ = k.at(T - RAIN0); P = O_LINK.here(T, P); q, d = W.canvas(T, P); see = on_ & (d > .5) & (q[:, 1] > -300) & (q[:, 1] < 3000) & (np.abs(q[:, 0] - 1080) < 1300) & (T < RAIN.tl); ok &= ~(see & (d < 3.9)); ok &= ~(see & (T > BLAH[1] + .55))
+        P, R, _, on_ = k.at(T - RAIN0); P = O_LINK.here(T, P); q, d = W.canvas(T, P); see = on_ & (d > .5) & (q[:, 1] > -300) & (q[:, 1] < 3000) & (np.abs(q[:, 0] - 1080) < 1300) & (T < RAIN.tl); ok &= ~(see & (d < 3.4)); ok &= ~(see & (T > BLAH[3] + .35))
     a = PF.readable(k, RAIN0, O_LINK, np.arange(C4 + .4, tCompl, .2), [COFF, WALLS, PRIV], taken=np.flatnonzero(~ok)); return ok, a
 R_OK, R_ART = _rain()
 def rain(c, T, k=1.):
-    P, R, S, Bn, on, a = RAIN.at(T); P, R = O_LINK.here(T, P, R); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); i = np.flatnonzero(on & R_OK & (y > 1.6) & (a < 2.5)); return dict(P=P[i], R=R[i], S=S[i], bend=Bn[i], dim=np.where(a[i] > 0, 1 - .45 * np.clip(a[i] / 1., 0, 1), 1.) * np.clip(1.2 - (y[i] - 4) / 16, .42, 1) * k, write=np.where((RAIN.k.seed[i] % 1 < .6) & (R_ART[i] < 0), still_(RAIN.k, T - RAIN0, i, y[i]), 0.), arts=R_ART[i], seed=RAIN.k.seed[i])
+    P, R, S, Bn, on, a = RAIN.at(T); P, R = O_LINK.here(T, P, R); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); i = np.flatnonzero(on & R_OK & (y > 1.6) & (a < 2.5)); return dict(P=P[i], R=R[i], S=S[i], bend=Bn[i], dim=np.where(a[i] > 0, (1 - .45 * np.clip(a[i] / 1., 0, 1)) * np.clip((2.45 - a[i]) / .8, 0, 1), 1.) * np.clip(1.2 - (y[i] - 4) / 16, .42, 1) * k, write=np.where((RAIN.k.seed[i] % 1 < .6) & (R_ART[i] < 0), still_(RAIN.k, T - RAIN0, i, y[i]), 0.), arts=R_ART[i], seed=RAIN.k.seed[i])
 @shot(C4 - .4, C5, dim=.86)
 @flow.shutter(3)
 def wave(c, t):
@@ -166,14 +166,14 @@ def hill(x, y, T):
     u = np.clip((y - 2.9 + .05 * np.abs(x - 1.5) ** 1.5 * 0) / 8.6, 0, 1); a = .85 + .20 * np.sin(x * .45 + 2.4) + .10 * np.sin(x * 1.05); return -1.5 + 10.4 * (u * u * (3 - 2 * u)) * a + .25 * np.sin(x * .9 + y * .7) + .2 * np.sin(y * 1.4 - x * .5)
 HL_ART = np.full(HILL.n, -1)
 def mountain(T, h=hill, k=.5, dark=1.):
-    P, R, S, Bn = HILL.at(lambda x, y: h(x, y, T), t=T, trem=0.); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); return dict(P=P, R=R, S=S, bend=Bn, dim=np.clip(1.15 - (y - 3) / 14, .20, 1) * k * (.5 + .5 * HILL.u[:, 2]), write=np.where((HILL.u[:, 1] < .28) & (y < 11) & (HL_ART < 0), .9, 0), arts=HL_ART, seed=HILL.seed)
-_g = mountain(C5 + 2.); HL_ART[:] = PF.seen(lambda X: W.canvas(C5 + 2., X), _g['P'], _g['R'], _g['S'], [WALLS, COFF, PRIV], apart=700., least=12000., keep=(130, 700, 2030, 2500), avoid=(380, 1200, 1780, 4000), clear=.4)
+    P, R, S, Bn = HILL.at(lambda x, y: h(x, y, T), t=T, trem=0.); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P - e, axis=1); return dict(P=P, R=R, S=S, bend=Bn, dim=np.clip(1.15 - (y - 3) / 14, .20, 1) * k * np.where(HL_ART < 0, .5 + .5 * HILL.u[:, 2], 1.7), write=np.where((HILL.u[:, 1] < .28) & (y < 11) & (HL_ART < 0), .9, 0), arts=HL_ART, seed=HILL.seed)
+_g = mountain(C5 + 2.); HL_ART[:] = PF.seen(lambda X: W.canvas(C5 + 2., X), _g['P'], _g['R'], _g['S'], [WALLS, COFF, PRIV], apart=700., least=12000., keep=(130, 420, 2030, 2500), avoid=(120, 1180, 2040, 4000), clear=.35)
 _f = np.random.default_rng(31); NF = 30; FRONT = dict(x=np.r_[_f.uniform(-6.6, 6.6, NF)], v=np.linspace(0, 1, NF) ** 1.0, rz=_f.normal(0, .55, NF), rx=_f.uniform(-.95, -.15, NF), ry=_f.normal(0, .30, NF), b=np.c_[_f.normal(.05, .05, NF), _f.uniform(0, 3.1, NF), _f.normal(0, .01, NF)], seed=_f.uniform(0, 60, NF), u=_f.random(NF))
 FO_ = np.argsort(FRONT['v'])
 def pile(T, sink=0.):
     """the paper in front of him, up to his chin. It lies on his shoulders: when he moves it moves with him"""
     ch = PF.face(T, 14)[18]; x0, z0 = (ch[0] - 1080) / 200, (1920 - ch[1]) / 200; f, o = FRONT, FO_; x = f['x'][o]; v = f['v'][o]; rim = -.55 + 1.9 * np.clip((np.abs(x) - 2.3) / 3.4, 0, 1) ** 1.2 + .25 * np.sin(x * 2.1); zt = rim - 5.8 * v - sink; sz = A((3.3, 4.6)); P = np.c_[x0 * .75 + x, 1.6 - 2.6 * v, z0 + zt - sz[1] * .30 * np.cos(f['rx'][o])]; R = np.einsum('ij,njk->nik', PF.FACE, PF.euler(f['rz'][o], f['rx'][o], f['ry'][o])); return ch, P, R, sz
-FR_ART = PF.seen(M.Canvas(np.zeros((M.LH, M.LW, 3), np.uint8), C5 + 2., .125, 0)._p, *pile(C5 + 2.)[1:], [COFF, PRIV, WALLS], apart=560., least=30000., keep=(150, 2500, 2000, 3800), clear=.30)
+FR_ART = PF.seen(M.Canvas(np.zeros((M.LH, M.LW, 3), np.uint8), C5 + 2., .125, 0)._p, *pile(C5 + 2.)[1:], [COFF, PRIV, WALLS], apart=560., least=30000., keep=(150, 2700, 2010, 3900), clear=.15)
 def breast(c, T, k=1., sink=0.):
     ch, P, R, sz = pile(T, sink); f, o = FRONT, FO_
     c.fill([(0, ch[1] + 260 + sink * 200), (2160, ch[1] + 260 + sink * 200), (2160, 3900), (0, 3900)], (14, 11, 9)) if sink < 4 else None
@@ -258,7 +258,7 @@ def light(c, t):
     with c.front():
         with PF.tucked(c): breast(c, T, k=.30, sink=8.5 * into(seg(T, tPaid2, C8 - tPaid2 - .5), 1.8))
 # ---------------------------------------------------------------- 8  the heap confesses: a light in the paper throws the shadow of all their wishes on the wall, and the shadow is his place, door open, light on. The last page closes the roof
-HC = np.load(LF + '/sims/pf_heap.npz'); HP, HR, HS, LAMP, HX, HB = HC['P'], HC['R'], HC['S'], HC['L'], float(HC['house'][0]), float(HC['house'][1]); LASTP = PF.take('pf_last'); LAND = end('pissing anyone off') - .06; tEvery, tNot = at('please everyone'), at('probably not'); tRight = at('right', 0, tNot)
+HC = np.load(LF + '/sims/pf_heap.npz'); HP, HR, HS, LAMP, HX, HB = HC['P'], HC['R'], HC['S'], HC['L'], float(HC['house'][0]), float(HC['house'][1]); LASTP = PF.take('pf_last'); LAND = at('off', 0, at('pissing anyone')) + .10; tEvery = C9 + .40; tHome = LAND + .30
 MOUND = PF.Heap(x=(-9., 1.2), y=(4.6, 9.3), step=1.0, size=SIZE, seed=21, tilt=.22)
 def left(x, y, T=0.):
     """what is left of the flood: a heap against the glass front, high on the left. It never rises into the light that must reach the wall"""
@@ -273,11 +273,11 @@ HILL_ = _hill()
 HA = PF.seen(lambda X: W.canvas(LAND + .8, X), HP, HR, HS, [WALLS, PRIV], apart=200., least=4000.)
 def lit8(T): """the light in the heap"""; return ease(seg(T, tEvery - .10, .55)) * (1 + .02 * math.sin(T * 9))
 @shot(C9 - .4, V.R['len'] + .5, dim=1.)
-@flow.shutter(3)
+@flow.shutter(5)
 def confess(c, t):
     T = c.T
     if not on(T, C9, V.R['len'] + 1): return
-    l = lit8(T); u = T - (LAND - LASTP.land[0]); P, R, Bn, _ = LASTP.at(max(0., u)); there = u > 0; g8 = ease(seg(T, tRight - .10, .4))
+    l = lit8(T); u = T - (LAND - LASTP.land[0]); P, R, Bn, _ = LASTP.at(max(0., u)); there = u > 0; g8 = ease(seg(T, tHome, .35))
     with W.on(c):
         x0, x1, z0, z1 = HC['door']; wx0, wx1, wz0, wz1 = HC['win']; PF.confess(c, np.r_[HP, P] if there else HP, np.r_[HR, R] if there else HR, np.r_[HS, LASTP.S] if there else HS, LAMP, 12.52, (HX, HB + 3.4, 5.75), a=.72 * l, ground=HILL_, tint=[((x0 - .1, x1 + .1, z0 - .4, z1 + .1), GRN, g8), ((wx0 - .1, wx1 + .1, wz0 - .1, wz1 + .1), GRN, g8)])
         P_, R_, S_, B_ = MOUND.at(lambda x, y: left(x, y, T)); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P_ - e, axis=1); m = dict(P=P_, R=R_, S=S_, bend=B_, dim=np.clip(1.15 - (y - 3) / 14, .20, 1) * (.5 + .5 * MOUND.u[:, 2]), write=np.where((MOUND.u[:, 1] < .3) & (y < 11), .9, 0), seed=MOUND.seed)
