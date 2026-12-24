@@ -75,7 +75,7 @@ ROOMS = {0: (too_light, 0), 1: (up_the_wall, 1), 2: (treadmill, 2), 3: (on_the_w
 # ================================================================ his face: the machine on one end of the rope, the men on the other
 # The set hangs from his camera, so it swings with every real turn of his hand (climber_spider.camera_way).
 WHO = ('me', 'mate', 'new'); HAIR = dict(me='drop', mate='crew', new='crew')
-NEAR = (at('and he\'s like') - .2, at('you need') - .15)                       # the one who says it comes closer (the drawn set does, not his face)
+NEAR = (cut(13) - 1.2, at('you need') - .15)                       # the one who says it comes closer (the drawn set does, not his face)
 CORN = np.array([(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (0, 1.42)])
 def closer(c, T, k, t):
     """the drawn set grows by a quarter and comes down, so that the man on the machine stands clear of the phone's top bar; the two on the rope move in, and the picture follows the middle of the whole set. Returns how close (0..1)"""
@@ -90,16 +90,19 @@ def balance(c, T):
         if j < 2: q.update({v: q[v] + dx / S for v in ('pel', 'hl', 'hr', 'fl', 'fr')})
         I += K.body(P.man(cut=HAIR[WHO[j]], **q), S, seed=3 + 40 * j, look=WHO[j], cap=(k.get('capR', t, True), k.get('capP', t)) if j == 2 else None)
     K.ink(c, I + [K.washer(k.get('M', t)), K.rope(k.get('ropeM', t)), K.rope(k.get('ropeH', t) + dx, seed=61)], w=K.px(c, 14., 13))
-DOING = at('what we\'re doing'); PULL = DOING - .50; SAY = cut(10)
+DOING = at('what we\'re doing'); PULL = DOING - .50; SAY = cut(10); FACE = cut(12); RESP = cut(13)      # wide for "working with a psycho", his face alone for "after a couple of minutes, and he's like", cut: the man with the cap
 @shot(PULL, cut(8), dim=.5)
 def lunacy(c, t): frame_(c.T) < cut(8) - 1e-6 and balance(c, c.T)
-@shot(SAY - .35, SAY + .4, dim=0)
-def on_the_cut(c, t):
-    """the footage cuts hard here: the set is simply there, it does not fade in"""
-    frame_(c.T) >= SAY - 1e-6 and balance(c, max(SAY, c.T))
-@shot(SAY, V.R['len'] + 1, dim=.5)
-def one_rope(c, t): balance(c, min(c.T, V.R['len']))
-cam(cut(7), 1.78, .5, 0); cam(PULL, .85, .5, .62); cam(cut(8), 1.78, .5, 0); cam(SAY, .85, .5, 0)
-V.CAPY.extend([(DOING - .06, cut(8), 1905.), (SAY, V.R['len'] + 1, 1905.)])
+@shot(SAY, FACE, dim=.5)
+def one_rope(c, t): frame_(c.T) < FACE - 1e-6 and balance(c, c.T)
+@shot(RESP, V.R['len'] + 1, dim=.5)
+def respect(c, t): balance(c, min(c.T, V.R['len']))
+for A_ in (SAY, RESP):
+    @shot(A_ - .35, A_ + .4, dim=0)
+    def on_the_cut(c, t, A_=A_):
+        """the footage cuts hard here: the set is simply there, it does not fade in"""
+        frame_(c.T) >= A_ - 1e-6 and balance(c, max(A_, c.T))
+cam(cut(7), 1.78, .5, 0); cam(PULL, .85, .5, .62); cam(cut(8), 1.78, .5, 0); cam(SAY, .85, .5, 0); cam(FACE, 1.78, .5, 0); cam(RESP, .85, .5, 0)
+V.CAPY.extend([(DOING - .06, cut(8), 1905.), (SAY, FACE, 1905.), (RESP, V.R['len'] + 1, 1905.)])
 # a caption never changes its height while it stands: where the picture jumps, the old one goes with it (its words are long said)
-V.MUTE.extend([(cut(2), at('This is') - .06), (cut(3), at('I was') - .06), (PULL + .06, DOING - .06), (cut(8), at('No one') - .06), (cut(10), at('working') - .06)])
+V.MUTE.extend([(cut(2), at('This is') - .06), (cut(3), at('I was') - .06), (PULL + .06, DOING - .06), (cut(8), at('No one') - .06), (cut(10), at('working') - .06), (FACE, at('after he\'s') - .06), (at('with all due') - .06, RESP - .01)])

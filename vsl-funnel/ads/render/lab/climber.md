@@ -51,8 +51,15 @@ with W.on(c): t = K.take('C1'); R = t.man(sec); K.scene(c, [(R, t.S, 'me')], [K.
 - Somebody who stands under a rope stands *next* to it, or it goes through his head.
 - A caption never crosses a drawn face. Move the men, not the caption.
 
+- He looks where he goes, over his shoulder (chest up to 45 degrees out of the wall, then the neck). A climber seen only from behind is a black helmet with legs.
+- Two people who talk: each looks half at the other, half at us. Turned fully to each other one of them has no face.
+- A cap is recognised by its peak, from the side. Held flat in front of the chest it is a ball. The peak is curved down at its sides, so there is a white wedge also when he stands in profile.
+- What falls needs a finer shutter: `flow.shutter(4)` only inside those few frames, or its lines stand there as a comb.
+- On a hard cut of the footage the set must be there in the first frame (start the shot earlier, draw nothing before the cut), and inside the shutter nobody may jump over the cut: decide the room by the frame, not by the moment.
+
 ## Cost
-See the end of this file (measured in CPU seconds of one core, preview size 540 x 960 / full size 1080 x 1920).
+CPU of one core for one drawing of everything (man, rope, load, shadows, real things in front), 540 x 960 / 1080 x 1920: treadmill .10 / .12 s, trolley with two men .11 / .14, three men, rope and machine .10 / .11, up the wall .16 / .20, both walls .30 / .37, machine close to the lens .54 / .50. The engine makes 4 drawings for a calm frame and 9 for a fast one; the two falls (12 frames) take four times that. Whole final frame with footage, cut-out and light: about 6 s of one core.
+Bakes: all ten acts 1.2 minutes of one core, 3.4 MB. To rebuild: `$BPY climber_parts.py` (topology of man, machine, props), then `python3 climber_spider.py` (acts), both in `longform/sims` with `$LF` set.
 
 ## Three things taken from others
 1. **The centre of mass is the animation, the body follows it** (procedural movement of climbing and swinging apes in a small game: first a point that swings, then hands that find holds, then the body): https://www.gamedeveloper.com/programming/deep-dive-physics-based-animation-in-gibbon-beyond-the-trees
@@ -62,4 +69,4 @@ See the end of this file (measured in CPU seconds of one core, preview size 540 
 Also used: weight is effort against effect, not size (animation schools, search extracts); climbers keep three contacts and move the hips first (https://www.mdpi.com/2411-5142/11/1/103). Most of these pages were closed to this machine, read from search extracts.
 
 ## Tried and dropped
-A tuft of hair on top (looked like a costume). Keyed hips (he slid instead of climbing). A black cap (invisible on black hair, now white). The load swinging in view while he climbs (two things to look at, now only the rope that pulls at him). A drawn machine high in front of the lens for the whole shot (a dark wall, now it hangs lower and its door is in the picture). One shot per room (ink faded across the cuts, now all rooms are one shot). A man in the middle of the machine's rope. Loose rope over his shoulder with more than one loop.
+A tuft of hair on top (looked like a costume). Keyed hips (he slid instead of climbing). A black cap (invisible on black hair, now white). The load swinging in view while he climbs (two things to look at, now only the rope that pulls at him). A drawn machine high in front of the lens for the whole shot (a dark wall, now it hangs lower and its door is in the picture). One shot per room (ink faded across the cuts, now all rooms are one shot). A man standing in the middle of the machine's rope (it went through his head). A loose rope end over his shoulder (a bracket round his neck, nobody misses it). A lathe-turned dial (a corner of a square when it is close, now one round pen stroke).
