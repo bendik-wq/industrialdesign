@@ -98,3 +98,91 @@ Cover: **They will never care like you do**
 > When you buy a business you don't build culture. You inherit it.
 >
 > Send this to a new boss.
+
+# Round three: for owners, buyers and people with money
+
+## hundred
+Cover: **100 million is easier than 1 million**
+
+> It is easier for a banker to give you 100 million dollars than a million.
+>
+> They've got quotas. Every quarter, every year. Your little million dollar loan doesn't get them there. Your fifty thousand dollar loan definitely doesn't.
+>
+> Which door have you been knocking on?
+
+## security
+Cover: **You want my security?**
+
+> I'm asking for 10 million. I pay back 1.3 million a year. The business does 4 million a year in free cash flow.
+>
+> And you still want my house?
+>
+> Feel free to talk to your banker like this. They're just working their job.
+
+## billy
+Cover: **Rich, but still poor**
+
+> Toilet cleaner, 20 bucks an hour. Good lawyer, a thousand. Same amount of time.
+>
+> Both stop, and the money stops.
+>
+> Send this to someone who earns a lot and never has a day off.
+
+## estate
+Cover: **Property is not the game anymore**
+
+> You could own 10 properties and still not be cash flowing. Then you wait 10 years for the equity.
+>
+> There are millions of traditional businesses between one and ten million in revenue. Healthcare, logistics, landscaping, construction.
+>
+> What was your last purchase: a house, or something that pays you?
+
+## unicorn
+Cover: **The dream unicorn buyer**
+
+> No one is going to pay the price you want. You can spend five years, ten years looking for the one who will.
+>
+> Or you get the money you want, plus more, paid over time.
+>
+> For every owner who has had a "for sale" sign up for too long.
+
+## pie
+Cover: **Keep your pie**
+
+> An investor takes a piece of the pie. Then he tells you how to eat the rest.
+>
+> The bank takes its interest every month, and that's it. The bank is not a manager.
+>
+> Would you give up a slice?
+
+## tsunami
+Cover: **The silver tsunami**
+
+> A lot of owners are ready to retire, and their businesses are fine. Under a mill, over a mill, a couple mill.
+>
+> Someone who wants to sell isn't failing. Maybe they just want to move to bloody Dubai.
+>
+> Do you know an owner like that?
+
+## books
+Cover: **700 books or seven deals?**
+
+> Who would you rather learn business from? Someone who's read 700 business books, or someone who's done seven deals?
+>
+> If you've never done the thing and gotten the result, why would I listen to you?
+
+## too_small
+Cover: **Too small for private equity**
+
+> Private equity looks at 5 mil, 10 mil plus. The ones doing one to five mil with 10 to 25% margins? Nobody turns the light on them.
+>
+> That's where a lot of the low-key wealth has been made. Buy and build.
+
+## two_sec
+Cover: **1.5x or no deal**
+
+> Every deal I look at takes two seconds. Does the free cash flow cover the debt at least 1.5 times?
+>
+> If not, next.
+>
+> Send this to someone who is falling in love with a bad deal.

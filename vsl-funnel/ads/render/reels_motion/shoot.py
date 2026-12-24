@@ -8,7 +8,7 @@ shoots.json: {NAME: {"src": file name in $LFX/src without .mp4, "title": ..., "c
 import json, os, subprocess as sp, sys, wave
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); LFX = os.environ['LFX']; FPS = os.environ.get('FPS', '24000/1001'); F = int(FPS.split('/')[0]) / int(FPS.split('/')[1]); HANDLE = 16; SR = 48000
-mode, name = sys.argv[1:3]; S = json.load(open(HERE + '/shoots.json'))[name]; LF = f'{LFX}/R/{name}'; os.makedirs(LF + '/px', exist_ok=True); os.makedirs(LF + '/room', exist_ok=True); SRC = f"{LFX}/src/{S['src']}.mp4"; run = lambda *a, **k: sp.run([str(x) for x in a], check=True, **k)
+mode, name = sys.argv[1:3]; S = json.load(open(HERE + '/shoots.json'))[name]; LF = f'{LFX}/R/{name}'; os.makedirs(LF + '/px', exist_ok=True); os.makedirs(LF + '/room', exist_ok=True); SRC = f"{LFX}/src/{S['src']}.mp4"; SRC = SRC if os.path.exists(SRC) else os.environ.get('BRIDGE', 'http://127.0.0.1:9077/') + S['src']; run = lambda *a, **k: sp.run([str(x) for x in a], check=True, **k)
 for d in ('type', 'sims'):                                                  # lettering and bakes are shared by all reels
     if not os.path.exists(f'{LF}/{d}'): os.symlink(f'{LFX}/../lf/{d}', f'{LF}/{d}')
 def ranges():
