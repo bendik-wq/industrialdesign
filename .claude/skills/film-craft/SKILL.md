@@ -148,6 +148,8 @@ The set no longer needs a locked camera. One reel = one folder `R/NAME/` made by
 7. **Sources that are already edited** may carry burned-in titles: look at the whole clip before choosing it.
 8. **Phone footage has 30 pictures a second:** give the shoot `fps='30000/1000'` in `shoots.json`; the whole engine follows (`F` from `motion.py`, never typed numbers).
 9. **Read only the seconds you need.** Drive refuses whole downloads of a big file after a few times a day. Byte ranges still work and are faster: a small local bridge that fetches 8 MB blocks lets ffmpeg seek in the original (`shoot.py` uses it when the source file is not on disk).
+10. **The top of his hair.** Phone shots often cut it off. In a wide shot that ends as a flat line on his head. `python3 flat_top.py NAME` lists those shots. Cures: come closer, put something dark behind his head, or let the light above him fall off (`vert.dusk_above`, on by itself on dimmed sets). Never paint new hair or put a shape on top: it reads as a hat.
+11. **Captions against the sound, twice.** A word list misses small words ("so", "because", "we are, we are") and repeats. After the render `hear.py` lists doubtful places, then listen to each with a second speech model. When a word is added, keep it a separate entry: cues such as `at('this was off')` search for his words one by one.
 
 **Which new tool for which idea** (all in `vsl-funnel/ads/render/lab/`, each with a how-to `.md` and one finished reel)
 | Idea in the sentence | Tool | Worked example |
@@ -161,6 +163,12 @@ The set no longer needs a locked camera. One reel = one folder `R/NAME/` made by
 | small cause, big effect, months that drag on | `chain`: dominoes across many sizes, the last one is the real wall | `r_one_email.py` |
 | physical work, madness, partners on one rope | `climber`: a drawn stuntman on the real walls | `r_spider.py` |
 | what is inside a business | `xray`: a real building becomes a cut-open model | `r_fund_asset.py` |
+| who is behind him, one person who is many (a board, a team) | `shadow_people`: real bodies and one lamp, only their shadows fall on his real wall, in full daylight | `r_board.py` |
+| in step or out of step, a newcomer who disturbs, somebody who leaves | `pendulum`: metronomes whose tips write their own history upward, so one still shows before and after | `r_wavelength.py` |
+| he draws on a whiteboard in the footage | `marker`: his own strokes are lifted off the board, the board is empty again, the same ink acts | `r_billy.py` |
+| swapping one thing for another, "flip it" | `popup`: the real whiteboard is cut along lines and folds out as paper, his real hand passes in front | `r_estate.py` |
+| doors, gates, "who are you knocking on" | `real_door`: a piece of the filmed wall is cut out with its thickness and swings on hinges | `r_hundred.py` |
+| hot air, pride, pressure, somebody who shrinks | `inflate`: skins filled with real air that press on each other and on the walls | `r_security.py` |
 | any real place | `place`: it traces itself in ink, ink can stand behind real things | |
 | one thing becomes another | `twoview`: one solid drawing, two pictures, exact at both ends | |
 
