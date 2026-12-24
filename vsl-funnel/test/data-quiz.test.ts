@@ -129,11 +129,20 @@ describe('data-quiz: scoring', () => {
     expect(sent.filter((n) => !CLIENT_EVENTS.has(n))).toEqual([]);
   });
 
-  it('score email passes the copy rules', async () => {
+  it('score email passes the copy rules, counts the gaps it lists and never promises a price', async () => {
     const { auditEmail } = await import('../src/content/copy-rules');
     const { scoreDataQuiz, scoreEmail } = await import('../src/data-recap/quiz');
-    const m = scoreEmail('Dana', scoreDataQuiz(ALL), 'https://apply.test/data-recap');
-    expect(auditEmail({ subject: m.subject, preheader: m.preheader, body: m.paras })).toEqual([]);
+    const best = { ...ALL, sites: '11', years: '10', volume: '100k', structure: 'unified', rights: 'yes' };
+    for (const [answers, gaps] of [[{ ...best, sites: '1', volume: 'lt5k' }, 2], [{ ...best, sites: '1' }, 1], [best, 0]] as const) {
+      const r = scoreDataQuiz(answers);
+      expect(r.gaps).toHaveLength(gaps);
+      const m = scoreEmail('Dana', r, 'https://apply.test/data-recap');
+      expect(auditEmail({ subject: m.subject, preheader: m.preheader, body: m.paras })).toEqual([]);
+      const text = [m.preheader, ...m.paras].join('\n');
+      expect(text.match(/two gaps to close first/g)?.length ?? 0).toBe(gaps === 2 ? 2 : 0);
+      expect(text.match(/the gap to close first/gi)?.length ?? 0).toBe(gaps === 1 ? 2 : 0);
+      expect(text).not.toMatch(/data could be worth/i);
+    }
   });
 });
 

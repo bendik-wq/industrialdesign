@@ -148,14 +148,15 @@ export async function sendScoreEmail(rt: Runtime, lead: Lead, r: ReturnType<type
 
 export function scoreEmail(name: string, r: ReturnType<typeof scoreDataQuiz>, href: string) {
   const gaps = r.gaps.map((g) => `${g.title}: ${g.fix}`);
+  const n = gaps.length > 1 ? 'two gaps' : 'gap';
   return {
     subject: `Your Data Value Score: ${r.score}/100 (${r.tier.name})`,
-    preheader: 'What your data could be worth to AI buyers, and the two things holding it back.',
+    preheader: `Would AI companies pay for your data? ${gaps.length ? `Your score, and the ${n} to close first.` : 'Your score, and what to do next.'}`,
     heading: `${r.score}/100 · ${r.tier.name}`,
     paras: [
       `Hi ${name},`,
       r.tier.line,
-      ...(gaps.length ? ['The two gaps to close first:', ...gaps] : []),
+      ...(gaps.length ? [`The ${n} to close first:`, ...gaps] : []),
       "The play Josh Li teaches: license the data you already hold, buy competitors with no money down using debt, seller finance and seller rollover, then recapitalize each deal with its data. You're on the list for his free training, The Data Dividend, and we'll email the date.",
       'Your score is an indicator of how licensable your data looks, not a valuation or an offer. If you didn’t take the quiz, ignore this email.',
     ],
