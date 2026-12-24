@@ -73,7 +73,7 @@ def words(c, s, o, size=.6, p=1., col=WH, align='c', p0=0., seed=800, wk=1.):
         t = [np.hypot(*np.diff(P, axis=0).T).sum() for P, _ in l['S']]; tot, z = sum(t), 0.
         for j, (P, w) in enumerate(l['S']): q, k = W.px(c, P + (x0, o[1])); ti.stroke(c, q, w * k * wk, col, cl((pp * tot - z) / t[j]), cl((qq * tot - z) / t[j]), seed + l['i'] * 7 + j, .5); z += t[j]
 # ================================================================ the wall's camera, his camera, the light
-S_ = A_((1., -1.)); F0 = A_((-2.6, -.95)); V_FISH0 = (F0, (1080, 960), 335.); V_MAP = (C1, (1080, 1000), 156.); V_FISH = ((-2.6, -.30), (1080, 985), 385.); V_TOWER = (C1, (1080, 1745), 150.); V_ALL = ((4.65, 1.2), (1080, 1230), 112.); V_DOME = (C1, (1080, 1745), 188.); V_KNOCK = ((.30, 5.85), (1080, 690), 228.); V_SHOAL = ((-2.42, 2.45), (1080, 1000), 345.)
+S_ = A_((1., -1.)); F0 = A_((-2.6, -.95)); V_FISH0 = (F0, (1080, 960), 335.); V_MAP = (C1, (1080, 1000), 156.); V_FISH = ((-2.6, -.30), (1080, 985), 385.); V_TOWER = (C1, (1080, 1745), 139.); V_ALL = ((4.65, 1.2), (1080, 1230), 112.); V_DOME = (C1, (1080, 1745), 188.); V_KNOCK = ((.30, 5.85), (1080, 690), 228.); V_SHOAL = ((-2.42, 2.45), (1080, 1000), 345.)
 def between(a, b, e):
     """from one framing of the wall to another in a straight zoom: one spot of the wall stands still on the way"""
     if e <= 0: return a
@@ -94,7 +94,7 @@ def both(t, s, x, v, d, on):
     cam(t, s, x, d); wall(t, v, d, on)
 tFor, tHalf, tWhat, tR1, tD, tR2, tW, tWe, tFi = at('For one'), at('half'), at('what do you'), at('radius'), at('diameter'), at('radius', 1), at('water'), at('We can\'t'), at('fish'); tIs0 = at('is water') - .04; tIs, tOr, tCe, tBr, tQu, tJu, tBo, tTa, tAn, tAg = at('is going'), at('organic'), at('ceiling'), at('break'), at('quickly'), at("can't just"), at('boom'), at('take off'), at('and build'), end('again')
 t5, tYP, t10, tHi, tHm, tAd, tAm, tGe, tMa, tRi, tYG = at('five mil'), at("You're probably"), at('10 mil'), at('hiring'), at('more', 0, at('hiring')), at('advertising'), at('more', 0, at('advertising')), at('getting more'), at('market', 0, at('getting more')), at('right'), at("You're going"); tMu, tTen, tF5, tAn5, tMi = at("It's much"), at('10 million'), at('the five'), at('another five'), at('miller'); tCi, tNow, tL25, t25, tK25, tL50, t50, tK50, tDo, tSu, tTo, tBuy, tKi, tTh = at("you're in a city"), at('now'), at('Look'), at('25'), at('kilometers'), at('look', 1), at('50'), at('kilometers', 1), at('down to'), at('suburb'), at('to the next', 1), at('buy out'), at('kingpin'), at('there', 0, at('kingpin')); tI1, tI2, tO2, tAdd, tMl, tYo, tCo = at('It takes'), at('it takes', 1), at('one', 0, at('it takes', 1)), at('add'), at('millions'), at('your', 0, at('millions')), at('company')
-wall(-9, V_FISH0); wall(-.28, V_MAP, 1.95); wall(tW + .60, V_FISH, .95); both(SEG[4], S0, .5, V_MAP, 0, 0.); both(tIs - .18, 1., .5, V_DOME, 1.2, 1.); both(SEG[6], S0, .5, V_TOWER, 0, 0.); both(end('today') + .04, 1., .5, V_TOWER, 1.05, 1.); wall(at('by hiring') + .10, V_KNOCK, .75); wall(tGe - .22, V_SHOAL, .85); both(end('right') - .10, S0, .5, V_SHOAL, .62, 0.); both(SEG[8], 1., .5, V_TOWER, 0, 1.)
+wall(-9, V_FISH0); wall(-.28, V_MAP, 1.95); wall(tW + .60, V_FISH, .95); both(SEG[4], S0, .5, V_MAP, 0, 0.); both(tIs - .18, 1., .5, V_DOME, 1.2, 1.); both(SEG[6], S0, .5, V_TOWER, 0, 0.); both(end('today') + .04, 1., .5, V_TOWER, 1.05, 1.); wall(at('by hiring') + .10, V_KNOCK, .75); wall(tGe - .22, V_SHOAL, .85); both(end('right') - .16, S0, .5, V_SHOAL, .86, 0.); both(SEG[8], 1., .5, V_TOWER, 0, 1.)
 wall(SEG[10] + 1.22, V_MAP, 1.25); wall(tL25 - .25, V_ALL, 3.4); both(SEG[12], S0, .5, V_ALL, 0, 0.); both(tI2 - .12, 1., .5, V_ALL, 1.0, 1.); wall(tYo + .20, V_FISH0, .82)
 cam(0, 1., .64, 0); cam(SEG[3], 1., .5, 0); cam(SEG[5], 1., .43, 0)
 def captions_at(*k):
@@ -260,12 +260,12 @@ def the_reach(c, T):
         with W.relief(c, dark=.6) as R: fish(R, p, sz, 1, T, look, lid, bl, -.25 + .5 * bell((T - tW - .3) / .9), gasp if T < tFi else 0., .16 + .5 * w - .2 * ease((T - tFi) / .4), tilt=.05 * sn(T * 1.9) * (1 - w) + .10 * bell((T - tW - .05) / .7), h=.22 + .1 * w)
     def side(o, s, t0, sd, lb):
         """the others come swimming in from the open sea, stop, and look at us too"""
-        g = 1 - (1 - cl((T - t0) / .72)) ** 2.6; v = (1 - cl((T - t0) / .72)) ** 1.6
+        g = 1 - (1 - cl((T - t0) / .98)) ** 2.3; v = (1 - cl((T - t0) / .98)) ** 1.4
         if g > .001:
-            with W.relief(c, dark=.6) as R: fish(R, A_(o) + A_(((g - 1) * 4.6 + .05 * sn(T * 1.2 + sd), .05 * sn(T * 2. + sd))), s, 1, T * (1 + .0 * v) + sd, (.7 * v, 0.), .62 * ease((T - tFi - .42 - lb) / .16), bell((T - tFi - 1.02 - lb) / .18), -.25, 0., .30 + .9 * v, tilt=-.10 * bell((T - t0 - .45) / .6), h=.22, seed=330 + int(sd * 40))
+            with W.relief(c, dark=.6) as R: fish(R, A_(o) + A_(((g - 1) * 4.6 + .05 * sn(T * 1.2 + sd), .05 * sn(T * 2. + sd))), s, 1, T * (1 + .0 * v) + sd, (.7 * v, 0.), .62 * ease((T - tFi - .42 - lb) / .16), bell((T - tFi - 1.02 - lb) / .18), -.25, 0., .30 + .9 * v, tilt=-.10 * bell((T - t0 - .60) / .6), h=.22, seed=330 + int(sd * 40))
     T > tIs0 and coast(c, ease((T - tIs0) / .34), lerp(1., .62, e2))
     if T < tW: one()
-    sea(c, T, tW, a=.95, clear=[(p[0], p[1] - .5, 2.0, 1.9, 1 - ease((T - tW - .62) / .5))], between=[(p[1] - .72, one)] + ([(-1.95, lambda: side((-1.24, -1.30), 1.95, tFi - .74, 1., .10)), (-2.05, lambda: side((-3.86, -1.22), 1.95, tFi - .50, 2., .04))] if T > tFi - .76 else [])) if T >= tW else None
+    sea(c, T, tW, a=.95, clear=[(p[0], p[1] - .5, 2.0, 1.9, 1 - ease((T - tW - .62) / .5))], between=[(p[1] - .72, one)] + ([(-1.95, lambda: side((-1.24, -1.30), 1.95, tFi - .98, 1., .10)), (-2.05, lambda: side((-3.86, -1.22), 1.95, tFi - .72, 2., .04))] if T > tFi - 1. else [])) if T >= tW else None
     with W.relief(c) as R: house(R, C1, a=1 - .5 * e2)
     if tFoot - .6 < T < tW + 1.1: compass(c, f, l, hf, hl, nod, w=15)
     tFoot <= T < tFoot + 1.3 and c.shock(at_(c, C1), T - tFoot, .45)
@@ -359,7 +359,7 @@ def horn(R, T, t0, t1, sq):
     if g < .05: return
     o = C1 + A_((BW / 2, 4 * FL * sq + .38)); f = lambda P: np.c_[A_(P, float) * g * 1.15 + o, np.full(len(P), .3)]; b = [(-.10, .11), (.20, .11), (.78, .36), (.78, -.36), (.20, -.11), (-.10, -.11), (-.10, .11)]; R.fill(f(b)); R.line(f(b), 13, seed=690); R.line(f(ring((.78, 0), .36, -90, 90, 18) * (.35, 1) + (.507, 0)), 11, seed=691)
     for i in range(3): x = ((T - t0) * 2.6 + i / 3.) % 1.; R.line(f(ring((.55, 0), .62 + .85 * x, -31, 31, 18)), 11 * (1 - x) + 2, mix(CARD, WH, math.sin(pi * x)), seed=692 + i, cast=False)
-@scene(end('today') + .04, end('right') + .52)
+@scene(end('today') + .04, end('right') + .70)
 def three_pushes(c, T):
     sq = REST + sum(push(T - th, g) for th, g in HITS2); m = ease((T - tGe + .1) / .5); fishy = watcher(c, T, (.75, 1. - .4 * cl(T - tHm)), o=(-2.46, 2.75)) if T < tGe - .1 else []
     if T >= tGe - .1:                                                      # the only market that is left
@@ -374,14 +374,14 @@ def three_pushes(c, T):
 LAND = tAn5 + .24
 @scene(SEG[8], SEG[10])
 def five_and_five(c, T):
-    x = T - LAND; fall = 5.4 * cl(-x / .62) ** 1.9 if x < 0 else 0.; b = .13 * math.exp(-5 * x) * math.sin(TAU * 1.9 * x) * 1.6 if x > 0 else 0.; b = max(b, -.05); sq2 = 1.05 if x < 0 else 1 - .17 * math.exp(-7 * x) * math.cos(TAU * 2.3 * x); g = ease((T - tMi - .04) / .45); hit5 = bell((T - tF5 - .16) / .5); hit10 = bell((T - tTen + .05) / .6)
+    x = T - LAND; fall = 8.4 * (1 - (1 - cl(-x / .60)) ** 1.8) if x < 0 else 0.; b = .13 * math.exp(-5 * x) * math.sin(TAU * 1.9 * x) * 1.6 if x > 0 else 0.; b = max(b, -.05); sq2 = 1.05 if x < 0 else 1 - .17 * math.exp(-7 * x) * math.cos(TAU * 2.3 * x); g = ease((T - tMi - .04) / .45); hit5 = bell((T - tF5 - .16) / .5); hit10 = bell((T - tTen + .05) / .6)
     lit1 = lambda i, j: .55 * hit5 + .9 * cl(g * 11 - i); lit2 = lambda i, j: .9 * cl(g * 11 - 5 - i); col = mix(WH, GRN, g); backdrop(c, T, sea_a=.28, road_a=.26, fishy=watcher(c, T, (.75, .5 + .5 * cl((T - LAND + .5) * 3)), .6, lid_=0.))
     dome(c, T, [], a=.92, bend=b); gp = ease((T - tTen + .12) / .85) * (1 - ease((x + .05) / .15))
     if gp > .01:                                                           # what is missing up to ten: exactly five floors
         o0 = A_((0., TOPV + .05)); B = even(A_([(-BW / 2, 0), (-BW / 2, 5 * FL), (0, 5 * FL + ROOF), (BW / 2, 5 * FL), (BW / 2, 0)]) + o0, 60); q = W.px(c, B)[0]; n = 27; o0 = lambda u: A_([np.interp(u * 59, np.arange(60), q[:, m]) for m in (0, 1)])
         for i in range(n): u = (i + .25) / n; u < gp and c.pen(A_([o0(u), o0(u + .25 / n), o0(u + .5 / n)]), mix(CARD, WH, .50 + .40 * hit10), 10, 1, 660 + i, 0., .1)
     with W.relief(c) as R: tower(R, T, 5, REST - .06 * (math.exp(-7 * x) * math.cos(TAU * 2.6 * x) if x > 0 else 0.), col=col, lit=lit1)
-    if x > -.64:
+    if x > -.61:
         with W.relief(c) as R: tower(R, T, 5, sq2, o=(0., TOPV + .03 + fall - b), col=col, lit=lit2, seed=1400)
     label5(c, T, -9, 1.62, 655, mix(WH, GRN, g), 1 + .12 * hit5); label5(c, T, LAND + .26, TOPV + .42, 1655, mix(WH, GRN, g)); mark10(c, T, -9, -9, mix(WH, GRN, g), 1 + .10 * hit10)
     if T > tMi + .22: P = [(2.75, TOP10 + .02), (3.1, TOP10 - .36), (3.9, TOP10 + .62)]; c.pen(W.px(c, P)[0], GRN, 24, ease((T - tMi - .22) / .3), seed=670)
