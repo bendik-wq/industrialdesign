@@ -58,9 +58,9 @@ def autocam():
         if b is not None and (a is None or b['t0'] - a['t1'] > 1.5): b['t0'] > .4 and cam(b['t0'] - .25, 1., d=.9)
         if a is not None and (b is None or b['t0'] - a['t1'] > 1.5): cam(a['t1'] - .1, S0, d=.8)
 def camera(T):
-    s, x = S0, .5
+    s, x = S0, .5; Tf = round(T * F) / F + 1e-6                            # a cut belongs to whole frames: the open shutter of the first new frame may not still see the old camera
     for t, s1, x1, d in sorted(CAM):
-        if T >= t: e = ease((T - t) / d) if d > 0 else 1.; s, x = s * (s1 / s) ** e, lerp(x, x1, e)
+        if (T if d > 0 else Tf) >= t: e = ease((T - t) / d) if d > 0 else 1.; s, x = s * (s1 / s) ** e, lerp(x, x1, e)
     return s, x
 def wide(T): return ease((3840 / 2160 - camera(T)[0]) / .12)     # the moment his picture no longer reaches the top of the frame, the room takes over
 def view(T):
