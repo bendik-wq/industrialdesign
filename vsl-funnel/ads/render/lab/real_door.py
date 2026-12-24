@@ -67,7 +67,7 @@ class Wall:
         c._do(f)
     def plain(s, box, tone=1.):
         """a wall of nothing but this bare patch (u0, v0, u1, v1) of the real one, endless in all directions"""
-        u0, v0, u1, v1 = box; t, k = s.tex.t[0], s.tex.k; q = t[int((s.tex.v1 - v1) * k):int((s.tex.v1 - v0) * k), int((u0 - s.tex.u0) * k):int((u1 - s.tex.u0) * k)].astype(np.float32); q = q - cv2.GaussianBlur(q, (0, 0), 40) + q.mean((0, 1)); w = s.moved(s.o, s.x, s.up, s.n, s.s); w.tex = Tex((q * tone).clip(0, 255).astype(np.uint8), u0, v1, k); w.wrap = 'mirror'; return w
+        u0, v0, u1, v1 = box; t, k = s.tex.t[0], s.tex.k; q = t[int((s.tex.v1 - v1) * k):int((s.tex.v1 - v0) * k), int((u0 - s.tex.u0) * k):int((u1 - s.tex.u0) * k)].astype(np.float32); q = (q - cv2.GaussianBlur(q, (0, 0), 40)) * .4 + q.mean((0, 1)); w = s.moved(s.o, s.x, s.up, s.n, s.s); w.tex = Tex((q * tone).clip(0, 255).astype(np.uint8), u0, v1, k); w.wrap = 'mirror'; return w
     wrap = False
     def clean(s, T, K, bx): return s.tex.warp(T, K, bx, s.o, s.x / s.s, s.up / s.s, s.n)
     def off(s, T): return np.zeros(2) if s.nudge is None else s.nudge[int(np.clip(M.SRCF(T) - s.f0, 0, len(s.nudge) - 1))]
@@ -154,7 +154,7 @@ class Door:
         """the slab"""
         T = c.T; at = s.frame(th); e = eye(T); P0 = at(*s.P.mean(0)); front = (e - P0) @ at.n > 0; q2 = dense(s.P, 8)
         if not front and outer: outer(at)
-        if front and inner: inner(at)
+        if front and inner and th > .9: inner(at)                                # (until then the slab itself hides it)
         def f(im):
             if im.shape[1] <= M.LW: return
             K = im.shape[1] / M.W

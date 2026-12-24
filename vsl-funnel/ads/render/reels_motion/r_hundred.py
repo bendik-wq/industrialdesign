@@ -9,7 +9,7 @@ from vert import at, end                                                   # ree
 from vert import MUTE as vert_mute
 import motion as M, blend_ink as B, giant_ink as G, giant_ink_parts as P, real_door as RD, world, flow
 pi = math.pi; W = world.get(); G.install(); V3 = P.V3; fr = M.SRCF; END = R['len']; seg_ = lambda T, a, b: ease((T - a) / (b - a))
-SH = 43 * 1001 / 24000 if R['seg'][0][1] > 40 else 0.                       # the reel starts at "remember this" (the take before it hides the house and cuts his hair): typed seconds below are those of the first cut
+SH = (R['seg'][0][1] - 16) / F                       # the reel starts at "remember this" (the take before it hides the house and cuts his hair): typed seconds below are those of the first cut
 o = lambda t: t - SH
 def cut(t): t = o(t); return min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) - .0205       # the cut in his footage nearest to second t (half a frame early, so its first frame belongs to it)
 C1, C2, C3, C4, C5, C6, C7, C8, C9 = map(cut, (10.97, 14.26, 17.02, 24.40, 24.98, 35.49, 42.58, 47.42, 53.76))
@@ -18,7 +18,8 @@ def act(t0, t1, dim=0., **k):
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, dim=dim, **k)(h); return f
     return d
 def spot(T, x, y): v = M.VIEW(max(0., T)); return ((x - v[0, 2]) / v[0, 0], (y - v[1, 2]) / v[1, 1])     # canvas px -> source px
-CY = 560                                                                   # the one height of the captions
+M.FX = False                                                               # full daylight: ink is ink here, not a lamp. No glow on the street and none on him
+CY = 510                                                                   # the one height of the captions
 CAPY.append((0, END + 1, CY))
 PAPER = (26, 20, 15); MONEY = (40, 74, 24); GRAY = tuple(.62 * v for v in WH)
 # ================================================================ a stage far away: designed in canvas px of one moment, then nailed to the directions of the real street
@@ -103,11 +104,35 @@ EDGES = dict(                                                              # fra
     awn7={1013: (292, 277, 106), 1037: (300, 280, 106), 1073: (308, 287, 106), 1109: (312, 283, 106), 1145: (308, 275, 106), 1181: (292, 262, 106)}, wall7={1013: (560, 462, 60), 1037: (602, 442, 90), 1073: (517, 437, 80), 1109: (557, 440, 90), 1145: (587, 435, 85), 1181: (560, 440, 70)},
     wall8={1463: (252, 297, 106), 1483: (354, 422, 100), 1507: (232, 327, 106), 1531: (147, 232, 106), 1554: (152, 237, 95), 1579: (182, 252, 95)},
     awn8={1617: (297, 302, 60), 1645: (277, 294, 100), 1679: (272, 290, 106), 1712: (270, 284, 106), 1741: (262, 278, 106), 1768: (264, 278, 106)}, wall9={1617: (94, 92, 60), 1645: (117, 125, 75), 1679: (92, 157, 80), 1712: (67, 142, 80), 1741: (57, 122, 75), 1768: (37, 122, 85)})
+SHARP = dict(awn_out=(188, 350), awn6=(727, 933), awn7=(1013, 1182), awn8=(1617, 1769), awn5=(590, 653), w34=(941, 979))
+_fx = None
+def _measure():
+    """the marks are typed by eye in a few frames; here the true edge is looked up in every frame of the small copy (its strongest step near the expected place), at two heights, and calmed over time"""
+    p = LF + '/sims/rd_edges.npz'; key = str(EDGES) + str(SHARP) + 'b'
+    if os.path.exists(p) and str(np.load(p)['key']) == key: d = np.load(p); return {n: d[n] for n in SHARP}
+    import pv; o_ = {}
+    for n, (a, b) in SHARP.items():
+        q = np.full((b - a, 2), np.nan)
+        for f, im, m in pv.frames(a / pv.F, b - a):
+            if f >= b: break
+            P0, P1 = _edge(n, f, y=0., low=240., raw=True); g = cv2.GaussianBlur(im[:70], (0, 0), 1.2).astype(np.float32).mean(2)
+            for j, y in enumerate((4, 44)):
+                x = P1[0] / 4 + (P0[0] - P1[0]) / 4 * (1 - y / 60.); k = np.arange(-15, 16); xs = x + k
+                if xs[0] < 3 or xs[-1] > 956: continue
+                row = lambda yy: np.interp(np.r_[xs - 2, xs + 2], np.arange(960), g[yy]); sl = (P1[0] - P0[0]) / 240.; v = np.mean([np.interp(np.r_[xs - 2, xs + 2] + sl * d, np.arange(960), g[y + d]) for d in (-3, 0, 3)], 0); st = np.abs(v[31:] - v[:31]) * np.exp(-(k / 11.) ** 2); i = int(st.argmax()); his = m[max(0, y - 3):y + 4, max(0, int(xs[i]) - 4):int(xs[i]) + 5].max() > .05
+                if st[i] > 14 and not his: w_ = st ** 2 * (np.abs(k - k[i]) < 3); q[f - a, j] = (w_ * k).sum() / w_.sum() * 4
+        t = np.arange(b - a); r_ = np.zeros_like(q)
+        for j in (0, 1):
+            ok = np.isfinite(q[:, j])
+            if ok.sum() > 5: z = np.interp(t, t[ok], cv2.medianBlur(np.float32(q[ok, j])[:, None], 5)[:, 0]); e = np.exp(-np.arange(-4, 5) ** 2 / 5.); r_[:, j] = np.convolve(np.pad(z, 4, 'edge'), e / e.sum(), 'valid')
+        o_[n] = r_
+    np.savez(p, key=key, **o_); return o_
 _ed = {}
 def edge(name, T, y=-6000., low=2160.):
     """that edge now: a point inside the picture (y = low) and one far above it, source px. Between two marked frames it turns with the solved camera"""
     return _edge(name, fr(T), y, low)
-def _edge(name, f, y=-6000., low=2160.):
+def _edge(name, f, y=-6000., low=2160., raw=False):
+    global _fx
     m = EDGES[name]; f = int(np.clip(f, min(m), max(m)))
     if (name, f) not in _ed:
         k = sorted(m); j = max(0, min(len(k) - 2, int(np.searchsorted(k, f, 'right')) - 1)); a, b = k[j], k[j + 1]; u = (f - a) / (b - a); q = []
@@ -116,7 +141,11 @@ def _edge(name, f, y=-6000., low=2160.):
             for g in (a, b): x0, x1, y1 = m[g]; p = (x0 * U_, 0.) if i == 0 else (x1 * U_, y1 * U_); e, v = W.ray(0, p, g); d.append(v / np.linalg.norm(v))
             v = d[0] * (1 - u) + d[1] * u; e, _ = W.ray(0, (1920, 1080), f); q.append(W.src(0, e + v * 1000, f)[0][0])
         _ed[name, f] = q
-    p, r_ = _ed[name, f]; s = (p[0] - r_[0]) / min(-1., p[1] - r_[1]); return np.array([p[0] + (low - p[1]) * s, low]), np.array([p[0] + (y - p[1]) * s, y])
+    p, r_ = _ed[name, f]
+    if not raw and name in SHARP:
+        if _fx is None: _fx = _measure()
+        a = SHARP[name][0]; d = _fx[name][int(np.clip(f - a, 0, len(_fx[name]) - 1))]; g = lambda y_: d[0] + (d[1] - d[0]) * (y_ - 16.) / 160.; p, r_ = p + (g(p[1]), 0.), r_ + (g(min(r_[1], 240.)), 0.)
+    s = (p[0] - r_[0]) / min(-1., p[1] - r_[1]); return np.array([p[0] + (low - p[1]) * s, low]), np.array([p[0] + (y - p[1]) * s, y])
 def between(T, left, right, far=9000., f=None):
     """the area between two edges (None = the side of the picture), from inside the picture far up"""
     f = fr(T) if f is None else f; a = _edge(left, f) if left else (np.array([-far, 2160.]), np.array([-far, -6000.])); b = _edge(right, f) if right else (np.array([far, 2160.]), np.array([far, -6000.])); return [a[0], a[1], b[1], b[0]]
@@ -166,14 +195,14 @@ def hall(c, w, x0, x1, z0, z1, deep=(9., 18., 29., 42., 58.), wd=5.5):
     for x in (x0, x1):
         for z in (z0, z1): c.pen(P_((x, 2., z), (x, deep[-1], z)), tuple(v * .42 for v in WH), wd * .8, 1., int(x + z) % 9)
 A_BANK, A_BANKER, GIVE, HUND, THAN, MILL = at('for a bank,'), at('for a banker'), at('give you 100'), at('100 million'), at('than it is'), at('a million dollars,')
-OUT1 = o(4.36); cam(0, .9, (float(R['md'][2]) - 640) * .9 / 2160, d=0); CY = 510; CAPY[-1] = (0, END + 1, CY)
+OUT1 = o(4.36); cam(0, .9, (float(R['md'][2]) - 790) * .9 / 2160, d=0); CY = 510; CAPY[-1] = (0, END + 1, CY)
 @act(0, OUT1 + .02)
 def gate(c, T):
     with RD.front('tower'), TW.on(c):
         TW.paint(c, HOUSE)
         with GATE.inside(c):
             GATE.room(c); hall(c, TW, -16.4, 19.4, -.25, 55.8)
-            sd = seg_(T, .15, 1.15); S = Stand((3.4 - 5.0 * sd, 3.2, -.25), .0385); L = Stand((7.4, 9., -.25), .0165); st = math.sin(sd * pi * 4) * (0 < sd < 1); hi = seg_(T, 1.05, 1.3) * (1 - seg_(T, 1.9, 2.2))
+            sd = seg_(T, .12, 1.12); S = Stand((6.1 - 7.2 * sd, 3.2, -.25), .0385); L = Stand((9.6 - 1.6 * sd, 9., -.25), .0165); st = math.sin(sd * pi * 6) * (0 < sd < 1); hi = seg_(T, 1.05, 1.3) * (1 - seg_(T, 1.9, 2.2))
             pallet(c, L, 4 * BW, 62); load_(c, Local(L, 0, 62), 100, 4, lw=5)
             keeper(c, S, 0, 0, T, px_=41., look=.35 - .2 * hi, nod=.05 + .12 * hi, q=dict(doff=hi, smile=.6, lid=(.05 + blink(T, .35, 2.35) * .9,) * 2, fl=(.55 + .3 * st, -.1, .3 * max(0., st)), fr=(-.55 + .3 * st, -.1, .3 * max(0., -st))), w=7.)
         GATE.rim(c); GATE.leaf(c, swing(T))
@@ -187,7 +216,7 @@ def man(c, place, pose, w=8., half=None, z=3.05):
     """the customer: hair instead of a hat, no moustache, a tie and one sheet of paper. half = 'legs' (what is left outside) or 'top' (what got through)"""
     pos, rt, sk = place; q = dict(sh=.92, belly=.84, eye=1.1, **pose); R_ = P.banker(**q); HR_, hm = P.hatframe(R_['q']); R_['dark'] = [(n, P.rings(HAIR, 48) @ HR_.T + hm if n == 'hat' else V) for n, V in R_['dark']]; leg = ('leg', 'shoe'); low = lambda n: n.split('_')[0] in leg or n == 'torso'
     if half: R_ = dict(R_, **{g: [(n, (np.c_[V[:, :2], np.minimum(V[:, 2], z + .75)] if half == 'legs' else np.c_[V[:, :2], np.maximum(V[:, 2], z)]) if n == 'torso' else V) for n, V in R_[g]] for g in ('dark', 'white', 'line')})
-    ok = lambda n: NOTHAT(n) and SMALL(n) and (low(n) if half == 'legs' else n.split('_')[0] not in leg if half == 'top' else True) and not (half == 'legs' and n == 'hat'); G.ink(c, G.body(R_, pos=pos, rot=rt, scale=sk, paper=PAPER, only=ok), w=G.px(c, pos + rt @ (V3(0, 0, 6.) * sk), w), tol=.07)
+    ok = lambda n: NOTHAT(n) and SMALL(n) and (low(n) if half == 'legs' else n.split('_')[0] not in leg if half == 'top' else True) and not (half == 'legs' and n == 'hat'); kw = dict(pos=pos, rot=rt, scale=sk); G.ink(c, G.body(R_, paper=PAPER, only=lambda n: ok(n) and n != 'hat', **kw) + (G.body(R_, paper=(128, 120, 112), only=lambda n: n == 'hat', **kw)[:1] if half != 'legs' else []), w=G.px(c, pos + rt @ (V3(0, 0, 6.) * sk), w), tol=.07)
 def lock(c, S, x, z, k=1., col=RED, open_=0.):
     L = Local(S, x, z, 0., k); line(c, L, [(-34, 0), (-34, 46 + 30 * open_), (-20, 66 + 30 * open_), (20, 66 + 30 * open_), (34, 46 + 30 * open_), (34, 0)], col, 11, seed=41); panel(c, L, rect(-56, -82, 56, 4), col, 10, seed=42); line(c, L, [(0, -30), (0, -54)], col, 9, seed=43)
 def bare(w, u0, v0, u1, v1, src=(13.9, 1.)):
@@ -254,7 +283,7 @@ def drops(T, t0, z0, z1, g=5200.):
     tl = t0 + math.sqrt(2 * (z0 - z1) / g); u = max(0., min(T, tl) - t0); return z0 - .5 * g * u * u, tl
 def keeper(c, S, x, z, T, px_=52., look=.6, nod=.15, gz=None, w=9., q=None, turn=0., **k):
     """him on his deck: look = where the head turns (+ = right of the picture)"""
-    pose = dict(IDLE, **FOLD); pose.update(head=(look, nod, 0.), gaze=gz or (min(1., max(-1., look * 1.5)), nod * 1.6), breath=.5 + .5 * math.sin(T * 2.4)); pose.update(q or {}); up = pose.pop('doff', 0.); ink(c, S.body(x, z, px_, turn), doff(pose, up), w, **k)
+    pose = dict(IDLE, **FOLD); pose.update(head=(look, nod, 0.), gaze=gz or (min(1., max(-1., look * 1.5)), nod * 1.6), breath=.5 + .5 * math.sin(T * 2.4)); pose.update(q or {}); up = pose.pop('doff', 0.); calm = 'hl' not in (q or {}); k.setdefault('only', (lambda n: not n.startswith(('f0', 'f1', 'f2', 'f3')) or not calm and n.endswith('_l' if up > 0 or 'hr' not in q else ('_l', '_r'))) if calm or up > 0 else None); ink(c, S.body(x, z, px_, turn), doff(pose, up), w, **k)
 def cheer(q, u):
     if u <= 0: return q
     return dict(q, hl=np.array(q.get('hl', FOLD['hl'])) * (1 - u) + V3(2.7, -.7, 7.7) * u, hr=np.array(q.get('hr', FOLD['hr'])) * (1 - u) + V3(-2.7, -.7, 7.7) * u, pole_l=(1, .2, -.3), pole_r=(-1, .2, -.3), curl_l=((.5, .9, .5),) * 4, curl_r=((.5, .9, .5),) * 4)
@@ -353,7 +382,7 @@ def fifty(c, T):
     giant_hand(c, p[0], p[1], 190., T, lean=.12, pinch=.9, far=19.)
 # ================================================================ 7  little business, a lot of risk: he is still stuck. Then the gate opens for somebody else, with him on it
 LB, RISK, BIGB, LESS, LM, HARD, BM, EASY, JUST, PRES, PROP = at('little business'), at('risk,', 0, o(44.)), at('big business'), at('less risk'), at('Little money'), at('hard to get'), at('big money'), at('easy to get'), at('just a matter'), at('presenting'), at('properly.')
-cam(C7, .84, (float(R['md'][int(C7 * F) + 4]) - 1255) * .84 / 2160, d=0); cam(C8, .84, (float(R['md'][int(C8 * F) + 4]) - 1255) * .84 / 2160, d=0); BK7, BK8 = Bank((o(45.6), 640, 2150)), Bank((o(48.7), 737, 2130), (o(52.6), 700, 2130))
+cam(C7, .84, (float(R['md'][int(C7 * F) + 4]) - 1255) * .84 / 2160, d=0); cam(C8, .84, (float(R['md'][int(C8 * F) + 4]) - 1255) * .84 / 2160, d=0); BK7, BK8 = Bank((o(45.6), 640, 2150)), Bank((o(48.75), 737, 2130), (o(50.4), 720, 2050), (o(52.6), 700, 2050))
 @act(C7, C8)
 def carried(c, T):
     th = math.radians(OPEN) * seg_(T, BIGB - .12, BIGB + 1.35); ch = seg_(T, RISK - .45, RISK - .1); lk = [(-128, into(seg(T, RISK - .16, .18), 2)), (128, into(seg(T, RISK + .2, .18), 2))]; hat = seg_(T, LESS - .1, LESS + .2) * (1 - seg_(T, LESS + .7, LESS + 1.))
@@ -368,7 +397,7 @@ def properly(c, T):
     with W.on(c):
         BK8.draw(c, T, math.radians(OPEN), inside=lambda: host(c, T, BK8, u=14.8, ul=9.4, hat=hat, show=show, look=-.35 * free - .1, nod=.10 + .16 * hat, bow=.5 * hat), top=None if free else (lambda S: stuck(c, S, T, BK8, look)))
         if free:
-            a = np.array((3.2, 6.5)); b = np.array((4.4, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, JUST + .12, JUST + .35) * (1 - seg_(T, JUST + .8, JUST + 1.0)); pap = seg_(T, PRES + .1, PRES + .45); S = BK8.stand(p[0], -4.5, p[1])
+            a = np.array((3.2, 6.5)); b = np.array((6.0, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, JUST + .12, JUST + .35) * (1 - seg_(T, JUST + .8, JUST + 1.0)); pap = seg_(T, PRES + .1, PRES + .45); S = BK8.stand(p[0], -.7, p[1])
             q = dict(head=(.55 * up, .18 * (1 - up) + .10 * tie, 0.), gaze=(.6 * up, .15), smile=.1 + .5 * pap, brow=(.3 * up,) * 2, lid=(.1 + blink(T, LAND_M + .4) * .9,) * 2, lean=(0., .25 * (1 - up), 0.), hl=V3(1.6, -.9, 3.2) * (1 - tie) + V3(.35, -1.75, 5.5) * tie, hr=V3(-1.6, -.9, 3.2) * (1 - tie) + V3(-.25, -1.75, 5.0) * tie, fl=(.55, -.1, 0), fr=(-.55, -.1, 0), toe=(.3, -.3))
             if pap > 0: q |= dict(hl=np.array(q['hl']) * (1 - pap) + V3(1.15, -1.9, 4.5) * pap, hr=np.array(q['hr']) * (1 - pap) + V3(-1.0, -1.9, 4.5) * pap)
             man(c, S.body(0, 0, 54. * (1 + .06 * sq)), q)
@@ -384,8 +413,15 @@ G.street(2, notsky=lambda T: [roof9(T)], solids=lambda T: [roof9(T)], tones=lamb
 def saw(c, L, p, w=8.5):
     """a thin cut in the plaster: a dark line with a lit edge"""
     if p > 0: q = c.px(np.concatenate([PW.at(*np.linspace(a, b, 24).T) for a, b in zip(L, L[1:])])); c.pen(q, (62, 58, 55), w, p, 3, wob=.2); c.pen(q + (w * .7, w * .35), (250, 248, 246), w * .5, p, 3, wob=.2)
+def bluer(c, T, k=(1.10, 1.01, .88)):
+    """no sky of its own in this take, only a white wall: what goes on above it gets the blue of the first take"""
+    q = np.array(roof9(T)[:2]) * M.VIEW(T)[0, 0] + M.VIEW(T)[:2, 2]
+    def f(im):
+        h, w = im.shape[:2]; K = w / M.W; m = RD.mask((w, h), [np.array([q[0], q[1], (q[1][0] + 4000, q[1][1]), (9000, -9000), (-9000, -9000)])], K); m = cv2.GaussianBlur(m, (0, 0), 3 * K + .3).astype(np.float32)[..., None] / 255; n = int(min(h, max(q[:, 1]) * K + 40 * K + 200 * K)); im[:n] = (im[:n] * (1 + (np.float32(k) - 1) * m[:n])).clip(0, 255).astype(np.uint8)
+    c._do(f)
 @act(WIDE9, END + 1)
 def cut_line(c, T):
+    bluer(c, T)
     if PW is None: return
     t0 = LAST - .74; u = max(0., T - t0) / (END - t0); th = math.radians(35.) * into(u, 1.75)
     with PW.on(c):
