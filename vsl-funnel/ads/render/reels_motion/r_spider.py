@@ -3,7 +3,7 @@ One man is too light: the machine wins and he flies up the wall. The treadmill d
 Tool: lab/climber.py (.md), acts baked by longform/sims/climber_spider.py"""
 import math
 import numpy as np
-import motion as M, vert as V, world, climber as K, climber_parts as P, climber_spider as G
+import motion as M, vert as V, world, flow, climber as K, climber_parts as P, climber_spider as G
 from motion import shot, ease, lerp, seg, cl, keys, WH, GRN, RED
 from vert import at, end, cam
 from climber import V3, unit
@@ -61,12 +61,15 @@ def two(n1, n2):
     def f(c, t):
         a, b = K.take(n1), K.take(n2); R, Q = a.man(t), b.man(t, cut='crew'); K.scene(c, [(R, a.S, 'me'), (Q, b.S, 'mate')], [mug(R, a.S, 1, 71), mug(Q, b.S, -1, 72)], w=13, at=G.BL, faces=[G.LID], lamps=G.SLAMP, solid=[], a=.35, ao=.3)
     return f
-@shot(-1, cut(7) - .03, dim=0)
-def garage(c, t):
-    """every empty room in one shot, so that ink never lingers over a cut"""
+def rooms(c, t):
     T = c.T; k = next((i for i in range(6, -1, -1) if T >= cut(i) - 1e-6), 0)
     if T >= cut(7) - 1e-6 or k not in ROOMS: return
     with W.on(c): ROOMS[k][0](c, max(0., T - cut(ROOMS[k][1])))
+rooms_fine = flow.shutter(4)(rooms); FALLS = ((.56, cut(1)), (cut(4) + 2.53, cut(4) + 2.76))            # the two moments in which something drops: four times as many pictures inside the shutter, or its lines show as a comb
+@shot(-1, cut(7) - .03, dim=0)
+def garage(c, t):
+    """every empty room in one shot, so that ink never lingers over a cut"""
+    (rooms_fine if any(a < c.T < b for a, b in FALLS) else rooms)(c, t)
 ROOMS = {0: (too_light, 0), 1: (up_the_wall, 1), 2: (treadmill, 2), 3: (on_the_walls, 3), 4: (into_place, 4), 5: (two('D1', 'D2'), 5), 6: (two('E1', 'E2'), 6)}
 # ================================================================ his face: the machine on one end of the rope, the men on the other
 # The set hangs from his camera, so it swings with every real turn of his hand (climber_spider.camera_way).

@@ -81,7 +81,10 @@ def ink(c, items, w=12., solid=(), fill=True, lines=True, a=1., **kw):
     return S
 def model(name):
     m = B.model(name)
-    if name in ('cl_line',) and not hasattr(m, 'free'): m.nb[:] = -1; m.free = True      # the strokes of a face never give way to each other
+    if not hasattr(m, 'free'):
+        if name == 'cl_line': m.nb[:] = -1                                  # the strokes of a face never give way to each other
+        if name == 'cl_wash': m.nb[np.asarray(m.cpart) == m.names.index('knob')] = -1      # nor does the dial
+        m.free = True
     return m
 def verts(name, parts): m = model(name); d = dict(parts); return np.concatenate([d[n] for n in m.names])
 # ---------------------------------------------------------------- real surfaces: walls, floors, tops (flat) and pipes (round). They catch his shadow, stop his hands and hide him
@@ -165,7 +168,7 @@ ROPE_N = 90
 def rope(pts, w=1.1, case=1.75, seed=60, col=WHITE):
     """a rope through these world points: one white line with a dark edge, hidden by whatever is in front of it"""
     X = np.asarray(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = np.linspace(0, L[-1], ROPE_N); i = B.item('cl_rope', verts=np.stack([np.interp(u, L, X[:, k]) for k in range(3)], 1), w=w, col=col, seed=seed); i['case'] = case; return i
-def washer(X, seed=20, paper=DARK, p=1., dim=1.): """the washing machine; X = 3x4: its own width is 1, it stands on z = 0, its door looks along -y"""; i = B.item('cl_wash', paper=paper, seed=seed, p=p, dim=dim); X = np.asarray(X, float); i['M'] = X[None]; i['shade'] = X[:, :3].T @ V3(.25, 0, .95) / np.linalg.norm(X[:, 0]); return i
+def washer(X, seed=20, paper=DARK, p=1., dim=1.): """the washing machine; X = 3x4: its own width is 1, it stands on z = 0, its door looks along -y"""; model('cl_wash'); i = B.item('cl_wash', paper=paper, seed=seed, p=p, dim=dim); X = np.asarray(X, float); i['M'] = X[None]; i['shade'] = X[:, :3].T @ V3(.25, 0, .95) / np.linalg.norm(X[:, 0]); return i
 def boxsticks(X):
     """a box-like load as fat sticks for its shadow"""
     X = np.asarray(X, float); o = []
