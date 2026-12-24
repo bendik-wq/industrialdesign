@@ -20,6 +20,7 @@ def writing():
         for z in keep: x0, y0, x1, y1 = KEEP[z]; m[y0 // 2:y1 // 2, x0 // 2:x1 // 2] = 0
         if er: e = np.zeros_like(m); x0, y0, x1, y1 = ER[er[0]]; f = fs[0] if k != 'c6' else 1372; im = onto(full(f), f); g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)[y0:y1, x0:x1]; d = (g < 92).astype(np.uint8); n, l, s, _ = cv2.connectedComponentsWithStats(d); j = 1 + int(np.argmax(s[1:, 4])) if n > 1 else 0; bx = s[j]; o[k + '_er'] = np.array((x0 + bx[0], y0 + bx[1], x0 + bx[0] + bx[2], y0 + bx[1] + bx[3])); print(k, 'eraser', o[k + '_er']); z = o[k + '_er'] / 2; cv2.rectangle(e, (int(z[0]) - 48, int(z[1]) - 26), (int(z[2]) + 48, int(z[3]) + 60), 255, -1); m = np.maximum(m, e)
         o[k] = m; o[k + '_f'] = np.array((a, b))
+    for k in ('c3', 'c4', 'c5'): cv2.ellipse(o[k], (1300, 725), (119, 120), 0, 0, 360, 255, 22); cv2.ellipse(o[k], (1290, 660), (112, 52), 0, 195, 350, 255, 20)      # the thin ring round his letters
     o['c6'] = o['c7'] = np.maximum(o['c6'], o['c7']); np.savez_compressed(LF + '/room/writing.npz', **o); print('writing', {k: round(float((v > 0).mean()), 3) for k, v in o.items() if '_' not in k})
 def bare():
     """the empty room out of eight frames: wherever he is not, without ink, light matched to the first"""
