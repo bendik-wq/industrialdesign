@@ -97,6 +97,16 @@ describe('data-quiz: scoring', () => {
     const data = JSON.parse(html.split('<script type="application/json" id="qz-data">')[1].split('</script>')[0]) as { id: string; o: [string, string][] }[];
     expect(data.map((q) => q.id)).toEqual(QUESTIONS.map((q) => q.id));
     for (const q of QUESTIONS) expect(data.find((d) => d.id === q.id)!.o.map(([id]) => id)).toEqual(q.options.map((o) => o.id));
+    const pts = JSON.parse(html.split('<script type="application/json" id="qz-pts">')[1].split('</script>')[0]) as Record<string, Record<string, number>>;
+    expect(pts).toEqual(Object.fromEntries(QUESTIONS.map((q) => [q.id, Object.fromEntries(q.options.map((o) => [o.id, o.pts]))])));
+  });
+
+  it('opens with a recorded video message that says it is not a live call', () => {
+    const html = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
+    expect(html).toContain('id="answer"');
+    expect(html).toContain('/assets/data-call/reel.mp4');
+    expect(html).toContain('not a live call');
+    expect(html).toContain('playsinline');
   });
 
   it('score email passes the copy rules', async () => {

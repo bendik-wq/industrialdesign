@@ -111,10 +111,105 @@ main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
 .small{font-size:12px;color:var(--ink-3);margin-top:34px;line-height:1.6;text-align:left}
 footer{border-top:1px solid var(--line);background:var(--band);padding:24px 20px;font-size:12px;color:var(--ink-3);text-align:center}
 footer a{color:inherit}
+
+/* ---------- call: ring → answer → reel → quiz ---------- */
+.call{position:fixed;inset:0;z-index:50;background:#070b14;color:#fff;display:flex;align-items:center;justify-content:center}
+.call[hidden]{display:none}
+.phone{position:relative;width:100%;height:100%;max-width:430px;max-height:900px;overflow:hidden;background:#0b1222;display:flex;flex-direction:column}
+@media (min-width:560px){.phone{height:min(900px,calc(100vh - 40px));border-radius:38px;border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 120px -30px rgba(0,0,0,.8)}}
+.ring-scr{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(54px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))}
+.ring-scr .lbl{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6);display:flex;align-items:center;gap:8px}
+.ring-scr .lbl i{width:8px;height:8px;border-radius:50%;background:#34c759;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.av{position:relative;width:132px;height:132px;margin:34px 0 18px}
+.av img{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:top;background:#1c2540;border:3px solid rgba(255,255,255,.9)}
+.av::before,.av::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(52,199,89,.7);animation:pulse 1.8s ease-out infinite}
+.av::after{animation-delay:.9s}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.75);opacity:0}}
+.who{font:500 34px/1.1 Newsreader,serif;letter-spacing:-.01em}
+.org{font-size:15px;color:rgba(255,255,255,.65);margin-top:6px}
+.loop{margin:28px 0 0;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);text-align:left;max-width:340px}
+.loop b{display:block;font-size:16px;line-height:1.35;color:#fff}
+.loop span{display:block;font-size:13.5px;color:rgba(255,255,255,.65);margin-top:6px}
+.acts{margin-top:auto;width:100%;display:flex;justify-content:space-around;align-items:flex-start;padding-top:24px}
+.act{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:0;color:rgba(255,255,255,.8);font:500 13px Inter,sans-serif;cursor:pointer}
+.act b{width:74px;height:74px;border-radius:50%;display:grid;place-items:center}
+.act svg{width:32px;height:32px;fill:#fff}
+.act.no b{background:#ff3b30} .act.no svg{transform:rotate(135deg)}
+.act.yes b{background:#34c759;animation:wig 1.6s ease-in-out infinite;box-shadow:0 0 0 0 rgba(52,199,89,.6)}
+@keyframes wig{0%,60%,100%{transform:none}65%{transform:rotate(-14deg) scale(1.06)}72%{transform:rotate(14deg) scale(1.06)}79%{transform:rotate(-10deg) scale(1.06)}86%{transform:rotate(8deg)}}
+.honest{font-size:11.5px;color:rgba(255,255,255,.42);margin-top:20px}
+.vid-scr{position:absolute;inset:0;background:#000;display:none}
+.vid-scr.on{display:block}
+.vid-scr video{width:100%;height:100%;object-fit:cover;display:block}
+.vtop{position:absolute;left:0;right:0;top:0;padding:calc(16px + env(safe-area-inset-top)) 18px 30px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+.vtop img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff}
+.vtop b{font-size:15px} .vtop small{display:block;font-size:12px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+.vtop .rec{margin-left:auto;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:rgba(0,0,0,.45);padding:5px 8px;border-radius:5px}
+.vbar{position:absolute;left:18px;right:18px;top:calc(62px + env(safe-area-inset-top));height:3px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
+.vbar i{display:block;height:100%;width:0;background:#fff}
+.vbot{position:absolute;left:0;right:0;bottom:0;padding:24px 18px calc(22px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rnd{width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(0,0,0,.5);color:#fff;font-size:20px;flex:none}
+.rnd.end{background:#ff3b30} .rnd.end svg{width:24px;height:24px;fill:#fff;transform:rotate(135deg)}
+.go-q{flex:1;height:52px;border:0;border-radius:26px;background:#fff;color:#0b1222;font:700 15.5px Inter,sans-serif;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s,transform .4s}
+.go-q.on{opacity:1;transform:none;pointer-events:auto}
+.endsheet{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-end;background:rgba(5,8,16,.72)}
+.endsheet.on{display:flex;animation:in .35s ease both}
+.endsheet .sh{background:#fff;color:var(--ink);border-radius:24px 24px 0 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom));text-align:center}
+.endsheet h3{font-size:28px;line-height:1.12} .endsheet p{margin:8px 0 18px;font-size:15px}
+.endsheet .btn{width:100%;height:58px;font-size:17px}
+.endsheet .again{margin-top:12px;background:none;border:0;font:500 14px Inter,sans-serif;color:var(--ink-3);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.av::before,.av::after,.act.yes b,.ring-scr .lbl i{animation:none}}
+
+/* ---------- quiz rewards ---------- */
+.react{position:fixed;left:50%;top:84px;z-index:40;transform:translate(-50%,-14px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;font:600 14px Inter,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);transition:opacity .2s,transform .25s;white-space:nowrap}
+.react.on{opacity:1;transform:translate(-50%,0)}
+.react.hot{background:#1f9d55}
+.meter{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:12.5px;color:var(--ink-3)}
+.meter .bars{display:flex;gap:3px} .meter .bars i{width:16px;height:6px;border-radius:2px;background:var(--line);transition:background .3s}
+.meter .bars i.lit{background:var(--ok)}
+.opt.pop{animation:pop .28s ease}
+@keyframes pop{40%{transform:scale(1.025)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+
 @media (max-width:560px){ main{padding-top:30px} .opt{min-height:54px;font-size:15.5px} .proof{margin-top:30px} }
 </style>
 </head>
 <body>
+<div class="call" id="call" role="dialog" aria-label="Video message from Josh Li">
+  <div class="phone">
+    <div class="ring-scr" id="ring">
+      <div class="lbl"><i></i>Incoming video message</div>
+      <div class="av"><img src="/assets/data-recap/josh.jpg" alt="Josh Li" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"></div>
+      <div class="who">Josh Li</div>
+      <div class="org">G&amp;L M&amp;A Advisory · about 60 seconds</div>
+      <div class="loop" id="loop"><b>How does a $500K business end up worth $10M?</b><span>Josh explains the move in about 60 seconds. Answer to hear it, then see what your data adds.</span></div>
+      <div class="acts">
+        <button class="act no" id="decline" type="button"><b><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></b>Skip</button>
+        <button class="act yes" id="answer" type="button"><b><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></b>Answer</button>
+      </div>
+      <p class="honest">A recorded video from Josh, not a live call. Sound on.</p>
+    </div>
+    <div class="vid-scr" id="vid">
+      <video id="reel" playsinline preload="metadata" poster="/assets/data-call/poster.jpg"><source src="/assets/data-call/reel.mp4" type="video/mp4"></video>
+      <div class="vtop"><img src="/assets/data-recap/josh.jpg" alt="" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><div><b>Josh Li</b><small id="vt">0:00</small></div><span class="rec">Recorded</span></div>
+      <div class="vbar"><i id="vb"></i></div>
+      <div class="vbot">
+        <button class="rnd end" id="hang" type="button" aria-label="End and go to the quiz"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></button>
+        <button class="go-q" id="goq" type="button">Take the 60-second quiz →</button>
+        <button class="rnd" id="mute" type="button" aria-label="Mute">🔊</button>
+      </div>
+      <div class="endsheet" id="endsheet"><div class="sh">
+        <h3>Your turn. What's <em>your</em> data worth?</h3>
+        <p>7 taps, 60 seconds. Get your Data Value Score and the two gaps holding it back.</p>
+        <button class="btn" id="startq" type="button">Start the quiz →</button>
+        <button class="again" id="replay" type="button">↺ Watch again</button>
+      </div></div>
+    </div>
+  </div>
+</div>
+<div class="react" id="react" aria-live="polite"></div>
+<canvas id="confetti" hidden></canvas>
 <header class="bar"><div class="in"><a class="logo" href="/data-quiz">G&amp;L M&amp;A Advisory</a><span class="count" id="count" aria-live="polite"></span></div><div class="prog"><i id="prog"></i></div></header>
 
 <main>
@@ -128,6 +223,7 @@ footer a{color:inherit}
   </section>
 
   <section class="screen q" id="s-q">
+    <div class="meter"><span class="bars" id="bars"></span><span id="mt">Data signal</span></div>
     <div class="qn" id="qn"></div>
     <h2 id="qt"></h2>
     <p class="why" id="qw"></p>
@@ -207,6 +303,8 @@ footer a{color:inherit}
    "o":[["buy","Buy competitors"],["open","Open new sites"],["debt","Pay down debt"],["cash","Take money off the table"]]}
 ]
 </script>
+<!-- Points per option: must match QUESTIONS in src/data-recap/quiz.ts (test checks). Used only for the in-quiz reactions. -->
+<script type="application/json" id="qz-pts">{"industry":{"health":20,"dental_vet":18,"professional":13,"trades":10,"retail":9,"other":8},"sites":{"1":4,"11":15,"2_3":8,"4_10":12},"years":{"10":15,"lt2":2,"2_5":8,"5_10":13},"volume":{"lt5k":4,"5_25k":10,"25_100k":15,"100k":20},"structure":{"paper":2,"mixed":6,"one":11,"unified":15},"rights":{"unsure":5,"no":2,"some":9,"yes":15},"goal":{"buy":0,"open":0,"debt":0,"cash":0}}</script>
 <script>
 (function () {
   const Q = JSON.parse(document.getElementById('qz-data').textContent);
@@ -215,6 +313,52 @@ footer a{color:inherit}
   const show = (id) => { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); };
   const progress = (n) => { $('prog').style.width = `${Math.round((n / (Q.length + 1)) * 100)}%`; };
   const track = (name, props) => { try { window.dataLayer && window.dataLayer.push({ event: name, ...props }); } catch (e) {} };
+
+
+  /* ---- call: ring → answer → reel → quiz ---- */
+  const call = $('call'), reel = $('reel');
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  let ctx = null;
+  const blip = (f, d) => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.06, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + d); o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d); } catch (e) {} };
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function toQuiz(how) {
+    track('data_call_exit', { how, watched: Math.round(reel.currentTime || 0) });
+    try { reel.pause(); } catch (e) {}
+    call.hidden = true; document.body.style.overflow = '';
+    i = 0; render();
+  }
+  document.body.style.overflow = 'hidden';
+  track('data_call_ring', {});
+  $('answer').onclick = () => {
+    buzz(30); track('data_call_answer', {});
+    $('ring').style.display = 'none'; $('vid').classList.add('on');
+    reel.currentTime = 0; const p = reel.play(); if (p && p.catch) p.catch(() => { reel.muted = true; $('mute').textContent = '🔇'; reel.play().catch(() => {}); });
+    setTimeout(() => $('goq').classList.add('on'), 12000);
+  };
+  $('decline').onclick = () => toQuiz('skip_ring');
+  $('hang').onclick = () => toQuiz('hang_up');
+  $('goq').onclick = () => toQuiz('cta_during');
+  $('startq').onclick = () => toQuiz('cta_end');
+  $('replay').onclick = () => { $('endsheet').classList.remove('on'); reel.currentTime = 0; reel.play().catch(() => {}); };
+  $('mute').onclick = () => { reel.muted = !reel.muted; $('mute').textContent = reel.muted ? '🔇' : '🔊'; };
+  reel.addEventListener('timeupdate', () => { $('vt').textContent = fmt(reel.currentTime); if (reel.duration) $('vb').style.width = `${(reel.currentTime / reel.duration) * 100}%`; });
+  reel.addEventListener('ended', () => { track('data_call_complete', {}); buzz([20, 40, 20]); $('goq').classList.remove('on'); $('endsheet').classList.add('on'); });
+  reel.addEventListener('error', () => toQuiz('video_error'), true);
+  reel.querySelector('source').addEventListener('error', () => { if ($('vid').classList.contains('on')) toQuiz('video_error'); else $('answer').onclick = () => toQuiz('video_missing'); });
+
+  /* ---- rewards ---- */
+  const PTS = JSON.parse(document.getElementById('qz-pts').textContent);
+  let signal = 0, reactT = 0;
+  function react(txt, hot) { const r = $('react'); r.textContent = txt; r.classList.toggle('hot', !!hot); r.classList.add('on'); clearTimeout(reactT); reactT = setTimeout(() => r.classList.remove('on'), 900); }
+  function meter() { const n = Math.round(signal * 10); $('bars').innerHTML = Array.from({ length: 10 }, (_, k) => `<i class="${k < n ? 'lit' : ''}"></i>`).join(''); }
+  function scoreSoFar() { let got = 0, max = 0; for (const q of Q) { const m = PTS[q.id]; if (!m || answers[q.id] === undefined) continue; const vals = Object.values(m); const mx = Math.max(...vals); if (!mx) continue; got += m[answers[q.id]] || 0; max += mx; } return max ? got / max : 0; }
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = $('confetti'); c.hidden = false; const x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+    const cols = ['#12336a', '#1f9d55', '#f5b700', '#e85d4a', '#7aa7ff'];
+    const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .32, vx: (Math.random() - .5) * 14, vy: -Math.random() * 13 - 4, s: 5 + Math.random() * 6, r: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)] }));
+    let f = 0; (function step() { x.clearRect(0, 0, c.width, c.height); P.forEach((p) => { p.vy += .38; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }); if (++f < 140) requestAnimationFrame(step); else c.hidden = true; })();
+  }
 
   function render() {
     const q = Q[i];
@@ -230,15 +374,19 @@ footer a{color:inherit}
       $('qo').appendChild(b);
     });
     $('back').style.visibility = 'visible';
-    progress(i);
+    progress(i); signal = scoreSoFar(); meter();
     show('s-q');
   }
   function pick(id, el) {
     answers[Q[i].id] = id;
     document.querySelectorAll('#qo .opt').forEach((o) => { o.classList.remove('sel'); o.setAttribute('aria-checked', 'false'); });
-    el.classList.add('sel'); el.setAttribute('aria-checked', 'true');
+    el.classList.add('sel'); el.setAttribute('aria-checked', 'true'); el.classList.add('pop');
+    const m = PTS[Q[i].id] || {}; const mx = Math.max(0, ...Object.values(m)); const ratio = mx ? (m[id] || 0) / mx : -1;
+    buzz(12); blip(ratio >= .8 ? 880 : 660, .12);
+    if (ratio >= .8) react('Buyers pay up for this', true); else if (ratio >= .5) react('Solid'); else if (ratio >= 0) react('Fixable. We’ll show you how'); else react('Got it');
+    signal = scoreSoFar(); meter();
     track('data_quiz_answer', { question: Q[i].id, step: i + 1 });
-    setTimeout(() => { if (i < Q.length - 1) { i++; render(); } else calc(); }, 220);
+    setTimeout(() => { if (i < Q.length - 1) { i++; render(); } else calc(); }, 520);
   }
   function calc() {
     $('count').textContent = ''; progress(Q.length); show('s-calc');
@@ -279,6 +427,7 @@ footer a{color:inherit}
     const n = Math.max(0, Math.min(100, r.score)); let c = 0; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     requestAnimationFrame(() => { $('arc').style.strokeDashoffset = String(326.7 * (1 - n / 100)); });
     if (reduce) $('score').textContent = n; else { const t = setInterval(() => { c = Math.min(n, c + 2); $('score').textContent = c; if (c >= n) clearInterval(t); }, 18); }
+    if (r.score >= 40) setTimeout(confetti, 600); buzz([30, 60, 30]);
     track('data_quiz_result', { score: r.score, tier: r.tier.id });
   }
 })();
