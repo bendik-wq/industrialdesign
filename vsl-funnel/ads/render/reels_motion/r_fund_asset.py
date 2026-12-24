@@ -15,9 +15,9 @@ C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13 = map(cut, (8.38, 11.05, 
 CASH, PROF, MULTI = at('cash'), at('profitable,'), at('multi-million'); BNK, TOUCH = at('bank', after=11.), at('against') + .32
 NOT1, YOU1 = at('not', after=17.) - .11, at('you.', after=17.); LEND = [at('bank,', after=19.), at('investor,'), at('capital'), at('financier')]; STARE = at('fund', after=25.) - .28; FACE2 = 26.08
 SHARK, FUND, GONE, COMP = at('shark', after=28.), at('funding'), at('not', after=32.), at('company.', after=33.)
-SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]; TOKS = (at('getting') + .02, at('getting') + .42, at('getting', after=44.5) + .1); GIVEUP = at('from', after=46.) - .02; KNOW = at('because', after=46.) - .03
+SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]; TOKS = (at('getting') + .02, at('getting') + .42, at('getting', after=44.5) + .1); GIVEUP = at('from', after=46.) - .02; DIP = at('bankable?') + .02; KNOW = at('because', after=46.) - .03
 PAID3, PAID = at('paid,', after=53.), at('paid.', after=54.); WORDS = (('REVENUE',), at('revenue')), (('HISTORY',), at('trading')), (('SUPER', 'PAID'), at('super')), (('TAX', 'PAID'), at('tax')); YEAH, HOWM = at('yeah,'), at('how', after=58.)
-NOT2, YOU2 = at('not', after=60.) - .10, at('you.', after=61.)
+NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.)
 # ================================================================ framings: (second, size, source pixel at the left edge of the frame). The frame belongs to the place, only he moves in it
 FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall
 _f = lambda n, t: [(t, *FR[n])]
@@ -40,7 +40,7 @@ def scene(t0, t1):
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(max(0., t0 - .45) if t0 > .1 else 0., t1, dim=DUSK)(h); return f
     return d
 for (t0, k_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): (t0, t1) not in FACE and CAPY.append((t0, t1, 570. if k_[0][1] < 1.5 else 3090.))
-MUTE.append((WORDS[0][1] - .5, PAID + .55))                                   # the wall says it word for word
+MUTE.append((WORDS[0][1] - .5, at('That', after=55.) - .08))                                   # the wall says it word for word
 # ================================================================ the place
 Z0 = dict(C=2.8, A=2.2)                                                       # how high the tower stands in the wall, over his shoulder and beside him
 def corner(T): return np.array((A.WALL, A.JAMB0, Z0['C' if isC(T) else 'A']))  # the cut through the building: where the real blocks begin beside the real doorway. x = 0 is the outer face of the real wall
@@ -50,27 +50,27 @@ def edge(T): o = np.array((A.WALL, A.JAMB0, 2.)); return W.canvas(T, np.array([o
 X.GLASS = lambda T: (lambda e: [tuple(e[0]), tuple(e[1] + (e[1] - e[0]) * .6), (9000, -3000), (9000, 9000)])(edge(T))
 # ================================================================ the lamp and what it does
 def pose(n, x, y, a, f=.60, tip=-.28, D=5.5, **k): return dict(ref(n, x, y), a=a, f=f, tip=tip, D=D, **k)
-A1, HIM = pose('A', 500, 1070, .62), pose('A', 600, 1030, 1.5, .42, -.45); E1 = pose('E', 330, 900, .62); LIMP = pose('E', 250, 860, 2.0, .5, -.1); CW = pose('C', 190, 480, .72, .64, -.30, 11.)
+A1, HIM = pose('A', 500, 1070, .62), pose('A', 600, 1030, 1.5, .42, -.45); E1 = pose('E', 330, 900, .62); LIMP = pose('E', 330, 850, 1.95, .5, -.1); CW = pose('C', 270, 500, .72, .64, -.30, 11.)
 def front(n, x, y, D): return pose(n, x, y, 1.35, .5, -1.38, D)
 def nod(t, a, d=.17, n=2, lo=.22, how=(3.4, .55)): return [(t + i * d, dict(a=a + (lo if i % 2 == 0 else -lo * .6)), dict(a=how)) for i in range(2 * n)] + [(t + 2 * n * d, dict(a=a))]
 QUICK = dict(all=(2.4, .75))
 K = [(0., A1),
-     (.62, HIM), (1.45, dict(y=1120, a=1.42)), *nod(2.05, 1.5, .16, 2, .24), (2.86, dict(y=1000)), (3.22, E1), (4.90, dict(pose('E', 400, 960, .70))), (CASH - .12, dict(a=.34)), (CASH + .15, dict(a=1.02), dict(a=(.42, .95))), (MULTI, dict(E1, f=.68)),
-     (C2, pose('B', 180, 1250, .9, .55, -.5, k=1.), 'cut'), (BNK, dict(tip=-1.02, a=1.0)), (at('lends') + .1, dict(a=.5, tip=-.28)), (at('against') - .02, pose('B', 720, 1480, .55, .66, -.28, 4.3), dict(x=(2.1, .66), y=(1.9, .8), D=(1.9, .8))),
+     (.62, HIM), (1.45, dict(y=1110, a=1.42)), *nod(2.05, 1.5, .16, 2, .24), (2.40, dict(y=E1['y'] + 10), dict(y=(.95, .95))), (3.22, E1), (4.90, dict(pose('E', 400, 960, .70))), (CASH - .12, dict(a=.34)), (CASH + .15, dict(a=1.02), dict(a=(.42, .95))), (MULTI, dict(E1, f=.68)),
+     (C2, pose('B', 330, 1240, .95, .55, -.45, k=1.), 'cut'), (BNK - .06, dict(tip=-.90, a=1.15, y=ref('B', 0, 1200)['y']), QUICK), (at('lends') + .1, dict(a=.5, tip=-.28)), (at('against') - .02, pose('B', 720, 1480, .55, .66, -.28, 4.3), dict(x=(2.1, .66), y=(1.9, .8), D=(1.9, .8))),
      (at('asset', after=14.), dict(a=.34, y=ref('B', 0, 1390)['y'])), (at('in', after=16.), pose('B', 700, 1760, .92, .60, -.28, 4.3), dict(all=(.75, .9))), (17.25, dict(a=1.25)),
      (NOT1, dict(front('D', 560, 980, 9.), a=.9, tip=-.72, k=1.), 'cut'), (NOT1 + .001, front('D', 1080, 1330, 9.), dict(all=(2.8, .75))),
-     (C3, dict(A1, k=0.), 'cut'), (LEND[0], dict(k=1.)), (LEND[3] + .55, dict(x=540)), (at("you're", after=23.5) - .05, dict(a=1.25), QUICK), (at('asking') - .1, dict(a=.62)), (STARE, HIM, QUICK),
+     (C3, dict(A1, k=0., a=1.75, y=1000), 'cut'), (18.80, dict(a=1.5)), (19.02, dict(a=.62, y=1070)), (LEND[0], dict(k=1.)), (LEND[3] + .55, dict(x=540)), (at("you're", after=23.5) - .05, dict(a=1.25), QUICK), (at('asking') - .1, dict(a=.62)), (STARE, HIM, QUICK),
      (C5, dict(HIM, k=0., x=-900.), 'cut'), (C6, dict(LIMP, k=0., x=-500.), 'cut'), (GONE + .25, E1), (COMP - .16, dict(k=1.)),
-     (C9, dict(CW, k=1.), 'cut'), (at('bankable?') - .1, pose('C', 230, 580, .95, .64, -.30, 11.)), (at('AKA'), CW), (SPIT - .5, dict(a=.86)),
-     (C10, dict(E1, a=.75), 'cut'), (C10 + .05, dict(a=.62)), (TOKS[0] - .45, pose('E', 560, 1090, .58, .60, -.28, 4.7)), (TOKS[0], dict(x=ref('E', 690, 0)['x']), dict(x=(3., .6))), (TOKS[0] + .14, dict(x=ref('E', 580, 0)['x']), QUICK), (TOKS[1], dict(x=ref('E', 690, 0)['x']), dict(x=(3., .6))), (TOKS[1] + .14, dict(x=ref('E', 560, 0)['x'])),
-     (at('why', after=44.) - .1, pose('E', 440, 960, 1.35, .45, -.40)), (TOKS[2] - .30, pose('E', 580, 1240, .75, .60, -.28, 4.7)), (TOKS[2], dict(x=ref('E', 700, 0)['x']), dict(x=(3., .6))), (TOKS[2] + .14, dict(x=ref('E', 580, 0)['x'])), (at('financing'), dict(a=.45)), (at('want', after=45.8), dict(a=.95)), (GIVEUP - .05, LIMP), (GIVEUP + .10, dict(k=0.)),
-     (C11, dict(LIMP, k=0.), 'cut'), (WORDS[0][1] + .45, dict(a=1.7)), (WORDS[1][1] + .35, dict(a=1.2)), (WORDS[2][1] + .1, dict(a=.82)), (WORDS[2][1] + .4, dict(k=.35)), (PAID + .22, dict(E1, a=.40, k=1.)), (at('That', after=55.) - .1, dict(a=.95), dict(a=(.6, .95))), (at('prime') + .1, pose('E', 430, 1000, .66, .62)),
+     (C9, dict(CW, k=1.), 'cut'), (at('is', after=35.5) - .05, dict(a=.88)), (DIP, pose('C', 330, 640, .92, .64, -.30, 11.)), (DIP + .62, dict(a=.80), QUICK), (DIP + .78, dict(a=.94), QUICK), (at('AKA') + .18, dict(CW, a=.46)), (SPIT - .75, dict(a=.62), dict(a=(.8, .9))), (SPIT + .05, dict(a=.90)), *[(t_ + d_, dict(a=a_), QUICK) for t_ in SIPS for d_, a_ in ((0., .82), (.20, .92))],
+     (C10, dict(E1, a=.75), 'cut'), (C10 + .05, dict(a=.62)), (TOKS[0] - .50, pose('E', 470, 1090, .58, .60, -.28, 4.7)), (TOKS[0] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[0] + .10, dict(x=ref('E', 520, 0)['x']), dict(x=(2.6, .7))), (TOKS[1] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[1] + .10, dict(x=ref('E', 540, 0)['x'])),
+     (at('why', after=44.) - .1, pose('E', 440, 960, 1.35, .45, -.40)), (TOKS[2] - .30, pose('E', 580, 1240, .75, .60, -.28, 4.7)), (TOKS[2] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[2] + .10, dict(x=ref('E', 560, 0)['x'])), (at('financing'), dict(a=.45)), (at('want', after=45.8), dict(a=.95)), (GIVEUP - .05, LIMP), (GIVEUP + .10, dict(k=0.)),
+     (C11, dict(LIMP, k=0.), 'cut'), (WORDS[0][1] + .45, dict(a=1.7)), (WORDS[1][1] + .35, dict(a=1.2)), (WORDS[2][1] + .1, dict(a=.82)), (WORDS[2][1] + .4, dict(k=.35)), (PAID + .22, dict(E1, a=.44, k=1., y=E1['y'] + 90)), (at('That', after=55.) - .1, dict(a=.95), dict(a=(.6, .95))), (at('prime') + .1, pose('E', 430, 1000, .66, .62)),
      (at('lender') - .1, dict(a=1.30)), (at('be', after=58.) - .05, dict(a=.62)), *nod(YEAH - .06, .62, .15, 2, .26), (HOWM, dict(a=.58)),
-     (C13, dict(CW, k=1.), 'cut'), (NOT2, front('C', 1080, 1330, 6.8), dict(all=(2.2, .8))), (END - .10, CW)]
+     (C13, dict(CW, k=1.), 'cut'), (NOT2, front('C', 1080, 1330, 6.8), dict(all=(2.8, .78)))]
 HOW = dict(x=(1.3, .74), y=(1.3, .74), a=(1.9, .62), f=(1.9, .8), tip=(1.7, .8), k=(6., 1.), D=(1.3, .8))
 def verdict(T):
     """the colour of its light: white while it looks, red = no, green = yes"""
-    for a, b in ((YOU1 - .02, C3), (YOU2 - .04, END - .1)):
+    for a, b in ((YOU1 - .06, C3), (YOU2 - .12, LAST)):
         if a <= T < b: return mix(WH, RED, ease((T - a) / .10))
     if C9 <= T < C10: return mix(WH, GRN, .85 * ease((T - SIPS[0]) / 1.4))
     if C12 <= T < C13: return mix(WH, GRN, ease((T - YEAH) / .35))
@@ -79,18 +79,18 @@ def verdict(T):
 LAMP = X.Lamp(W, X.Track(dict(A1, a=.80, x=440, k=1.), K, END, HOW), base=POST, size=1.15, sign='BANK', col=verdict)
 # three more who lend: they reach in past him, each on its word
 def neck(t, x, y, a, D, m, size, sd, turn, **k): return X.Lamp(W, X.Track(dict(x=-800, y=y - 100, a=a - .5, tip=-.28, D=D, f=.32, k=0.), [(t - .30, dict(x=x, y=y, a=a)), (t + .12, dict(k=1.)), (LEND[3] + .60 + .05 * sd, dict(x=x + 45)), (STARE + .07 * sd, dict(a=turn, tip=-.5, f=.36), QUICK)], END, dict(HOW, x=(1.5, .62))), base='left', model=m, size=size, seed=100 * sd, **k)
-CROWD = (neck(LEND[1], 160, 1660, .38, 5.2, 'xr_lamp2', .70, 1, 1.15, rim=1.30, neck=1.0), neck(LEND[2], 500, 1900, .14, 4.9, 'xr_lamp3', .80, 2, 1.35, rim=.74, neck=1.48), neck(LEND[3], 360, 790, .40, 5.6, 'xr_lamp4', .72, 3, 1.5, rim=1.02, neck=1.42))
+CROWD = (neck(LEND[1], 160, 1660, .38, 5.2, 'xr_lamp2', .70, 1, 1.15, rim=1.30, neck=1.0), neck(LEND[2], 500, 1900, .14, 4.9, 'xr_lamp3', .80, 2, 1.35, rim=.74, neck=1.48), neck(LEND[3], 330, 850, .36, 5.6, 'xr_lamp4', .72, 3, 1.5, rim=1.02, neck=1.42))
 # and later the sharks: four fins circle over him in the dark, then they turn out to be stage lights
 STAGE = FUND - .50; FUN = [(300, 1130, .98), (820, 1010, 1.38), (1360, 1010, 1.76), (1880, 1130, 2.16)]
 def swim(i, T): """where fin i is while they circle over him"""; g = (T - C5) * 1.35 + i * pi / 2; return dict(x=1080 + 640 * math.cos(g), y=1400 + 250 * math.sin(g)), g
 def star(i):
     x, y, a = FUN[i]; ks = [(C5 + j / 12., swim(i, C5 + j / 12. + .10)[0], dict(all=(3., 1.))) for j in range(1, int((STAGE - C5) * 12))]
-    return X.Lamp(W, X.Track(dict(swim(i, C5)[0], a=1.57, tip=-.35, D=6., f=.17, k=0.), ks + [(STAGE, dict(x=x, y=y, a=a), dict(all=(1.6, .8))), (STAGE + .38 + .09 * i, dict(k=1.)), (C6, dict(x=ref('A', x, y)['x'] + (90 if i else -300)), 'cut'), (GONE + .02 + .08 * i, dict(k=0.)), (GONE + .12 + .08 * i, dict(y=-900))], END, dict(HOW, y=(.9, .9))),
+    return X.Lamp(W, X.Track(dict(swim(i, C5)[0], a=1.57, tip=-.35, D=6., f=.17, k=0.), ks + [(STAGE, dict(x=x, y=y, a=a), dict(all=(1.6, .8))), (STAGE + .38 + .09 * i, dict(k=1.)), (C6, ref('E', x, y), 'cut'), (GONE + .02 + .08 * i, dict(k=0.)), (GONE + .12 + .08 * i, dict(y=-900))], END, dict(HOW, y=(.9, .9))),
                   model=('xr_lamp4', 'xr_lamp3', 'xr_lamp2', 'xr_lamp4')[i], size=.78, seed=300 + 20 * i, rim=(1.02, .74, 1.30, 1.02)[i], neck=(1.42, 1.48, 1.0, 1.42)[i], col=lambda T: mix(WH, GRN, ease((T - at('entrepreneur,')) / .3)))
 STARS = [star(i) for i in range(4)]
 def beams(T): return [] if any(a <= T < b for a, b in FACE) else [LAMP.beam(T)] + [l.beam(T) for l in (CROWD if C3 <= T < C4 else STARS if C5 <= T < C8 else ())]
 # the wall opens as a true circle round the spot where the light lands (y, z on the real wall) and closes when the light leaves: (from, seconds, y, z, until)
-OPENS = [(-9., .1, 3.4, 6., .78), (3.46, .85, 3.5, 5.6, C1), (TOUCH, .95, 3.9, 6.2, NOT1), (LEND[0] + .10, .9, 3.5, 5.8, STARE + .10), (COMP - .12, .5, 3.5, 5.4, C8), (C9 - 1, .1, 3.4, 5., C10), (PAID + .30, .01, 3.5, 6., C13), (C13 - 1, .1, 3.4, 5., NOT2 + .12), (END - .02, .1, 3.4, 5., 99)]
+OPENS = [(-9., .1, 3.4, 6., .78), (3.46, .85, 3.5, 5.6, C1), (TOUCH, .95, 3.9, 6.2, NOT1), (LEND[0] + .10, .9, 3.5, 5.8, STARE + .10), (COMP - .12, .5, 3.5, 5.4, C8), (C9 - 1, .1, 3.4, 5., C10), (PAID + .30, .01, 3.5, 6., C13), (C13 - 1, .1, 3.4, 5., NOT2 + .10)]
 def opening(T):
     for a, d, y, z, b in OPENS:
         if a <= T < b + .18: return y, z, .1 + 11.5 * cl((T - a) / d) ** 1.7 if T < a + d else 99., 1 - ease((T - b) / .16)
@@ -128,7 +128,7 @@ def cellar(c, T, cup=0., tank=0., fall=0., labels=0.):
     for i, (p, r) in enumerate((((x0, z1 + .10), (x0, z0)), ((x0, z0), (x1, z0)), ((x1, z0), (x1, z1 + .10)))): L([p, r], 13, 151 + i)
     q = [(cx - a, zt), (cx - b, zb), (cx + b, zb), (cx + a, zt)]; c.fill(v.px(q), CARD); water(c, v, T, lambda k: cx - lerp(b, a, k) + .02, lambda k: cx + lerp(b, a, k) - .02, zb, zt, cl(cup), 9)
     for i, (p, r) in enumerate(zip(q, q[1:])): L([p, r], 14, 160 + i)
-    if labels > 0: say(c, T, 'LOAN', cx, (zt + zb) / 2 - .02, .18, cl(labels * 2), y=-.02); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .25, cl(labels * 2 - 1), y=-.02)
+    if labels > 0: say(c, T, 'LOAN', cx - .055, (zt + zb) / 2 - .03, .155, cl(labels * 2), y=-.02); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .25, cl(labels * 2 - 1), y=-.02)
 def company(c, T, flow=None, k=1., cup=0., tank=0., fall=0., labels=0., stamp=None, people=True):
     """everything behind the wall, T moves it. flow = how far the stream has come (None = all the way, 0 = dry), k = its swell"""
     B.draw(c, [B.item('xr_house', pos=corner(T), w=.9, dim=.85, seed=3)], w=11, key='house'); wet = FLOW.L if flow is None else flow; wet > .1 and FLOW.draw(c, SEC(T, -.02, (1.5, 2.)), T, flow, k=k, w=8); cellar(c, T, cup, tank, fall, labels)
@@ -183,11 +183,15 @@ def sharks(c, T):
 # ================================================================ 5  is this asset bankable? can it spit out enough cash to make these debt repayments?
 @scene(C9, C10)
 def bankable(c, T):
-    fl = keys(T, (C9, IN3 - .5), (at('can', after=37.), IN4 - 1.4), (SPIT - .05, SPOUT)); fl = min(FLOW.L, fl + max(0., (T - SPIT) * 4)) if T > SPIT - .05 else fl; q = cl((T - SPIT - .18) / .7); cup = q - sum(.62 * ease((T - s) / .16) * (1 - ease((T - s - .16) / .28)) for s in SIPS)
+    fl = keys(T, (C9, 0.), (SPIT - 1.25, 0.), (SPIT - 1.24, IN3 - .4)); fl = IN3 - .4 + (SPOUT + .1 - IN3 + .4) * cl((T - SPIT + 1.24) / 1.22) if T > SPIT - 1.24 else 0.; fl = min(FLOW.L, fl + max(0., (T - SPIT) * 5)); q = cl((T - SPIT - .14) / .62); cup = q - sum(.52 * ease((T - s) / .16) * (1 - ease((T - s - .16) / .28)) for s in SIPS)
     with X.inside(c), W.on(c):
-        company(c, T, flow=fl, cup=cup, tank=.92 * cl((T - SPIT - 1.1) / 1.9), fall=cl((T - SPIT - .85) / .3), labels=cl((T - SPIT - .1) / 1.3))
-        if T > SPIT + .55:                                                    # the bank helps itself, a cup at a time, through a straw
-            o = LAMP.pose(T); a = o['mid'] + o['axis'] * .1; e = SEC(T, -.04).P([(CUP[0] + .17, CUP[4] + .10)])[0]; m = (a + e) / 2 + np.array((.55, -1.2, .9)); u = np.linspace(0, ease((T - SPIT - .55) / .45), 40)[:, None]; at_ = lambda u: (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u * u * e; c.path(at_(u), WH, 30, seed=171); c.path(at_(u), CARD, 17, seed=171)
+        company(c, T, flow=fl, cup=cup, tank=.92 * cl((T - SPIT - 1.0) / 1.9), fall=cl((T - SPIT - .76) / .3), labels=.5 * cl((T - C9 - .12) / .35) + .5 * cl((T - C9 - .62) / .42)); v = SEC(T, -.05)
+        for i in range(9):                                                    # it spits: drops over the rim
+            t = T - SPIT - .10 - .03 * (i % 4); g = np.random.default_rng(40 + i).random(3); P = lambda t: (CUP[0] + (.10 + .20 * g[0]) * (1 if i % 2 else -1) + (.35 + .75 * g[1]) * (1 if i % 2 else -1) * t, CUP[3] + .02 + (1.5 + 1.1 * g[2]) * t - 3.6 * t * t)
+            if 0 < t < .75 and P(t)[1] > -1.9: c.pen(v.px([P(max(0, t - .045)), P(t)]), GRN, (24 - 12 * t) * v.k, seed=180 + i, wob=.1)
+        u_ = ease((T - DIP - .10) / .42)
+        if u_ > 0:                                                            # the bank helps itself, a cup at a time, through a straw. First there is nothing in it
+            o = LAMP.pose(T); a = o['mid'] + o['axis'] * .1; e = SEC(T, -.04).P([(CUP[0] + .215, CUP[4] + .13)])[0]; m = (a + e) / 2 + np.array((.62, -1.2, .95)); u = np.linspace(0, u_, 40)[:, None]; at_ = lambda u: (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u * u * e; c.path(at_(u), WH, 30, seed=171); c.path(at_(u), CARD, 17, seed=171)
             for s in SIPS:
                 g = (T - s - .04) / .40
                 if 0 < g < 1.35: c.path(at_(np.linspace(cl(1 - g), cl(1 - max(0, g - .35)), 14)[:, None]), GRN, 20, seed=172)
@@ -198,9 +202,9 @@ def only_a_wall(c, T):
     for t, z in zip(TOKS, (5.3, 5.3, 4.5)):
         u = T - t - .05
         if 0 < u < .75:
-            with X.in_light(c): X.joints(c, W, 3.9, z, .2 + 4.2 * (1 - math.exp(-3.2 * u)), band=.9, a=1 - ease(u / .75), zlim=(-2., 8.4))
+            with X.in_light(c): X.joints(c, W, 3.9, z, .2 + 4.4 * (1 - math.exp(-3.2 * u)), band=1.0, a=1 - ease(u / .75), zlim=(-2., 7.6), w=11.)
     g = ease((T - GIVEUP - .22) / .35)
-    if g > 0: X.joints(c, W, 3.2, 4.6, 0.6, band=3.4, a=.9 * g, col=GRN, w=7., zlim=(-1., 8.))
+    if g > 0: X.joints(c, W, 3.2, 3.6, 0.6, band=3.3, a=g * (.86 + .14 * math.sin(T * 9)), col=GRN, w=8., zlim=(-1., 6.6))
     lampset(c, T)
 # ================================================================ 7  revenue, a trading history, super paid, tax paid: that is a prime candidate
 ROOMS = tuple((a, b) for a, b in ((FL4[3], ROOF), (FL4[2], FL4[3] - H_), (FL4[1], FL4[2] - H_), (FL4[0], FL4[1] - H_)))
@@ -214,21 +218,23 @@ def present(c, T):
         for i, ((a, b), (s, t)) in enumerate(zip(ROOMS, WORDS)):
             z = (a + b) / 2; t2 = (0, 0, PAID3, PAID)[i]
             if len(s) == 1: say(c, T, s[0], 1.62, z, (.50, .46)[i], cl((T - t) / .30))
-            else: say(c, T, s[0] + ' ', 1.14, z + .225, .335, cl((T - t) / .25)); say(c, T, s[1], 1.14, z - .225, .335, cl((T - t2) / .22))
+            else: say(c, T, s[0] + ' ', 1.14, z + .245, .32, cl((T - t) / .25)); say(c, T, s[1], 1.14, z - .185, .32, cl((T - t2) / .22))
     for i, ((a, b), (s, t)) in enumerate(zip(ROOMS, WORDS)):                  # and a tick for each, on the dark side of the wall
         t1 = t + .42 if len(s) == 1 else (PAID3, PAID)[i - 2] + .24
         if T > t1: q = SEC(T, 0.).px([(-.44, (a + b) / 2)])[0]; c.pen([q + (-66, 6), q + (-20, 60), q + (84, -76)], GRN, 27, cl((T - t1) / .2), seed=400 + i)
     lampset(c, T); notes(c, T)
 def notes(c, T):
-    """yeah, how much money you want? The light turns into money"""
-    t0 = HOWM - .10
+    """yeah, how much money you want? The light turns into money: an even fan of notes, every one readable"""
+    t0 = HOWM - .16
     if T < t0: return
-    g = np.random.default_rng(5); b = LAMP.beam(T); ca, cb = b.a, b.b
-    for i in range(52):
-        t = T - t0 - i * .024; r = g.random(8)
+    b = LAMP.beam(T); mid = (b.a + b.b) / 2; o = []
+    for i in range(44):
+        t = T - t0 - i * .026; r = np.random.default_rng(700 + i).random(6)
         if t < 0: continue
-        d = b.d + (r[0] - .5) * 1.7 * b.half; p0 = ca + (cb - ca) * (.15 + .7 * (.5 + (r[0] - .5) * -.8)); v0 = 2300 + 1100 * r[2]; dist = v0 * (1 - math.exp(-t * 1.3)) / 1.3; p = p0 + np.array((math.cos(d), math.sin(d))) * dist + np.array((60 * math.sin(3 * t + 6 * r[3]), 300 * t * t)); th = 6.3 * r[4] + (r[5] - .5) * 6 * t; fl = math.cos(5.5 * t * (.6 + r[6]) + 6 * r[7]); h, w = 66, 126; ux = np.array((math.cos(th), math.sin(th))); uy = np.array((-math.sin(th), math.cos(th))) * (.25 + .75 * abs(fl)); s_ = min(1., .35 + t * 2.4) * (.8 + .5 * r[2]); q = [p + ux * a * w * s_ + uy * e * h * s_ for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        c.fill(q, mix(CARD, GRN, .50 + .25 * fl)); [c.pen([q[j], q[(j + 1) % 4]], GRN, 9, seed=i + j, wob=.4) for j in range(4)]; c.pen([p + ux * 27 * math.cos(a) * s_ + uy * 27 * math.sin(a) * s_ for a in np.linspace(0, 2 * pi, 12)], GRN, 7, seed=i, wob=.3)
+        f = ((i * .6180339887) % 1. - .5) * 1.8; d = b.d + f * b.half; p0 = mid + (b.b - b.a) * f * .30; v0 = 2500 + 900 * r[2]; dist = v0 * (1 - math.exp(-t * 1.15)) / 1.15; p = p0 + np.array((math.cos(d), math.sin(d))) * dist + np.array((46 * math.sin(3 * t + 6 * r[3]), 240 * t * t)); o.append((dist, i, t, r, p, d))
+    for dist, i, t, r, p, d in sorted(o, key=lambda q: q[0]):
+        th = d + (r[0] - .5) * 1.6 + (r[5] - .5) * 3.4 * t; tip = math.cos((4 + 3 * r[1]) * t + 6 * r[4]); s_ = min(1., .30 + t * 1.9) * (1.05 + .35 * r[2]); h, w = 70 * s_, 134 * s_; ux = np.array((math.cos(th), math.sin(th))); uy = np.array((-math.sin(th), math.cos(th))) * (.30 + .70 * abs(tip)); q = [p + ux * a * w + uy * e * h for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        c.fill(q, mix(CARD, GRN, .46 + .20 * tip)); c.pen(q + q[:1], GRN, 9, seed=i, wob=.4); c.pen([p + ux * .42 * h * math.cos(a) + uy * .42 * h * math.sin(a) for a in np.linspace(0, 2 * pi, 12)], mix(GRN, WH, .35), 8, seed=i, wob=.3)
 # ================================================================ 8  fund the asset, not you
 @scene(C13, LAST)
 def fund_the_asset(c, T): look_in(c, T, labels=1.); lampset(c, T)
