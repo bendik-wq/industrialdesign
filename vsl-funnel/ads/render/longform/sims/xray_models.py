@@ -28,12 +28,12 @@ def rod(): lathe('rod', [(.075, 0), (.075, 1.)], 14, crease=60); export('xr_rod'
 def joint(): lathe('joint', [(.19, -.12), (.19, .12)], 20, rot=(math.pi / 2, 0, 0), crease=60); lathe('pin', [(.06, -.14), (.06, .14)], 12, rot=(math.pi / 2, 0, 0), crease=60); export('xr_joint')
 @m_
 def clamp(): box('jaw', (.95, .5, .16), (0, 0, .08)); box('leg', (.16, .5, .9), (.42, 0, -.37)); box('foot', (.42, .3, .14), (.24, 0, -.78)); lathe('post', [(.15, .16), (.15, .62)], 16, crease=60); export('xr_clamp')
-D_, FLOORS, FL, RF, BA = 1.25, (0., 1.6, 3.3, 5.2), .36, 7.5, -2.3            # depth of the rooms, tops of the hollow floors, their thickness, the roof, the cellar's floor
+D_, FLOORS, FL, RF, BA = 1.15, (0., 1.3, 2.65, 4.1), .34, 5.6, -2.1            # depth of the rooms, tops of the hollow floors, their thickness, the roof, the cellar's floor
 @m_
 def house():
     """the clinic cut open where its real blocks begin: outer wall x 0 to .36, four rooms, a cellar"""
     s = lambda n, x0, x1, z0, z1, y1=D_, y0=0., **k: box(n, (x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), **k)
-    s('outer', 0, .36, BA - .3, 9.6)
+    s('outer', 0, .36, BA - .3, 7.6)
     for i, z in enumerate(FLOORS + (RF + FL,)): s(f'floor{i}', .38, 7., z - FL, z)
     s('base', .38, 7., BA - .3, BA); sheet('back', [(.38, D_ - .02, BA), (7., D_ - .02, BA), (7., D_ - .02, RF), (.38, D_ - .02, RF)], k=.6); export('xr_house')
 if __name__ == '__main__':

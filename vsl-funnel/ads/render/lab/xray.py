@@ -153,7 +153,7 @@ class Lamp:
         if s._sw is None:
             hz = 60; ts = np.arange(len(s.t.X) * hz // Track.HZ) / hz; N = np.array([s.nail(s.pose(t))[[0, 2]] for t in ts]); s._sw = pendulum(N, L=.9, damp=2.4, hz=hz, lim=.5, feel=.55)
         u = min(max(T * 60, 0), len(s._sw) - 1.001); i = int(u); return s._sw[i] * (1 - u + i) + s._sw[i + 1] * (u - i)
-    def nail(s, o): return o['neck'] if o['elbow'] is None else o['elbow'] + (o['neck'] - o['elbow']) * .74
+    def nail(s, o): return o['neck'] if o['elbow'] is None else o['elbow'] + (o['neck'] - o['elbow']) * .84
     def draw(s, c, w=14, p=1.):
         """inside `with W.on(c):`"""
         import blend_ink as B; T = c.T; o = s.pose(T); m = s.matrix(o)[None]; k = o['k']; col = np.array(s.col(T), float); I = []; lit = tuple(np.float32(CARD) * (1 - k) + np.float32(col) * k * 1.22)
@@ -162,16 +162,17 @@ class Lamp:
         if isinstance(s.base, str): I += [rod(o['elbow'], o['neck'], 1.1, 13), J(o['neck'], 1.15, 19)]
         elif s.base is not None: b = np.asarray(s.base, float); I += [rod(b, o['elbow'], 1.25, 11), rod(o['elbow'], o['neck'], 1.1, 13), J(o['elbow'], 1.25, 17), J(o['neck'], 1.15, 19), B.item('xr_clamp', at=np.c_[np.eye(3), b - (0, 0, .62)][None], p=p, seed=23)]
         us = o['tip'] < -.95; s.sign and us and s.plate(c, T, o, w)              # when it looks at us its name hangs behind it
+        if us: B.draw(c, I[2:], w=w, key=('arm', s.seed, round(T * 960)), tol=.05); I = I[:2]      # and its arm too
         S = B.draw(c, I, w=w, key=('lamp', s.seed, round(T * 960)), lamps=[(o['mid'] + o['axis'] * -.35 * s.size, 1.5 * s.size, tuple(col), 1.5 * k)] if k > .02 else (), tol=.05)
         if s.base is None: 
-            a = c.px(o['neck'])[0]; top = np.array((a[0] * .94 + 60, 560.)); n = 14                 # a cord that comes out of the dark
-            if a[1] > 640: [c.pen([a + (top - a) * (j / n) + (16 * math.sin(math.pi * j / n), 0), a + (top - a) * ((j + 1.15) / n) + (16 * math.sin(math.pi * (j + 1) / n), 0)], mix((22, 20, 19), WH, p * (1 - j / n) ** .8), w * .75, seed=31 + s.seed + j, wob=.2) for j in range(n)]
+            a = c.px(o['neck'])[0]; top = np.array((a[0] * .94 + 60, 690.)); n = 14                 # a cord that comes out of the dark
+            if a[1] > 760: [c.pen([a + (top - a) * (j / n) + (16 * math.sin(math.pi * j / n), 0), a + (top - a) * ((j + 1.15) / n) + (16 * math.sin(math.pi * (j + 1) / n), 0)], mix((22, 20, 19), WH, p * (1 - j / n) ** .8), w * .75, seed=31 + s.seed + j, wob=.2) for j in range(n)]
         if s.sign and not us: s.plate(c, T, o, w)
         return S
     def plate(s, c, T, o, w):
         """its name on a small board that hangs from the arm: always upright, always a beat behind"""
-        a = s.swing(T); n = s.nail(o); ca, sa = math.cos(a), math.sin(a); X = np.array((ca, 0, sa)); Z = np.array((-sa, 0, ca)); f = lambda x, z: n + X * x + Z * z; hw, hh, dr = 1.02, .42, .42
-        for x in (-.62, .62): c.path([f(x * .55, .02), f(x, -dr)], WH, w * .6, seed=41)
+        a = s.swing(T); n = s.nail(o); ca, sa = math.cos(a), math.sin(a); X = np.array((ca, 0, sa)); Z = np.array((-sa, 0, ca)); f = lambda x, z: n + X * x + Z * z; hw, hh, dr = .90, .37, .40
+        for x in (-.55, .55): c.path([f(x * .55, .02), f(x, -dr)], WH, w * .6, seed=41)
         q = [f(-hw, -dr), f(hw, -dr), f(hw, -dr - 2 * hh), f(-hw, -dr - 2 * hh)]; P = c.px(q); c.fill(P, CARD); [c.path([q[i], q[(i + 1) % 4]], WH, w * .95, seed=43 + i) for i in range(4)]; m = P.mean(0); c.words(s.sign, [m + (v - m) * .84 for v in P], 1, WH, fit=True)
 class Section:
     """a flat cut through the building: (x, z) in units from its corner -> the real place. It is also the `view` that game_ink.figure() wants"""

@@ -1,86 +1,96 @@
 """fund_asset: "The bank does not care about you"
-A lamp called BANK is clamped to the real fence post. Its light is the only daylight in the alley. On him it shows a man in an alley, on the real blocks of his clinic it shows a whole company at work and one green stream that pays the staff,
-the tax and the bank and still leaves something. The tower in the wall reads like an income statement, from top to bottom. Technique: ../lab/xray.py. Place: ../longform/sims/xray_alley.py. Models: ../longform/sims/xray_models.py"""
+A lamp called BANK is clamped to the real fence post, and its light is the only daylight in the alley. On him it finds a man in an alley. On the real blocks of his clinic it finds a whole company at work, and one green stream that
+pays the staff, the tax and the bank and still leaves something: the tower in the wall reads like an income statement from top to bottom. Without a word of explanation the lamp sees only a wall.
+Technique: ../lab/xray.py (xray.md). The place: ../longform/sims/xray_alley.py. The models: ../longform/sims/xray_models.py"""
 import math, os, sys
 from vert import *
 from motion import *
 from vert import at, end                                                     # reel second he says something (motion has its own at)
-import motion as M, world, xray as X, blend_ink as B, game_ink as G
+import vert as Vt, motion as M, world, xray as X, blend_ink as B, game_ink as G
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../longform/sims'); import xray_alley as A
-W = world.get(); X.install(); END = R['len']; pi = math.pi; EDGES = [q[0] / F for q in R['seg']] + [END]
+W = world.get(); X.install(); pi = math.pi; END = R['len']; LAST = END + 1; EDGES = [q[0] / F for q in R['seg']] + [END]
 def cut(t): return min(EDGES, key=lambda q: abs(q - t)) - .0205               # the cut in his footage nearest to second t, half a frame early
-C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13 = map(cut, (8.38, 11.05, 18.31, 26.32, 28.11, 31.95, 32.78, 33.70, 35.37, 41.96, 48.42, 53.72, 59.85)); LAST = END + 1
-# ---------------------------------------------------------------- framings: from which source pixel on, at what size. The place stands still over jump cuts, only he jumps
-def md(t): return float(R['md'][min(R['n'] - 1, max(0, int(round(t * F))))])
-FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), face=(S0, None))      # A him on the left, his wall on the right. B when he leans on the fence. C over his shoulder at the wall. D the wall alone
-NOT1, NOT2 = at('not', after=17.) - .06, at('not', after=60.) - .10; KNOW = at('because', after=46.) - .02
-PLAN = [(0., 'A'), (C1, 'face'), (C2, 'B'), (NOT1, 'D'), (C3, 'A'), (C4, 'face'), (C5, 'A'), (C8, 'face'), (C9, 'C'), (C10, 'A'), (KNOW, 'face'), (C11, 'A'), (C13, 'C')]
-for (t0, n_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]):
-    for e in [t0] + [e - .0205 for e in EDGES if t0 + .1 < e < t1 - .1]: s_, l_ = FR[n_]; cam(max(0., e), s_, .5 if l_ is None else (md(e + .06) - l_) * s_ / 2160, 0)
-import vert as Vt; _view = Vt.view
+C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13 = map(cut, (8.38, 11.05, 18.31, 26.32, 28.11, 31.95, 32.78, 33.70, 35.37, 41.96, 48.42, 53.72, 59.85))
+# ================================================================ the words everything hangs on
+CASH, PROF, MULTI = at('cash'), at('profitable,'), at('multi-million'); BNK, TOUCH = at('bank', after=11.), at('against') + .32
+NOT1, YOU1 = at('not', after=17.) - .11, at('you.', after=17.); LEND = [at('bank,', after=19.), at('investor,'), at('capital'), at('financier')]; STARE = at('fund', after=25.) - .28; FACE2 = 26.08
+SHARK, FUND, GONE, COMP = at('shark', after=28.), at('funding'), at('not', after=32.), at('company.', after=33.)
+SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]; TOKS = (at('getting') + .02, at('getting') + .42, at('getting', after=44.5) + .1); GIVEUP = at('from', after=46.) - .02; KNOW = at('because', after=46.) - .03
+PAID3, PAID = at('paid,', after=53.), at('paid.', after=54.); WORDS = (('REVENUE',), at('revenue')), (('HISTORY',), at('trading')), (('SUPER', 'PAID'), at('super')), (('TAX', 'PAID'), at('tax')); YEAH, HOWM = at('yeah,'), at('how', after=58.)
+NOT2, YOU2 = at('not', after=60.) - .10, at('you.', after=61.)
+# ================================================================ framings: (second, size, source pixel at the left edge of the frame). The frame belongs to the place, only he moves in it
+FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall
+_f = lambda n, t: [(t, *FR[n])]
+PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(C1, S0, 1690.), (C2, 1.83, 1725.)]), (C2, _f('B', C2)), (NOT1, _f('D', NOT1)), (C3, _f('A', C3)), (FACE2, [(FACE2, S0, 1975.), (C5, 1.83, 2010.)]), (C5, _f('A', C5)), (C6, _f('E', C6)),
+        (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (C13, _f('C', C13))]
+FACE = [(C1, C2), (FACE2, C5), (C8, C9), (KNOW, C11)]                         # his face alone, in daylight
 def framing(T):
-    T = round(T * F) / F + 1e-6; return next(n_ for t, n_ in PLAN[::-1] if T >= t)
-def fixed_view(T):
-    """on the wall the frame belongs to the place, not to his head"""
-    s_, l_ = FR[framing(T)]
-    return _view(T) if l_ is None else np.array([[s_, 0, -l_ * s_], [0, s_, 3840 - 2160 * s_], [0, 0, 1.]])
-Vt.view = Vt.viewr = M.VIEW = M.VIEWR = fixed_view
-FACE = [(t, u) for (t, n_), u in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]) if n_ == 'face']      # his face alone, in daylight
-def ref(n, x, y): """canvas point of framing n -> the same spot of the place on the canvas of framing A (the lamp's track is written in those)"""; s_, l_ = FR[n]; return dict(x=(x / s_ + l_ - 1440) * .9, y=(y - 3840 + 2160 * s_) / s_ * .9 + 1896)
-DUSK = .74
-def light_(T): T = round(T * F) / F + 1e-4; return 0. if any(a <= T < b for a, b in FACE) else DUSK
-M.lit = light_
+    T = round(T * F) / F + 1e-6; K_ = next(k for t, k in PLAN[::-1] if T >= t)
+    if T <= K_[0][0] or len(K_) == 1: return K_[0][1:]
+    for (a, s0, l0), (b, s1, l1) in zip(K_, K_[1:]):
+        if T < b: e = ease((T - a) / (b - a)); return s0 * (s1 / s0) ** e, l0 + (l1 - l0) * e
+    return K_[-1][1:]
+def fixed_view(T): s_, l_ = framing(T); return np.array([[s_, 0, -l_ * s_], [0, s_, 3840 - 2160 * s_], [0, 0, 1.]])
+Vt.view = Vt.viewr = M.VIEW = M.VIEWR = fixed_view; Vt.camera = lambda T: (framing(T)[0], .5); cam(0, .9)
+isC = lambda T: framing(T)[0] > 1.5
+def ref(n, x, y): """canvas point of framing n -> the same spot of the place in framing A (the lamp's track is written in those)"""; s_, l_ = FR[n]; return dict(x=(x / s_ + l_ - 1440) * .9, y=(y - 3840 + 2160 * s_) / s_ * .9 + 1896)
+DUSK = .74; M.lit = lambda T: 0. if any(a <= round(T * F) / F + 1e-4 < b for a, b in FACE) else DUSK
 def scene(t0, t1):
     """drawn from cut to cut: nothing before it, nothing after it"""
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(max(0., t0 - .45) if t0 > .1 else 0., t1, dim=DUSK)(h); return f
     return d
-for (t0, n_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): n_ != 'face' and CAPY.append((t0, t1, 430. if n_ in 'AB' else 3080.))
-# ---------------------------------------------------------------- the place
-CORNER = np.array((A.WALL, A.JAMB0, 2.8)); SEC = X.Section(W, CORNER)       # the cut through the building: where the real blocks begin beside the real doorway. x = 0 is the outer face of the real wall
+for (t0, k_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): (t0, t1) not in FACE and CAPY.append((t0, t1, 570. if k_[0][1] < 1.5 else 3090.))
+MUTE.append((WORDS[0][1] - .5, PAID + .55))                                   # the wall says it word for word
+# ================================================================ the place
+Z0 = dict(C=2.8, A=2.2)                                                       # how high the tower stands in the wall, over his shoulder and beside him
+def corner(T): return np.array((A.WALL, A.JAMB0, Z0['C' if isC(T) else 'A']))  # the cut through the building: where the real blocks begin beside the real doorway. x = 0 is the outer face of the real wall
+def SEC(T, y=0., near=(1.5, 1.)): return X.Section(W, corner(T))(T, y, near)
 POST = (-2.62, 5.25, 4.0)
-def edge(T): return W.canvas(T, np.array([CORNER + (0, 0, -5), CORNER + (0, 0, 14)]))[0]
+def edge(T): o = np.array((A.WALL, A.JAMB0, 2.)); return W.canvas(T, np.array([o + (0, 0, -5), o + (0, 0, 14)]))[0]
 X.GLASS = lambda T: (lambda e: [tuple(e[0]), tuple(e[1] + (e[1] - e[0]) * .6), (9000, -3000), (9000, 9000)])(edge(T))
-# ---------------------------------------------------------------- the lamp and what it does
-WALLY = dict(a=.62, f=.60, x=500, y=1000, tip=-.28, D=5.5); HIM = dict(a=1.5, f=.42, x=600, y=960, tip=-.45, D=5.5); LIMP = dict(a=1.95, x=330, y=1010, tip=-.1, D=5.5, f=.5)
-CWALL = dict(ref('C', 190, 480), a=.72, f=.64, tip=-.30, D=11.); BNK = at('bank', after=11.); TOUCH = at('against') + .32
-def front(n, x, y, D): return dict(ref(n, x, y), a=1.35, tip=-1.38, D=D, f=.5)
-K = [(.0, WALLY),
-     (.62, HIM), (1.55, dict(a=1.40, y=1050, x=640)), (2.3, dict(a=1.58, y=1010)), (2.95, dict(y=900, a=1.52)), (3.30, WALLY), (4.95, dict(x=560, y=1060, a=.70)), (at('cash'), dict(a=.40)), (at('flowing,'), dict(a=.98), dict(a=(.55, .9))), (at('multi-million'), dict(x=430, y=980, a=.60, f=.68)),
-     (C2, dict(a=.9, x=300, y=1050, tip=-.5, D=5.5, f=.55, k=1.), 'cut'), (BNK, dict(tip=-1.05, a=1.0)), (at('lends') + .1, dict(a=.5, tip=-.28, x=240)), (at('against'), dict(x=940, y=1300, D=4.3, a=.55, f=.66), dict(x=(2.1, .7), y=(1.9, .8), D=(1.9, .8))),
-     (at('asset', after=14.), dict(y=1200, a=.35)), (at('in', after=16.), dict(y=1700, x=860, a=.95), dict(all=(.75, .9))), (17.35, dict(a=1.25)),
-     (NOT1, dict(front('D', 620, 900, 9.), a=.9, tip=-.75, k=1.), 'cut'), (NOT1 + .001, front('D', 1080, 1330, 9.), dict(all=(2.6, .75))),
-     (C3, dict(WALLY, k=0.), 'cut'), (at('bank,', after=19.), dict(k=1.)), (at('you,', after=25.) - .22, HIM),
-     (C5, dict(HIM, k=0., x=-900), 'cut'), (at('company.', after=33.) - .55, dict(WALLY, k=1.)),
-     (C9, dict(CWALL, k=1.), 'cut'), (at('bankable?') - .1, dict(ref('C', 230, 580), a=.95)), (at('AKA'), CWALL), (at('spit') - .5, dict(a=.86)),
-     (C10, WALLY, 'cut'), (43.0, dict(x=760, y=1300, D=4.6)), (43.45, dict(x=830)), (43.6, dict(x=740)), (43.85, dict(x=830)), (44.0, dict(x=700, a=.9, y=1500)), (44.8, dict(a=1.35, x=600, y=1200)), (45.3, dict(a=.5, x=640, y=1100)), (at('banks,') - .1, dict(LIMP, a=1.2)), (at('banks,') + .05, dict(k=0.)),
-     (C11, dict(LIMP, k=0.), 'cut'), (at('coming', after=49.), dict(a=1.7, y=960)), (at('trading') + .2, dict(a=1.25)), (at('super') + .2, dict(a=.85, x=400, y=960)), (at('super') + .5, dict(k=.35)), (at('paid.', after=54.) + .15, dict(WALLY, k=1.)), (at('prime'), dict(x=600, y=1080, a=.70, D=5.2)),
-     (at('yeah,') - .1, dict(a=1.0, y=1180)), (at('yeah,') + .22, dict(a=.45, y=980)),
-     (C13, dict(CWALL, k=1.), 'cut'), (NOT2, front('C', 1080, 1330, 6.8), dict(all=(2.0, .8))), (END - .10, CWALL)]
-HOW = dict(x=(1.2, .75), y=(1.2, .75), a=(1.9, .6), f=(1.9, .8), tip=(1.6, .8), k=(6., 1.), D=(1.2, .8))
+# ================================================================ the lamp and what it does
+def pose(n, x, y, a, f=.60, tip=-.28, D=5.5, **k): return dict(ref(n, x, y), a=a, f=f, tip=tip, D=D, **k)
+A1, HIM = pose('A', 500, 1070, .62), pose('A', 600, 1030, 1.5, .42, -.45); E1 = pose('E', 330, 900, .62); LIMP = pose('E', 250, 860, 2.0, .5, -.1); CW = pose('C', 190, 480, .72, .64, -.30, 11.)
+def front(n, x, y, D): return pose(n, x, y, 1.35, .5, -1.38, D)
+def nod(t, a, d=.17, n=2, lo=.22, how=(3.4, .55)): return [(t + i * d, dict(a=a + (lo if i % 2 == 0 else -lo * .6)), dict(a=how)) for i in range(2 * n)] + [(t + 2 * n * d, dict(a=a))]
+QUICK = dict(all=(2.4, .75))
+K = [(0., A1),
+     (.62, HIM), (1.45, dict(y=1120, a=1.42)), *nod(2.05, 1.5, .16, 2, .24), (2.86, dict(y=1000)), (3.22, E1), (4.90, dict(pose('E', 400, 960, .70))), (CASH - .12, dict(a=.34)), (CASH + .15, dict(a=1.02), dict(a=(.42, .95))), (MULTI, dict(E1, f=.68)),
+     (C2, pose('B', 180, 1250, .9, .55, -.5, k=1.), 'cut'), (BNK, dict(tip=-1.02, a=1.0)), (at('lends') + .1, dict(a=.5, tip=-.28)), (at('against') - .02, pose('B', 720, 1480, .55, .66, -.28, 4.3), dict(x=(2.1, .66), y=(1.9, .8), D=(1.9, .8))),
+     (at('asset', after=14.), dict(a=.34, y=ref('B', 0, 1390)['y'])), (at('in', after=16.), pose('B', 700, 1760, .92, .60, -.28, 4.3), dict(all=(.75, .9))), (17.25, dict(a=1.25)),
+     (NOT1, dict(front('D', 560, 980, 9.), a=.9, tip=-.72, k=1.), 'cut'), (NOT1 + .001, front('D', 1080, 1330, 9.), dict(all=(2.8, .75))),
+     (C3, dict(A1, k=0.), 'cut'), (LEND[0], dict(k=1.)), (LEND[3] + .55, dict(x=540)), (at("you're", after=23.5) - .05, dict(a=1.25), QUICK), (at('asking') - .1, dict(a=.62)), (STARE, HIM, QUICK),
+     (C5, dict(HIM, k=0., x=-900.), 'cut'), (C6, dict(LIMP, k=0., x=-500.), 'cut'), (GONE + .25, E1), (COMP - .16, dict(k=1.)),
+     (C9, dict(CW, k=1.), 'cut'), (at('bankable?') - .1, pose('C', 230, 580, .95, .64, -.30, 11.)), (at('AKA'), CW), (SPIT - .5, dict(a=.86)),
+     (C10, dict(E1, a=.75), 'cut'), (C10 + .05, dict(a=.62)), (TOKS[0] - .45, pose('E', 560, 1090, .58, .60, -.28, 4.7)), (TOKS[0], dict(x=ref('E', 690, 0)['x']), dict(x=(3., .6))), (TOKS[0] + .14, dict(x=ref('E', 580, 0)['x']), QUICK), (TOKS[1], dict(x=ref('E', 690, 0)['x']), dict(x=(3., .6))), (TOKS[1] + .14, dict(x=ref('E', 560, 0)['x'])),
+     (at('why', after=44.) - .1, pose('E', 440, 960, 1.35, .45, -.40)), (TOKS[2] - .30, pose('E', 580, 1240, .75, .60, -.28, 4.7)), (TOKS[2], dict(x=ref('E', 700, 0)['x']), dict(x=(3., .6))), (TOKS[2] + .14, dict(x=ref('E', 580, 0)['x'])), (at('financing'), dict(a=.45)), (at('want', after=45.8), dict(a=.95)), (GIVEUP - .05, LIMP), (GIVEUP + .10, dict(k=0.)),
+     (C11, dict(LIMP, k=0.), 'cut'), (WORDS[0][1] + .45, dict(a=1.7)), (WORDS[1][1] + .35, dict(a=1.2)), (WORDS[2][1] + .1, dict(a=.82)), (WORDS[2][1] + .4, dict(k=.35)), (PAID + .22, dict(E1, a=.40, k=1.)), (at('That', after=55.) - .1, dict(a=.95), dict(a=(.6, .95))), (at('prime') + .1, pose('E', 430, 1000, .66, .62)),
+     (at('lender') - .1, dict(a=1.30)), (at('be', after=58.) - .05, dict(a=.62)), *nod(YEAH - .06, .62, .15, 2, .26), (HOWM, dict(a=.58)),
+     (C13, dict(CW, k=1.), 'cut'), (NOT2, front('C', 1080, 1330, 6.8), dict(all=(2.2, .8))), (END - .10, CW)]
+HOW = dict(x=(1.3, .74), y=(1.3, .74), a=(1.9, .62), f=(1.9, .8), tip=(1.7, .8), k=(6., 1.), D=(1.3, .8))
 def verdict(T):
     """the colour of its light: white while it looks, red = no, green = yes"""
-    for a, b in ((NOT1 + .24, C3), (NOT2 + .32, END - .1)):
+    for a, b in ((YOU1 - .02, C3), (YOU2 - .04, END - .1)):
         if a <= T < b: return mix(WH, RED, ease((T - a) / .10))
-    if C9 <= T < C10: return mix(WH, GRN, .85 * ease((T - at('make')) / 1.4))
-    if C12 <= T < C13: return mix(WH, GRN, ease((T - at('yeah,')) / .35))
+    if C9 <= T < C10: return mix(WH, GRN, .85 * ease((T - SIPS[0]) / 1.4))
+    if C12 <= T < C13: return mix(WH, GRN, ease((T - YEAH) / .35))
     if C13 <= T: return mix(GRN, WH, ease((T - NOT2 + .3) / .2))
     return WH
-LAMP = X.Lamp(W, X.Track(dict(WALLY, a=.80, x=440, k=1.), K, END, HOW), base=POST, size=1.15, sign='BANK', col=verdict)
-# three more who lend: they crane in from the same fence, each on its word. Later they are the sharks: four fins that circle in the dark, then stage lights on him
-SHARK, STAGE, GONE = at('shark', after=28.), at('funding') - .55, at('not', after=32.); FUN = [(300, 1020, .98), (820, 900, 1.38), (1360, 900, 1.76), (1880, 1020, 2.16)]
-def swim(i, T): """where fin i is while they circle over him"""; g = (T - C5) * 1.35 + i * pi / 2; return dict(x=1080 + 640 * math.cos(g), y=1330 + 250 * math.sin(g)), g
-def neck(t, x, y, a, D, m, size, base, sd, **k):
-    you = at('you,', after=25.) - .22 + .06 * sd; return X.Lamp(W, X.Track(dict(x=-800, y=y - 100, a=a - .5, tip=-.28, D=D, f=.32, k=0.), [(t - .30, dict(x=x, y=y, a=a)), (t + .12, dict(k=1.)), (you, dict(a=(1.15, 1.35, 1.5)[sd - 1], tip=-.5, f=.36))], END, dict(HOW, x=(1.5, .62))), base=base, model=m, size=size, seed=100 * sd, **k)
-CROWD = (neck(at('investor,'), 170, 1590, .40, 5.2, 'xr_lamp2', .70, 'left', 1, rim=1.30, neck=1.0), neck(at('capital'), 520, 1850, .16, 4.9, 'xr_lamp3', .80, 'left', 2, rim=.74, neck=1.48), neck(at('financier'), 560, 640, .46, 5.6, 'xr_lamp4', .72, 'left', 3, rim=1.02, neck=1.42))
+LAMP = X.Lamp(W, X.Track(dict(A1, a=.80, x=440, k=1.), K, END, HOW), base=POST, size=1.15, sign='BANK', col=verdict)
+# three more who lend: they reach in past him, each on its word
+def neck(t, x, y, a, D, m, size, sd, turn, **k): return X.Lamp(W, X.Track(dict(x=-800, y=y - 100, a=a - .5, tip=-.28, D=D, f=.32, k=0.), [(t - .30, dict(x=x, y=y, a=a)), (t + .12, dict(k=1.)), (LEND[3] + .60 + .05 * sd, dict(x=x + 45)), (STARE + .07 * sd, dict(a=turn, tip=-.5, f=.36), QUICK)], END, dict(HOW, x=(1.5, .62))), base='left', model=m, size=size, seed=100 * sd, **k)
+CROWD = (neck(LEND[1], 160, 1660, .38, 5.2, 'xr_lamp2', .70, 1, 1.15, rim=1.30, neck=1.0), neck(LEND[2], 500, 1900, .14, 4.9, 'xr_lamp3', .80, 2, 1.35, rim=.74, neck=1.48), neck(LEND[3], 360, 790, .40, 5.6, 'xr_lamp4', .72, 3, 1.5, rim=1.02, neck=1.42))
+# and later the sharks: four fins circle over him in the dark, then they turn out to be stage lights
+STAGE = FUND - .50; FUN = [(300, 1130, .98), (820, 1010, 1.38), (1360, 1010, 1.76), (1880, 1130, 2.16)]
+def swim(i, T): """where fin i is while they circle over him"""; g = (T - C5) * 1.35 + i * pi / 2; return dict(x=1080 + 640 * math.cos(g), y=1400 + 250 * math.sin(g)), g
 def star(i):
-    x, y, a = FUN[i]; n = int((C7 - C5 + 1.2) * 12); ks = [(C5 + j / 12., dict(zip('xy', (swim(i, C5 + j / 12. + .10)[0][q] for q in 'xy'))), dict(all=(3., 1.))) for j in range(1, int((STAGE - C5) * 12))]; s0 = swim(i, C5)[0]
-    return X.Lamp(W, X.Track(dict(s0, a=1.57, tip=-.35, D=6., f=.17, k=0.), ks + [(STAGE, dict(x=x, y=y, a=a), dict(all=(1.6, .8))), (STAGE + .38 + .09 * i, dict(k=1.)), (GONE + .02 + .08 * i, dict(k=0.)), (GONE + .12 + .08 * i, dict(y=-900))], END, dict(HOW, y=(.9, .9))), model=('xr_lamp4', 'xr_lamp3', 'xr_lamp2', 'xr_lamp4')[i], size=.78, seed=300 + 20 * i, rim=(1.02, .74, 1.30, 1.02)[i], neck=(1.42, 1.48, 1.0, 1.42)[i], col=lambda T: mix(WH, GRN, ease((T - at('entrepreneur,')) / .3)))
+    x, y, a = FUN[i]; ks = [(C5 + j / 12., swim(i, C5 + j / 12. + .10)[0], dict(all=(3., 1.))) for j in range(1, int((STAGE - C5) * 12))]
+    return X.Lamp(W, X.Track(dict(swim(i, C5)[0], a=1.57, tip=-.35, D=6., f=.17, k=0.), ks + [(STAGE, dict(x=x, y=y, a=a), dict(all=(1.6, .8))), (STAGE + .38 + .09 * i, dict(k=1.)), (C6, dict(x=ref('A', x, y)['x'] + (90 if i else -300)), 'cut'), (GONE + .02 + .08 * i, dict(k=0.)), (GONE + .12 + .08 * i, dict(y=-900))], END, dict(HOW, y=(.9, .9))),
+                  model=('xr_lamp4', 'xr_lamp3', 'xr_lamp2', 'xr_lamp4')[i], size=.78, seed=300 + 20 * i, rim=(1.02, .74, 1.30, 1.02)[i], neck=(1.42, 1.48, 1.0, 1.42)[i], col=lambda T: mix(WH, GRN, ease((T - at('entrepreneur,')) / .3)))
 STARS = [star(i) for i in range(4)]
-def beams(T):
-    if any(a <= T < b for a, b in FACE): return []
-    return [LAMP.beam(T)] + ([l.beam(T) for l in CROWD] if C3 <= T < C4 else [l.beam(T) for l in STARS] if C5 <= T < C8 else [])
-# the wall opens as a true circle round the spot where the light lands (y, z on the real wall), and closes when the light leaves: (from, how long it takes, y, z, until)
-OPENS = [(-9., .1, 3.4, 6., .78), (3.52, .85, 3.5, 6.4, C1), (TOUCH, .95, 3.9, 6.6, NOT1), (at('bank,', after=19.) + .10, .9, 3.5, 6.4, at('you,', after=25.) - .12), (at('company.', after=33.) - .20, .5, 3.5, 6.4, C8), (C9 - 1, .1, 3.4, 5., C10), (at('paid.', after=54.) + .25, .01, 3.5, 6.4, C13), (C13 - 1, .1, 3.4, 5., NOT2 + .12), (END - .02, .1, 3.4, 5., 99)]
+def beams(T): return [] if any(a <= T < b for a, b in FACE) else [LAMP.beam(T)] + [l.beam(T) for l in (CROWD if C3 <= T < C4 else STARS if C5 <= T < C8 else ())]
+# the wall opens as a true circle round the spot where the light lands (y, z on the real wall) and closes when the light leaves: (from, seconds, y, z, until)
+OPENS = [(-9., .1, 3.4, 6., .78), (3.46, .85, 3.5, 5.6, C1), (TOUCH, .95, 3.9, 6.2, NOT1), (LEND[0] + .10, .9, 3.5, 5.8, STARE + .10), (COMP - .12, .5, 3.5, 5.4, C8), (C9 - 1, .1, 3.4, 5., C10), (PAID + .30, .01, 3.5, 6., C13), (C13 - 1, .1, 3.4, 5., NOT2 + .12), (END - .02, .1, 3.4, 5., 99)]
 def opening(T):
     for a, d, y, z, b in OPENS:
         if a <= T < b + .18: return y, z, .1 + 11.5 * cl((T - a) / d) ** 1.7 if T < a + d else 99., 1 - ease((T - b) / .16)
@@ -88,81 +98,81 @@ def opening(T):
 def open_(T): y, z, r, k = opening(T); return None if r > 90 else [(-9, -9), (-8, -9), (-9, -8)] if r <= 0 else X.ring(W, T, y, z, r)
 X.BEAMS = beams; X.OPEN = open_; X.CLEAR = lambda T: opening(T)[3]
 def bricks(c, T):
-    """its rim: the real joints in chalk"""
+    """the rim of that circle: the real joints in chalk"""
     y, z, r, k = opening(T)
     if 0 < r < 90:
-        with X.in_light(c): X.joints(c, W, y, z, r, a=min(1., r) * (1 - ease((r - 6.5) / 5)), zlim=(-2., 9.6))
-# ---------------------------------------------------------------- the company in the wall
-ROUTE = [(3.2, 12.), (3.2, 5.02), (.18, 5.02), (.18, 3.12), (2.3, 3.12), (2.3, 1.42), (.18, 1.42), (.18, -.18), (1.08, -.18), (1.08, -1.02)]
-FLOW = X.Stream(ROUTE, [(0, .30), (9.8, .29), (14, .26), (17.5, .22), (20, .19), (22, .17)], r=.2); ln_ = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(ROUTE), axis=0).T))] - np.arange(len(ROUTE)) * .09; IN1, TURN1, IN2, TURN2, IN3, TURN3, IN4, SPOUT = ln_[1], ln_[2], ln_[3], ln_[4], ln_[5], ln_[6], ln_[7], ln_[8]
-V = lambda T, y=-.02, x=1.5, z=3.: SEC(T, y, (x, z))
-def man(c, T, x, z, h=1.4, seed=0, hair=0, y=.35, **k): return G.figure(c, SEC(T, y, (x, z)), G.stand(0, 0, **k), h, at=(x, z), hair=hair, seed=seed)
-def line(c, T, q, w=10, col=WH, y=.35, sd=0): v = SEC(T, y, q[0]); c.pen(v.px(q), col, w * v.k, seed=sd, wob=.5)
-ln = line
-def poly(c, T, q, w=10, col=WH, y=.35, sd=0, fill=CARD):
+        with X.in_light(c): X.joints(c, W, y, z, r, a=min(1., r) * (1 - ease((r - 6.5) / 5)), zlim=(-2., 8.4))
+# ================================================================ the company in the wall
+FL4 = (0., 1.3, 2.65, 4.1); ROOF = 5.6; H_ = .34
+ROUTE = [(3.1, 11.), (3.1, 3.93), (.18, 3.93), (.18, 2.48), (2.15, 2.48), (2.15, 1.13), (.18, 1.13), (.18, -.17), (.96, -.17), (.96, -.96)]
+FLOW = X.Stream(ROUTE, [(0, .29), (9.8, .28), (13, .25), (16.5, .21), (19, .18), (21, .165)], r=.2); ln_ = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(ROUTE), axis=0).T))] - np.arange(len(ROUTE)) * .09; IN1, TURN1, IN2, TURN2, IN3, TURN3, IN4, SPOUT = ln_[1:9]
+def man(c, T, x, z, h=1.4, seed=0, hair=0, y=.3, **k): return G.figure(c, SEC(T, y, (x, z)), G.stand(0, 0, **k), h, at=(x, z), hair=hair, seed=seed)
+def line(c, T, q, w=10, col=WH, y=.3, sd=0): v = SEC(T, y, q[0]); c.pen(v.px(q), col, w * v.k, seed=sd, wob=.5)
+def poly(c, T, q, w=10, col=WH, y=.3, sd=0, fill=CARD):
     v = SEC(T, y, q[0]); p = v.px(q); c.fill(p, fill); n = len(p)
     for i in range(n): c.pen([p[i], p[(i + 1) % n]], col, w * v.k, seed=sd + i, wob=.5)
-def say(c, T, s, x, z, h, p=1., col=WH, y=.2, align='c'):
-    """a word on the back of a room; h = height of its capitals"""
-    a, _ = M.lettering(s, 150); hh = h * a.shape[0] / (150 * 1.36) * 2 / 2; ww = hh * a.shape[1] / a.shape[0]; x0 = x - ww / 2 if align == 'c' else x; c.words(s, SEC(T, y).px([(x0, z + hh / 2), (x0 + ww, z + hh / 2), (x0 + ww, z - hh / 2), (x0, z - hh / 2)]), p, col)
-def water(c, T, x0, x1, z0, z1, k, sd=0):
-    """what stands in a vessel, k = 0..1 full, with a small wave"""
+def say(c, T, s, x, z, h, p=1., col=WH, y=.2):
+    """a word on the back of a room, middle at (x, z), h = height of its capitals in units"""
+    a, _ = M.lettering(s, 150); hh = h * a.shape[0] / (150 * 1.36); ww = hh * a.shape[1] / a.shape[0]; c.words(s, SEC(T, y).px([(x - ww / 2, z + hh / 2), (x + ww / 2, z + hh / 2), (x + ww / 2, z - hh / 2), (x - ww / 2, z - hh / 2)]), p, col)
+CUP = (.96, .34, .26, -.88, -1.42); TANK = (.44, 1.48, -2.04, -1.60)          # the bank's cup: middle, half width above and below, top, bottom. What stays: left, right, bottom, top
+def water(c, v, T, L, Rr, z0, z1, k, sd=0):
+    """what stands in a vessel (L, Rr = its half-open sides as functions of the height 0..1), k = 0..1 full, with a small wave"""
     if k <= .01: return
-    v = V(T); u = np.linspace(0, 1, 15); zt = z0 + (z1 - z0) * k; q = np.c_[x0 + (x1 - x0) * u, zt + .022 * np.sin(u * 7 + T * 6 + sd) * min(1, k * 4)]; p = v.px(np.r_[q, [(x1, z0), (x0, z0)]]); c.fill(p, mix(CARD, GRN, .62)); c.pen(p[:15], GRN, 9 * v.k, seed=sd, wob=.4)
-CUP = (1.08, .36, .27, -.92, -1.50); TANK = (.50, 1.74, -2.22, -1.72)       # the bank's cup: middle, half width above and below, top, bottom. What stays: left, right, bottom, top
+    u = np.linspace(0, 1, 15); q = np.c_[L(k) + (Rr(k) - L(k)) * u, z0 + (z1 - z0) * k + .016 * np.sin(u * 8 + T * 6.5 + sd) * min(1, k * 4)]; p = v.px(np.r_[q, [(Rr(0), z0), (L(0), z0)]]); c.fill(p, mix(CARD, GRN, .62)); c.pen(p[:15], GRN, 9 * v.k, seed=sd, wob=.4)
 def cellar(c, T, cup=0., tank=0., fall=0., labels=0.):
     """what is left at the bottom: first the bank's cup, then the rest"""
-    x0, x1, z0, z1 = TANK; cx, a, b, zt, zb = CUP; v = V(T); ln = lambda c, T, q, w, sd: line(c, T, q, w, sd=sd, y=-.02)
-    ln(c, T, [(cx, zb), (cx, z0 + .04)], 11, sd=155); water(c, T, x0 + .03, x1 - .03, z0, z1, tank, 3)
+    x0, x1, z0, z1 = TANK; cx, a, b, zt, zb = CUP; v = SEC(T, -.02); L = lambda q, w, sd: line(c, T, q, w, y=-.02, sd=sd)
+    L([(cx, zb), (cx, z0 + .04)], 11, 155); water(c, v, T, lambda k: x0 + .03, lambda k: x1 - .03, z0, z1, tank, 3)
     if fall > 0:                                                              # full: it runs over both rims
         for sg in (-1, 1): X.Stream([(cx + sg * (a - .08), zt + .015), (cx + sg * (a + .07), zt - .005), (cx + sg * (a + .10), z0 + (z1 - z0) * max(tank, .06) - .02)], [(0, .06), (1, .085)], r=.06).draw(c, v, T, d1=.03 + 1.2 * ease(fall), w=7, flecks=0., seed=sg)
-    for i, (p, r) in enumerate((((x0, z1 + .10), (x0, z0)), ((x0, z0), (x1, z0)), ((x1, z0), (x1, z1 + .10)))): ln(c, T, [p, r], 13, sd=151 + i)
-    q = [(cx - a, zt), (cx - b, zb), (cx + b, zb), (cx + a, zt)]; poly_ = v.px(q); c.fill(poly_, CARD); k = cl(cup); wx = lerp(b, a, .5 + .5 * k)
-    if k > .01: u = np.linspace(-1, 1, 13); h = zb + (zt - zb) * k; ww = lerp(b, a, k) - .02; s_ = np.c_[cx + u * ww, h + .014 * np.sin(u * 5 + T * 7)]; p = v.px(np.r_[s_, [(cx + b - .02, zb + .02), (cx - b + .02, zb + .02)]]); c.fill(p, mix(CARD, GRN, .62)); c.pen(p[:13], GRN, 9 * v.k, seed=9, wob=.3)
-    for i, (p, r) in enumerate(zip(q, q[1:])): ln(c, T, [p, r], 14, sd=160 + i)
-    if labels > 0: say(c, T, 'LOAN', cx, (zt + zb) / 2 - .02, .19, cl(labels * 2), y=-.02); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .26, cl(labels * 2 - 1), y=-.02)
+    for i, (p, r) in enumerate((((x0, z1 + .10), (x0, z0)), ((x0, z0), (x1, z0)), ((x1, z0), (x1, z1 + .10)))): L([p, r], 13, 151 + i)
+    q = [(cx - a, zt), (cx - b, zb), (cx + b, zb), (cx + a, zt)]; c.fill(v.px(q), CARD); water(c, v, T, lambda k: cx - lerp(b, a, k) + .02, lambda k: cx + lerp(b, a, k) - .02, zb, zt, cl(cup), 9)
+    for i, (p, r) in enumerate(zip(q, q[1:])): L([p, r], 14, 160 + i)
+    if labels > 0: say(c, T, 'LOAN', cx, (zt + zb) / 2 - .02, .18, cl(labels * 2), y=-.02); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .25, cl(labels * 2 - 1), y=-.02)
 def company(c, T, flow=None, k=1., cup=0., tank=0., fall=0., labels=0., stamp=None, people=True):
-    """everything behind the wall, T moves it. flow = how far the stream has come"""
-    B.draw(c, [B.item('xr_house', pos=CORNER, w=.9, dim=.85, seed=3)], w=11, key='house'); FLOW.draw(c, V(T), T, flow, k=k, w=8); cellar(c, T, cup, tank, fall, labels)
+    """everything behind the wall, T moves it. flow = how far the stream has come (None = all the way, 0 = dry), k = its swell"""
+    B.draw(c, [B.item('xr_house', pos=corner(T), w=.9, dim=.85, seed=3)], w=11, key='house'); wet = FLOW.L if flow is None else flow; wet > .1 and FLOW.draw(c, SEC(T, -.02, (1.5, 2.)), T, flow, k=k, w=8); cellar(c, T, cup, tank, fall, labels)
     if not people: return
-    pr = .5 + .5 * math.sin(T * 5.2); z = 5.2                                # 1 somebody on the table, somebody at work: that is what comes in
-    ln(c, T, [(1.35, z + .72), (2.65, z + .72)], 13, sd=5); ln(c, T, [(1.55, z + .72), (1.55, z + .02)], 11, sd=6); ln(c, T, [(2.45, z + .72), (2.45, z + .02)], 11, sd=7)
-    man(c, T, 2.05, z + .73, 1.35, seed=3, hair=3, hip=.12, lean=1.5, tilt=-.1, flx=-.42, flz=.10, frx=-.42, frz=.14, al=1.2, bl=.6, ar=1.1, br=.6, lid=1., mouth=.6)
-    man(c, T, 1.05, z, 1.55, seed=2, hair=2, al=1.15 + .10 * pr, bl=.25, ar=1.28 + .10 * pr, br=.1, lean=.14 + .05 * pr, tilt=.25, eyx=.3, eyz=-.6, flx=-.1, frx=.12)
-    z = 3.3; ln(c, T, [(1.15, z + .62), (2.95, z + .62)], 12, sd=9)           # 2 the years, one binder beside the other
-    for i in range(5): x = 1.32 + .32 * i; poly(c, T, [(x, z + .64), (x + .24, z + .64), (x + .24, z + 1.22), (x, z + 1.22)], 9, sd=20 + 4 * i); ln(c, T, [(x + .06, z + 1.05), (x + .18, z + 1.05)], 7, sd=60 + i)
-    man(c, T, .82, z, 1.22, seed=4, hair=1, al=1.7, bl=.3, ar=.3, br=.4, eyx=.4, eyz=.3)
-    z = 1.6                                                                   # 3 the staff, each with a pot of their own
-    for i, x in enumerate((.85, 1.55)): man(c, T, x, z, 1.1, seed=5 + i, hair=(0, 3)[i], al=.9, bl=.9, ar=1.1, br=.8, mouth=.9); poly(c, T, [(x + .20, z + .42), (x + .44, z + .42), (x + .46, z + .66), (x + .18, z + .66)], 9, GRN, sd=80 + 4 * i, fill=mix(CARD, GRN, .5))
-    z = 0.; ln(c, T, [(.95, z + .45), (1.75, z + .45)], 12, sd=11); ln(c, T, [(1.05, z + .45), (1.05, z + .02)], 10, sd=12); ln(c, T, [(1.65, z + .45), (1.65, z + .02)], 10, sd=13); st = abs(math.sin(T * 1.6)) ** .5 * .28 if stamp is None else stamp      # 4 the tax: a stamp
-    man(c, T, .72, z, 1.0, seed=8, hair=2, al=1.5, bl=.2, ar=1.3, br=.2, eyx=.4, eyz=-.4); poly(c, T, [(1.2, z + .47 + st), (1.5, z + .47 + st), (1.5, z + .56 + st), (1.2, z + .56 + st)], 9, sd=90); ln(c, T, [(1.35, z + .56 + st), (1.35, z + .78 + st)], 12, sd=95)
+    ln = lambda q, w, sd: line(c, T, q, w, sd=sd); pr = .5 + .5 * math.sin(T * 5.2); z = FL4[3]      # 1 somebody on the table, somebody at work: that is what comes in
+    ln([(1.35, z + .62), (2.65, z + .62)], 13, 5); ln([(1.55, z + .62), (1.55, z + .02)], 11, 6); ln([(2.45, z + .62), (2.45, z + .02)], 11, 7)
+    man(c, T, 2.05, z + .63, 1.2, seed=3, hair=3, hip=.12, lean=1.5, tilt=-.1, flx=-.42, flz=.10, frx=-.42, frz=.14, al=1.2, bl=.6, ar=1.1, br=.6, lid=1., mouth=.6)
+    man(c, T, 1.08, z, 1.30, seed=2, hair=2, al=1.15 + .10 * pr, bl=.25, ar=1.28 + .10 * pr, br=.1, lean=.14 + .05 * pr, tilt=.25, eyx=.3, eyz=-.6, flx=-.1, frx=.12)
+    z = FL4[2]; ln([(1.12, z + .52), (2.95, z + .52)], 12, 9)                 # 2 the years, one binder beside the other
+    for i in range(5): x = 1.28 + .32 * i; poly(c, T, [(x, z + .54), (x + .23, z + .54), (x + .23, z + 1.02), (x, z + 1.02)], 9, sd=20 + 4 * i); ln([(x + .06, z + .88), (x + .17, z + .88)], 7, 60 + i)
+    man(c, T, .80, z, 1.02, seed=4, hair=1, al=1.7, bl=.3, ar=.3, br=.4, eyx=.4, eyz=.3)
+    z = FL4[1]; pot = ease((wet - IN3 - .5) / 1.2)                            # 3 the staff, each with a pot of their own
+    for i, x in enumerate((.80, 1.42)): man(c, T, x, z, .93, seed=5 + i, hair=(0, 3)[i], al=.9, bl=.9, ar=1.1, br=.8, mouth=.9 * pot); poly(c, T, [(x + .17, z + .35), (x + .38, z + .35), (x + .40, z + .56), (x + .15, z + .56)], 9, mix(WH, GRN, pot), sd=80 + 4 * i, fill=mix(CARD, GRN, .5 * pot))
+    z = 0.; ln([(.90, z + .38), (1.62, z + .38)], 12, 11); ln([(1.0, z + .38), (1.0, z + .02)], 10, 12); ln([(1.52, z + .38), (1.52, z + .02)], 10, 13); st = abs(math.sin(T * 1.6)) ** .5 * .22 if stamp is None else stamp      # 4 the tax: a stamp
+    man(c, T, .70, z, .86, seed=8, hair=2, al=1.5, bl=.2, ar=1.3, br=.2, eyx=.4, eyz=-.4); poly(c, T, [(1.14, z + .40 + st), (1.40, z + .40 + st), (1.40, z + .48 + st), (1.14, z + .48 + st)], 9, sd=90); ln([(1.27, z + .48 + st), (1.27, z + .66 + st)], 12, 95)
+FULL = dict(cup=1., tank=.85, fall=1.)
+def look_in(c, T, **k):
+    with X.inside(c), W.on(c): company(c, T, **{**FULL, **k})
+    bricks(c, T)
 def lampset(c, T, crowd=False):
     with W.on(c):
         if crowd: [l.draw(c) for l in CROWD]
         LAMP.draw(c)
-FULL = dict(cup=1., tank=.8, fall=1.)
-def look_in(c, T, **k):
-    with X.inside(c), W.on(c): company(c, T, **{**FULL, **k})
-    bricks(c, T)
-# ---------------------------------------------------------------- 1  having no money is not the obstacle
+# ================================================================ 1  having no money is not the obstacle that's stopping you from buying a company, a cash flowing, profitable, multi-million dollar company
 @scene(0, C1)
-def no_obstacle(c, T): look_in(c, T); lampset(c, T)
-# 2  a bank lends against the business
+def no_obstacle(c, T):
+    if T < 1.5: look_in(c, T)
+    else: fl = keys(T, (CASH - .15, 0.), (CASH - .14, 3.2)) + (FLOW.L - 3.2) * cl((T - CASH + .1) / 1.55) ** 1.15; look_in(c, T, flow=min(FLOW.L, fl) if T > CASH - .14 else 0., k=1 + .28 * ease((T - MULTI) / .7), cup=cl((T - CASH - 1.35) / .25), fall=cl((T - CASH - 1.6) / .2), tank=cl((T - CASH - 1.7) / .8))
+    lampset(c, T)
+# ================================================================ 2  a bank lends against the business, the asset that is in question, not you
 @scene(C2, NOT1)
 def against(c, T): look_in(c, T); lampset(c, T)
 @scene(NOT1, C3)
 def not_you(c, T): lampset(c, T)
-# 3  the bank, an investor, a capital provider, a financier
-@scene(C3, C4)
+# ================================================================ 3  the bank, an investor, a capital provider, a financier, and you're not asking them to fund you
+@scene(C3, FACE2)
 def four(c, T): look_in(c, T); lampset(c, T, True)
+# ================================================================ 4  the shark tank: that's funding the entrepreneur, not the company
 def fin(c, T, i):
-    """a fin cuts through the dark: all you see of a lamp that is not lit yet"""
-    p, g = swim(i, T); q = STARS[i].pose(T); go = ease((T - STAGE - .3) / .3); a = W.canvas(T, q['neck'])[0][0]; d = -math.sin(g); near = .72 + .34 * (.5 + .5 * math.sin(g)); h = 250 * near; w = 230 * near * (.35 + .65 * abs(d)) * (1 if d >= 0 else -1); dv = M.VIEW(T)[0, 0] / .9
+    """all you see of a lamp that is not lit yet"""
+    p, g = swim(i, T); go = ease((T - STAGE - .3) / .3); a = W.canvas(T, STARS[i].pose(T)['neck'])[0][0]; d = -math.sin(g); near = .72 + .34 * (.5 + .5 * math.sin(g)); h = 260 * near; w = 240 * near * (.35 + .65 * abs(d)) * (1 if d >= 0 else -1)
     if go >= 1: return
-    P = [(-.5, 0), (-.30, .42), (.02, .82), (.36, 1.0), (.30, .66), (.34, .30), (.50, 0)]; Q = np.array([(a[0] + x * w * dv, a[1] - z * h * dv) for x, z in P]); u = np.linspace(0, 1, 26); from_ = np.arange(len(P)) / (len(P) - 1); S = np.stack([np.interp(u, from_, Q[:, j]) for j in (0, 1)], 1); S = X._round(Q, 60 * near, 5)
-    dim = 1 - go; col = tuple(v * dim + (1 - dim) * 14 for v in WH); c.fill(np.r_[S, S[:1]], CARD); c.pen(S, col, 15 * near, seed=300 + i)
+    S = X._round(np.array([(a[0] + x * w, a[1] - z * h) for x, z in ((-.5, 0), (-.30, .42), (.02, .82), (.36, 1.0), (.30, .66), (.34, .30), (.50, 0))]), 60 * near, 5); dim = 1 - go; c.fill(np.r_[S, S[:1]], CARD); c.pen(S, mix((14, 14, 14), WH, dim), 15 * near, seed=300 + i)
     for k_ in (1, 2): e = 1 + .5 * k_; y = a[1] + 14 * k_ * near; c.pen([(a[0] - abs(w) * .55 * e, y + 10 * math.sin(T * 5 + k_)), (a[0], y + 4 * k_), (a[0] + abs(w) * .55 * e, y + 10 * math.sin(T * 5 + 2 + k_))], tuple(v * .55 * dim for v in WH), 9 * near, seed=320 + 3 * i + k_)
-# 4  the shark tank: that is funding the entrepreneur, not the company
 @scene(C5, C8)
 def sharks(c, T):
     look_in(c, T); p = ease((T - STAGE - .25) / .35)
@@ -170,43 +180,48 @@ def sharks(c, T):
     with W.on(c):
         if p > 0 and T < GONE + 1.3: [l.draw(c, p=p) for l in STARS]
         LAMP.draw(c)
-# 5  is this asset bankable?
-SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]
+# ================================================================ 5  is this asset bankable? can it spit out enough cash to make these debt repayments?
 @scene(C9, C10)
 def bankable(c, T):
     fl = keys(T, (C9, IN3 - .5), (at('can', after=37.), IN4 - 1.4), (SPIT - .05, SPOUT)); fl = min(FLOW.L, fl + max(0., (T - SPIT) * 4)) if T > SPIT - .05 else fl; q = cl((T - SPIT - .18) / .7); cup = q - sum(.62 * ease((T - s) / .16) * (1 - ease((T - s - .16) / .28)) for s in SIPS)
     with X.inside(c), W.on(c):
         company(c, T, flow=fl, cup=cup, tank=.92 * cl((T - SPIT - 1.1) / 1.9), fall=cl((T - SPIT - .85) / .3), labels=cl((T - SPIT - .1) / 1.3))
         if T > SPIT + .55:                                                    # the bank helps itself, a cup at a time, through a straw
-            o = LAMP.pose(T); a = o['mid'] + o['axis'] * .1; e = SEC.P([(CUP[0] - .20, CUP[4] + .10)], -.04)[0]; m = (a + e) / 2 + np.array((.55, -1.2, .9)); u = np.linspace(0, ease((T - SPIT - .55) / .45), 40)[:, None]; p = (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u * u * e; c.path(p, WH, 30, seed=171); c.path(p, CARD, 17, seed=171)
+            o = LAMP.pose(T); a = o['mid'] + o['axis'] * .1; e = SEC(T, -.04).P([(CUP[0] + .17, CUP[4] + .10)])[0]; m = (a + e) / 2 + np.array((.55, -1.2, .9)); u = np.linspace(0, ease((T - SPIT - .55) / .45), 40)[:, None]; at_ = lambda u: (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u * u * e; c.path(at_(u), WH, 30, seed=171); c.path(at_(u), CARD, 17, seed=171)
             for s in SIPS:
                 g = (T - s - .04) / .40
-                if 0 < g < 1.35: b1, b0 = 1 - max(0, g - .35), 1 - g; v = np.linspace(cl(b0), cl(b1), 14)[:, None]; c.path((1 - v) ** 2 * a + 2 * v * (1 - v) * m + v * v * e, GRN, 20, seed=172)
+                if 0 < g < 1.35: c.path(at_(np.linspace(cl(1 - g), cl(1 - max(0, g - .35)), 14)[:, None]), GRN, 20, seed=172)
     lampset(c, T)
-# 6  why most people aren't getting the loans: nobody showed the lamp what is inside
+# ================================================================ 6  why most people aren't getting the loans: nobody showed the lamp what is inside. It knocks, it gives up. What is in there still shines through the joints
 @scene(C10, KNOW)
-def only_a_wall(c, T): lampset(c, T)
-# 7  revenue, a trading history, super paid, tax paid
-PAID = at('paid.', after=54.); ROOMZ = ((5.2, 7.5), (3.3, 4.84), (1.6, 2.94), (0., 1.24)); WORDS = (('REVENUE',), at('revenue')), (('HISTORY',), at('trading')), (('SUPER', 'PAID'), at('super')), (('TAX', 'PAID'), at('tax'))
-def rooms(T):
-    if not C11 <= T < C13: return []
-    v = V(T); return [(v.px([(-.02, a - .4), (6, a - .4), (6, b + .02), (-.02, b + .02)]), ease((T - t + .05) / .20)) for (a, b), (_, t) in zip(ROOMZ, WORDS)]
+def only_a_wall(c, T):
+    for t, z in zip(TOKS, (5.3, 5.3, 4.5)):
+        u = T - t - .05
+        if 0 < u < .75:
+            with X.in_light(c): X.joints(c, W, 3.9, z, .2 + 4.2 * (1 - math.exp(-3.2 * u)), band=.9, a=1 - ease(u / .75), zlim=(-2., 8.4))
+    g = ease((T - GIVEUP - .22) / .35)
+    if g > 0: X.joints(c, W, 3.2, 4.6, 0.6, band=3.4, a=.9 * g, col=GRN, w=7., zlim=(-1., 8.))
+    lampset(c, T)
+# ================================================================ 7  revenue, a trading history, super paid, tax paid: that is a prime candidate
+ROOMS = tuple((a, b) for a, b in ((FL4[3], ROOF), (FL4[2], FL4[3] - H_), (FL4[1], FL4[2] - H_), (FL4[0], FL4[1] - H_)))
+def rooms(T): return [] if not C11 <= T < C13 else [(SEC(T, -.02).px([(-.02, a - .36), (6, a - .36), (6, b + .02), (-.02, b + .02)]), ease((T - t + .05) / .20)) for (a, b), (_, t) in zip(ROOMS, WORDS)]
 X.SELF = rooms
 @scene(C11, C13)
 def present(c, T):
     tr = [w[1] for w in WORDS]; fl = keys(T, (tr[0] - .25, 3.), (tr[0] + .6, TURN1), (tr[1], IN2 - .4), (tr[1] + .7, TURN2), (tr[2], IN3 - .3), (tr[2] + .6, TURN3), (tr[3], IN4 - .2), (tr[3] + .7, SPOUT), (tr[3] + 1.2, FLOW.L))
     with X.inside(c), W.on(c):
-        company(c, T, flow=fl, cup=cl((T - PAID - .7) / .6), tank=.9 * cl((T - PAID - 1.3) / 2.5), fall=cl((T - PAID - 1.3) / .3), labels=0., people=False)
-        for (a, b), (s, t), h in zip(ROOMZ, WORDS, (.60, .54, .40, .36)):
-            n = len(s); z = (a + b) / 2
-            for j, w_ in enumerate(s): t1 = t if j == 0 else (at('paid,', after=53.) if a > 1 else PAID); say(c, T, w_, (1.62, 1.62, 1.22, 1.22)[ROOMZ.index((a, b))], z + (.30 if n > 1 and j == 0 else -.28 if n > 1 else 0) * (1 if a > 1 else .92), h, cl((T - t1) / .28))
-    for i, ((a, b), (s, t)) in enumerate(zip(ROOMZ, WORDS)):                  # and a tick for each, on the dark side of the wall
-        t1 = t + .42 if len(s) == 1 else (at('paid,', after=53.) if i == 2 else PAID) + .22
-        if T > t1: q = SEC(T, 0., (-.35, (a + b) / 2)).px([(-.50, (a + b) / 2)])[0] + (0, 10); c.pen([q + (-62, 6), q + (-18, 56), q + (78, -72)], GRN, 26, cl((T - t1) / .2), seed=400 + i)
+        company(c, T, flow=fl, cup=cl((T - PAID - .7) / .6), tank=.9 * cl((T - PAID - 1.3) / 2.5), fall=cl((T - PAID - 1.3) / .3), people=False)
+        for i, ((a, b), (s, t)) in enumerate(zip(ROOMS, WORDS)):
+            z = (a + b) / 2; t2 = (0, 0, PAID3, PAID)[i]
+            if len(s) == 1: say(c, T, s[0], 1.62, z, (.50, .46)[i], cl((T - t) / .30))
+            else: say(c, T, s[0] + ' ', 1.14, z + .225, .335, cl((T - t) / .25)); say(c, T, s[1], 1.14, z - .225, .335, cl((T - t2) / .22))
+    for i, ((a, b), (s, t)) in enumerate(zip(ROOMS, WORDS)):                  # and a tick for each, on the dark side of the wall
+        t1 = t + .42 if len(s) == 1 else (PAID3, PAID)[i - 2] + .24
+        if T > t1: q = SEC(T, 0.).px([(-.44, (a + b) / 2)])[0]; c.pen([q + (-66, 6), q + (-20, 60), q + (84, -76)], GRN, 27, cl((T - t1) / .2), seed=400 + i)
     lampset(c, T); notes(c, T)
 def notes(c, T):
-    """how much do you want? The light turns into money"""
-    t0 = at('how', after=58.) - .12
+    """yeah, how much money you want? The light turns into money"""
+    t0 = HOWM - .10
     if T < t0: return
     g = np.random.default_rng(5); b = LAMP.beam(T); ca, cb = b.a, b.b
     for i in range(52):
@@ -214,6 +229,6 @@ def notes(c, T):
         if t < 0: continue
         d = b.d + (r[0] - .5) * 1.7 * b.half; p0 = ca + (cb - ca) * (.15 + .7 * (.5 + (r[0] - .5) * -.8)); v0 = 2300 + 1100 * r[2]; dist = v0 * (1 - math.exp(-t * 1.3)) / 1.3; p = p0 + np.array((math.cos(d), math.sin(d))) * dist + np.array((60 * math.sin(3 * t + 6 * r[3]), 300 * t * t)); th = 6.3 * r[4] + (r[5] - .5) * 6 * t; fl = math.cos(5.5 * t * (.6 + r[6]) + 6 * r[7]); h, w = 66, 126; ux = np.array((math.cos(th), math.sin(th))); uy = np.array((-math.sin(th), math.cos(th))) * (.25 + .75 * abs(fl)); s_ = min(1., .35 + t * 2.4) * (.8 + .5 * r[2]); q = [p + ux * a * w * s_ + uy * e * h * s_ for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         c.fill(q, mix(CARD, GRN, .50 + .25 * fl)); [c.pen([q[j], q[(j + 1) % 4]], GRN, 9, seed=i + j, wob=.4) for j in range(4)]; c.pen([p + ux * 27 * math.cos(a) * s_ + uy * 27 * math.sin(a) * s_ for a in np.linspace(0, 2 * pi, 12)], GRN, 7, seed=i, wob=.3)
-# 8  fund the asset, not you
+# ================================================================ 8  fund the asset, not you
 @scene(C13, LAST)
 def fund_the_asset(c, T): look_in(c, T, labels=1.); lampset(c, T)
