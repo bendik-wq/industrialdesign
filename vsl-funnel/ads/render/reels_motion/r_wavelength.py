@@ -117,6 +117,7 @@ def screws(c, T, st):
     f0, a, b = POST[r]; u = st.g(c); y0 = lambda x: float(st.px(c, ((x - 1080) / 200 / u + st.x, -.3, -.3))[0, 1])
     for x, s in ((a, -1), (b, 1)):
         e, d = WO.ray(0, (x, 40), f0); q = WO.canvas(T, e + 14 * d)[0][0]; x0, y = q[0], y0(q[0]); c.pen([(x0 + s * 62, y + 15), (x0 + s * 10, y + 15), (x0 + s * 10, y + 76)], WH, 11, 1, 5 + s); c.pen([(x0 + s * 44, y + 17), (x0 + s * 10, y + 54)], WH, 7, 1, 9 + s)
+VL = 1.75                                                                   # paper speed where the reel ends and begins: the silence has just left the picture on frame 1
 TOP = 8.1                                                                   # the paper melts away under the captions
 def scene(a, b):
     def d(f):
@@ -127,10 +128,10 @@ def scene(a, b):
 def crowd(c, st, u, al=1., aw=None, w=11):
     th, X = get(TH, u), get(XX, u); aw = np.ones(N) if aw is None else aw
     for i in np.argsort(-np.abs(X)):
-        p = 1. if i != ONE else (1 - seg(u, gStop + .75, .8))
-        if i == ONE and p < .5:                                             # its place stays marked
-            for sg in (-1, 1): c.pen(st.px(c, [(X[i] + sg * .47, -.31, .20), (X[i] + sg * .47, -.31, .05), (X[i] + sg * .28, -.31, .05)]), P.dim(WH, ease((.5 - p) / .5) * .5 * aw[i]), 10 * st.k, 1, 5)
-        if p > 0 and aw[i] * al > .02: P.metronome(c, st, X[i], float(th[i]), L=LW_, hp=HP, body=BODY, a=aw[i] * al, p=p, z=give(X[i], u), side=st.k > 1.2, w=w)
+        p = 1. if i != ONE else 1 - ease((u - gStop - .75) / .95)
+        if i == ONE and p < .7:                                             # it is simply not there any more, its place stays marked
+            for sg in (-1, 1): c.pen(st.px(c, [(X[i] + sg * .47, -.31, .20), (X[i] + sg * .47, -.31, .05), (X[i] + sg * .28, -.31, .05)]), P.dim(WH, ease((.7 - p) / .7) * .5 * aw[i]), 10 * st.k, 1, 5)
+        if p * aw[i] * al > .02: P.metronome(c, st, X[i], float(th[i]), L=LW_, hp=HP, body=BODY, a=aw[i] * al * p, z=give(X[i], u), side=st.k > 1.2, w=w)
 def paper(c, st, u, v=1.5, al=1., aw=None, green=1., top=TOP, w=13, gw=22):
     aw = np.ones(N) if aw is None else aw
     P.lines(c, st, XT, ZT, u - S0U, v=v, top=top / st.k, w=w, a=aw * al * .95, on=ON); green > 0 and P.lines(c, st, GX[:, None], GZ[:, None], u - S0U, v=v, top=top / st.k, col=GRN, w=gw, a=green, on=GON, relax=.35, zt=KG * (LG + HP), rim=8)
@@ -143,7 +144,7 @@ def wedge(c, st, u):
         q = (i + 1.2) / 6.6; x0 = s * (b - 2 * b * q); h = 2 * b * q * sin(abs(t)); q2 = cl(q + .09); c.pen(st.px(c, [(x0, -.05, .03), (s * (b - 2 * b * q2 * cos(t)), -.05, 2 * b * q2 * sin(abs(t)) - .05)]), RED, 15, e if h > .06 else 0, 40 + i)
 # ---------------------------------------------------------------- 1  the wild one among the calm ones
 @scene(-1, tF1)
-def wild(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
+def wild(c, T): u = U(T); st = stage(T); paper(c, st, u, v=VL); crowd(c, st, u); green(c, st, u); plank(c, st, u)
 # ---------------------------------------------------------------- 2  two wavelengths
 @scene(tW, tIn)
 def waves(c, T):
@@ -168,7 +169,7 @@ def inherit(c, T):
 # ---------------------------------------------------------------- 4  a good team; a new boss comes in
 @scene(tTeam, tF2)
 def team(c, T):
-    u = U(T); z = ease((T - gGo - .6) / 3.); st = stage(T, lerp(1, .82, z)); paper(c, st, u, w=lerp(13, 15.5, z), gw=lerp(22, 25, z)); up = u < gLand - TF - .1
+    u = U(T); z = ease((T - gGo - .5) / 3.2); st = stage(T, lerp(1, .77, z)); paper(c, st, u, v=lerp(1.5, 1.2, z), w=lerp(13, 15.5, z), gw=lerp(22, 26, z)); up = u < gLand - TF - .1
     if up:
         with P.above(c, st): green(c, st, u)
     crowd(c, st, u); up or green(c, st, u); plank(c, st, u)
@@ -189,6 +190,6 @@ def reach(c, T):
     e = seg(T, at('upside') - .02, .36); c.words('UPSIDE', st.px(c, [(1.95, 0, 4.85), (4.2, 0, 4.85), (4.2, 0, 4.05), (1.95, 0, 4.05)]), e, GRN, fit=True); e = seg(T, tR2 - .06, .3); c.words('RISK', st.px(c, [(-4.25, 0, 4.3), (-2.6, 0, 4.3), (-2.6, 0, 3.5), (-4.25, 0, 3.5)]), e, RED, fit=True)
 # ---------------------------------------------------------------- 7  one line ends
 @scene(tFire, tF5)
-def fire(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
+def fire(c, T): u = U(T); z = ease((T - gStop + .45) / 1.05) - ease((T - gHappy - .36) / .6); st = stage(T, 1 + .5 * z, .85 * z); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
 @scene(tLast, 99)
-def last(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
+def last(c, T): u = U(T); st = stage(T); paper(c, st, u, v=VL); crowd(c, st, u); green(c, st, u); plank(c, st, u)
