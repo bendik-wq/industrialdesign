@@ -44,8 +44,18 @@ The reference frame and the boxes that hold the board's frame are arguments of `
 - **The cut-out is wrong next to a hand that writes.** It takes the bare board between fresh lines and the fist for a part of him, and it has a hole where the blue cap of his pen is. So `Board.room` first closes the outline of what is really him (skin, dark hair, shirt). Inside nothing is ever touched, outside the cut-out goes to zero.
 - **Wipe a closed shape as a whole.** Between the lines of a head the soft edge of the ink stays, and he has two smiles.
 - **Look at a figure large and alone, on a bare board, pose by pose.** In the small strips nobody saw that his feet went up instead of down through three rounds.
-- Fast hands over a white board turn to fog on a dark set. Frame them out or leave him out of that scene.
+- Fast hands over a white board turn to fog on a dark set. See the next section, or leave him out of that scene.
 - Two caption heights, chosen per shot. A connecting line through a caption reads as a mistake.
+
+## Hands on a dark board
+The blur of a fast hand has the bright board mixed into it. The clean board is tracked, so the mixture can be undone: `dark_hands` in `reels_motion/r_billy.py`, a hook on him, first scene only.
+1. **Board first.** Clean plate in place, times the light of this moment (blurred ratio on sure board, so his shadow is in it). The metal rail may stand a pixel or three off: try the shifts, keep the best.
+2. **How much hand?** Not a fixed distance: skin was 150 to 170 away from the board here, in shadow only 80. Project the pixel on the line from the board to the nearest solid skin. For shining finger tips and in front of the rail use warmth (red minus blue) instead.
+3. **Colour:** (picture - (1 - a) * board) / a, kept near the local skin colour. The inside of hands and arms, face, hair and shirt stay as they are.
+4. **Start from the picture as filmed.** The engine cleans his edge too (`clean_edge`). A board taken out twice leaves thin black lines. A test on frames saved before that step looked perfect and the real picture did not: always look at `vert.py hq` itself.
+5. **A white pen on a white board is invisible to every cut-out.** `marker_billy.py pen` follows its blue cap and lets all frames vote on the direction. The barrel is then kept as filmed from the cap to the first finger.
+
+Left over: where the pen whips round (about 0.5 s) it can be missing for a frame.
 
 ## Taken from others (read from search extracts, most pages are closed to this machine)
 1. **A picture as ink along a backbone** (Hsu and Lee, *Drawing and Animation Using Skeletal Strokes*, SIGGRAPH 1994): https://history.siggraph.org/?p=119685

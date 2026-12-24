@@ -63,5 +63,28 @@ def cap():
         for x in xs: c = m[:470, x // 4 - 2:x // 4 + 3].mean(1) > .5; y = np.nonzero(c)[0]; row.append(4. * (y.max() + 1) if len(y) and y.max() < 466 else np.nan)
         o.append(row)
     np.savez(LF + '/room/cap.npz', x=xs, y=np.array(o), f0=1204); print('cap'); print(np.array(o)[::12, 3:10].round())
+def pen(f0=1404, f1=1543):
+    """where his white pen is in the first scene (cap, width, direction, length, in pixels of the footage). It has the colour of the board, so one frame alone often cannot tell. Every frame votes for every direction, then the smoothest way through all votes is taken: a pen turns slowly"""
+    C0 = cv2.imread(LF + '/room/board_clean.png'); N = f1 - f0; TH = np.arange(0, 360, 4.); U = np.stack([np.cos(np.radians(TH)), np.sin(np.radians(TH))], 1); V = np.zeros((N, len(TH))); cap = np.full((N, 3), np.nan); Q = []
+    for i, (f, im, m) in enumerate(pv.frames(f0 / F, N)):
+        A = np.float32(P[f]).copy(); A[:, 2] /= 4; I = im.astype(np.float32); bd = cv2.warpAffine(cv2.resize(C0, (960, 540), interpolation=cv2.INTER_AREA), A, (960, 540), borderMode=cv2.BORDER_REPLICATE).astype(np.float32); free = cv2.dilate(m, np.ones((9, 9), np.uint8)) < .02; bd *= np.median(((I + 1) / (bd + 1))[free], 0); d = np.sqrt(((I - bd) ** 2).sum(2)); mx, mn = I.max(2), I.min(2); blue = cv2.morphologyEx(((I[..., 0] - I[..., 2] > 31) & (I[..., 0] > 80) & (mx - mn > 31)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)); n, l, st, c = cv2.connectedComponentsWithStats(blue); k = [j for j in range(1, n) if 24 <= st[j, 4] <= 1500 and not (c[j][0] > 525 and c[j][1] < 180)]      # (not the blue drawing on the board)
+        w = np.where((mx - mn < 40) & (mn > 128), np.where(d > 13, 1., np.where(m > .35, .55, 0.)), np.where(I[..., 2] - I[..., 0] > 24, .12, -.35)); Q.append(w)
+        if k: j = max(k, key=lambda j: st[j, 4]); cap[i] = (*c[j], 1.16 * np.sqrt(st[j, 4]))
+    ok = np.isfinite(cap[:, 0]); x = np.arange(N); from_ = cap.copy()
+    for j in range(3): cap[:, j] = np.interp(x, x[ok], from_[ok, j])
+    med = lambda v, r: np.array([np.median(v[max(0, i - r):i + r + 1]) for i in range(len(v))]); W = np.convolve(np.pad(med(cap[:, 2], 5), 4, 'edge'), np.ones(9) / 9, 'valid'); at = lambda w, x_, y_: w[np.clip(np.round(y_).astype(int), 0, 539), np.clip(np.round(x_).astype(int), 0, 959)]; r_, s_ = np.linspace(.6, 3.4, 15), np.linspace(-.3, .3, 5)
+    for i in range(N):
+        for t, u in enumerate(U): xx = cap[i, 0] + W[i] * (r_[:, None] * u[0] - s_[None] * u[1]); yy = cap[i, 1] + W[i] * (r_[:, None] * u[1] + s_[None] * u[0]); V[i, t] = at(Q[i], xx, yy).mean() if ok[i] else 0.
+    D_ = np.abs((TH[:, None] - TH[None] + 180) % 360 - 180); cost = np.zeros_like(V); back = np.zeros(V.shape, int); cost[0] = -V[0]                       # the smoothest way through all votes
+    for i in range(1, N): z = cost[i - 1][:, None] + .10 * (D_ / 12.) ** 2; back[i] = z.argmin(0); cost[i] = z.min(0) - V[i]
+    way = np.zeros(N, int); way[-1] = cost[-1].argmin()
+    for i in range(N - 1, 0, -1): way[i - 1] = back[i, way[i]]
+    th = np.degrees(np.unwrap(np.radians(TH[way]))); th = np.convolve(np.pad(th, 2, 'edge'), np.ones(5) / 5, 'valid'); L = np.zeros(N); R_ = np.linspace(.6, 9., 85)
+    for i in range(N): u = (np.cos(np.radians(th[i])), np.sin(np.radians(th[i]))); xx = cap[i, 0] + W[i] * (R_[:, None] * u[0] - s_[None] * u[1]); yy = cap[i, 1] + W[i] * (R_[:, None] * u[1] + s_[None] * u[0]); e = at(Q[i], xx, yy).mean(1) > .5; L[i] = R_[e].max() if e.any() else np.nan
+    g = np.isfinite(L); L = np.interp(x, x[g], L[g]); L = med(np.minimum(L, 8.4), 4); L = np.convolve(np.pad(L, 2, 'edge'), np.ones(5) / 5, 'valid'); q = V[x, way]; np.savez(LF + '/room/pen.npz', f0=f0, x=cap[:, 0] * 4 + 1.5, y=cap[:, 1] * 4 + 1.5, w=W * 4, a=th, l=L * W * 4, sure=q, cap=ok)
+    print('pen: cap seen in', int(ok.sum()), 'of', N, '| largest turn a frame', round(float(np.abs(np.diff(th)).max()), 1), '| votes', np.percentile(q, [5, 25, 50]).round(2)); O = []
+    for i in range(0, N, 6):
+        im = next(pv.frames((f0 + i) / F, 1))[1].copy(); u = np.array((np.cos(np.radians(th[i])), np.sin(np.radians(th[i])))); a_ = cap[i, :2]; b_ = a_ + u * L[i] * W[i]; v = np.array((-u[1], u[0])) * W[i] / 2; cv2.polylines(im, [np.round([a_ - v, b_ - v, b_ + v, a_ + v]).astype(np.int32)], True, (0, 0, 255) if ok[i] else (0, 160, 255), 1, cv2.LINE_AA); x0, y0 = int(np.clip(a_[0] - 120, 0, 720)), int(np.clip(a_[1] - 130, 0, 300)); z = im[y0:y0 + 240, x0:x0 + 240].copy(); cv2.putText(z, f'{i} {q[i]:.2f}', (4, 14), 0, .45, (0, 0, 255), 1); O.append(z)
+    cv2.imwrite(LF + '/tmp/dh/pen.jpg', np.vstack([np.hstack(O[k:k + 12]) for k in range(0, 24, 12)]), [1, 90])
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ('ink', 'words', 'writing', 'plate', 'top', 'cap'): globals()[k]()
+    for k in sys.argv[1:] or ('ink', 'words', 'writing', 'plate', 'top', 'cap', 'pen'): globals()[k]()

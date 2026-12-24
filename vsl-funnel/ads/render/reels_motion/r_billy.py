@@ -367,3 +367,49 @@ def alone(bg, ctx):
     if P11 - 1e-3 <= ctx['T'] < P12 - 1e-3: ctx['matte'][:] = 0
     return bg
 M.HOOKS['room'].append(alone)
+# ================================================================ his hands on the dark set, first scene: the blur of a fast hand has the bright board mixed into it. Board and skin are both known, so the mixture is undone
+CLEAN = cv2.imread(LF + '/room/board_clean.png')
+EDGE = list(M.HOOKS['him'])                                                 # the engine's own cleaning of his edge
+def dark_hands(im, ctx):
+    """picture = a * hand + (1 - a) * board, solved for a and for the hand. Only round his hands and arms, only while the set is dark, never on face, hair or shirt. There it starts from the picture as filmed: the engine cleans his edge as well, and a board taken out twice leaves black lines"""
+    T, K, m, raw = ctx['T'], ctx['K'], ctx['matte'], im
+    for f_ in EDGE: im = f_(im, ctx)
+    if T >= CUT[16] - 1e-3 or ctx['L'] < .5: return im
+    k = K / .5; h, w = m.shape; el = lambda v: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(round(v * k)) | 1),) * 2); G_ = lambda v, s: cv2.GaussianBlur(v, (0, 0), max(.5, s * k)); I = raw.astype(np.float32); C = cv2.warpAffine(CLEAN, np.float32((np.diag([K, K, 1.]) @ B.mat(T))[:2]), (w, h), flags=cv2.INTER_AREA).astype(np.float32)
+    sure = ((cv2.dilate(m, el(25)) < .02) & (np.abs(I - C).max(2) < 45)).astype(np.float32); q = (max(8, w // 8), max(8, h // 8)); sm = lambda v, s: cv2.GaussianBlur(cv2.resize(v, q, interpolation=cv2.INTER_AREA), (0, 0), s * k); num, den, wt = 0., 0., 0.
+    for s, a in ((7, 1.), (40, .02)): num, den = num + a * sm(I * sure[..., None], s), den + a * sm(C * sure[..., None], s)      # the board in the light of this moment, his shadow on it included
+    bd = C * cv2.resize((num + 1e-3) / (den + 1e-3), (w, h), interpolation=cv2.INTER_LINEAR); d = np.full((h, w), 1e9, np.float32); best = bd.copy()
+    for x in sorted({int(round(v * k)) for v in (0, 1, -1, 2, -2, 3, -3)}, key=abs):                    # the metal rail may stand a pixel off
+        b = np.roll(bd, x, 1); e = ((I - b) ** 2).sum(2); z = e < d - 60; d[z] = e[z]; best[z] = b[z]
+    bd, d = best, np.sqrt(d); hd = R['_h'][SRCF(T)]; v = view(T); s = v[0, 0]; hx, hy, hw = ((hd[2] + hd[3]) / 2 * s + v[0, 2]) * K, (hd[1] * s + v[1, 2]) * K, (hd[3] - hd[2]) * s * K; yy, xx = np.mgrid[0:h, 0:w]; head_ = (np.abs(xx - hx) < hw * .95) & (yy < hy + hw * 1.75)
+    skin = (I[..., 2] - I[..., 0] > 24) & (d > 90) & (m > .4) & ~head_; skin = cv2.morphologyEx(skin.astype(np.uint8), cv2.MORPH_OPEN, el(9)); near = G_(cv2.dilate(skin, el(110)).astype(np.float32), 12.) * (1 - G_(head_.astype(np.float32), 14.))
+    if near.max() < .02: return im
+    solid = cv2.erode(((d > 105) & (m > .5)).astype(np.uint8), el(5)).astype(np.float32); up = lambda v: cv2.resize(v, (w, h), interpolation=cv2.INTER_LINEAR); f = sm(solid, 2.5) + .03 * sm(solid, 9.); fg = up((sm(I * solid[..., None], 2.5) + .03 * sm(I * solid[..., None], 9.)) / (f[..., None] + 1e-5)); f = np.clip(up(f) / .001, 0, 1); u = fg - bd; warm = lambda v: v[..., 2] - v[..., 0]
+    far_ = ((d > 150) & (m > .5)).astype(np.float32); a = np.clip(((I - bd) * u).sum(2) / ((u * u).sum(2) + 1.), 0, 1) * f; w_ = G_(np.clip((warm(I) - warm(bd)) / np.maximum(warm(fg) - warm(bd), 40.), 0, 1) * f, 2.6); shine = G_(np.clip((I[..., 2] - bd[..., 2] - a * u[..., 2] - 8) / 14, 0, 1), 1.2); inner = G_(cv2.erode((m > .985).astype(np.uint8), el(7)).astype(np.float32), 1.5); a = np.maximum(np.maximum(a, far_), np.maximum(w_ * inner, np.clip((w_ - .3) / .45, 0, 1) * shine))      # two ways to measure: how far from the board towards his skin, and how warm (colour is coarse in a video, so only where it is needed: a finger tip in the sun)
+    rail_ = np.clip(1.5 * G_(cv2.dilate((np.abs(C - G_(C, 14.)).max(2) > 11).astype(np.uint8), np.ones((1, max(3, int(17 * k) | 1)), np.uint8)).astype(np.float32), 3.), 0, 1); a = a + (np.maximum(w_, far_) - a) * rail_      # the metal rail: bright and dark lines, but never warm
+    a = np.clip((a - .07) / .84, 0, 1) * G_(cv2.dilate((m > .3).astype(np.uint8), el(37)).astype(np.float32), 5.); mx, mn = I.max(2), I.min(2); a = a * (1 - np.clip((mn - 148) / 24, 0, 1) * np.clip((34 - (mx - mn)) / 8, 0, 1) * (1 - np.clip((w_ - .3) / .2, 0, 1))); a = G_(a.astype(np.float32), .8)      # white and bright is board, never skin or shirt
+    a = np.maximum(a, np.minimum(cv2.morphologyEx(a, cv2.MORPH_CLOSE, el(45)), G_(cv2.erode((m > .985).astype(np.uint8), el(11)).astype(np.float32), 1.5) * np.clip((d - 22) / 20, 0, 1)))      # a small hole inside a sure hand is hand
+    bare = ((d < 30) & (m < .6)).astype(np.uint8); edge = np.maximum(G_(cv2.dilate(bare, el(70)).astype(np.float32), 6.), G_(cv2.dilate((m < .97).astype(np.uint8), el(9)).astype(np.float32), 3.)); near = near * np.minimum(1, edge)      # only what borders on the board
+    core, side, end, zone, W, bar = pen_at(T, K, h, w, skin); soft = lambda v, r: np.clip((G_(v.astype(np.float32), r) - .3) / .4, 0, 1); tip = cv2.morphologyEx((((mx - mn < 44) & (mn > bd.min(2) + 6) & (mn > 120)) | ((mx < 150) & (mx - mn < 40) & (d > 60))).astype(np.uint8), cv2.MORPH_OPEN, el(5))
+    q = I[(zone > .5) & (warm(I) < -75)]; cc = np.median(q, 0) if len(q) > 20 else np.float32((125, 40, 28)); blue = np.clip((warm(bd) - warm(I) - 10) / np.maximum(.8 * (cc[0] - cc[2] + warm(bd)), 30.), 0, 1) * zone; blue = G_(blue.astype(np.float32), .8)      # the cap: how blue
+    pen = G_(np.maximum(core, end * soft(tip, 1.8)), .9)
+    if W:
+        on = (np.maximum(np.maximum(a, pen), blue) > .5).astype(np.uint8); shut = lambda v: cv2.morphologyEx(on, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(v * W) | 1),) * 2)); a = np.maximum(a, G_(shut(.35) * zone, 1.)); s5 = shut(.5)
+        for g in (-1, 1): r = bar(g * .5, g * .85); core = np.maximum(core, bar(0., g * (.5 + .3 * min(1., 2.2 * float((s5 * r).sum() / (r.sum() + 1.))))))      # is the gap to the hand on one side mostly closed, the barrel lies further over there
+        pen = np.maximum(np.maximum(pen, G_(core, .9)), G_(s5 * np.maximum(side, end), 1.))      # a thin gap between pen and finger is pen
+    keep = G_(cv2.dilate((pen > .3).astype(np.uint8), el(7)).astype(np.float32), 1.5) * (1 - np.clip(blue * 2, 0, 1)); a = np.maximum(a, np.maximum(pen, blue)); near = np.maximum(near, G_(cv2.dilate((np.maximum(pen, blue) > .3).astype(np.uint8), el(76)).astype(np.float32), 6.) * (1 - G_(cv2.dilate(head_.astype(np.uint8), el(9)).astype(np.float32), 5.))); near = np.maximum(near, np.maximum(pen, blue))
+    deep = G_(cv2.erode(((m > .97) & (warm(I) > 18)).astype(np.uint8), el(27)).astype(np.float32), 2.); a = np.maximum(a, deep)      # the inside of his hands and arms stays as it was filmed
+    F_ = np.clip((I - (1 - a[..., None]) * bd) / np.maximum(a, .15)[..., None], 0, 255); t = np.clip((a - .15) / .3, 0, 1)[..., None]; g = np.clip(blue * 4, 0, 1)[..., None]; t2 = np.clip((a - .4) / .4, 0, 1)[..., None]; F_ = (fg * (1 - t) + np.clip(F_, fg * .66, fg * 1.3) * t) * (1 - g) + (cc * (1 - t2) + np.maximum(F_, cc * .7) * t2) * g
+    mix_ = ((1 - deep) * (1 - keep) * ((a > .04) & (a < .97)))[..., None]; m[:] = m * (1 - near) + a * near; near = near[..., None]; return (im * (1 - near) + (I * (1 - mix_) + F_ * mix_) * near + .5).clip(0, 255).astype(np.uint8)
+PEN_ = np.load(LF + '/room/pen.npz') if os.path.exists(LF + '/room/pen.npz') else None
+def pen_at(T, K, h, w, skin):
+    """his white pen has the colour of the board, no cut-out sees it. It was followed through the whole take (marker_billy.py pen). -> surely pen: from the cap to the first finger that lies over it; a little wider than that; perhaps pen: behind the finger, if it differs from the board; round the cap; the width"""
+    o = [np.zeros((h, w), np.float32) for _ in range(4)]; i = SRCF(T) - int(PEN_['f0']) if PEN_ is not None else -1
+    if not 0 <= i < len(PEN_['x']) or not PEN_['cap'][i] or PEN_['sure'][i] < .3: return *o, 0., None
+    v = view(T); s = v[0, 0] * K; c = A_(((PEN_['x'][i] * v[0, 0] + v[0, 2]) * K, (PEN_['y'][i] * v[1, 1] + v[1, 2]) * K)); r = math.radians(PEN_['a'][i]); u, n = A_((math.cos(r), math.sin(r))), A_((-math.sin(r), math.cos(r))); W = float(PEN_['w'][i]) * s; L_ = float(PEN_['l'][i]) * s; z = np.arange(W, L_ + 1.3 * W, 1.); q = np.round(c + u * z[:, None]).astype(int); q = np.clip(q, 0, (w - 1, h - 1)); hit = np.nonzero(skin[q[:, 1], q[:, 0]])[0]; L1 = z[hit[0]] + .15 * W if len(hit) else L_ - .2 * W; j = [max(0, i - 1), min(len(PEN_['x']) - 1, i + 1)]; fast = float(np.hypot(*(PEN_[t][j[1]] - PEN_[t][j[0]] for t in 'xy'))) / max(1, j[1] - j[0]) / float(PEN_['w'][i])
+    for g, f, b_, e in ((o[0], .5, .3 * W, L1), (o[1], .85, .4 * W, L1 + .5 * W), (o[2], .53, L1 + .4 * W, L_ + .9 * W if fast < .4 else 0.)):      # (behind the finger only while it is slow enough to be sharp)
+        if e > b_: p = A_([c + u * b_ - n * W * f, c + u * e - n * W * f, c + u * e + n * W * f, c + u * b_ + n * W * f]); cv2.fillPoly(g, [np.round(p * 16).astype(np.int32)], 1., cv2.LINE_AA, 4)
+    cv2.circle(o[3], (int(round(c[0] - u[0] * W * .1)), int(round(c[1] - u[1] * W * .1))), max(2, int(W * 1.05)), 1., -1, cv2.LINE_AA); o[3] = cv2.GaussianBlur(o[3], (0, 0), max(.5, .08 * W))
+    def bar(p, q): g = np.zeros((h, w), np.float32); z = A_([c + u * .3 * W + n * W * p, c + u * L1 + n * W * p, c + u * L1 + n * W * q, c + u * .3 * W + n * W * q]); cv2.fillPoly(g, [np.round(z * 16).astype(np.int32)], 1., cv2.LINE_AA, 4); return g
+    return *o, W, bar
+M.HOOKS['him'][:] = [dark_hands]
