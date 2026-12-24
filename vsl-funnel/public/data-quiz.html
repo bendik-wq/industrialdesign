@@ -431,6 +431,16 @@ footer a{color:inherit}
   // His face and name come from the loop; without it the name is plain text.
   const seen = new Image(); seen.onload = () => ring.classList.add('has-face'); seen.src = face.poster;
   if (still) face.removeAttribute('autoplay'), face.pause(); else { const p = face.play(); if (p && p.catch) p.catch(() => {}); }
+  // One WebKit build freezes on the second pass of the loop, waiting for data it already has. If the picture stands still, play the file from memory.
+  let at = 0, stood = 0;
+  const watch = setInterval(() => {
+    if (answered || call.hidden) { clearInterval(watch); return; }
+    if (face.paused || document.hidden || !face.currentTime) return;
+    stood = face.currentTime === at ? stood + 1 : 0; at = face.currentTime;
+    if (stood < 3) return;
+    clearInterval(watch);
+    fetch(face.currentSrc).then((r) => r.blob()).then((b) => { face.src = URL.createObjectURL(b); return face.play(); }).catch(() => {});
+  }, 200);
   const dur = () => { if (isFinite(reel.duration)) $('dur').textContent = fmt(reel.duration); };
   reel.addEventListener('loadedmetadata', dur); if (reel.readyState) dur();
   addEventListener('load', () => { reel.preload = 'auto'; }); // so it starts the moment they answer
