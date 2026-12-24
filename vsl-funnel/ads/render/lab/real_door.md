@@ -75,7 +75,7 @@ Behind the real white walls of a real street sits the bank. For 100 million the 
 - Glow round the ink and its light on his face, as in the dark rooms: in the sun it looks like a screen.
 - Cleaning a grey tree trunk beside his jaw out of the cut-out by colour: the rule bit into his cheek. Only the coloured signs are taken off (`scraps()`), never anything that could be skin.
 - Five minions (too small), the envelope over the mouth of the glass (covers the mark that matters), the hand from above (the caption ran through it), the glass growing out of the ground (strobes).
-- Starting at "It is easier": in that second his hair leaves the picture and the house is hidden. The reel starts half a second later at "remember this".
+- Starting at "It is easier": in that second his hair leaves the picture and the house is hidden. The reel starts two seconds later at "remember this".
 
 ## Notes for whoever goes on
 - The front is hidden by him for a moment in the first seconds; the pose there comes from the turns of the street. If you cut the take differently, look at the first ten frames at full size.

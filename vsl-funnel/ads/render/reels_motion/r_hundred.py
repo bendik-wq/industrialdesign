@@ -279,7 +279,7 @@ def host(c, T, B_, u=9.6, ul=None, hat=0., show=0., nod=.08, look=-.1, y=5., bow
     if show > 0: q |= dict(hl=np.array(FOLD['hl']) * (1 - show) + V3(3.3, -.9, 5.0) * show, hl_R=P.grip((1, -.2, .1), (0, -.3, 1)) if show > .5 else None, curl_l=((.1, .15, .1),) * 4, thumb_l=(1., .2))
     keeper(c, B_.stand(u, y), 0, 0, T, px_=54., look=look, nod=nod, q=q)
 OPEN = 128.
-cam(OUT1, S0, .5, d=0); WIDE2 = round(o(7.2) * F + 2) / F - .0205; cam(WIDE2, .84, .36, d=0); BK3 = Bank((o(7.9), 610, 2130), (o(10.3), 640, 2230))
+cam(OUT1, S0, .5, d=0); WIDE2 = round(o(7.2) * F + 2) / F - .0205; cam(WIDE2, .84, .36, d=0); BK3 = Bank((o(7.9), 610, 2130), (o(10.3), 640, 2230), (o(10.92), 640, 2240))
 @act(WIDE2, C1)
 def million(c, T):
     th = math.radians(OPEN) * (1 - seg_(T, THAN - .05, THAN + 1.15)); hat = seg_(T, HUND - .05, HUND + .2) * (1 - seg_(T, HUND + .75, HUND + 1.)); shut = T - (THAN + 1.15)
@@ -407,7 +407,8 @@ def scraps(old=V_.alone):
     """where the set stands behind his head, bits of the real street that the cut-out kept at the edge of his hair show up against the plain wall: a yellow and a green sign. Only what has the colour of a sign and touches his outline goes (a rule for the grey trunk beside his jaw bit into his cheek: dropped)"""
     lo, hi = fr(C7B + .05), fr(C8 - .05); HD = np.load(LF + '/head.npz')['h']
     def f(m, g, im):
-        m = old(m, g, im)
+        m = old(m, g, im); n = m.shape[0]
+        if HD[g][1] > 45: e = np.clip((np.arange(n // 40 + 1) / n * 2160 - 8) / 30, 0, 1)[:, None].astype(np.float32); m = m.copy(); m[:len(e)] *= e      # one loose hair that touches the top edge must not melt the whole crown of his head
         if not lo <= g <= hi: return m
         h, w = m.shape; k = w / 3840; x, top, l, r_ = HD[g] * k; q = (im if im.shape[:2] == (h, w) else cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)); q = cv2.GaussianBlur(q, (0, 0), max(.5, 3 * k)).astype(np.float32); b, gr, rd = q[..., 0], q[..., 1], q[..., 2]; W_ = r_ - l; Y, X = np.ogrid[:h, :w]
         sign = (gr - b > 45) & (rd - gr < 45); core = cv2.erode(np.uint8(m > .6), np.ones((int(70 * k) | 1,) * 2, np.uint8)); big = lambda a, n: cv2.dilate(np.uint8(a), np.ones((max(3, int(n * k) | 1),) * 2, np.uint8)).astype(np.float32); bad = big(sign & (X > x + .3 * W_) & (core == 0), 34)
