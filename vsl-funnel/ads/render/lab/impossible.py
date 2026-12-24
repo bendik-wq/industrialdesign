@@ -1,6 +1,18 @@
-"""impossible: an impossible triangle that is a real thing. Straight beams, true mitred joints, no morph and no swap: from one place it is the triangle that cannot exist, from the other place it is an open door."""
-import math
+"""impossible: an impossible triangle that is a real thing. Straight beams, true joints, no morph and no swap. From one place it is the triangle that cannot exist, from the other place the same beams are an open door.
+    python3 lab/impossible.py OUT.jpg          eleven views on black, and how exactly the lie fits (in pixels)
+IN A SHOT
+    D = impossible.Door(n=7, th=35, wd=6.6)            n = length of a beam in beam widths, th = degrees between the two places, wd = width of the door in beam widths
+    D.draw(c, yaw, x, z, u, lock=False, roll=0, w=15)  yaw 0 = the first place, th = the second. x, z = the middle of its box in room units, u = one beam width in units. No perspective: the two pictures are only exact without it
+        lock=True: it follows whoever looks. The feet are led together again for this very yaw, so it stays impossible while the camera swings (good for 20 degrees to both sides). At yaw 0 locked and unlocked are the same picture: that is where you let go
+    D.quad('sign' | 'left' | 'right', a, b, yaw, x, z, u, ...)      four corners for c.words(). 'sign' = the lintel, seen from both places. 'left', 'right' = the sides that only the first place sees: what is written there is gone at the door
+    D.hole(yaw, x, z, u)                               the opening as canvas pixels, to show something behind it (r_impossible.py: his real daylight)
+    D.place(x, z, u)((X, h))                           a point on the front of the finished door -> canvas pixels
+HOW  a picture fixes two of the three numbers of every point; the third, the depth, is free. The beams of the triangle are given exactly the depth that puts them upright in the second picture. The two posts lean, one away from us, one towards us, so that from the first
+place their feet fall on the same spot; the near one hides the far one, nothing has to be cut away. A fourth beam, the sill, points straight at the first place: it hides behind the foot, nobody there can know about it. It is what the door stands on.
+The lie is only this: where the near foot covers the far one both show the same paper, and the line between them is not drawn while you stand on the spot. One degree further the pen draws it. That is the crack through which the door opens."""
+import math, os, sys
 import cv2, numpy as np
+sys.path[:0] = [p for p in (os.path.dirname(os.path.abspath(__file__)) + '/../longform',) if p not in sys.path]
 import motion as M
 from motion import WH, GRN, RED, ease, cl, mix
 S = math.sqrt(3) / 2
@@ -97,3 +109,13 @@ class Door:
             Q = B['L'] if name == 'left' else B['R']; m0, m1 = Q['m0'], Q['m1']; e = np.array((0, s.D, 0)); P_ = lambda h: m0 + (m1 - m0) * ((h * S - m0[2]) / (m1[2] - m0[2]))
             m = np.stack([P_(b) + e * hi, P_(a) + e * hi, P_(a) + e * lo, P_(b) + e * lo]) if name == 'left' else np.stack([P_(a) + e * lo, P_(b) + e * lo, P_(b) + e * hi, P_(a) + e * hi])
         return to(s.px(m, f))
+    def error(s, yaw=0., u_px=172.):
+        """how far (px of a 2160 wide canvas, beam width u_px) the false joint is from a true one, seen from this yaw with lock"""
+        f = math.radians(yaw); B = s.solid(f); q = {n: {j: s.px(P, f) * u_px for j, P in b.items()} for n, b in B.items() if n in 'LRT'}; off = lambda p, a, b: abs(float(((b - a)[0] * (p - a)[1] - (b - a)[1] * (p - a)[0]) / np.hypot(*(b - a)))); L, R, T = q['L'], q['R'], q['T']
+        at_h = lambda a, b, h: a + (b - a) * ((h - a[1]) / (b - a)[1]); wide = lambda P, a, b: abs(float(P[0] - at_h(a, b, P[1])[0]))
+        return max(off(R['l0'], L['o0'], L['o1']), off(R['m0'], L['o0'], L['o1']), off(T['t0'], L['m1'], T['t1']), off(T['b1'], R['r0'], R['r1']), abs(wide(R['l1'], R['m0'], R['m1']) - wide(L['o1'], L['m0'], L['m1'])))
+if __name__ == '__main__':
+    D = Door(7, 35, 6.6); K = .25; t = math.degrees(D.th)
+    def pic(y, lock):
+        im = np.zeros((int(M.H * K), int(M.W * K), 3), np.uint8); im[:] = (16, 13, 11); c = M.Canvas(im, 0., K, 0); D.draw(c, y, 0, 2.6, .86, lock=lock); a = (y, 0, 2.6, .86, lock); c.words('IT STANDS', D.quad('sign', -1.9, 3.6, *a), 1, WH); y < t - 3 and c.words('IT CANNOT', D.quad('left', 1.9, 6.4, *a), 1, RED); cv2.putText(im, f"{y:.0f}{' locked' if lock else ''}", (10, 120), 0, .8, (0, 220, 255), 2, cv2.LINE_AA); return im[90:620]
+    r1 = [pic(y, True) for y in (-20, -10, 0, 10, 20)]; r2 = [pic(y, False) for y in (2, 9, 18, 27, t)]; cv2.imwrite(sys.argv[1], np.vstack([np.hstack(r1), np.hstack(r2)]), [cv2.IMWRITE_JPEG_QUALITY, 90]); print('the lie fits to', ', '.join(f'{D.error(y):.4f} px at {y}' for y in (-20, -10, 0, 10, 20)))
