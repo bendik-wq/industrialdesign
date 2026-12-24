@@ -11,7 +11,7 @@ R = V.R; END = R['len']; pi = math.pi
 sm = lambda T, a, b: ease((T - a) / (b - a)) if b > a else float(T >= a)
 def CUT(phrase, after=0., nth=0): """start of the clip in which he says this: the only places where the picture may jump"""; t = at(phrase, nth, after); return max(n0 / F for n0, *_ in R['seg'] if n0 / F <= t + .1)
 # ---------------------------------------------------------------- times, all from his words
-K1 = CUT('this was off'); K2 = CUT('Literally gave me a call, said'); K2 = at('Literally', 1) - .06; K3 = CUT('I gave him a quick'); K4 = CUT('The conversation'); K5 = CUT('It took several'); K6 = CUT("Didn't know"); K7 = CUT("It's not that"); K8 = at('than me') - .10; K9 = CUT('my role'); K10 = at("who's willing") - .10
+K1 = CUT('this was off'); K2 = CUT('Literally gave me a call, said'); K2 = at('Literally', 1) - .06; K3 = CUT('I gave him a quick'); K4 = CUT('The conversation'); K5 = CUT('It took several'); K6 = CUT("Didn't know"); K7 = CUT("It's not that"); K8 = at('to help') - .07; K9 = CUT('my role'); K10 = at("who's willing") - .10
 WIDES = [(-9., K2), (K3, K4), (K5, K7), (K8, K9), (K10, 999.)]              # the dark stage; in between he is close, in daylight
 M.lit = lambda T: 1. if any(a <= T < b for a, b in WIDES) else 0.
 M.wake = lambda T, n=9: []                                                  # his hand may not bend a real wall
@@ -23,7 +23,8 @@ def scene(a, b, open_=1.):
             if a <= T0 + 1e-4 < b: flow.still(c); f(c, T0 + (c.T - T0) * open_)
         g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
-for t_, s_, x_ in ((0., 1., .5), (K1, 1., .46), (at('And he literally') - .13, 1.08, .315), (K2, V.S0, .5), (K3, .78, .44), (K4, V.S0, .5), (K5, 1., .42), (K6, 1., .5), (K7, V.S0, .5), (K8, .85, .47), (K9, V.S0, .5), (K10, .85, .43)): cam(t_, s_, x_, d=0)
+for t_, s_, x_ in ((0., 1., .5), (K1, 1., .46), (at('And he literally') - .13, 1.08, .315), (K2, V.S0, .5), (K3, 1.08, .32), (K4, V.S0, .5), (K5, 1., .40), (K6, 1., .5), (K7, V.S0, .5), (K8, .85, .47), (K9, V.S0, .5), (K10, .85, .43)): cam(t_, s_, x_, d=0)
+cam(K3 + .22, .78, .44, d=.75)                                               # he leans in, the camera gives way: his head keeps its size
 _view = getattr(V, '_view0', V.view); V._view0 = _view; tTilt = (K1 + .62, K1 + 1.42)
 def view_(T):
     """after the wall: nothing but an envelope in the dark. Then the camera comes down to him"""
@@ -33,7 +34,12 @@ def view_(T):
 V.view = M.VIEW = view_
 CAPY += [(a, b, 570) for a, b in WIDES]                                     # one height for all captions on the stage
 ti.KEEP += ['My first deal', 'one cold email', 'the head office', 'front desk email', 'gave me a call', 'We\'re in business', '100% vendor finance']
-FL = 'chain_wall_one_email.png'
+def hush():
+    """no caption hangs over a cut, none comes before it"""
+    for a, b, ws in ti.caption_groups(R['words'], V.CEN, cuts=[q[0] / F for q in R['seg'][1:]], keep=('see you later', 'you know', *ti.KEEP)):
+        for k in [q for w in WIDES for q in w if 0 < q < END]:
+            if a < k < b: MUTE.append((a - .01, k - .021) if ws[0][1] > k - .13 else (k - .021, b + .01))
+hush(); FL = 'chain_wall_one_email.png'
 _W = {}
 def wall_():
     if 'w' not in _W: _W['w'] = C.Photo(LF + '/sims/' + FL, HW, x=XW, y=YW)
@@ -72,7 +78,7 @@ def slip(t, t0, a, d=.16):
     u = (t - t0) / d; return a * (out(u, 3) if u < 1 else 1 + .10 * math.exp(-(t - t0 - d) * 9) * math.sin((t - t0 - d) * 34))
 # ---------------------------------------------------------------- 1  "My first deal was actually a call back": the wall leans over him
 RAD = pi / 180
-def hook(T): return (17.5 + 1.1 * T + slip(T, at('deal') - .02, 2.6) + slip(T, at('call back') + .02, 3.4) + .8 * max(0., T - 2.9) ** 2) * RAD
+def hook(T): return (17.5 + 1.1 * T - 3.4 * math.exp(-max(0., T) * 6.) + slip(T, at('deal') - .02, 2.6) + slip(T, at('call back') + .02, 3.4) + .8 * max(0., T - 2.9) ** 2) * RAD
 E_far = lambda T: Eye(**FAR)
 LEAN.append((-9., K1, E_far, hook, lambda T: 1.))
 @scene(-1., K1)
@@ -91,6 +97,8 @@ def hero(T):
     """the envelope until a finger takes it: dict(x, z, lean, sc, jx)"""
     o = dict(x=0., z=0., lean=0., spin=0.); q = T - tCold + .08
     if 0 < q < .95: o['x'] += .026 * math.sin(q * 78) * min(1, q * 9) * (1 - ease((q - .7) / .25))                   # it is a cold email: it shivers
+    q = T - K1 - .20
+    if 0 < q < .42: o['x'] += .018 * math.sin(q * 78) * math.sin(pi * q / .42)                                      # so dark, so big
     look = sm(T, at('to this guy') + .35, at('to this guy') + .75) * (1 - sm(T, tSent - .42, tSent - .12)); o['lean'] -= .30 * look                               # leans back to see how tall that is
     for t0, d, x0, x1, h in HOPS:
         if T >= t0 - .12: o['x'] = x0 + (x1 - x0) * cl((T - t0) / d) if T >= t0 else o['x']; u = cl((T - t0) / d); o['z'] = h * 4 * u * (1 - u); o['lean'] = .20 * math.sin(pi * u) - .13 * (ease((T - t0 + .12) / .12) * (T < t0)) + (.10 * math.exp(-(T - t0 - d) * 12) * math.sin((T - t0 - d) * 30) if T > t0 + d else 0.)
@@ -108,7 +116,7 @@ def flight(T):
 def cold_email(c, T):
     E = E1(T); q = T - tDesk; pr = cl(q / .05) * (1 - cl((q - .32) / .12)); jx = .05 * math.exp(-q * 7) * math.sin(q * 70) if q > 0 else 0.
     if T > tFlick: phone_(c, E, T)
-    bell(c, E, XB, 0., SB, press=pr, jx=jx) if T > at('to this guy') - .2 else None
+    gl = sm(T, at('to this guy') - .30, at('to this guy') + .35); gl > .01 and bell(c, E, XB, 0., SB, press=pr, jx=jx, a=gl)
     if 0 <= q < .85: ring_(c, E, (XB, 0., SB * 1.12), q, 1.)
     if T < tFlick: o = hero(T); thing(c, E, ENV, x=o['x'], z=o['z'], lean=o['lean'])
     else: o = flight(T); thing(c, E, ENV, x=o['x'], z=o['z'], lean=o['lean'], spin=o['spin'])
@@ -125,7 +133,7 @@ def phone_(c, E, T, x=XP, y=0., size=SP, ringing=True, **k):
         for t0, d in ((tRing, .62), (tRing2, .62)):
             q = T - t0
             if 0 < q < d: a = math.sin(pi * q / d) ** .5; shake += .035 * a * math.sin(q * 92); hop += .06 * size * abs(math.sin(q * 26)) * a
-    th = phone(size, x, y, seed=500, col=GRN if T > tRing else mix(CARD, WH, .22)); thing(c, E, th, turn=shake, z=hop, **k); return shake, hop
+    th = phone(size, x, y, seed=500, col=GRN if T > tRing else mix(CARD, WH, .22)); hit = -rock(T - tOwn, .045, size, 60.) if 0 < T - tOwn < 1.2 else 0.; thing(c, E, th, turn=shake, z=hop, lean=hit, **k); return shake, hop
 IDX = dict(up=[(-3.35, 2.15), (-2.05, 2.75), (-.95, 2.45), (-.15, 1.75)], tap=[(-3.35, 2.15), (-2.05, 2.55), (-.95, 1.85), (-.10, .62)], cock=[(-3.35, 2.10), (-1.95, 2.35), (-1.35, 1.45), (-2.05, .92)], snap=[(-3.35, 2.10), (-2.10, 1.95), (-.85, 1.35), (.35, .70)])      # joints of the finger, seen from the envelope
 def hand_flick(c, E, T):
     """reception: she has it, one finger, gone. The hand is so big that the envelope is no bigger than a nail"""
@@ -218,14 +226,14 @@ def clinic_(c, T, yaw=-.26, roll=0., lit=1., open_=0., drop=0., w=19.):
     B.draw(c, [it], w=w, key=('cl', round(T * 48), round(lit * 50)))
     open_ > .01 and sliding(c, q, open_, w)
     if lit > .02:
-        c.words('OPEN', q([(.17, -.12, 1.70), (1.43, -.12, 1.70), (1.43, -.12, .92), (.17, -.12, .92)]), lit, GRN, fit=True); c.glow((0, .4, 1.), 6., GRN, .30 * lit)
+        c.words('OPEN', q([(.25, -.12, 1.68), (1.39, -.12, 1.68), (1.39, -.12, .94), (.25, -.12, .94)]), lit, GRN, fit=True); c.glow((0, .4, 1.), 6., GRN, .30 * lit)
     return m, q
 def edge_pts(q, side, z0=.9, z1=1.9):
     """left or right edge of its front, as frame pixels"""
     return q([(side * 2., 0, z0), (side * 2., 0, z1)])
 def wobble(T):
     """it is his now, and it stands on nothing. Every hand that arrives takes some of it away"""
-    a = .012 + .10 * sm(T, tDid + .05, tDid + .9); a *= math.prod(1 - e * sm(T, t0 - .04, t0 + .16) for e, (t0, *_) in zip((.35, .45, .6, 1.), HANDS)); return a * math.sin((T - tDid) * 5.4 + .4)
+    a = .012 + .135 * sm(T, tDid + .05, tDid + 1.1); a *= math.prod(1 - e * sm(T, t0 - .04, t0 + .16) for e, (t0, *_) in zip((.35, .45, .6, 1.), HANDS)); return a * math.sin((T - tDid) * 5.4 + .4)
 def floor_wall(c, T, a=1.):
     """the fallen wall lies on the floor round him"""
     wall_ink(c, E_far(T), pi / 2, a=a, w=15.)
@@ -233,7 +241,7 @@ HANDS = [(tRel + .14, -2.02, .62, 0, 1, 1.0), (tRel + .52, 2.02, .72, 180, -1, 1
 @scene(K6, K7)
 def the_board(c, T):
     r = wobble(T); fl_ = .5 * (1 - sm(T, K6 + .3, K6 + 1.3)); fl_ > .02 and floor_wall(c, T, fl_); m = comp(B.mat(pos=BASE, rot=(0, 0, -.26), scale=SC), B.mat(rot=(0, r, 0), piv=(2.1 if r > 0 else -2.1, 0, 0))); q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3])
-    H = [(i, q([(x, 0, z)])[0], an, fl, k, 1 - out(cl((T - t0 + .22) / .22), 3)) for i, (t0, x, z, an, fl, k) in enumerate(HANDS) if T > t0 - .22]; go = lambda P, an, u: P - A(math.cos(math.radians(an)), -math.sin(math.radians(an))) * u * 950
+    H = [(i, q([(x, 0, z)])[0], an, fl, k, 1 - out(cl((T - t0 + .22) / .22), 3)) for i, (t0, x, z, an, fl, k) in enumerate(HANDS) if T > t0 - .22]; go = lambda P, an, u: P - A(math.cos(math.radians(an)), -math.sin(math.radians(an))) * u * 1350
     for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, back=True, flip=fl, seed=700 + 30 * i)
     clinic_(c, T, roll=r, open_=1.)
     for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, open_=u, flip=fl, seed=700 + 30 * i)
@@ -241,13 +249,13 @@ def the_board(c, T):
 RE = lambda T: Eye(focus=(0., 0.), k=1., yaw=.87, dist=9., eye=4.2, at=(-1.0, -1.75))
 RT = [bell, phone(1.10, -3.42, seed=500, col=GRN), note(1.25, -2.86, seed=520), tile(1.75, -2.18, pips=(1, 1), seed=540), tile(2.45, -1.32, pips=(2, 2), seed=560), month(3.5, 0., seed=100)]; BELL = (.62, -3.95)
 for q_ in RT[3:5]: q_.th = .13
-SETS = [at('than me') + .22, tHelp + .04, at('advise') + .10, at('govern') + .06, tDir + .02, tCo + .0]                 # when each stone is set down, the biggest first
+SETS = [K8 - 9., tHelp + .10, at('advise') + .12, at('govern') + .06, tDir + .02, tCo + .0]                 # when each stone is set down, the biggest first
 def row(c, T):
-    E = RE(T); m = B.mat(pos=(2.42, 1.6, -1.45), rot=(0, 0, -.52), scale=1.44); g = B.item('clinic', col=WH, hide=('bars',), pc=dict(window=WH, door=WH, frame=WH, sign=GRN)); g['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3]); B.draw(c, [g], w=18., key=('row', 1)); c.words('OPEN', q([(.17, -.12, 1.70), (1.43, -.12, 1.70), (1.43, -.12, .92), (.17, -.12, .92)]), 1., GRN, fit=True); sliding(c, q, 1., 16.)
+    E = RE(T); m = B.mat(pos=(2.42, 1.6, -1.45), rot=(0, 0, -.52), scale=1.44); g = B.item('clinic', col=WH, hide=('bars',), pc=dict(window=WH, door=WH, frame=WH, sign=GRN)); g['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3]); B.draw(c, [g], w=18., key=('row', 1)); c.words('OPEN', q([(.25, -.12, 1.68), (1.39, -.12, 1.68), (1.39, -.12, .94), (.25, -.12, .94)]), 1., GRN, fit=True); sliding(c, q, 1., 16.)
     for i in range(5, -1, -1):
         t0 = SETS[5 - i]; q_ = T - t0
-        if q_ < -.40: continue
-        u = into(1 - cl(-q_ / .40), 2) if q_ < 0 else 1.; up = (1 - u) * 6.; bo = .05 * math.exp(-q_ * 11) * abs(math.sin(q_ * 26)) if q_ > 0 else 0.; sz = BELL[0] if i == 0 else RT[i].size; x = BELL[1] if i == 0 else RT[i].x; top = E.px((x, 0, sz + up + bo))[0][0] if i == 0 else E.px(RT[i].at((0, RT[i].shape[:, 1].max()), z=up + bo))[0][0]; k = .50 + .10 * sz; r = ease((q_ - .10) / .42); P = top + (0, -r * 1000); op = ease((q_ - .02) / .12); hold = q_ < .55
+        if q_ < -.48: continue
+        u = 1 - cl(-q_ / .48) if q_ < 0 else 1.; up = (1 - (.8 * ease(u) + .2 * u * u)) * 6.5; bo = .05 * math.exp(-q_ * 11) * abs(math.sin(q_ * 26)) if q_ > 0 else 0.; sz = BELL[0] if i == 0 else RT[i].size; x = BELL[1] if i == 0 else RT[i].x; top = E.px((x, 0, sz + up + bo))[0][0] if i == 0 else E.px(RT[i].at((0, RT[i].shape[:, 1].max()), z=up + bo))[0][0]; k = .50 + .10 * sz; r = ease((q_ - .16) / .46); P = top + (0, -r * (max(0., top[1]) + 500)); op = ease((q_ - .05) / .13); hold = q_ < .63
         hold and grip(c, P, -90, k, back=True, seed=700 + 20 * i, w=14.)
         if i == 0: bell(c, E, x, 0., sz, z=up + bo, seed=5)
         else: thing(c, E, RT[i], z=up + bo, extra=[([(-.42, .60), (.42, .60)], 1.1)] if i == 2 else ())
