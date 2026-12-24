@@ -87,7 +87,7 @@ def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Bk, Dm, Sm, Q0, tie, tl, tc, tm
             if gc[k] < 0: continue
             a, b = la[k], lb[k]; q = b - a; cx = cy = ww = 0.
             for j in range(a, b): cx += X[j, 0]; cy += X[j, 1]; ww += W[j]
-            ww /= q; c = 1. / (ww + gc[k] / (h * h)); cx = (gt[k, 0] - cx / q) * c; cy = (gt[k, 1] - cy / q) * c
+            ww /= q * q; c = 1. / (ww + gc[k] / (h * h)) / q; cx = (gt[k, 0] - cx / q) * c; cy = (gt[k, 1] - cy / q) * c
             for j in range(a, b): X[j, 0] += W[j] * cx; X[j, 1] += W[j] * cy
         for k in range(len(pi_)):
             i = pi_[k]
@@ -108,7 +108,7 @@ def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Bk, Dm, Sm, Q0, tie, tl, tc, tm
                     if not ins and d >= r: continue
                     f = e + 1 if e + 1 < b else a; ex, ey = X[f, 0] - X[e, 0], X[f, 1] - X[e, 1]; l = math.sqrt(ex * ex + ey * ey) + 1e-9; nx, ny = ey / l, -ex / l; dep = d + r if ins else r - d      # outward side of an edge that runs anticlockwise
                     if dep <= 0: continue
-                    dep = min(dep, (7. if W[i] > 0 and W[e] > 0 else 34.) * h)     # deep overlaps are pressed apart gently, never shot apart; solid things (moved by hand) are not argued with
+                    dep = min(dep, (7. if W[i] > 0 and W[e] > 0 else 400.) * h)     # deep overlaps are pressed apart gently, never shot apart; solid things (moved by hand) are not argued with
                     w0, w1 = W[e] * (1 - u) * (1 - u), W[f] * u * u; w = W[i] + w0 + w1
                     if w <= 0: continue
                     c = dep / w; tx, ty = (x - P[i, 0]) - ((1 - u) * (X[e, 0] - P[e, 0]) + u * (X[f, 0] - P[f, 0])), (y - P[i, 1]) - ((1 - u) * (X[e, 1] - P[e, 1]) + u * (X[f, 1] - P[f, 1])); tn = tx * nx + ty * ny; tx -= tn * nx; ty -= tn * ny; tt = math.sqrt(tx * tx + ty * ty) + 1e-12; g = min(tt, mu * dep) / tt / w; gx, gy = nx * c - tx * g, ny * c - ty * g
@@ -148,7 +148,7 @@ class Air:
         """size = how far the skin has grown (1 = as built), full = how full of air: 1 a taut circle, .6 limp, above 1 the rubber stretches"""
         b = s.B[name]; b['grow'] = size; b['air'] = full * (b['L'].sum() * size) ** 2 / (4 * pi) / b['area0']
     def wear(s, name, i, c=1e-6): """the skin is worn round point i (a bone): its middle stays there, it blows up evenly round it and can still be pressed flat. returns its number: a.Co[n][2] = looseness, below 0 = off"""; s.Co.append([i, s.B[name]['k'], c]); return len(s.Co) - 1
-    def guide(s, name, to=None, c=1e-3): """draws the middle of a whole body towards a place (c = how loosely) and leaves its shape to the air"""; s.B[name]['to'] = (0., 0., -1.) if to is None else (float(to[0]), float(to[1]), c)
+    def guide(s, name, to=None, c=1e-3): """draws the middle of a whole body towards a place and leaves its shape to the air (c = how loosely: a body of mass m answers with sqrt(1 / (c m)) radians a second)"""; s.B[name]['to'] = (0., 0., -1.) if to is None else (float(to[0]), float(to[1]), c)
     def pull(s, i, to, c=1e-4): """hold a point near a place; c = how loosely (0 nails it), None lets go"""; s.Pn[i] = (float(to[0]), float(to[1]), -1. if c is None else c)
     def wall(s, n, d, mu=.6, deep=1.5): """a real flat thing: everything stays on the side where n.x >= d"""; n = np.array(n, float); n = n / np.hypot(*n); s.Wl.append([n[0], n[1], float(d), mu, deep, 1.]); return len(s.Wl) - 1
     def apart(s, *names): """these never touch each other"""; [s.no.add(frozenset((a, b))) for a in names for b in names if a != b]
