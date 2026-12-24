@@ -235,3 +235,35 @@ def light(c, t):
         PF.sheets(c, light=(.3, -.5, .8), **{k: v[~back_] for k, v in g.items()}); coins(c, T)
     with c.front():
         with PF.tucked(c): breast(c, T, k=.30, sink=8.5 * into(seg(T, tPaid2, C8 - tPaid2 - .5), 1.8))
+# ---------------------------------------------------------------- 8  the heap confesses: a light in the paper throws the shadow of all their wishes on the wall, and the shadow is his place, door open, light on. The last page closes the roof
+HC = np.load(LF + '/sims/pf_heap.npz'); HP, HR, HS, LAMP, HX, HB = HC['P'], HC['R'], HC['S'], HC['L'], float(HC['house'][0]), float(HC['house'][1]); LASTP = PF.take('pf_last'); LAND = end('pissing anyone off') - .06; tEvery, tNot = at('please everyone'), at('probably not'); tRight = at('right', 0, tNot)
+MOUND = PF.Heap(x=(-9., 1.2), y=(4.6, 9.3), step=1.0, size=SIZE, seed=21, tilt=.22)
+def left(x, y, T=0.):
+    """what is left of the flood: a heap against the glass front, high on the left. It never rises into the light that must reach the wall"""
+    top = LAMP[2] + (HB - LAMP[2]) * (y - LAMP[1]) / (12.52 - LAMP[1]) - .55; return np.where(y > LAMP[1], top, LAMP[2] - .55 - .75 * (LAMP[1] - y)) - 8. * smv((x + .9) / 4.2) + .16 * np.sin(x * 1.7 + y) + .12 * np.sin(y * 2.3 - x)
+def _hill():
+    """the shadow of the heap itself: a dark hill of paper corners the house stands on"""
+    g = np.random.default_rng(6); O = [np.array([(-30., HB - .5), (40., HB - .5), (40., -9.), (-30., -9.)])]
+    for x in HX + np.linspace(-9.5, 9.5, 46):
+        x += g.uniform(-.2, .2); d = abs(x - HX); t = HB + (g.uniform(-.40, -.02) if d < 4.6 else g.uniform(-.5, .35) - .10 * (d - 4.6)); w, h, a = g.uniform(1.6, 2.6), g.uniform(2.4, 3.6), g.uniform(-.6, .6); q = np.array([(-w / 2, h / 2), (w / 2, h / 2), (w / 2, -h / 2), (-w / 2, -h / 2)]) @ np.array([(math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))]); O.append(q + (x, t - q[:, 1].max()))
+    return O
+HILL_ = _hill(); MACH_S = PF.art([(q, w * .62, k) for q, w, k in PF.ARTS[MACH] if np.hypot(*(np.ptp(q, axis=0) * (9.4, 14.6))) > .55], 'machine small')
+def _words():
+    """which sheets of the heap can really be read from here? They get his words"""
+    b = np.full((960, 540), -1, np.int32); o = np.argsort(-HP[:, 1]); Q = np.stack([W.canvas(LAND + .8, HP + np.einsum('nij,j->ni', HR[:, :, :2], np.array(k)) * 1. * 0 + np.einsum('nij,nj->ni', HR[:, :, :2], HS * np.array(k)))[0] for k in ((-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5))], 1); [cv2.fillPoly(b, [np.int32(Q[i] / 4)], int(i)) for i in o]; vis = np.bincount(b[b >= 0], minlength=len(HP)); up = HR[:, 2, 1]; sc = vis * np.clip(up, 0, 1) ** 3 * (np.abs(HR[:, 0, 0]) > .5); a = np.full(len(HP), -1)
+    for i, w_ in zip(np.argsort(-sc), (WALLS, PRIV)): a[i] = w_ if sc[i] > 200 else -1
+    return a
+HA = _words()
+def lit8(T): """the light in the heap"""; return ease(seg(T, tEvery - .10, .55)) * (1 + .02 * math.sin(T * 9))
+@shot(C9 - .4, V.R['len'] + .5, dim=1.)
+@flow.shutter(3)
+def confess(c, t):
+    T = c.T
+    if not on(T, C9, V.R['len'] + 1): return
+    l = lit8(T); u = T - (LAND - LASTP.land[0]); P, R, Bn, _ = LASTP.at(max(0., u)); there = u > 0; g8 = ease(seg(T, tRight - .10, .4))
+    with W.on(c):
+        x0, x1, z0, z1 = HC['door']; wx0, wx1, wz0, wz1 = HC['win']; PF.confess(c, np.r_[HP, P] if there else HP, np.r_[HR, R] if there else HR, np.r_[HS, LASTP.S] if there else HS, LAMP, 12.52, (HX, HB + 3.4, 5.75), a=.72 * l, ground=HILL_, tint=[((x0 - .1, x1 + .1, z0 - .4, z1 + .1), GRN, g8), ((wx0 - .1, wx1 + .1, wz0 - .1, wz1 + .1), GRN, g8)])
+        P_, R_, S_, B_ = MOUND.at(lambda x, y: left(x, y, T)); e = W.ray(T, (1920, 1080))[0]; y = np.linalg.norm(P_ - e, axis=1); m = dict(P=P_, R=R_, S=S_, bend=B_, dim=np.clip(1.15 - (y - 3) / 14, .20, 1) * (.5 + .5 * MOUND.u[:, 2]), write=np.where((MOUND.u[:, 1] < .3) & (y < 11), .9, 0), seed=MOUND.seed)
+        h = dict(P=HP, R=HR, S=HS, bend=(0, 0, 0), dim=1., write=np.where(HA < 0, 1., 0.), seed=np.arange(len(HP)) * 1.7, arts=HA, w=14.); g = lamplit(PF.join(m, h), LAMP + (0, 0, .6), l, r=5.2, base=.30); g['shade'] = np.minimum(g['shade'], 40)
+        if there: g = PF.join(g, dict(P=P, R=R, S=LASTP.S, bend=Bn, dim=.78 + .22 * l, arts=MACH_S + 1000, seed=5., w=16., halo=8.))
+        g['dim'] = PF.hush(c, g['P'], g['dim']); PF.sheets(c, light=(-.3, -.5, .8), **g)

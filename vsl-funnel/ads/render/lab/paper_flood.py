@@ -115,21 +115,23 @@ def _sheet(im, K, v, p, r, w, h, k, ph, k2, F, cx, cy, k1, ink, ton, lw, wr, see
                 if ok: _line(im, X, Y, V, n, wl * .55, g + wd, v, K, ink[0] * .80, ink[1] * .80, ink[2] * .80, 1.)
                 x = xe + w * .05; wd += 1
     if art >= 0:
-        lk = min(1., (m / 520.) ** .8)                                          # a small page carries thinner lines, and its smallest strokes are left out
-        for s in range(AI[art, 0], AI[art, 1]):
+        both = art >= 1000; art = art - 1000 if both else art                      # +1000: printed on both sides, turned over the short edge: upright again after an end-over-end flip
+        da = dimm * min(1., max(.12, ink[3])); lk = min(1., (m / 520.) ** .8)                                          # a small page carries thinner lines, and its smallest strokes are left out
+        for ss in range((AI[art, 1] - AI[art, 0]) * (2 if both else 1)):
+            s = AI[art, 0] + ss % (AI[art, 1] - AI[art, 0]); fc = 1. if ss < AI[art, 1] - AI[art, 0] else -1.
             n = 0; i0, i1 = int(AS[s, 0]), int(AS[s, 1]); ok = True; wa = max(2.4, wl * AS[s, 2] * lk); l_ = 0.
             for i in range(i0 + 1, i1): l_ += math.hypot((AP[i, 0] - AP[i - 1, 0]) * w, (AP[i, 1] - AP[i - 1, 1]) * h) * g0
             if l_ < 2.6 * wa and lk < 1: continue
             for i in range(i0, i1):
-                x, y = AP[i, 0] * w, AP[i, 1] * h
+                x, y = AP[i, 0] * w, AP[i, 1] * h * fc
                 if i > i0:                                                    # long straight lines follow the bend of the paper
-                    x_, y_ = AP[i - 1, 0] * w, AP[i - 1, 1] * h; c_ = max(1, min(6, int(math.hypot(x - x_, y - y_) * g0 / 40)))
+                    x_, y_ = AP[i - 1, 0] * w, AP[i - 1, 1] * h * fc; c_ = max(1, min(6, int(math.hypot(x - x_, y - y_) * g0 / 40)))
                 else: x_, y_, c_ = x, y, 1
                 for j in range(1, c_ + 1):
-                    if n >= 39: _line(im, X, Y, V, n, wa, seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.); X[0], Y[0], V[0] = X[n - 1], Y[n - 1], V[n - 1]; n = 1
-                    e = j / c_; X[n], Y[n], D_, f = _on(x_ + (x - x_) * e, y_ + (y - y_) * e, k, cf, sf, k2, p, r, F, cx, cy, k1, near); V[n] = f > 0; n += 1
+                    if n >= 39: _line(im, X, Y, V, n, wa, seed + s, v, K, AS[s, 3] * da, AS[s, 4] * da, AS[s, 5] * da, 1.); X[0], Y[0], V[0] = X[n - 1], Y[n - 1], V[n - 1]; n = 1
+                    e = j / c_; X[n], Y[n], D_, f = _on(x_ + (x - x_) * e, y_ + (y - y_) * e, k, cf, sf, k2, p, r, F, cx, cy, k1, near); V[n] = f * fc > 0; n += 1
                     if D_ < 0: ok = False
-            if ok and n > 1: _line(im, X, Y, V, n, wa, seed + s, v, K, AS[s, 3] * dimm, AS[s, 4] * dimm, AS[s, 5] * dimm, 1.)
+            if ok and n > 1: _line(im, X, Y, V, n, wa, seed + s, v, K, AS[s, 3] * da, AS[s, 4] * da, AS[s, 5] * da, 1.)
 @njit(cache=True, fastmath=True)
 def _sheets(im, K, v, A_, b_, F, cx, cy, k1, P, R, S, B, INK, TON, WD, WR, SEED, HAL, LIT, ART, AI, AS, AP, near, WW, HH):
     G = np.zeros((28, 40)); QF = np.zeros((10, 12), np.int32); QN = np.zeros(10, np.int32); QZ, FC, SH = np.zeros(10), np.zeros(10), np.zeros(10); r = np.zeros((3, 3)); p = np.zeros(3)
@@ -161,7 +163,7 @@ def sheets(c, P, R, S, bend=None, ink=WH, tone=CARD, shade=30., w=12., write=0.,
     ink one colour or (N,3), dim 0..1 how bright each line is, tone = colour of the paper, shade = how much lighter it gets towards the light, write 0..1 how much is written on it, halo = dark gap round it (frame px), order = drawing order (default far to near)"""
     P = np.asarray(P, float).reshape(-1, 3); n = len(P)
     if not n: return
-    up = lambda x, *s: np.ascontiguousarray(np.broadcast_to(np.asarray(x, float), (n,) + s)).copy(); A_ = np.ascontiguousarray(c.cr @ c.oR); b_ = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2 + c.pp[0], M.H / 2 + c.pp[1]; R = np.asarray(R, float).reshape(-1, 3, 3); S = up(S, 2); B = np.zeros((n, 3)) if bend is None else up(bend, 3); col = up(ink, 3) if np.ndim(ink) == 1 else np.asarray(ink, float); d = up(dim); I = np.c_[col * d[:, None] + (1 - d)[:, None] * A(CARD, float), d]; T = np.c_[up(tone, 3), up(shade)]; W_ = up(w); wr = up(write); sd = np.arange(n) * 1.37 if seed is None else up(seed); ha = up(halo); AR = np.full(n, -1, np.int64) if arts is None else np.asarray(arts, np.int64); L = np.asarray(light, float) @ A_.T; L = L / np.linalg.norm(L); y = P @ A_[1] + b_[1]; o = np.argsort(-y, kind='stable') if order is None else np.asarray(order); R = np.ascontiguousarray(np.broadcast_to(R, (n, 3, 3))); AI, AS, AP = _pack(); v = float(c.v); k1 = float(c.k1); a = (A_, b_, F, cx, cy, k1, P[o], R[o], S[o], B[o], I[o], T[o], W_[o], wr[o], sd[o], ha[o], L, AR[o], AI, AS, AP, near, M_W, M_H)
+    up = lambda x, *s: np.ascontiguousarray(np.broadcast_to(np.asarray(x, float), (n,) + s)).copy(); A_ = np.ascontiguousarray(c.cr @ c.oR); b_ = c.cr @ (c.oP - c.oR @ c.oP - c.cp); F = M.Z * M.D * c.cf; cx, cy = M.W / 2 + c.pp[0], M.H / 2 + c.pp[1]; R = np.asarray(R, float).reshape(-1, 3, 3); S = up(S, 2); B = np.zeros((n, 3)) if bend is None else up(bend, 3); col = up(ink, 3) if np.ndim(ink) == 1 else np.asarray(ink, float); d = up(dim); I = np.c_[np.clip(col * d[:, None] + (1 - d)[:, None] * A(CARD, float), 0, 255), d]; T = np.c_[up(tone, 3), up(shade)]; W_ = up(w); wr = up(write); sd = np.arange(n) * 1.37 if seed is None else up(seed); ha = up(halo); AR = np.full(n, -1, np.int64) if arts is None else np.asarray(arts, np.int64); L = np.asarray(light, float) @ A_.T; L = L / np.linalg.norm(L); y = P @ A_[1] + b_[1]; o = np.argsort(-y, kind='stable') if order is None else np.asarray(order); R = np.ascontiguousarray(np.broadcast_to(R, (n, 3, 3))); AI, AS, AP = _pack(); v = float(c.v); k1 = float(c.k1); a = (A_, b_, F, cx, cy, k1, P[o], R[o], S[o], B[o], I[o], T[o], W_[o], wr[o], sd[o], ha[o], L, AR[o], AI, AS, AP, near, M_W, M_H)
     def f(im): _sheets(im, float(c.K), v, *a)
     c._do(f); log = getattr(type(c), 'LOG', None)
     if log is not None:                                                     # lab/flow_meter.py is watching: tell it about every sheet as one stroke
@@ -401,6 +403,22 @@ def shadows(c, P, R, S, z, a=.55, light=(0, 0, 1.), T=None):
             t = np.zeros_like(m); cv2.fillPoly(t, [np.int32(q * c.K * k * 16)], 1., cv2.LINE_AA, 4); u = 200 * M.D / y * c.cf * c.K * k; t = cv2.GaussianBlur(t, (0, 0), max(.8, u * (.06 + .16 * g))); m = 1 - (1 - m) * (1 - t * a / (1 + .55 * g))
         if m.max() > .01: im[:] = (im * (1 - cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)[..., None])).astype(np.uint8)
     J and c._do(f)
+def confess(c, P, R, S, L, yw, disc, a=1., col=(214, 228, 236), ground=(), tint=(), soft=(.42, .04), fade=.42):
+    """THE HEAP CONFESSES: a lamp at L throws the shadow of all these sheets on the wall y = yw (longform/sims/paper_flood_heap.py finds places for them where that shadow is one clean picture).
+    disc = (x, z, r) the pool of light on the wall, a = how bright, ground = polygons (n,2) on the wall that stay dark (whatever the lamp stands behind), tint = [((x0, x1, z0, z1), colour, 0..1)] places where the light has another colour, soft = width of the edges (pool, shadow) in units, fade = how much darker the pool is at its edge. Draw it before the sheets"""
+    if a < .01: return
+    P = np.asarray(P, float).reshape(-1, 3); R = np.asarray(R, float).reshape(-1, 3, 3); S = np.broadcast_to(np.asarray(S, float), (len(P), 2)); L = np.asarray(L, float); wall = lambda q: c.px(np.c_[q[:, 0], np.full(len(q), yw), q[:, 1]]); X = P[:, None] + np.einsum('nij,nkj->nki', R[:, :, :2], np.array([(-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5)])[None] * S[:, None]); J = []
+    for q in X:
+        if q[:, 1].max() < L[1] + .06 or q[:, 1].min() > yw: continue
+        n = np.linspace(0, 1, 5)[:-1, None]; q = np.concatenate([q[i] * (1 - n) + q[(i + 1) % 4] * n for i in range(4)]) if q[:, 1].min() < L[1] + .3 else q; d = np.maximum(q[:, 1:2] - L[1], .06); J.append(wall((L + (q - L) * (yw - L[1]) / d)[:, [0, 2]]))      # (a sheet that passes the lamp itself throws a huge shadow: its far corners are held)
+    J += [wall(np.asarray(g, float)) for g in ground]; u = np.linspace(0, 2 * math.pi, 73)[:-1]; ring = wall(np.c_[disc[0] + disc[2] * np.cos(u), disc[1] + disc[2] * np.sin(u)]); mid = ring.mean(0); un = float(np.hypot(*(ring - mid).T).mean() / disc[2]); T_ = [(wall(np.array([(x0, z0), (x1, z0), (x1, z1), (x0, z1)])), cc, k) for (x0, x1, z0, z1), cc, k in tint if k > .01]
+    def f(im):
+        K = c.K; h, w = im.shape[:2]; k = .5 if h > 1000 else 1.; m0, m1 = ring.min(0) - un * soft[0] * 2, ring.max(0) + un * soft[0] * 2; x0, y0, x1, y1 = int(max(0, m0[0] * K)), int(max(0, m0[1] * K)), int(min(w, m1[0] * K)), int(min(h, m1[1] * K))
+        if x1 - x0 < 4 or y1 - y0 < 4: return
+        W_, H_ = max(2, int((x1 - x0) * k)), max(2, int((y1 - y0) * k)); g = lambda q: np.int32(np.clip((np.asarray(q) * K - (x0, y0)) * k, -4000, 8000) * 16); m = np.zeros((H_, W_), np.uint8); cv2.fillPoly(m, [g(ring)], 255, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m, (0, 0), max(.6, un * soft[0] * K * k)); s = np.full((H_, W_), 255, np.uint8); [cv2.fillPoly(s, [g(q)], 0, cv2.LINE_AA, 4) for q in J]; s = cv2.GaussianBlur(s, (0, 0), max(.5, un * soft[1] * K * k)); yy, xx = np.ogrid[:H_, :W_]; rr = ((xx / k + x0) / K - mid[0]) ** 2 + ((yy / k + y0) / K - mid[1]) ** 2; m = m.astype(np.float32) * s * (a / 65025.) * (1 - fade * np.minimum(1., rr / (disc[2] * un) ** 2)).astype(np.float32); C = np.empty((H_, W_, 3), np.float32); C[:] = col
+        for q, cc, v in T_: t = np.zeros((H_, W_), np.float32); cv2.fillPoly(t, [g(q)], float(v), cv2.LINE_AA, 4); C += (np.float32(cc) - C) * t[..., None]
+        m, C = cv2.resize(m, (x1 - x0, y1 - y0)), (cv2.resize(C, (x1 - x0, y1 - y0)) if T_ else np.float32(col)); r = im[y0:y1, x0:x1]; r[:] = (r + (C - r) * m[..., None] + .5).astype(np.uint8)
+    c._do(f)
 class Link:
     """one stretch of footage may lie in two solved scenes. Where they meet the lens is in the same place, so one world can be carried over into the other. base = the scene in which things are placed.
     to_base(f, P): points of frame f's scene -> base;  here(T, P, R): placed things -> the scene that is on screen at T"""
