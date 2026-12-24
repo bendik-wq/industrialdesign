@@ -60,14 +60,14 @@ Also kept from the library: short lines, payoffs in threes and contrast. Ellipse
 >
 > So today we say goodbye to footy in the backyard. It's a goodbye plenty of families live through quietly, one "not today" at a time.
 >
-> It isn't because Dad's soft. It isn't because he's getting old. Most of the time, it's because nobody has worked out what's actually driving it.
+> It isn't because Dad's soft. It isn't just because he's getting older. Most of the time, it's because nobody has worked out what's actually driving his back pain.
 >
-> Rest and painkillers can get someone through a bad week. But trying to fix it without knowing what's driving it is like following a GPS with no starting point.
+> Rest and painkillers can get someone through a bad week. But working on it without knowing what's driving it is like following a GPS with no starting point.
 >
 > That's why Paramount's Comprehensive Initial Assessment runs 60 minutes, not 30.
-> First, we pinpoint what's driving it, and the movements that keep setting it off.
+> First, we work out what's driving it, and which movements keep setting it off.
 > Then hands-on treatment to help settle it.
-> Then a step-by-step plan for where Dad wants to get back to. Whether that's the backyard, the school run or something else.
+> Then a step-by-step plan built around what Dad wants back. In this case, the backyard.
 >
 > 30 days from now, Dad's 30 days older either way. Still saying "next weekend"… or a month into a plan and knowing exactly what he's working on.
 >
@@ -85,23 +85,23 @@ Also kept from the library: short lines, payoffs in threes and contrast. Ellipse
 
 ## Static 2 · "Rest, painkillers and 'next weekend, mate' aren't a plan."
 
-**Stack:** ¶1 Hook: 10.25 Still Doing Opener · ¶2 Problem: 02.14 "It Used To Be" · ¶3–4 Mechanism: 06.12 Looks Great on the Surface · ¶5 Offer: 12.13 "Here's What We Do" · ¶6 Close: 14.06 No Choice Close
+**Stack:** ¶1 Hook: 10.25 Still Doing Opener, in third person · ¶2 Problem: 02.14 "It Used To Be" · ¶3–4 Mechanism: 06.12 Looks Great on the Surface · ¶5 Offer: 12.13 "Here's What We Do" · ¶6 Close: 14.06 No Choice Close
 
 **Primary text**
-> Still resting it. Still taking something before bed. Still "next weekend, mate."
-> And let me guess: it's the same back, three months on.
+> He's still resting it. Still taking something before bed. Still saying "next weekend, mate."
+> Same back, three months on.
 >
-> It used to be that a sore back meant one quiet weekend. Rest it, and by Monday it was gone.
+> It used to be that Dad's sore back meant one quiet weekend. Rest it, and by Monday it was gone.
 > But now it's the third time this year. And "it's just my back" has become part of the family routine.
 >
-> Rest, painkillers and waiting are what most people try first. On the surface, they look great. They're free. They're easy. For a bad week, fair enough.
+> Rest, painkillers and waiting are what most people try first. On the surface, they look great. They're cheap. They're easy. For a bad week, fair enough.
 >
 > But:
 > ✕ they don't find what's driving it
 > ✕ they don't include hands-on treatment
 > ✕ they don't build the strength to help stop it coming back
 >
-> Yes, the old plan can keep running. Or Paramount can build the other one with him, under one roof in Williamstown:
+> Here's what Paramount does instead, under one roof in Williamstown:
 > ✓ a 60-minute assessment of what's driving it
 > ✓ hands-on treatment to help settle it
 > ✓ a step-by-step strength plan in our gym and Clinical Pilates studio
@@ -112,7 +112,7 @@ Also kept from the library: short lines, payoffs in threes and contrast. Ellipse
 > No GP referral needed · All private health funds · Open 6 days
 
 **Hook variants**
-- A (replaces ¶1), 16.01 How Come Ad: `How come the same back "goes" every few months? Rest, painkillers and waiting were never built to find out.`
+- A (replaces ¶1), 16.01 How Come Ad: `How come his back "goes" every few months? Rest, painkillers and waiting were never built to find out.`
 - B (replaces ¶1): `Most back plans have three steps: rest it, take something, wait.`
 
 | Headline | Description | CTA |
@@ -128,9 +128,9 @@ Also kept from the library: short lines, payoffs in threes and contrast. Ellipse
 > Without a day off work: open 6 days, till 7pm Mon–Thu.
 > Without leaving the first appointment still guessing.
 >
-> In those 60 minutes, Paramount's team will pinpoint what's driving it, find the weak links (the movements and muscles that keep setting it off), and hand over a step-by-step plan for getting back to what matters. Whether that's sport, the school run or a full night's sleep.
+> In those 60 minutes, Paramount's team will work out what's driving it, find the weak links (the movements and muscles that keep setting it off), and hand over a step-by-step plan for getting back to what matters. Whether that's sport, the school run or a full night's sleep.
 >
-> It's 60 minutes because a handout can't see how someone moves, and a video can't feel which muscle is guarding. A plan that fits needs one-on-one time to meet someone where they're at. So it runs twice the length of Paramount's standard first visit, with hands-on treatment included.
+> It's 60 minutes because a handout can't watch how someone moves, and an exercise video can't feel which muscle is guarding. A plan that fits needs one-on-one time to meet someone where they're at. So it runs twice the length of Paramount's standard 30-minute first visit.
 >
 > Three thoughts usually come up before booking.
 > "I need a GP referral first." Not for private physio.
@@ -161,11 +161,11 @@ Also kept from the library: short lines, payoffs in threes and contrast. Ellipse
 > It used to be he slept through the night.
 > Now each one has quietly dropped off the list.
 >
-> There's a point where something changes. For some it starts with an old footy injury. For others, long days at a desk. But it shows up the same way: in the list of things that stop happening, one quiet week at a time.
+> There's a point where something changes. For some, back pain starts with an old footy injury. For others, long days at a desk. But it shows up the same way: in the list of things that stop happening, one quiet week at a time.
 >
 > The answer isn't to cross more things off the list. It's to work out what's driving it, and build back from there.
 >
-> The next cards show how Paramount builds that plan, under one roof in Williamstown. Then bring the list to the first appointment. →
+> The next cards show how Paramount builds the plan, under one roof in Williamstown. Then bring the list to the first appointment. →
 
 **Hook variants**
 - A (replaces ¶1): `First the footy. Then the piggybacks. Then the Sunday walk. Back pain doesn't take it all at once.`
@@ -227,7 +227,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 01 · Meniscus
 
-**Stack:** ¶1 Hook: 10.20 Timeline Opener (by season) · ¶2 Problem: 10.19 "Here's something that no one will ever tell you…", softened to what people don't realise · ¶3 Proof: clinical guidelines · ¶4 Mechanism and offer: 11.01 Timeline Language · ¶5 Close: 14.03 Inviting Close, in third person
+**Stack:** ¶1 Hook: 10.20 Timeline Opener (by season) · ¶2 Problem: 10.19 "Here's something that no one will ever tell you…", softened to what people don't realise · ¶3 Proof: clinical guidelines · ¶4 Mechanism and offer: 11.01 Timeline Language · ¶5 Close: 14.03 Inviting Close, turned into a statement so it doesn't invite the viewer's own knee
 
 **Primary text**
 > Last summer, she was on the floor building train tracks.
@@ -243,7 +243,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > Once that's mapped, hands-on treatment to help settle it.
 > Then a staged plan built around the floor, the garden and the court.
 >
-> Why not give the knee 60 minutes of proper testing before anyone decides what it needs?
+> Before deciding what a knee needs, it's worth 60 minutes of testing.
 >
 > Physio for meniscus tears in Williamstown. 60-minute assessment. No GP referral needed. All private health funds.
 
@@ -323,7 +323,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 04 · Hip
 
-**Stack:** ¶1 Hook: time stamp · ¶2 Hook: 16.01 How Come Ad (its three lead questions, asked about her hip) · ¶3 Problem: 02.11 Two Types of [OBSTACLE/SYMPTOM] ("the ones that come and go… and the ones that stay") · ¶4 Mechanism: 05.24 Hidden Cause Reveal · ¶5 Proof: the LEAP trial, then the offer · ¶6 Close: 14.11 'Paid the Price' Close
+**Stack:** ¶1 Hook: time stamp · ¶2 Hook and problem: 16.01 How Come Ad (its three lead questions, asked about her hip) · ¶3 Mechanism: 05.24 Hidden Cause Reveal · ¶4 Proof: the LEAP trial, then the offer · ¶5 Close: 14.11 'Paid the Price' Close
 
 **Primary text**
 > 3:12am. Awake again.
@@ -331,8 +331,6 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > How come a hip that's fine all day won't let her lie on it at night?
 > How come the pillow between her knees stopped helping?
 > How come the other side's started aching too?
->
-> There are two kinds of hip pain at night. The kind that comes and goes. And the kind that stays all winter.
 >
 > When it's on the outside of the hip, and worse lying on it, on the stairs or getting out of the car, it's often not just "bursitis". It's often the gluteal tendons. And tendons usually respond to the right kind of load, not just rest.
 >
@@ -376,7 +374,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > Then hands-on treatment to help settle it.
 > Then a plan built in our Clinical Pilates studio and gym.
 >
-> 30 days from now, she'll be 30 days older either way. Still eating at the bench… or a month into a plan that tells her what to load next.
+> 30 days from now, she'll be 30 days older either way. She can still be eating at the bench… or be a month into a plan that tells her what to load next.
 >
 > Physio for low back pain and sciatica in Williamstown. No GP referral needed.
 
@@ -407,13 +405,13 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > → the desk, the car and the pillow
 > Then hands-on treatment to help settle it, and a plan to keep it moving.
 >
-> It's not about having the time. It's about what gets made time for. Another month of 3pm headaches, or 60 minutes to find out what's behind them.
+> It's not about having the time. It's about what gets made time for. She can give it another month of 3pm headaches. Or 60 minutes to find out whether her neck is behind them.
 >
 > Physio for neck pain and headaches in Williamstown. No GP referral needed.
 
 **Hook variants**
 - A (replaces ¶1): `She shoulder-checks with her whole body now.`
-- B (replaces ¶1–2): `The 3pm headache that starts at the base of the skull.`
+- B (replaces ¶1–2): `Her 3pm headache starts at the base of the skull. Every time.`
 
 | Headline | Description | CTA |
 |---|---|---|
@@ -438,7 +436,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > Then hands-on treatment to help settle it.
 > Then a strength plan in our on-site gym, to help stop the cycle starting again.
 >
-> So what are her options? Rest it again and wait for the next flare. Another heat pack, another month. Or 60 minutes of testing, and a strength plan.
+> So what are her options? Rest it again and wait. Another heat pack, another month. Or 60 minutes of testing, and a strength plan.
 >
 > Physio for shoulder pain in Williamstown, including rotator cuff, frozen shoulder and impingement. No GP referral needed. All private health funds.
 
@@ -482,7 +480,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 09 · Plantar heel pain
 
-**Stack:** ¶1 Hook: 10.20 Timeline Opener (by the hour) · ¶2 Problem: 16.04 Diagnostic Ad, in third person and hedged ("that pattern often points to…", then "That's the bad news") · ¶3 Proof: best-practice guidance · ¶4 Offer · ¶5 Close: 14.04 The After Close
+**Stack:** ¶1 Hook: 10.20 Timeline Opener (by the hour) · ¶2 Problem: 16.04 Diagnostic Ad, in third person and hedged ("that pattern often points to…"), with its bad-news line turned straight into good news · ¶3 Proof: best-practice guidance · ¶4 Offer · ¶5 Close: 14.04 The After Close
 
 **Primary text**
 > 5:40am. Slippers on before her feet touch the floor.
@@ -490,7 +488,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > 12:30pm. She finally sits down for lunch on a 12-hour shift.
 > 12:50pm. The first step back up, and it starts again.
 >
-> When the first steps of the morning are the worst of the day, and the first step after sitting starts it all over again, that pattern often points to plantar heel pain. That's the bad news. The good news: the plan is usually about a lot more than finding the perfect insole.
+> Worst first thing, and worse again after sitting: that pattern often points to plantar heel pain. The good news is it's common, and the guidance on where to start is clear. And it's about a lot more than finding the perfect insole.
 >
 > Best-practice guidance starts with education, calf stretching and taping, with footwear advice and strength work built in.
 >
@@ -513,16 +511,16 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 10 · Running (hold until the clinic confirms force-plate testing in the running assessment)
 
-**Stack:** ¶1–3 Hook: 10.15 Two-Character Contrast Opener ("Then, on the other hand, there's…") · ¶4 Mechanism: 05.08 "Is it ___? Nope." (it comes down to one thing) · ¶5 Proof · ¶6 Offer · ¶7 Close: 14.06 No Choice Close, ending on the plan
+**Stack:** ¶1–3 Hook: 10.15 Two-Character Contrast Opener · ¶4 Mechanism: 05.08 "Is it ___? Nope.", without its "one thing only" (load is one common cause, not the only one) · ¶5 Proof · ¶6 Offer · ¶7 Close: 14.06 No Choice Close, ending on the plan
 
 **Primary text**
 > Two runners. Same Bay Trail.
 >
 > The first rests a week every time his knee flares. Buys new shoes. Foam rolls every night. And every comeback ends the same way: the same niggle, at the same 3K.
 >
-> Then, on the other hand, there's the second runner. She doesn't own better shoes. Doesn't foam roll more. Doesn't rest more. Yet she keeps finishing the trail.
+> Then there's the second runner. She doesn't own better shoes. Doesn't foam roll more. Doesn't rest more. Yet she keeps finishing the trail.
 >
-> How? It isn't the shoes, and it isn't the foam roller. It comes down to one thing: load. Her weeks build gradually, and she's built the strength to handle them.
+> How? It isn't the shoes, and it isn't the foam roller. What she does differently is load. Her weeks build gradually, and she's built the strength to handle them.
 >
 > Load that jumps too fast is one of the most common reasons runners break down. More rest doesn't change that. A plan built around the load is the place to start.
 >
@@ -551,8 +549,14 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 - **Week 2:** for the top 3 by link CTR, add hook A and hook B as extra primary-text options in the same ad (Meta's multiple text options), so Meta rotates them. Each option is the full primary text with the splice made.
 - **Keep** a hook that beats the default on link CTR **and** cost per booking. A hook that lifts clicks but not bookings is pulling the wrong people.
 - **Worth a direct test:** the two 16.01 How Come hooks (Static 1 B and Static 2 A) against their scene-led defaults. The library treats How Come as an ad formula in its own right, so it's the cleanest read on whether question-led hooks beat scenes for this audience.
-- **Expected leaders** (direct-response critic, earlier draft): 05 lower back for bookings at volume; Static 1 with hook A in the core set; 09 plantar for the lowest cost per booking, because the 12-hour-shift detail self-selects.
+- **Expected leaders** (direct-response critic): 05 lower back for bookings at volume. In the core set, Static 1's default Saturday countdown, which now beats its hook A. 09 plantar for the lowest cost per booking, because the 12-hour-shift detail self-selects. And 04 hip, whose How Come trio is the strongest new opening for women 45–65.
 
 ## Review
 
-Not yet reviewed in this version. This rewrite moves every ad onto the templates library's stack. The scenes, prices and every clinical claim are carried over unchanged from the version the direct-response and compliance critic scored at 9 on all 15. That includes its fixes: the 60-not-30 wording, no rankings, no "you" lines, no "one appointment is enough" closes, and "capacity" in place of "repair" for tendons.
+The direct-response and compliance critic reviewed this rewrite: REVISE, with ads scoring 7–9 as written. It checked the template use against the PDF and found it faithful. What it flagged:
+- **Viewer-directed lines:** Static 2's opening ("let me guess… same back") and its How Come hook had no owner, so they read as the viewer's back. The meniscus and neck closes invited the viewer's own knee or headache.
+- **Overclaims:** running had slipped back to a single cause ("one thing: load"). "Pinpoint" promised more certainty than "work out". The back pain After Close predicted she'd still be in pain without the plan, and the neck close promised to find what's behind the headaches.
+- **Splices:** Static 1's two hooks lost every mention of the back once spliced in. Neck hook B was a fragment.
+- **Smaller fixes:** "free" painkillers, a doubled No Choice in Static 2, and "with hands-on treatment included" in Static 3, which implied the 30-minute visit has none.
+
+Every fix above is its replacement text, pasted as written, which it scores at 9 for all 15 ads. Two of its fixes were marked optional and were taken too: the hip's "two kinds of hip pain" paragraph is cut, and running's "Then, on the other hand," is trimmed. The holds on 02 ACL, 03 knee and 10 running stand.
