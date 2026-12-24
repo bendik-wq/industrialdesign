@@ -120,7 +120,7 @@ class Door:
             if bx is None: return
             x0, y0, x1, y1 = bx; im[y0:y1, x0:x1] = deep
         c._do(f)
-    def _face(s, im, T, K, P3, tex, frame, tone, soft, alpha=1., wrap=False, grad=None):
+    def _face(s, im, T, K, P3, tex, frame, tone, soft, alpha=1., wrap=False, grad=None, clip=None):
         """one flat face: outline P3 (world), picture tex on the plane frame = (o, x, up, n), tone = colour factors"""
         h, w = im.shape[:2]; q, y = shape(T, P3)
         if (y < .3).any(): return
@@ -128,6 +128,7 @@ class Door:
         if bx is None: return
         x0, y0, x1, y1 = bx; t = tex.warp(T, K, bx, *frame, wrap=wrap).astype(np.float32) * np.float32(tone); m = mask((x1 - x0, y1 - y0), [q], K, (x0, y0)).astype(np.float32) / 255
         if grad is not None: t *= grad(T, K, bx)[..., None]
+        if clip is not None: m = np.minimum(m, mask((x1 - x0, y1 - y0), [clip], K, (x0, y0)).astype(np.float32) / 255)      # what lies behind the sill is not seen
         if soft * K > .35: m = cv2.GaussianBlur(m, (0, 0), soft * K)
         w_ = getattr(s, 'w', s)
         if w_.front is not None: r_ = w_.front(T, K, bx); t = t * r_ if r_ is not None else t
@@ -148,13 +149,13 @@ class Door:
         def f(im):
             if im.shape[1] <= M.LW: return
             K = im.shape[1] / M.W
-            for P3, fr, N, L, _ in s._edges(T, at, True): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N) * dark, .5, wrap=True)
+            for P3, fr, N, L, _ in s._edges(T, at, True): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N) * dark, .5, wrap=True, clip=s.outline(T))
         c._do(f)
     def leaf(s, c, th, outer=None, inner=None, back=.50, shade=None, ink=None):
         """the slab"""
         T = c.T; at = s.frame(th); e = eye(T); P0 = at(*s.P.mean(0)); front = (e - P0) @ at.n > 0; q2 = dense(s.P, 8)
         if not front and outer: outer(at)
-        if front and inner and th > .9: inner(at)                                # (until then the slab itself hides it)
+        if front and inner: inner(at)
         def f(im):
             if im.shape[1] <= M.LW: return
             K = im.shape[1] / M.W
