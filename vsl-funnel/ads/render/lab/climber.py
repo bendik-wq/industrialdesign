@@ -145,7 +145,10 @@ def shadow(c, things, faces, lamps, a=.5, size=1.2, solid=(), ao=.5):
             q = np.zeros((hh, ww), np.uint8); s = 9. if k == 'ao' else 6. * 2 ** k[1]
             for p0, p1, w_ in P_:
                 if max(abs(p0[0]), abs(p1[0]), abs(p0[1]), abs(p1[1])) < 9000: cv2.line(q, tuple(int(e / Q_ * 16) for e in p0), tuple(int(e / Q_ * 16) for e in p1), 255, max(1, int(w_ / Q_)), cv2.LINE_AA, 4)
-            q = cv2.GaussianBlur(q, (0, 0), max(1.1, s / Q_ * .8)).astype(np.float32) / 255; m *= 1 - q * (ao if k == 'ao' else a * lamps[k[0]][1] * (1 - .08 * k[1]))
+            sg = max(1.1, s / Q_ * .8); r = 4 if sg > 5 else 2 if sg > 2.4 else 1                                                              # the softer the shadow, the smaller the picture it is worked out in
+            if r > 1: q = cv2.resize(cv2.GaussianBlur(cv2.resize(q.astype(np.float32), (ww // r, hh // r), interpolation=cv2.INTER_AREA), (0, 0), sg / r), (ww, hh), interpolation=cv2.INTER_LINEAR) / 255
+            else: q = cv2.GaussianBlur(q, (0, 0), sg).astype(np.float32) / 255
+            m *= 1 - q * (ao if k == 'ao' else a * lamps[k[0]][1] * (1 - .08 * k[1]))
         if zs is not None: m = 1 - (1 - m) * cv2.GaussianBlur(cv2.resize(zs, (ww, hh), interpolation=cv2.INTER_LINEAR), (0, 0), 1.)
         m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR); y = np.nonzero(m.min(1) < .995)[0]
         if len(y): y0, y1 = y[0], y[-1] + 1; r = im[y0:y1]; k = m[y0:y1, :, None]; r[:] = (r * np.concatenate([k ** .96, k, k ** 1.03], 2) + .5).astype(np.uint8)
@@ -168,7 +171,7 @@ ROPE_N = 90
 def rope(pts, w=1.1, case=1.75, seed=60, col=WHITE):
     """a rope through these world points: one white line with a dark edge, hidden by whatever is in front of it"""
     X = np.asarray(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = np.linspace(0, L[-1], ROPE_N); i = B.item('cl_rope', verts=np.stack([np.interp(u, L, X[:, k]) for k in range(3)], 1), w=w, col=col, seed=seed); i['case'] = case; return i
-def washer(X, seed=20, paper=DARK, p=1., dim=1.): """the washing machine; X = 3x4: its own width is 1, it stands on z = 0, its door looks along -y"""; model('cl_wash'); i = B.item('cl_wash', paper=paper, seed=seed, p=p, dim=dim); X = np.asarray(X, float); i['M'] = X[None]; i['shade'] = X[:, :3].T @ V3(.25, 0, .95) / np.linalg.norm(X[:, 0]); return i
+def washer(X, seed=20, paper=DARK, p=1., dim=1.): """the washing machine; X = 3x4: its own width is 1, it stands on z = 0, its door looks along -y"""; model('cl_wash'); i = B.item('cl_wash', paper=paper, seed=seed, p=p, dim=dim); X = np.asarray(X, float); i['M'] = X[None]; i['shade'] = X[:, :3].T @ V3(0, 0, 1.) / np.linalg.norm(X[:, 0]); return i
 def boxsticks(X):
     """a box-like load as fat sticks for its shadow"""
     X = np.asarray(X, float); o = []
