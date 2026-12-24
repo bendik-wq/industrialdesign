@@ -103,7 +103,7 @@ def bricks(c, T):
     if 0 < r < 90:
         with X.in_light(c): X.joints(c, W, y, z, r, a=min(1., r) * (1 - ease((r - 6.5) / 5)), zlim=(-2., 8.4))
 # ================================================================ the company in the wall
-FL4 = (0., 1.3, 2.65, 4.1); ROOF = 5.6; H_ = .34
+FL4 = (0., 1.3, 2.65, 4.1); ROOF = 5.6; H_ = .34; BOTTOM = -2.4
 ROUTE = [(3.1, 11.), (3.1, 3.93), (.18, 3.93), (.18, 2.48), (2.15, 2.48), (2.15, 1.13), (.18, 1.13), (.18, -.17), (.96, -.17), (.96, -.96)]
 FLOW = X.Stream(ROUTE, [(0, .29), (9.8, .28), (13, .25), (16.5, .21), (19, .18), (21, .165)], r=.2); ln_ = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(ROUTE), axis=0).T))] - np.arange(len(ROUTE)) * .09; IN1, TURN1, IN2, TURN2, IN3, TURN3, IN4, SPOUT = ln_[1:9]
 def bell_(T, t, d): return ease((T - t) / .16) * (1 - ease((T - t - d) / .22))
@@ -133,7 +133,7 @@ def cellar(c, T, cup=0., tank=0., fall=0., labels=0.):
     if labels > 0: say(c, T, 'LOAN', cx - .055, (zt + zb) / 2 - .03, .155, cl(labels * 2)); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .205, cl(labels * 2 - 1))
 def company(c, T, flow=None, k=1., cup=0., tank=0., fall=0., labels=0., stamp=None, people=True):
     """everything behind the wall, T moves it. flow = how far the stream has come (None = all the way, 0 = dry), k = its swell"""
-    B.draw(c, [B.item('xr_house', pos=corner(T), w=.9, dim=.85, seed=3)], w=11, key='house'); wet = FLOW.L if flow is None else flow; wet > .1 and FLOW.draw(c, SEC(T, PL, (1.5, 2.)), T, flow, k=k, w=8); cellar(c, T, cup, tank, fall, labels)
+    B.draw(c, [B.item('xr_house', pos=corner(T), w=.9, dim=.85, seed=3)], w=11, key='house'); line(c, T, [(.03, BOTTOM), (.03, 7.4)], 10, mix(CARD, WH, .85), sd=2); wet = FLOW.L if flow is None else flow; wet > .1 and FLOW.draw(c, SEC(T, PL, (1.5, 2.)), T, flow, k=k, w=8); cellar(c, T, cup, tank, fall, labels)
     if not people: return
     L = lambda q, w, sd: line(c, T, q, w, sd=sd); pr = .5 + .5 * math.sin(T * 5.2); up = [bell_(T, t, .62) for t in SALUTE]      # when the inspector's light passes they stand to attention
     def stand(i, **k): u = up[i]; q = dict(lean=-.04, tilt=0., al=.02, bl=.05, ar=2.05, br=1.42, eyx=-.6, eyz=.25); return k if u <= 0 else {n: lerp(k.get(n, 0.), q[n], u) if n in q else k[n] for n in {**k, **q}}

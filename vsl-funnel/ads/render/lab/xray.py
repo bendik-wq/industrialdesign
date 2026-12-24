@@ -21,20 +21,33 @@ _GR = {}
 def _grid(w, h, K):
     if (w, h) not in _GR: y, x = np.mgrid[0:h, 0:w].astype(np.float32); _GR[w, h] = (np.float32((x + .5) / K), np.float32((y + .5) / K))
     return _GR[w, h]
+_LT = {}
+def _kept(key, make, n=10):
+    if key not in _LT:
+        _LT[key] = make()
+        while len(_LT) > n: _LT.pop(next(iter(_LT)))
+    return _LT[key]
+def _small(w, h, K): s = max(1, w // 540); return s, w // s, h // s, K / s      # light is soft: it is worked out at most 540 wide
+_up = lambda m, w, h: m if m.shape[1] == w else cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)
 def light(T, w, h, K, soft=16.):
-    """how much light reaches every spot (0..1), one map per call"""
-    o = np.zeros((h, w), np.float32); X, Y = _grid(w, h, K)
-    for b in BEAMS(T):
-        if b.k <= .004: continue
-        m = _fill(b.poly(), w, h, K, soft); cx, cy = map(float, (b.a + b.b) / 2); d = np.hypot(X - cx, Y - cy); o = np.maximum(o, m * float(b.k) * (1. - .30 * np.clip(d / 3000., 0, 1)))
-    return o
+    """how much light reaches every spot (0..1)"""
+    s_, w2, h2, k = _small(w, h, K)
+    def make():
+        o = np.zeros((h2, w2), np.float32); X, Y = _grid(w2, h2, k)
+        for b in BEAMS(T):
+            if b.k <= .004: continue
+            m = _fill(b.poly(), w2, h2, k, soft); cx, cy = map(float, (b.a + b.b) / 2); d = np.hypot(X - cx, Y - cy); o = np.maximum(o, m * float(b.k) * (1. - .30 * np.clip(d / 3000., 0, 1)))
+        return o
+    return _up(_kept(('light', T, w2, soft), make), w, h)
 def _shut(T): return [T + ((k + .5) / 6 - .5) * .55 / M.F for k in range(6)]
 def _moves(T): A, B = BEAMS(T - .4 / M.F), BEAMS(T + .4 / M.F); return len(A) != len(B) or any(np.abs(p.poly()[:2] - q.poly()[:2]).max() > 60 or np.abs(p.a - q.a).max() > 4 for p, q in zip(A, B))
 def lit_map(T, w, h, K):
     """the same through the open shutter: a lamp that swings leaves a soft edge"""
-    s = max(1, w // 540); w2, h2 = w // s, h // s; TS = _shut(T) if _moves(T) else [T]; m = sum(light(t, w2, h2, K / s) for t in TS) / len(TS); return cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR) if s > 1 else m
+    s_, w2, h2, k = _small(w, h, K); TS = _shut(T) if _moves(T) else [T]; return _up(np.float32(sum(light(t, w2, h2, k) for t in TS) / len(TS)), w, h)
 def glass_mask(T, w, h, K):
-    p, o = GLASS(T), OPEN(T); m = np.zeros((h, w), np.float32) if p is None else _fill(p, w, h, K, 2.); return m if o is None else m * _fill(o, w, h, K, 10.)
+    s_, w2, h2, k = _small(w, h, K)
+    def make(): p, o = GLASS(T), OPEN(T); m = np.zeros((h2, w2), np.float32) if p is None else _fill(p, w2, h2, k, 2.); return m if o is None else m * _fill(o, w2, h2, k, 10.)
+    return _up(_kept(('glass', T, w2), make), w, h)
 def day(T, w, h, V=None): return M.office().view(M.SRCF(T), buf=False, size=(w, h), V=M.VIEW(T) if V is None else V)[0]
 def ring(W, T, y, z, r, x=3., n=72):
     """a true circle on the wall x = const round (y, z), radius r units -> canvas polygon"""
@@ -60,27 +73,28 @@ def joints(c, W, y, z, r, band=1.1, a=1., x=3., course=.81, block=1.62, z0=3.45,
 def on_room(bg, ctx):
     T, K = ctx['T'], ctx['K']; w, h = ctx['size']
     if ctx['L'] < .02 or not any(b.k > .004 or b.halo for b in BEAMS(T)): return bg
-    m = lit_map(T, w, h, K); g = glass_mask(T, w, h, K) * float(CLEAR(T)); D = day(T, w, h, ctx['view']); a = (m * (1 - g))[..., None]; X, Y = _grid(w, h, K); o = bg.astype(np.float32) * (1 - a) + D.astype(np.float32) * a; air = np.zeros((h, w, 3), np.float32)
+    m = lit_map(T, w, h, K) * (1 - glass_mask(T, w, h, K) * float(CLEAR(T))); o = cv2.blendLinear(day(T, w, h, ctx['view']), bg, m, 1 - m); s_, w2, h2, k = _small(w, h, K); X, Y = _grid(w2, h2, k); air = np.zeros((h2, w2, 3), np.float32)
     for b in BEAMS(T):
         if b.halo: (cx, cy), r_, k_ = b.halo; air = np.maximum(air, (float(k_) * .26 * np.exp(-(np.maximum(0, np.hypot(X - float(cx), Y - float(cy)) - .8 * float(r_)) / (.45 * float(r_))) ** 1.2))[..., None] * np.float32(mix(WH, b.col, .7)))
-        if b.k > .004: cx, cy = map(float, (b.a + b.b) / 2); d = np.hypot(X - cx, Y - cy); q = _fill(b.poly(), w // 2, h // 2, K / 2, 26.); q = cv2.resize(q, (w, h), interpolation=cv2.INTER_LINEAR); air = np.maximum(air, (q * float(b.k) * np.exp(-d / 1500.) * (.26 - .10 * (float(max(b.col)) - float(min(b.col))) / 200.))[..., None] * np.float32(b.col))
-    return (o + air).clip(0, 255).astype(np.uint8)
+        if b.k > .004: cx, cy = map(float, (b.a + b.b) / 2); d = np.hypot(X - cx, Y - cy); q = _fill(b.poly(), w2, h2, k, 26.); air = np.maximum(air, (q * float(b.k) * np.exp(-d / 1500.) * (.26 - .10 * (float(max(b.col)) - float(min(b.col))) / 200.))[..., None] * np.float32(b.col))
+    return np.clip(o + _up(air, w, h) + .5, 0, 255).astype(np.uint8)
 _IN = {}
 def behind(c, draw, W, tag='', tex=.13, paper=PAPER, soft=16.):
     """what lives behind the wall: draw(c, T) paints it, it is seen only where light falls on open glass. Painted once a frame and kept, so a lamp that swings over it costs next to nothing.
     tex = how much of the real wall stays visible in the glass"""
     T = c.T; Tq = round(T * M.F) / M.F
     def f(im):
-        h, w = im.shape[:2]; K = c.K; m = light(T, w, h, K, soft) * float(CLEAR(T)); m = m * glass_mask(T, w, h, K)
-        for p, k in SELF(T): m = np.maximum(m, _fill(p, w, h, K, 5.) * float(k)) if k > .004 else m
+        h, w = im.shape[:2]; K = c.K; s_, w2, h2, k2 = _small(w, h, K); m = light(T, w2, h2, k2, soft) * float(CLEAR(T)) * glass_mask(T, w2, h2, k2)
+        for p, k in SELF(T): m = np.maximum(m, _fill(p, w2, h2, k2, 5.) * float(k)) if k > .004 else m
         if m.max() < .01: return
+        m = _up(m, w, h)
         key = (tag, round(T * M.F), w, h, c.v)
         if key not in _IN:
             o = np.zeros((h, w, 3), np.uint8)
             if w > M.LW:
-                D = day(Tq, w, h).astype(np.float32); D = D - cv2.GaussianBlur(D, (0, 0), 60 * K) * .55; X, Y = _grid(w, h, K); near = np.zeros((h, w), np.float32)
+                D = day(Tq, w, h); q = max(1, w // 135); lo = cv2.GaussianBlur(cv2.resize(D, (w // q, h // q), interpolation=cv2.INTER_AREA).astype(np.float32), (0, 0), 60 * K / q); X, Y = _grid(w // q, h // q, K / q); near = np.zeros((h // q, w // q), np.float32)
                 for b in BEAMS(Tq): cx, cy = map(float, (b.a + b.b) / 2); near = np.maximum(near, float(b.k) * np.exp(-np.hypot(X - cx, Y - cy) / 900.))
-                o[:] = (np.float32(paper) * (.86 + .9 * near[..., None]) + D * tex).clip(0, 255).astype(np.uint8)
+                o[:] = np.clip(D * np.float32(tex) + _up(np.float32(paper) * (.86 + .9 * near[..., None]) - lo * (.55 * tex), w, h), 0, 255).astype(np.uint8)
             q = M.Canvas(o, Tq, K, c.v)
             with W.on(q): draw(q, Tq)
             _IN[key] = (o, q.tips)
@@ -90,11 +104,10 @@ def behind(c, draw, W, tag='', tex=.13, paper=PAPER, soft=16.):
 @contextlib.contextmanager
 def in_light(c, soft=16.):
     """ink on the outside of the wall that only shows where light falls"""
-    keep, q = c.q, []; c.q = q; yield; c.q = keep; T = c.T
+    keep, q = c.q, []; c.q = q; yield; c.q = keep; T = round(c.T * M.F) / M.F
     def f(im):
-        h, w = im.shape[:2]; m = light(T, w, h, c.K, soft)
-        if m.max() < .01 or not q: return
-        o = im.copy(); [g(o, *a) for g, a in q]; im[:] = cv2.blendLinear(o, im, m, 1 - m)
+        if not q: return
+        h, w = im.shape[:2]; m = light(T, w, h, c.K, soft); o = im.copy(); [g(o, *a) for g, a in q]; im[:] = cv2.blendLinear(o, im, m, 1 - m)
     c._do(f)
 def install():
     if on_room not in M.HOOKS['room']: M.HOOKS['room'].append(on_room)
