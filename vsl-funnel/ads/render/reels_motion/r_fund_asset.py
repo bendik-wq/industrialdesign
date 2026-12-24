@@ -2,12 +2,11 @@
 A lamp called BANK is clamped to the real fence post, and its light is the only daylight in the alley. On him it finds a man in an alley. On the real blocks of his clinic it finds a whole company at work, and one green stream that
 pays the staff, the tax and the bank and still leaves something: the tower in the wall reads like an income statement from top to bottom. Without a word of explanation the lamp sees only a wall.
 Technique: ../lab/xray.py (xray.md). The place: ../longform/sims/xray_alley.py. The models: ../longform/sims/xray_models.py"""
-import math, os, sys
+import math
 from vert import *
 from motion import *
 from vert import at, end                                                     # reel second he says something (motion has its own at)
-import vert as Vt, motion as M, world, xray as X, blend_ink as B, game_ink as G, flow
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../longform/sims'); import xray_alley as A
+import vert as Vt, motion as M, world, xray as X, blend_ink as B, game_ink as G, flow, xray_alley as A
 W = world.get(); X.install(); pi = math.pi; END = R['len']; LAST = END + 1; EDGES = [q[0] / F for q in R['seg']] + [END]
 def cut(t): return min(EDGES, key=lambda q: abs(q - t)) - .0205               # the cut in his footage nearest to second t, half a frame early
 C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13 = map(cut, (8.38, 11.05, 18.31, 26.32, 28.11, 31.95, 32.78, 33.70, 35.37, 41.96, 48.42, 53.72, 59.85))
@@ -21,9 +20,9 @@ NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.); SALUTE = [at('th
 # ================================================================ framings: (second, size, source pixel at the left edge of the frame). The frame belongs to the place, only he moves in it
 FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall
 _f = lambda n, t: [(t, *FR[n])]
-PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(C1, S0, 1690.), (C2, 1.83, 1725.)]), (C2, _f('B', C2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1975.), (C5, 1.83, 2010.)]), (C5, _f('A', C5)), (C6, _f('E', C6)),
+PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(8.98, S0, 1690.), (9.75, S0, 1440.), (C2, 1.82, 1425.)]), (C2, _f('B', C2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1900.)]), (C4, [(C4, S0, 1655.), (C5, 1.83, 1685.)]), (C5, _f('A', C5)), (C6, _f('E', C6)),
         (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (C13, _f('C', C13))]
-FACE = [(C1, C2), (FACE2, C5), (C8, C9), (KNOW, C11)]                         # his face alone, in daylight
+FACE = [(C1, C2), (FACE2, C4), (C4, C5), (C8, C9), (KNOW, C11)]                         # his face alone, in daylight
 def framing(T):
     T = round(T * F) / F + 1e-6; K_ = next(k for t, k in PLAN[::-1] if T >= t)
     if T <= K_[0][0] or len(K_) == 1: return K_[0][1:]
@@ -40,6 +39,7 @@ def scene(t0, t1):
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(max(0., t0 - .45) if t0 > .1 else 0., t1, dim=DUSK)(flow.shutter(3)(h)); return f
     return d
 for (t0, k_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): (t0, t1) not in FACE and CAPY.append((t0, t1, 570. if k_[0][1] < 1.5 else 3090.))
+CAPY.append((C8, C9, 3270.))                                                  # here his chin is low
 MUTE.append((WORDS[0][1] - .5, at('That', after=55.) - .08))                                   # the wall says it word for word
 # ================================================================ the place
 Z0 = dict(C=2.66, A=2.2)                                                       # how high the tower stands in the wall, over his shoulder and beside him

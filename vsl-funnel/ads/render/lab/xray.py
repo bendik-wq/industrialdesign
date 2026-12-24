@@ -4,8 +4,9 @@
     X.GLASS = lambda T: canvas polygon                  the part of the real place that turns to glass when light falls on it
     X.behind(c, lambda c, T: ..., W)                    whatever is painted here (in the units of the place) is seen only through lit glass
 Outside the light the real place lies in dusk (the engine's dim), inside the light it is the untouched daylight picture, and where the light meets the building the wall is glass."""
-import contextlib, math
+import contextlib, math, os, sys
 import cv2, numpy as np
+sys.path.append(os.path.dirname(os.path.abspath(__file__)) + '/../longform/sims')      # the measured places (xray_alley.py)
 import motion as M
 from motion import WH, GRN, RED, CARD, cl, ease, lerp, mix
 BEAMS = lambda T: []; GLASS = lambda T: None; SELF = lambda T: []; OPEN = lambda T: None; CLEAR = lambda T: 1.           # CLEAR: how much of a glass the lit wall is just now (0 = in the light it is only a wall). SELF: [(canvas polygon, 0..1)] rooms that shine by themselves. OPEN: canvas polygon, how far the glass has opened (a circle that grows on the real wall), None = all of it
