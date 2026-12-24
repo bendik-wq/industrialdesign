@@ -55,7 +55,7 @@ def doff(q, up, k=1.):
     q0 = {**P.P0, **q}; Rq, mid = P.headframe(q0); on0 = np.array(mid + Rq @ V3(0, 0, .70)); ph = on0 + V3(-1.0, -.35, 1.35) * up * k; Hw = Rq @ P.rx(-.05) @ P.ry(-.42 * up); hd = ph + Hw @ V3(-1.42, -.1, .16) + V3(-.42, .1, -.30); u = cl(up * 3.); hr = np.array(q0['hr'], float) * (1 - u) + hd * u
     return dict(q, hat=tuple(Rq.T @ (ph - on0)), hatM=Hw, hr=hr, hr_R=P.grip((.75, -.3, .45), (.35, .1, .9)) if u > .5 else None, curl_r=((.55, .95, .5),) * 4, thumb_r=(.4, .4), pole_r=(-1, .3, -.6))
 # ================================================================ money: one slab = one million. 100 slabs = the load = the full glass
-BW, BH = 156., 18.                                                          # width and height of a slab in the hero glass, canvas px (9 px of the finished film)
+BW, BH = 156., 17.                                                          # width and height of a slab in the hero glass, canvas px (8.5 px of the finished film)
 def slab(c, S, x, z, w=BW, h=BH, col=GRN, lw=5., a=0.):
     L = Local(S, x, z, a); p = L.px(c, rect(-w / 2, 0, w / 2, h)); c.fill(p, MONEY); c.outline(p, col, lw, 1., 3)
 def load_(c, S, n=100, cols=4, w=BW, h=BH, lw=5.):
@@ -79,7 +79,7 @@ def glass(c, S, lev, h=BH, w=BW, n=100, base=True, sign=0, lip=5., lw=12., tick=
         z = i * h; L = 74 if i % 50 == 0 else 54 if i % 10 == 0 else 38 if i % 5 == 0 else 24; dark = i <= lev; c.pen(S.px(c, [(r - 5, z), (r - 5 - L * tick, z)]), (16, 34, 10) if dark else WH if i % 10 == 0 else GRAY, 6.5 if i % 10 == 0 else 4.2, 1., 1, wob=0.)
     for s_ in (-1, 1): line(c, S, [(s_ * r, -14), (s_ * r, H_ + lip)], WH, lw, seed=11 + s_)
     base and panel(c, S, rect(-r - 34, -52, r + 34, -12), w=lw * .85, seed=15)
-    if sign: x0 = sign * (r + 60); x1 = x0 + sign * 400; a, b = min(x0, x1), max(x0, x1); line(c, S, [(sign * (r - 90), H_), (x0, H_)], WH, 9, seed=16); q = rect(a, H_ - 66, b, H_ + 66); panel(c, S, q, w=10, seed=17); c.words('QUOTA', S.px(c, rect(a + 26, H_ - 46, b - 26, H_ + 46)), 1., WH, fit=True)
+    if sign: x0 = sign * (r + 40); x1 = x0 + sign * 320; a, b = min(x0, x1), max(x0, x1); line(c, S, [(sign * (r - 90), H_), (x0, H_)], WH, 9, seed=16); q = rect(a, H_ - 66, b, H_ + 66); panel(c, S, q, w=10, seed=17); c.words('QUOTA', S.px(c, rect(a + 20, H_ - 46, b - 20, H_ + 46)), 1., WH, fit=True)
     return H_
 def deck(c, S, x0, x1, z, side):
     """the little platform beside the mouth of the glass"""
@@ -104,10 +104,10 @@ EDGES = dict(                                                              # fra
     wall8={1463: (252, 297, 106), 1483: (354, 422, 100), 1507: (232, 327, 106), 1531: (147, 232, 106), 1554: (152, 237, 95), 1579: (182, 252, 95)},
     awn8={1617: (297, 302, 60), 1645: (277, 294, 100), 1679: (272, 290, 106), 1712: (270, 284, 106), 1741: (262, 278, 106), 1768: (264, 278, 106)}, wall9={1617: (94, 92, 60), 1645: (117, 125, 75), 1679: (92, 157, 80), 1712: (67, 142, 80), 1741: (57, 122, 75), 1768: (37, 122, 85)})
 _ed = {}
-def edge(name, T, y=-6000., low=430.):
+def edge(name, T, y=-6000., low=2160.):
     """that edge now: a point inside the picture (y = low) and one far above it, source px. Between two marked frames it turns with the solved camera"""
     return _edge(name, fr(T), y, low)
-def _edge(name, f, y=-6000., low=430.):
+def _edge(name, f, y=-6000., low=2160.):
     m = EDGES[name]; f = int(np.clip(f, min(m), max(m)))
     if (name, f) not in _ed:
         k = sorted(m); j = max(0, min(len(k) - 2, int(np.searchsorted(k, f, 'right')) - 1)); a, b = k[j], k[j + 1]; u = (f - a) / (b - a); q = []
@@ -119,7 +119,7 @@ def _edge(name, f, y=-6000., low=430.):
     p, r_ = _ed[name, f]; s = (p[0] - r_[0]) / min(-1., p[1] - r_[1]); return np.array([p[0] + (low - p[1]) * s, low]), np.array([p[0] + (y - p[1]) * s, y])
 def between(T, left, right, far=9000., f=None):
     """the area between two edges (None = the side of the picture), from inside the picture far up"""
-    f = fr(T) if f is None else f; a = _edge(left, f) if left else (np.array([-far, 430.]), np.array([-far, -6000.])); b = _edge(right, f) if right else (np.array([far, 430.]), np.array([far, -6000.])); return [a[0], a[1], b[1], b[0]]
+    f = fr(T) if f is None else f; a = _edge(left, f) if left else (np.array([-far, 2160.]), np.array([-far, -6000.])); b = _edge(right, f) if right else (np.array([far, 2160.]), np.array([far, -6000.])); return [a[0], a[1], b[1], b[0]]
 AREAS = [((936, 965), [(None, 'w34', (28, 25, 25)), ('w34', None, (212, 202, 192))]), ((965, 985), [('s34', 'w34', (28, 25, 25)), ('w34', None, (212, 202, 192))]),
          ((188, 260), [(None, 'awn_out', (112, 108, 96))]), ((260, 352), [('awn_sign', 'awn_out', (172, 140, 96)), (None, 'awn_sign', (112, 108, 96))]), ((471, 566), [(None, 'wall5', (228, 218, 206))]), ((566, 600), [(None, 'wall5', (222, 210, 196))]), ((600, 656), [(None, 'wall5', (170, 166, 168)), ('wall5', 'awn5', (26, 22, 21))]), ((584, 600), [('wall5', 'awn5', (26, 22, 21))]), ((727, 936), [(None, 'wall6', (176, 178, 182)), ('wall6', 'awn6', (26, 22, 21))]),
          ((1010, 1186), [('awn7', 'wall7', (28, 24, 22)), ('wall7', None, (196, 186, 164))]), ((1460, 1584), [(None, 'wall8', (222, 206, 188))]), ((1614, 1772), [(None, 'wall9', (150, 150, 156)), ('wall9', 'awn8', (26, 22, 21))])]
@@ -138,6 +138,7 @@ def _tones(n=5):
 _tn = None
 def tone(i, j, f, col):
     global _tn
+    if sum(col) < 100: return col                                          # a black awning is black
     if _tn is None: _tn = _tones()
     L = [(g, c) for g, c in _tn[f'{i}_{j}'] if c is not None]; return col if not L else tuple(float(np.interp(f, [g for g, _ in L], [c[k] for _, c in L])) for k in range(3))
 def areas(T): f = fr(T); return [(between(T, a, b), tone(i, j, f, col)) for i, ((f0, f1), L) in enumerate(AREAS) if f0 <= f < f1 for j, (a, b, col) in enumerate(L)]
@@ -180,14 +181,13 @@ def gate(c, T):
 PXU = 38.; GP = [(3.5, -.25), (19.6, -.25), (19.6, 24.7), (3.5, 24.7)]; MAN = 60.; H0, H1, HV = -8.2, 21.05, 36.9
 FIN0 = [(x, HV + (2.5 if f else 0)) for x0 in (-1.75, 3.2, 8.1, 13.1) for x, f in ((x0 - .75, 0), (x0 - .6, 1), (x0 + .35, 1), (x0 + .6, 0))]; HOUSE0 = [(H0, -.3), (H1, -.3), (H1, HV), *FIN0[::-1], (H0, HV)]
 FU, FV, FW, FH = 6.9, 5.5, 4.1, 4.9                                          # the flap: middle, sill, width, height. 
-NOTHAT = lambda n: n.split('_')[0] not in ('hat', 'band0', 'band1', 'must', 'mline')
+NOTHAT = lambda n: n.split('_')[0] not in ('band0', 'band1', 'must', 'mline')
+HAIR = P.curve([(.02, .02, -.34, 0), (.80, .80, -.36, .10), (1.02, 1.0, -.34, .10), (1.10, 1.08, -.16, .08), (1.12, 1.10, .10, .05), (1.02, 1.0, .40, 0), (.74, .74, .64, -.04), (.38, .38, .76, -.04), (.02, .02, .79, -.02)], len(P.HAT))
 def man(c, place, pose, w=8., half=None, z=3.05):
-    """the customer: no hat, no moustache, a tie and one sheet of paper. half = 'legs' (what is left outside) or 'top' (what got through)"""
-    pos, rt, sk = place; q = dict(sh=.92, belly=.84, eye=1.1, **pose); R_ = P.banker(**q); leg = ('leg', 'shoe'); low = lambda n: n.split('_')[0] in leg or n == 'torso'
+    """the customer: hair instead of a hat, no moustache, a tie and one sheet of paper. half = 'legs' (what is left outside) or 'top' (what got through)"""
+    pos, rt, sk = place; q = dict(sh=.92, belly=.84, eye=1.1, **pose); R_ = P.banker(**q); HR_, hm = P.hatframe(R_['q']); R_['dark'] = [(n, P.rings(HAIR, 48) @ HR_.T + hm if n == 'hat' else V) for n, V in R_['dark']]; leg = ('leg', 'shoe'); low = lambda n: n.split('_')[0] in leg or n == 'torso'
     if half: R_ = dict(R_, **{g: [(n, (np.c_[V[:, :2], np.minimum(V[:, 2], z + .75)] if half == 'legs' else np.c_[V[:, :2], np.maximum(V[:, 2], z)]) if n == 'torso' else V) for n, V in R_[g]] for g in ('dark', 'white', 'line')})
-    ok = lambda n: NOTHAT(n) and SMALL(n) and (low(n) if half == 'legs' else n.split('_')[0] not in leg if half == 'top' else True); G.ink(c, G.body(R_, pos=pos, rot=rt, scale=sk, paper=PAPER, only=ok), w=G.px(c, pos + rt @ (V3(0, 0, 6.) * sk), w), tol=.07)
-    if half != 'legs':                                                       # his hair: one shape, one parting
-        Rq, mid = P.headframe(R_['q']); h = lambda L: c.px(pos + (np.array([mid + Rq @ V3(x, -.62 + .35 * abs(x), y) for x, y in L]) * sk) @ rt.T); H_ = P.curve(np.array([(-1.04, .02), (-1.10, .55), (-.82, 1.12), (-.15, 1.42), (.62, 1.30), (1.06, .70), (1.03, .05), (.86, .42), (.35, .74), (-.30, .66), (-.82, .40), (-1.04, .02)]), 40); c.fill(h(H_), PAPER); c.pen(h(H_), WH, w, 1., 3); c.pen(h([(-.55, .62), (-.30, 1.02), (.15, 1.28)]), WH, w * .7, 1., 4)
+    ok = lambda n: NOTHAT(n) and SMALL(n) and (low(n) if half == 'legs' else n.split('_')[0] not in leg if half == 'top' else True) and not (half == 'legs' and n == 'hat'); G.ink(c, G.body(R_, pos=pos, rot=rt, scale=sk, paper=PAPER, only=ok), w=G.px(c, pos + rt @ (V3(0, 0, 6.) * sk), w), tol=.07)
 def lock(c, S, x, z, k=1., col=RED, open_=0.):
     L = Local(S, x, z, 0., k); line(c, L, [(-34, 0), (-34, 46 + 30 * open_), (-20, 66 + 30 * open_), (20, 66 + 30 * open_), (34, 46 + 30 * open_), (34, 0)], col, 11, seed=41); panel(c, L, rect(-56, -82, 56, 4), col, 10, seed=42); line(c, L, [(0, -30), (0, -54)], col, 9, seed=43)
 def bare(w, u0, v0, u1, v1, src=(13.9, 1.)):
@@ -220,10 +220,10 @@ class Bank:
             with fl.inside(c): fl.room(c)
             fl.rim(c); wob = legs(S); fl.leaf(c, .95 + .10 * wob, back=.6)
             if chain > 0:
-                C = Stand(at_(FU, FV + .9, 1.6), s.S.k, at_.x, at_.up, -at_.n); x = np.linspace(-150, 150, 13); q = np.stack([x, 26 * (x / 150) ** 2 - 22], 1); n = int(round(12 * chain))
+                C = Stand(at_(FU, FV + .9, 1.6), s.S.k, at_.x, at_.up, -at_.n); x = np.linspace(-185, 185, 15); q = np.stack([x, 30 * (x / 185) ** 2 - 14], 1); n = int(round(14 * chain))
                 for i in range(n): line(c, C, q[i:i + 2] + ((0, 5 * (-1) ** i), (0, 5 * (-1) ** i)), WH, 13 if i % 2 else 8, seed=90 + i)
                 for j, (x, p) in enumerate(locks):
-                    if p > 0: lock(c, C, x, -58 + 90 * (1 - p), .92)
+                    if p > 0: lock(c, C, x, -74 + 110 * (1 - p), 1.12)
         def inner(at_):
             P_ = lambda *q: c.px(np.stack([at_(u, v, -s.gate.d) for u, v in q])); u0, v0, u1, v1 = s.gate.box
             for i, x in enumerate(np.linspace(u0, u1, 6)): c.pen(P_((x, v0), (x, v1)), WH if i in (0, 5) else GRAY, 10 if i in (0, 5) else 6, 1., 20 + i)
@@ -235,13 +235,13 @@ def kicking(c, T, power=1.):
     def f(S):
         a = T * 11.; b = .5 + .5 * math.sin(T * 1.9); k = power * (.35 + .65 * b); l, r_ = max(0., math.sin(a)) * k, max(0., -math.sin(a)) * k; man(c, S.body(0, 0, MAN / PXU, turn=pi), dict(fl=(.62 + .5 * l, .1 - 1.1 * l, .1 + 1.5 * l), fr=(-.62 - .5 * r_, .1 - 1.1 * r_, .1 + 1.5 * r_), toe=(.25, -.25)), half='legs'); return k * math.sin(a * 2)
     return f
-def host(c, T, B_, u=9.6, hat=0., show=0., nod=.08, look=-.1, y=5., bow=0.):
+def host(c, T, B_, u=9.6, ul=None, hat=0., show=0., nod=.08, look=-.1, y=5., bow=0.):
     """the banker in his hall with the hundred slabs behind him"""
-    L = B_.stand(u + 6.2, y + 5., k=1.0); pallet(c, L, 4 * BW * .58, 62); load_(c, Local(L, 0, 62), 100, 4, w=BW * .58, h=BH * .58, lw=5); q = dict(doff=hat, smile=.65, lean=(0., .5 * bow, 0.), lid=(.05 + blink(T, o(8.1), o(46.9), o(50.4), o(52.3)) * .9,) * 2)
+    L = B_.stand(min(u + 6.2, 17.4) if ul is None else ul, y + (5. if ul is None else 9.), k=1.0); pallet(c, L, 4 * BW * .58, 62); load_(c, Local(L, 0, 62), 100, 4, w=BW * .58, h=BH * .58, lw=5); q = dict(doff=hat, smile=.65, lean=(0., .5 * bow, 0.), lid=(.05 + blink(T, o(8.1), o(46.9), o(50.4), o(52.3)) * .9,) * 2)
     if show > 0: q |= dict(hl=np.array(FOLD['hl']) * (1 - show) + V3(3.3, -.9, 5.0) * show, hl_R=P.grip((1, -.2, .1), (0, -.3, 1)) if show > .5 else None, curl_l=((.1, .15, .1),) * 4, thumb_l=(1., .2))
     keeper(c, B_.stand(u, y), 0, 0, T, px_=54., look=look, nod=nod, q=q)
 OPEN = 128.
-cam(OUT1, S0, .5, d=0); CAPY[:0] = [(OUT1, o(7.2), 2960)]; WIDE2 = o(7.2); cam(WIDE2, .84, .36, d=0); BK3 = Bank((o(7.9), 610, 2130), (o(10.3), 640, 2230))
+cam(OUT1, S0, .5, d=0); WIDE2 = o(7.2); cam(WIDE2, .84, .36, d=0); BK3 = Bank((o(7.9), 610, 2130), (o(10.3), 640, 2230))
 @act(WIDE2, C1)
 def million(c, T):
     th = math.radians(OPEN) * (1 - seg_(T, THAN - .05, THAN + 1.15)); hat = seg_(T, HUND - .05, HUND + .2) * (1 - seg_(T, HUND + .75, HUND + 1.)); shut = T - (THAN + 1.15)
@@ -258,10 +258,9 @@ def keeper(c, S, x, z, T, px_=52., look=.6, nod=.15, gz=None, w=9., q=None, turn
 def cheer(q, u):
     if u <= 0: return q
     return dict(q, hl=np.array(q.get('hl', FOLD['hl'])) * (1 - u) + V3(2.7, -.7, 7.7) * u, hr=np.array(q.get('hr', FOLD['hr'])) * (1 - u) + V3(-2.7, -.7, 7.7) * u, pole_l=(1, .2, -.3), pole_r=(-1, .2, -.3), curl_l=((.5, .9, .5),) * 4, curl_r=((.5, .9, .5),) * 4)
-GL = 1800.; BH = GL / 100                                                   # height of the glass in canvas px: 100 slabs, one = 9 px of the finished film
+GL = 1700.; BH = GL / 100                                                   # height of the glass in canvas px: 100 slabs, one = 8.5 px of the finished film
 Q1, HITQ, CLOSE = at("They've got quotas"), at('to hit.'), o(13.70)
-cam(C1, S0, .5, d=0); cam(Q1 - .42, .84, .654, d=.55); cam(CLOSE, S0, .5, d=0)
-CAPY[:0] = [(C1, Q1 - .3, 2960), (CLOSE, C3, 2960)]
+cam(C1, 1.3, (float(R['md'][int(C1 * F) + 4]) - 1650) * 1.3 / 2160 + .5, d=0); cam(Q1 - .42, .84, .654, d=.55); cam(CLOSE, S0, .5, d=0)
 @act(Q1 - .42, CLOSE)
 def quota(c, T):
     S = Far(o(13.3), 640, 2990); k = back(cl((T - Q1 + .22) / .5), .8); lev = 78 + 22 * seg_(T, Q1 + .1, HITQ + .02); yes = seg_(T, HITQ - .08, HITQ + .1)
@@ -273,10 +272,10 @@ def quota(c, T):
 MIN_, TGT, BOSS, HITN, BON = at('little banker'), at('little targets,'), at('big boss'), at('hit these'), at("you'll get a")
 cam(C3, .84, .5, d=0)
 HH = 7.6                                                                   # a slab in a small glass (100 of them again)
-def giant_hand(c, x, y, k, T, lean=0., pinch=1.):
+def giant_hand(c, x, y, k, T, lean=0., pinch=1., far=9.):
     """the boss: a hand as big as a car. (x, y) = where thumb and finger meet, canvas px, k = canvas px per unit of his, lean = where the arm comes from (0 = straight from above, 1.2 = from the right)"""
     S = Far(T, x, y, D=600.); at_ = P.PINCH['at'](1); cu = tuple(tuple(a * pinch + b * (1 - pinch) for a, b in zip(p, (.25, .35, .3))) for p in P.PINCH['curl']); Rh = P.grip((.10, -.22, -1.), (-1., -.55, .0)); q = dict(hl=V3(0, 0, 0), hl_R=Rh, curl_l=cu, thumb_l=P.PINCH['thumb'], pole_l=(0., 1., .2), arm=1.); R_ = P.banker(**q); tip = Rh @ at_; sk = k * S.k; Rb = S.R @ P.ry(lean)
-    arm = P.tube(P.curve([Rh @ V3(0, 0, -.30) + V3(.0, .2, 0), V3(.35, .5, 1.6), V3(.8, 1.0, 5.5), V3(1.2, 1.5, 9.)], 34), np.interp(np.linspace(0, 1, 34), (0, .06, 1), (.36, .44, .70)), 22); R_['dark'] = [(n, arm if n == 'arm_l' else V) for n, V in R_['dark']]
+    arm = P.tube(P.curve([Rh @ V3(0, 0, -.30) + V3(.0, .2, 0), V3(.35, .5, 1.6), V3(.8, 1.0, 5.5), V3(1.2 + .1 * (far - 9), 1.5, far)], 34), np.interp(np.linspace(0, 1, 34), (0, .06, 1), (.36, .44, .70)), 22); R_['dark'] = [(n, arm if n == 'arm_l' else V) for n, V in R_['dark']]
     keep = ('arm_l', 'cuff_l', 'palm_l', 'thumb_l', 'f0_l', 'f1_l', 'f2_l', 'f3_l', 'nail0_l', 'nail1_l', 'nail2_l', 'nail3_l')
     with W.on(c): G.ink(c, G.body(R_, pos=S.O - Rb @ tip * sk, rot=Rb, scale=sk, paper=PAPER, only=lambda n: n in keep), w=G.px(c, S.O, 13), tol=.14)
 @act(C3, C4)
@@ -296,12 +295,12 @@ def minions(c, T):
     if T > BOSS - .2: giant_hand(c, hx, hy, 300., T, lean=1.12)
 # ================================================================ 4  how are these people gonna hit their targets: not by doing your little million
 HOW, TARG, BONUS, NOT1, MIL, LOAN1, NOT2, SHIT, FIFTY, LOAN2 = at('how are these'), at('hit their targets'), at('get their bonus?'), at("It's not by doing", 0, o(29.)), at('million dollar loan'), at('loan.', 0, o(31.)), at("It's not by doing", 0, o(32.)), at('shitty'), at('fifty'), at('loan.', 0, o(34.))
-cam(C4, S0, .5, d=0); CAPY[:0] = [(C4, C5, 2960)]; cam(C5, .84, .38, d=0)
+cam(C4, S0, .5, d=0); cam(C5, .84, .38, d=0)
 WHIP = o(33.45)
-def prize(c, S, side, T, k=.72, sw=1.): z = GL + 420; string(c, S, (side * 300, z), (side * 300, z - 90)); line(c, S, [(side * 520, GL + 66), (side * 520, z), (side * 260, z)], WH, 9, seed=81); return envelope(c, S, side * 300, z - 90, .05 * sw * math.sin(T * 1.7), k)
+def prize(c, S, side, T, k=.72, sw=1.): z = GL + 420; string(c, S, (side * 262, z), (side * 262, z - 80)); line(c, S, [(side * 436, GL + 66), (side * 436, z), (side * 225, z)], WH, 9, seed=81); return envelope(c, S, side * 262, z - 80, .05 * sw * math.sin(T * 1.7), k)
 @act(C5, WHIP)
 def one_million(c, T):
-    S = Far(o(29.), 1600, 2960); H_ = GL; let = MIL - .10; zz, land = drops(T, let, H_ + 40, 2., g=8600.); lev = 0. if T < land else 1.
+    S = Far(o(29.), 1545, 2985); H_ = GL; let = MIL - .10; zz, land = drops(T, let, H_ + 40, 2., g=8600.); lev = 0. if T < land else 1.
     reach_ = seg_(T, BONUS - .15, BONUS + .15) * (1 - seg_(T, BONUS + .55, BONUS + .8)); hold = seg_(T, NOT1 - .1, NOT1 + .3); lean = seg_(T, let - .35, let) * (1 - seg_(T, land + .75, land + 1.05)); peer = seg_(T, land - .35, land) * (1 - seg_(T, land + .8, land + 1.05)); us = seg_(T, land + .85, land + 1.1); lv_ = seg_(T, HOW + .1, HOW + .5) * (1 - seg_(T, BONUS - .4, BONUS - .1))
     with W.on(c):
         glass(c, S, lev, sign=1); deck(c, S, -500, -90, H_, 1); prize(c, S, 1, T)
@@ -319,12 +318,12 @@ _la = np.interp(np.arange(1, 100), [launched(t) for t in np.linspace(*FLOW, 600)
 @act(C6, C7)
 def big_one(c, T):
     S = Far(o(38.5), 610, 2960); H_ = GL; dz = H_; x1 = 1900.; roll = 1500 * (1 - out(cl((T - C6 - .30) / 1.25), 2.4)); xw = 590. + roll; fl = .42; gone = int((_la <= T).sum()); lev = float(N0 + (_la + fl <= T).sum()); ding = T - (_la[98] + fl); jolt = 12 * math.exp(-max(0., ding) * 9) * math.sin(max(0., ding) * 40); w10 = 10 * BW; wz = dz + 74
-    walk = cl((ding - .12) / .72); wx = 262. - 450. * ease(walk); got = seg_(T, BON2 - .16, BON2 + .08); step_ = math.sin(walk * pi * 4) * (0 < walk < 1)
+    walk = cl((ding - .12) / .72); wx = 262. - 425. * ease(walk); got = seg_(T, BON2 - .16, BON2 + .08); step_ = math.sin(walk * pi * 4) * (0 < walk < 1)
     with W.on(c):
         deck(c, S, 90, x1 + 400, dz, -1); [line(c, S, [(x, dz - 26), (x + 46, dz - 120)], GRAY, 7, seed=60 + i) for i, x in enumerate(np.arange(420, 2000, 330))]
         glass(c, Local(S, 0, jolt), lev, sign=-1); Lp = None
         if got <= 0: Lp = prize(c, S, -1, T, sw=1. + 3 * (ding > 0))
-        else: z = GL + 420; string(c, S, (-300, z), (-300 + 24 * math.sin(T * 9), z - 84)); line(c, S, [(-520, GL + 66), (-520, z), (-260, z)], WH, 9, seed=81)
+        else: z = GL + 420; string(c, S, (-262, z), (-262 + 24 * math.sin(T * 9), z - 80)); line(c, S, [(-436, GL + 66), (-436, z), (-225, z)], WH, 9, seed=81)
         rows, part = divmod(100 - gone, 10)
         for i, x in enumerate((xw + 170, xw + w10 - 170)): a = roll / 52.; q = [(x + 50 * math.cos(b), dz + 50 + 50 * math.sin(b)) for b in np.linspace(0, 2 * pi, 26)]; c.fill(S.px(c, q), PAPER); line(c, S, q, WH, 9, seed=70 + i); [line(c, S, [(x, dz + 50), (x + 46 * math.cos(b - a), dz + 50 + 46 * math.sin(b - a))], WH, 5, seed=72 + j) for j, b in enumerate(np.arange(5) * 2 * pi / 5)]
         L = Local(S, xw + w10 / 2, wz); load_(c, L, 10 * rows, 10, lw=5); [slab(c, L, -w10 / 2 + (9 - j + .5) * BW, rows * BH) for j in range(part)]; panel(c, S, rect(xw - 26, wz - 22, xw + w10 + 26, wz), w=9, seed=77)
@@ -345,34 +344,53 @@ def big_one(c, T):
 WALL5 = o(33.98); K5 = 4.; DROP = at('dollar loan.', 0, FIFTY) + .12
 @act(WALL5, C6)
 def fifty(c, T):
-    S = Far(o(34.75), 1800, 2800); h = BH * K5; y0 = h; hang = 620 - 470 * seg_(T, WALL5 + .1, DROP - .3); let = DROP; zz, land = drops(T, let, y0 + 150, y0, g=2600.); lev = 1.05 if T >= land else 1.; back_ = seg_(T, land + .1, land + .5)
+    S = Far(o(34.85), 1530, 2800); h = BH * K5; y0 = h; hang = 620 - 470 * seg_(T, WALL5 + .1, DROP - .3); let = DROP; zz, land = drops(T, let, y0 + 150, y0, g=2600.); lev = 1.05 if T >= land else 1.; back_ = seg_(T, land + .1, land + .5)
     with W.on(c):
         glass(c, S, lev, h=h, w=BW * 2.7, n=26, lw=15., tick=2.2, lip=900.); z = y0 + (150 if T < let else 150 + 260 * back_) + (hang - 150 if T < DROP - .3 else 0)
         if T < land: c.fill(S.px(c, rect(-140, (z if T < let else zz), 140, (z if T < let else zz) + h * .05)), GRN)
-        g = 16 + 26 * seg_(T, let - .06, let + .04)
+        g = 16 + 26 * seg_(T, let - .06, let + .04); p = S.px(c, [(0, z + 560)])[0]
         for s_ in (-1, 1): line(c, S, [(s_ * 60, z + 560), (s_ * (60 + g * .8), z + 300), (s_ * g, z - 4)], WH, 15, seed=50 + s_)
-    p = (1800., 2800. - z - 560.); giant_hand(c, p[0], p[1], 190., T, lean=.12, pinch=.9)
+    giant_hand(c, p[0], p[1], 190., T, lean=.12, pinch=.9, far=19.)
 # ================================================================ 7  little business, a lot of risk: he is still stuck. Then the gate opens for somebody else, with him on it
 LB, RISK, BIGB, LESS, LM, HARD, BM, EASY, JUST, PRES, PROP = at('little business'), at('risk,', 0, o(44.)), at('big business'), at('less risk'), at('Little money'), at('hard to get'), at('big money'), at('easy to get'), at('just a matter'), at('presenting'), at('properly.')
 cam(C7, .84, (float(R['md'][int(C7 * F) + 4]) - 1255) * .84 / 2160, d=0); cam(C8, .84, (float(R['md'][int(C8 * F) + 4]) - 1255) * .84 / 2160, d=0); BK7, BK8 = Bank((o(45.6), 640, 2150)), Bank((o(48.7), 737, 2130), (o(52.6), 700, 2130))
 @act(C7, C8)
 def carried(c, T):
-    th = math.radians(OPEN) * seg_(T, BIGB - .12, BIGB + 1.35); ch = seg_(T, RISK - .45, RISK - .1); lk = [(-62, into(seg(T, RISK - .16, .18), 2)), (62, into(seg(T, RISK + .2, .18), 2))]; hat = seg_(T, LESS - .1, LESS + .2) * (1 - seg_(T, LESS + .7, LESS + 1.))
-    with W.on(c): BK7.draw(c, T, th, inside=lambda: host(c, T, BK7, hat=hat, nod=.08 + .12 * hat), legs=kicking(c, T, .45 + .55 * seg_(T, BIGB, BIGB + .2)), top=lambda S: stuck(c, S, T, BK7), chain=ch, locks=lk)
+    th = math.radians(OPEN) * seg_(T, BIGB - .12, BIGB + 1.35); ch = seg_(T, RISK - .45, RISK - .1); lk = [(-128, into(seg(T, RISK - .16, .18), 2)), (128, into(seg(T, RISK + .2, .18), 2))]; hat = seg_(T, LESS - .1, LESS + .2) * (1 - seg_(T, LESS + .7, LESS + 1.))
+    with W.on(c): BK7.draw(c, T, th, inside=lambda: host(c, T, BK7, u=14.6, ul=9.4, hat=hat, nod=.08 + .12 * hat), legs=kicking(c, T, .45 + .55 * seg_(T, BIGB, BIGB + .2)), top=lambda S: stuck(c, S, T, BK7), chain=ch, locks=lk)
 def stuck(c, S, T, B_, look=0.):
     """what got through: head, arms, tie, from the bank's side"""
-    a = T * 7.; pu = .5 + .5 * math.sin(T * 2.6); man(c, S.body(0, 0, MAN / PXU, roll=.07 * math.sin(a) * pu), dict(hl=(1.75, -1.3, 3.15), hr=(-1.75, -1.3, 3.15), hl_R=P.grip((.3, -1, .1), (0, 0, -1)), hr_R=P.grip((-.3, -1, .1), (0, 0, -1)), shrug=.5 + .4 * pu, head=(.75 * look + .1 * math.sin(a * .5) * (1 - look), .10 - .10 * pu, .08 * math.sin(a)), gaze=(look, .1), lid=(.35 * pu * (1 - look), .35 * pu * (1 - look)), brow=(.3 + .3 * look,) * 2, browz=(.9 - .5 * look,) * 2, smile=-.5 + .5 * look, mouth=.18 * pu), half='top')
+    a = T * 7.; pu = .5 + .5 * math.sin(T * 2.6); man(c, S.body(0, 0, MAN / PXU, turn=-.55, roll=.07 * math.sin(a) * pu), dict(hl=(1.75, -1.3, 3.15), hr=(-1.75, -1.3, 3.15), hl_R=P.grip((.3, -1, .1), (0, 0, -1)), hr_R=P.grip((-.3, -1, .1), (0, 0, -1)), shrug=.5 + .4 * pu, head=(.75 * look + .1 * math.sin(a * .5) * (1 - look), .10 - .10 * pu, .08 * math.sin(a)), gaze=(look, .1), lid=(.35 * pu * (1 - look), .35 * pu * (1 - look)), brow=(.3 + .3 * look,) * 2, browz=(.9 - .5 * look,) * 2, smile=-.5 + .5 * look, mouth=.18 * pu), half='top')
 OUT_M = JUST - .55; LAND_M = OUT_M + .36
 @act(C8, C9)
 def properly(c, T):
     hat = seg_(T, PROP - .1, PROP + .1); show = seg_(T, BM - .05, BM + .3) * (1 - seg_(T, JUST, JUST + .3)); look = seg_(T, BM + .1, BM + .45); free = T >= OUT_M
     with W.on(c):
-        BK8.draw(c, T, math.radians(OPEN), inside=lambda: host(c, T, BK8, u=12.2, hat=hat, show=show, look=-.35 * free - .1, nod=.10 + .16 * hat, bow=.5 * hat), top=None if free else (lambda S: stuck(c, S, T, BK8, look)))
+        BK8.draw(c, T, math.radians(OPEN), inside=lambda: host(c, T, BK8, u=14.8, ul=9.4, hat=hat, show=show, look=-.35 * free - .1, nod=.10 + .16 * hat, bow=.5 * hat), top=None if free else (lambda S: stuck(c, S, T, BK8, look)))
         if free:
-            a = np.array((3.2, 6.5)); b = np.array((6.2, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, PRES - .35, PRES - .1) * (1 - seg_(T, PRES + .35, PRES + .6)); pap = seg_(T, PROP - .35, PROP); S = BK8.stand(p[0], -4.5, p[1])
+            a = np.array((3.2, 6.5)); b = np.array((4.4, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, JUST + .12, JUST + .35) * (1 - seg_(T, JUST + .8, JUST + 1.0)); pap = seg_(T, PRES + .1, PRES + .45); S = BK8.stand(p[0], -4.5, p[1])
             q = dict(head=(.55 * up, .18 * (1 - up) + .10 * tie, 0.), gaze=(.6 * up, .15), smile=.1 + .5 * pap, brow=(.3 * up,) * 2, lid=(.1 + blink(T, LAND_M + .4) * .9,) * 2, lean=(0., .25 * (1 - up), 0.), hl=V3(1.6, -.9, 3.2) * (1 - tie) + V3(.35, -1.75, 5.5) * tie, hr=V3(-1.6, -.9, 3.2) * (1 - tie) + V3(-.25, -1.75, 5.0) * tie, fl=(.55, -.1, 0), fr=(-.55, -.1, 0), toe=(.3, -.3))
             if pap > 0: q |= dict(hl=np.array(q['hl']) * (1 - pap) + V3(1.15, -1.9, 4.5) * pap, hr=np.array(q['hr']) * (1 - pap) + V3(-1.0, -1.9, 4.5) * pap)
             man(c, S.body(0, 0, 54. * (1 + .06 * sq)), q)
             if pap > .2: L = Local(S, 4, 54 * 4.4); g = 78 * (.6 + .4 * pap); pq = L.px(c, rect(-g, -6, g, 168 * pap)); c.fill(pq, G.WHITE); c.outline(pq, PAPER, 5, 1., 8); [line(c, L, [(-g * .66, 134 * pap - i * 34), (g * (.66 if i < 3 else .1), 134 * pap - i * 34)], PAPER, 6, seed=60 + i) for i in range(4)]
-# ================================================================ 8  so let's remember this: a wall in a street. Then a thin line runs up the plaster
-cam(C9, S0, .5, d=0); CAPY[:0] = [(C9, END + 1, 2960)]
+# ================================================================ 8  so let's remember this: a wall in a street, nothing else. Then a thin line runs up the plaster, all the way round, and the wall gives way: second 0
+LARG, THAN2, SMAL, LAST = at('larger amounts'), at('than it is', 0, o(59.)), at('smaller amounts'), at('of money.', 0, o(61.)); WIDE9 = LARG - .45
+cam(C9, S0, .5, d=0); cam(WIDE9, .84, (float(R['md'][int(C9 * F) + 4]) - 900) * .84 / 2160, d=.8)
+PW = RD.Wall('plaster') if os.path.exists(LF + '/sims/rd_plaster.npz') else None; G0, G1, GB, GT = 1.1, 17.6, -17., (11.9, 9.6); WG = [(G0, GB), (G1, GB), (G1, GT[1]), (G0, GT[0])]; k_ = .1; SX, SY = 11.6, -5.6; WS = [(SX, SY), (SX + (G1 - G0) * k_, SY), (SX + (G1 - G0) * k_, SY + (GT[1] - GB) * k_), (SX, SY + (GT[0] - GB) * k_)]      # the small one is the large one divided by ten: a hundredth of its area
+def roof9(T, f=None):
+    """the top of that wall, from two points of its edge"""
+    f = fr(T) if f is None else f; q = [W.src(0, (lambda e, d: e + d / np.linalg.norm(d) * 30)(*W.ray(0, p, 1380)), f)[0][0] for p in ((1560, 0), (3120, 262))]; a, b = q; k = (b[1] - a[1]) / (b[0] - a[0]); return [(-9000., a[1] + (-9000 - a[0]) * k), tuple(b), (b[0], 2160.), (-9000., 2160.)]
+G.street(2, notsky=lambda T: [roof9(T)], solids=lambda T: [roof9(T)], tones=lambda T: [(roof9(T), (236, 228, 218), .97, .5)], fade=300.)
+def saw(c, L, p, w=6.5):
+    """a thin cut in the plaster: a dark line with a lit edge"""
+    if p > 0: q = c.px(np.concatenate([PW.at(*np.linspace(a, b, 24).T) for a, b in zip(L, L[1:])])); c.pen(q, (104, 100, 96), w, p, 3, wob=.2); c.pen(q + (w * .55, w * .3), (246, 244, 240), w * .45, p, 3, wob=.2)
+@act(WIDE9, END + 1)
+def cut_line(c, T):
+    if PW is None: return
+    u = max(0., T - (LAST + .02)) / max(.1, END - LAST - .02); th = math.radians(20.) * into(u, 1.7)
+    with PW.on(c):
+        if th > .004:
+            D_ = RD.Door(PW, WG, 'l', d=1.6, soft=1.)
+            with D_.inside(c): D_.room(c)
+            D_.rim(c); at_ = D_.leaf(c, th); q = c.px(at_(*np.array(WS + WS[:1]).T)); c.pen(q, (104, 100, 96), 5, 1., 4, wob=.2)
+        else: saw(c, [WG[0], WG[3], WG[2], WG[1]], ease((T - (LARG - .1)) / 1.75)); saw(c, WS + WS[:1], ease((T - (SMAL - .05)) / .75), 5.)

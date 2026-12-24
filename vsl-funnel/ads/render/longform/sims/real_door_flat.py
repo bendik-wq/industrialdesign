@@ -18,7 +18,7 @@ def plane(p):
     if 'cam' in p: front_cam(p['cam']); return np.zeros(3), np.array((1., 0, 0)), np.array((0, 0, 1.)), np.array((0, -1., 0))
     pl = W.wall(0, p['poly'], f=p['ref'], tol=p.get('tol', .3), level=p.get('up', True)); o = W.pick(0, p['org'], pl, f=p['ref']); x = np.asarray(p['x'], float) if 'x' in p else pl.x
     if p.get('up', True) is False: x = pl.x if 'x' not in p else x; pl = world.Plane(o, pl.n, x)
-    print(p['name'], f'{pl.count if hasattr(pl, "count") else "?"} solved points on it', 'normal', np.round(pl.n, 3)); return o, pl.x, pl.up, pl.n
+    print(p['name'], f'{pl.count if hasattr(pl, "count") else "?"} solved points on it', 'normal', np.round(pl.n, 3)); return (o, -pl.x, -pl.up, pl.n) if p.get('flip') else (o, pl.x, pl.up, pl.n)
 def grid(p, k): u0, v0, u1, v1 = p['box']; return np.meshgrid(u0 + (np.arange(int((u1 - u0) * k)) + .5) / k, v1 - (np.arange(int((v1 - v0) * k)) + .5) / k)
 def look(im, m, f, X, sh, dx=(0, 0)):
     q, y = W.src(0, X, f); z = im.shape[1] / 3840; q = ((q + dx) * z - .5).reshape(*sh, 2).astype(np.float32); a = cv2.remap(im, q[..., 0], q[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); g = m.shape[1] / im.shape[1]; h, w = im.shape[:2]
