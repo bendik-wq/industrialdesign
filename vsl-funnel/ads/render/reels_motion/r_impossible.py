@@ -12,10 +12,10 @@ def cut(t): return min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) -
 CB, CB2, CC, CC2, CD, CE, CF, CF2, CF3, CG = map(cut, (12.35, 17.89, 19.39, 28.45, 31.36, 47.09, 48.51, 51.43, 54.10, 57.18))
 IMP, IMP2, SCAM = at('impossible'), at('impossible', 1), at('scam')
 # ================================================================ where the object is, and from where we look at it
-DOOR = I.Door(n=7, th=35, wd=6.6); TH = 35.; U1, Z1 = 6.7 / (I.S * 9), 2.6; U2, Z2 = 1.30, -.33
+DOOR = I.Door(n=7, th=35, wd=6.6); TH = 35.; U1, Z1 = 6.7 / (I.S * 9), 2.6; U2, Z2 = 1.30, -.50
 tShow = at('showed it') - .35; tHand = at('mentor') - .25                    # the big thing comes down into his real open hand
 tUp = at('amazing') + .72; tTurn = at('never seen something') - .33          # ... and goes up again; the turn
-tIn, tDay = at('mind you'), at('So the fact') - .05                  # through the door, slowly, to his face
+tIn, tDay = at('40 year') - .12, at('So the fact') - .05                  # through the door, slowly, to his face
 tG0, tG1 = CG, CG + 1.15; tBack = at('what your reality') - .42; tShut = END - .28
 P1, P2, PF = (0., Z1, U1), (0., Z2, U2), (-2.2, .82, 1.2)                    # x, z, u: over his head, round him, beside him
 _hs = {}
@@ -44,7 +44,7 @@ def hero(T):
         if T < tUp: g = hand(T, True); return 9 * math.sin((T - tHand - .4) * 1.25) * seg_(T, tHand + .4, tHand + 1.2), *g[:3], True, g[3] * seg_(T, tHand + .4, tHand + .8)
         g = hand(T, True); return 9 * math.sin((tUp - tHand - .4) * 1.25) * (1 - seg_(T, tUp, tUp + .5)), *arc(T, tUp, tUp + .95, g[:3], P1), True, g[3] * (1 - seg_(T, tUp, tUp + .5))
     if T < tIn: a = ease((T - tTurn) / 2.1); b = ease((T - tTurn - .25) / 1.85); return a * TH, 0., lerp(Z1, Z2, b), U1 * (U2 / U1) ** b, False, 0.
-    if T < CE: e = ease((T - tIn) / (tDay - tIn)); u = U2 * 2.75 ** e; return TH, 0., Z2 * (1 - e) - 1.6 * e, u, False, 0.
+    if T < CE: e = ease((T - tIn) / (tDay - tIn - .12)); u = U2 * 3.35 ** e; return TH, 0., (M.H / 2 - V.viewr(T)[1, 2]) / M.Z - .02 - (DOOR.H / 2 - I.S) * u + .35 * ease(e * 3 - 2), u, False, 0.      # its lintel stays on the upper edge of the real picture
     if T < CG: return TH, *PF, False, 0.
     b = ease((T - tG0) / (tG1 - tG0)); a = ease((T - tBack) / (tShut - tBack)); k = ease((T - tBack) / (tShut - tBack + .02)); q = [lerp(p, r, b) for p, r in zip(PF, P2)]; q = [lerp(p, r, k) for p, r in zip(q, P1)]; return TH * (1 - a), *q, False, 0.
 def ring(T):
@@ -66,11 +66,14 @@ def room_yaw(T):
 def day_view(T, V_):
     """beside him the big window comes a little closer, so that its real picture fills the whole opening"""
     k = 1. if T < CF else lerp(1.34, 1., seg_(T, tG0, tG1)); H = hero(T); x, y = pxy((H[1], H[2] - 3.4 * H[3])); return np.array([[k, 0, x * (1 - k)], [0, k, y * (1 - k)], [0, 0, 1.]]) @ V_
+_raw = {}; _compose = getattr(M, '_imp_compose', M.compose); M._imp_compose = _compose
+def compose(im, m, T, K, raw=None): _raw['v'] = im if raw is None else raw; return _compose(im, m, T, K, raw)      # behind the door stands the untouched picture, not the one whose hair was worked on for the dark
+M.compose = compose
 def daylight(bg, ctx):
     T = ctx['T']; a = day(T)
     if a < .004: return bg
     w, h = ctx['size']; im = M.office().view(M.SRCF(T), buf=False, size=(w, h), V=day_view(T, ctx['view']), yaw=room_yaw(T))[0]; wd = V.wide(T)
-    if wd < 1: im = cv2.addWeighted(im, wd, ctx['him'], 1 - wd, 0)
+    if wd < 1: im = cv2.addWeighted(im, wd, _raw['v'], 1 - wd, 0)
     H = hero(T); q = DOOR.hole(*H[:4]) * ctx['K']; m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.round(q * 16).astype(np.int32)], int(255 * a), cv2.LINE_AA, 4); m = m.astype(np.float32) / 255; return cv2.blendLinear(im, bg, m, 1 - m)
 M.HOOKS['room'].append(daylight)
 def stand(c, T): flow.still(c); c.oy = room_yaw(T) / .34; c.op_ = 0.; c.cam()
@@ -179,8 +182,8 @@ def bag(c, f): body(c, f, [oval(0, .62, .78, .66), np.array([(-.20, 1.2), (-.34,
 def coin(c, f, r=.33): body(c, f, [oval(0, 0, r)], 11, col=GRN, fill=(26, 44, 16)); ink(c, f, [oval(0, 0, r * .62, n=26)], 7, GRN)
 # ================================================================ the shots
 cam(-9, 1.0, .5, d=0); cam(CB, V.S0, .5, d=0); cam(CB2, 1.98, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, 1.98, .5, d=0); cam(CF, 1.0, .72, d=0); cam(CG, 1.0, .5, d=tG1 - tG0)
-CLOSE = 2620.                                                               # captions: one height over the set, one under his chin
-CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('that has a') - .06, 590), (at('that has a') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, end('finance') + .3), (IMP - .5, CB)]
+CLOSE = 2750.                                                               # captions: one height over the set, one under his chin
+CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('in corporate') - .06, 590), (at('in corporate') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, end('finance') + .3), (IMP - .5, CB), (at('in corporate') - .2, at('in corporate') + .22)]
 def act(t0, t1, **k):
     """a scene that begins and ends exactly on a cut"""
     def d(f): h = lambda c, t: (stand(c, c.T), f(c, c.T)) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, **k)(h); return f
@@ -196,15 +199,24 @@ def shown(c, T):
     if not inhand: thing(c, T)
     if T > tM:
         go = seg_(T, tUp - .05, tUp + .75); u = flow.land(T - tM, .55, .05); amaz = at('amazing') + .02; am = flow.land(T - amaz, .22, .16) if T > amaz else 0.; lean = seg_(T, at('and he goes') - .1, at('amazing') - .1); chk = seg_(T, at('check out') - .5, at('check out') - .05); six = at('six figures') - .1; sx = six < T < at('and he goes') - .25
-        f0 = tr(-1.1 * lean - 10.5 * go, 2.4 + 7.5 * (1 - u) + .06 * math.sin(T * 1.3) - .35 * chk * (1 - am) - .55 * am, 1. + .05 * am, .10 * lean + .025 * math.sin(T * .9)); h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
+        f0 = tr(-1.1 * lean - 10.5 * go, 2.25 + 7.5 * (1 - u) + .06 * math.sin(T * 1.3) - .35 * chk * (1 - am) - .60 * am, 1. + .05 * am, .10 * lean + .025 * math.sin(T * .9)); h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
         dx = cl((h[0] + 1.1 * lean) / 5 + .0) - 0 if False else (h[0] + 1.1 * lean) / 6; look = (lerp(0, dx, chk), lerp(0., -.95, chk)); fr = seg_(T, at('100% vendor', after=20) - .1, at('100% vendor', after=20) + .35) * (1 - seg_(T, six - .2, six)); one = seg_(T, at('first ever') - .1, at('first ever') + .25) * (1 - fr); up = [-.22 * chk - .20 * fr + .90 * am, -.22 * chk + .55 * one - .20 * fr + .80 * am]; tl = [.05 + .22 * fr - .16 * am, .05 + .22 * fr - .10 * one - .16 * am]
         mentor(c, f0, look, up, tl, open_=bl * (1 - .25 * fr) + .12 * am, pup=.46 - .10 * am, inside=figures(T) if sx else None, shine=am)
     if inhand:
         with c.front(): thing(c, T)
+def years(c, T):
+    """thirty, forty: a stroke for every year, cut into the two posts of the door"""
+    t30, t40 = at('30', after=30) - .06, at('40 year') - .04; H = hero(T); to = DOOR.place(*H[1:4]); k = H[3] / U2
+    for s in (-1, 1):
+        for g in range(4):
+            for j in range(5):
+                n = g * 5 + j; t = t30 + .026 * n if g < 3 else t40 + .05 * j; p = cl((T - t) / .09)
+                if p <= 0: continue
+                x, z = s * (DOOR.wd / 2 - DOOR.W / 2), DOOR.H - 1.72 - g * 1.12; q = [(x - .33 + .22 * j, z + .36), (x - .33 + .22 * j - .02, z - .36)] if j < 4 else [(x - .47, z - .22), (x + .47, z + .24)]; c.pen(to(A(q)), WH, 10.5 * k, p, seed=n * 3 + (s > 0), wob=.8)
 @act(tUp + .95, tDay)
 def the_turn(c, T):
-    """3. the turn"""
-    thing(c, T)
+    """3. the turn, and through the door"""
+    thing(c, T); T > at('30', after=30) - .1 and years(c, T)
     if day(T) > 0: c.glow((0, 1., 0), 3.5, WH, .5 * day(T))
 tBag, tKey, tDrop, tCoins = at('outside of financial') + .52, at('will accept') - .12, at('down deals') + .02, at('happy to accept') - .18
 OK_ = 1.24                                                                   # his size
