@@ -9,7 +9,7 @@ a.pose(at('you') - .05, d=.2, arm_r=(.60, -.55, .2), finger_r=1., look=.5, chin=
 a.pose(at('for my uniform'), 'fold', d=.26)                # hang, hips, fold, shrug, up
 a.pose(at('Why') , open=.5, breath=1.5)                    # opens its collar, takes a breath
 a.let_go(at('answer') + .1)                                # the skeleton leaves
-a.bake('ci_mine', t0, t1)                                  # once: about 1.5 to 4 s per second of film -> $LF/sims/ci_mine.npz
+a.bake('ci_mine', t0, t1)                                  # once: about one second of one core per second of film -> $LF/sims/ci_mine.npz
 @shot(t0, t1)
 def boss(c, t): C.take('ci_mine').draw(c, w=16, tie=RED, tag='MANAGER')
 ```
@@ -29,15 +29,19 @@ def boss(c, t): C.take('ci_mine').draw(c, w=16, tie=RED, tag='MANAGER')
 
 **Why it lives.** The skeleton is a few points and ends a hand's breadth before the cuff. That last piece is only cloth, so it arrives late, every time. The collar leads, then body, elbow, cuff.
 
-**Cost.** Drawing 12 to 25 ms a frame alone on the machine (20 to 85 under full load). A bake of 12 seconds takes 25 to 60 s, one core. The solver always works at the same size, so a giant behaves like a shirt, not like a tent.
+**Cost.** One shirt is about 70 ms of one core a frame, two of them 135 (measured in the reel, preview size). Only fast frames cost more: with `@flow.shutter(3)` they are drawn 24 times, and they need it (thin white lines on a fast sleeve show as a comb otherwise). A bake of 12 seconds took 13 s of one core (60 s on the full machine). The solver always works at the same size, so a giant behaves like a shirt, not like a tent.
 
 ## Learned while directing it
 - It has to work as a **black shape alone**: shoulders, elbow, cuff. One change after the other. When everything collapses at once it is a potato; collar falls, arm swings out and down, air goes, then it drops: that is a shirt giving up.
 - Square to the lens (`a.face`). A shirt seen from the side is laundry.
-- Hold a pose at least 8 frames. The joke is in the pause after the question, not in the movement.
+- Hold a pose six to eight frames at least. The joke is in the pause after the question, not in the movement.
 - An arm that has to pass the neck should go **round** it (one key out to the side in between), or the sleeve crumples.
 - No lines on the cloth that do not say something. Collar, placket, tie, tag, three folds.
 - A rag as a parachute hid the man under it. The shirt stays small and high, the man hangs from its sleeves.
+
+- After a fall `a.damp = .30` lets it settle inside a second (.15 swings on and on, and the name tag is never readable).
+- Ink that floats beside hand-held footage gets the tremble of the real camera, but only the tremble: take it step by step from the camera solve and limit it softly. Following one far point through a wide pan jumps when that point leaves the picture.
+- `python3 vert.py check NAME` samples a shot up to its end: give the last shot a real end, not 999.
 
 ## Three things taken from others
 1. **A character without eyes leads with its head** (Lasseter, *Principles of traditional animation applied to 3D*): https://www.evl.uic.edu/aej/527/papers/lasseter.pdf. Here the head is a collar.
@@ -48,4 +52,4 @@ def boss(c, t): C.take('ci_mine').draw(c, w=16, tie=RED, tag='MANAGER')
 The shirt hanging from the ceiling (all the height of the frame wasted, it could not come near him). Collapse on the floor (a heap reads as nothing; a hanger reads as "nobody"). Pure simulation without a skeleton (laundry). Hatching. A flag at the end.
 
 ## A by-product: taking a burned-in title out of a finished video
-`reels_motion/r_uniform.py`, `plate / patch / reader`. A title plate is not painted over, it is **solved**: its shape is known to the pixel, so each pixel is `seen = picture x keep + add`, with one more factor that is easy to miss: the wide soft shadow round the plate (measured against the last frame before the title came in). Divide it out and the real cheek behind the glass is back. Only what lies under the letters is filled, from right next to it. It happens inside the frame reader, so the cut-out never sees the title either. About 0.3 s a frame, only while the title is there.
+`reels_motion/r_uniform.py`, `plate / patch / reader`. A title plate is not painted over, it is **solved**: its shape is known to the pixel, so each pixel is `seen = picture x keep + add`, with one more factor that is easy to miss: the wide soft shadow round the plate (measured against the last frame before the title came in). Without the shadow there is always a grey trace on skin, whatever you do at the edge. Divide it out and the real cheek behind the glass is back. Only what lies under the letters is filled, from right next to it. It happens inside the frame reader, so the cut-out never sees the title either. About 0.3 s a frame, only while the title is there.
