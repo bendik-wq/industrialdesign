@@ -35,7 +35,7 @@ def hand(T, full=False):
 def arc(T, a, b, p, q):
     """from place p to place q round the left side of his head"""
     e = (T - a) / (b - a); x, z = flow.glide(e, (0, p[:2]), (.42, (-4.1, -3.4) if q[1] < p[1] else (-3.5, -.6)), (1, q[:2])) if False else (0, 0); w = ease(e); B = [A(p[:2]), A(-5.4, (p[1] + q[1]) / 2 + .4), A(q[:2])]; xz = (1 - w) ** 2 * B[0] + 2 * w * (1 - w) * B[1] + w * w * B[2]; k = ease(e * 1.25) if q[2] < p[2] else ease((e - .2) / .8); return xz[0], xz[1], p[2] * (q[2] / p[2]) ** k
-def sway(T): return -15.5 * math.sin(2 * pi * T / 6.6) * (1 - ease((T - 5.2) / 1.7)) if T < 7 else 0.
+def sway(T): return -21 * math.sin(2 * pi * T / 6.6) * (1 - ease((T - 5.2) / 1.7)) if T < 7 else 0.
 def hero(T):
     """yaw, x, z, u, lock, roll"""
     if T < CB: return sway(T), *P1, True, ring(T)
@@ -62,7 +62,7 @@ def day(T): h = hero(T); return 0. if h[4] else ease((h[0] / TH - .12) / .6)
 YF = -.24                                                                    # beside him the door looks at the big window
 def room_yaw(T):
     """the studio swings with the camera, a third of the way; from his side it stands exactly as it was filmed"""
-    y = math.radians(hero(T)[0] - TH) * .30; return y if T < CF else lerp(YF, y, seg_(T, tG0, tG1))
+    y = math.radians(hero(T)[0] - TH) * .36; return y if T < CF else lerp(YF, y, seg_(T, tG0, tG1))
 def day_view(T, V_):
     """beside him the big window comes a little closer, so that its real picture fills the whole opening"""
     k = 1. if T < CF else lerp(1.34, 1., seg_(T, tG0, tG1)); H = hero(T); x, y = pxy((H[1], H[2] - 3.4 * H[3])); return np.array([[k, 0, x * (1 - k)], [0, k, y * (1 - k)], [0, 0, 1.]]) @ V_
@@ -111,18 +111,26 @@ def ink(c, f, st, w=12., col=WH, p=1., seed=0): [c.pen(pxy(f(A(s) if not isinsta
 def dot(c, f, x, z, r, col=WH):
     q = pxy(f(oval(x, z, r, n=28))); c._do(lambda im: cv2.fillPoly(im, [np.ascontiguousarray(np.round(q * c.K * 16).astype(np.int32))], col, cv2.LINE_AA, 4))
 # ---- the ones who teach it: seen from behind, all on the same spot, all looking up
-CROWD = [(-4.45, -2.55, 1.05, 0, 0), (-2.75, -3.05, .92, 1, 1), (3.0, -3.0, .95, 2, 2), (4.6, -2.45, 1.08, 3, 3)]      # x, z of the head, size, kind, order
+CROWD = [(-4.35, -2.55, 1.02, 0, 0), (-2.80, -3.05, .90, 1, 1), (3.0, -3.0, .92, 2, 2), (4.55, -2.45, 1.05, 3, 3)]      # x, z of the head, size, kind, order
+CARDS = [(-4.40, .30), (-2.62, -.55), (2.66, -.50), (4.46, .36)]
 def heads(c, T):
-    y = hero(T)[0]; t0 = at('people who teach') - .15
+    y = hero(T)[0]; t0 = at('people who teach') - .15; tP = at('they will say') + .25
     for x, z, k, kind, j in CROWD:
         u = flow.land(T - t0 - .24 * j, .34, .07)
         if u <= 0: continue
-        no = sum(math.sin((T - t) * 2 * pi * 2.6) * math.exp(-(T - t) * 1.7) * seg_(T, t, t + .1) for t in (IMP, IMP2) if t < T < t + 2.2); lean = -.010 * y; X, Z_ = x - .035 * y, z - 3.4 * (1 - u) + .03 * math.sin(T * 1.7 + j); f = tr(X, Z_, k, lean); h = tr(X + .10 * no * k, Z_, k, lean + .10 * no)
-        body(c, f, [np.array([(-1.75, -8), (-1.55, -2.1), (-1.38, -1.55), (-1.0, -1.16), (-.35, -.92), (.35, -.92), (1.0, -1.16), (1.38, -1.55), (1.55, -2.1), (1.75, -8)]), limb((0, -.9), (0, -.4), .30)]); ink(c, f, [[(-.50, -.98), (-.2, -1.16), (0, -1.20), (.2, -1.16), (.50, -.98)]], 10)
-        curl = [oval(.52 * math.cos(a_), .10 + .58 * math.sin(a_), .24) for a_ in np.linspace(-.45, pi + .45, 9)] if kind == 3 else []; bob = [flow.smooth([(0, .74), (-.52, .56), (-.70, .02), (-.76, -.62), (-.80, -1.02), (-.30, -1.12), (.30, -1.12), (.80, -1.02), (.76, -.62), (.70, .02), (.52, .56), (0, .74)], 2)]
-        body(c, h, bob if kind == 2 else ([oval(0, .86, .30, .27)] if kind == 1 else []) + curl + [oval(0, 0, .60, .70), oval(-.62, -.08, .13, .19), oval(.62, -.08, .13, .19)])
+        no = sum(math.sin((T - t - .03 * j) * 2 * pi * 2.5) * math.exp(-max(0., T - t - .35) * 2.6) * seg_(T, t, t + .10) for t in (IMP,) if t < T < t + 2.2); lean = -.007 * y; X, Z_ = x - .030 * y, z - 3.4 * (1 - u) + .03 * math.sin(T * 1.7 + j); f = tr(X, Z_, k, lean); h = tr(X + .15 * no * k, Z_, k, lean + .13 * no)
+        # a jury: they hold up a card, and on the second "impossible" it is a no
+        px, pz = CARDS[j]; r = flow.land(T - tP - .11 * j, .34, .06) * (1 - 0.); a_ = pi * flow.glide(T, (IMP2 + .05 * j, 0.), (IMP2 + .05 * j + .26, 1.))
+        if r > .01:
+            wag = .06 * math.sin((T - IMP2) * 2 * pi * 3) * math.exp(-max(0., T - IMP2) * 3) if T > IMP2 else 0.; foot = A(px - .035 * y, z - 1.9 * k); top = A(px - .035 * y, lerp(z - 1.6 * k, pz, r)); g = tr(*top, 1., lean + wag); sx = max(.06, abs(math.cos(a_)))
+            body(c, tr(0, 0), [limb(foot, top - (0, .5), .045)], 8); body(c, g, [oval(0, 0, .60 * sx, .60)], 13)
+            if a_ > pi / 2: ink(c, g, [[(-.30 * sx, .30), (.30 * sx, -.30)], [(.30 * sx, .30), (-.30 * sx, -.30)]], 25, RED, seed=j * 5 + 1)
+        coat = [np.array([(-1.75, -8), (-1.55, -2.1), (-1.38, -1.55), (-1.0, -1.16), (-.35, -.92), (.35, -.92), (1.0, -1.16), (1.38, -1.55), (1.55, -2.1), (1.75, -8)]), limb((0, -.9), (0, -.4), .30)]
+        body(c, f, coat); ink(c, f, [[(-.50, -.98), (-.2, -1.16), (0, -1.20), (.2, -1.16), (.50, -.98)]], 10)
+        curl = [oval(.52 * math.cos(a_), .10 + .58 * math.sin(a_), .24) for a_ in np.linspace(-.45, pi + .45, 9)] if kind == 3 else [oval(-.56, .10, .16, .24), oval(.56, .10, .16, .24)] if kind == 0 else []; bob = [flow.smooth([(0, .74), (-.52, .56), (-.70, .02), (-.76, -.62), (-.80, -1.02), (-.30, -1.12), (.30, -1.12), (.80, -1.02), (.76, -.62), (.70, .02), (.52, .56), (0, .74)], 2)]
+        body(c, h, bob if kind == 2 else ([oval(0, .86, .30, .27)] if kind == 1 else []) + curl + [oval(0, 0, .60, .70), oval(-.62, -.10, .13, .19), oval(.62, -.10, .13, .19)])
         nape = [(-.50, -.16), (-.40, -.42), (0, -.54), (.40, -.42), (.50, -.16)]
-        if kind == 0: ink(c, h, [[(-.58, -.02), (-.36, -.20), (0, -.26), (.36, -.20), (.58, -.02)]] + [[(x_, -.26 + .30 * x_ * x_ * 1.6), (x_ * .92, -.56 + .55 * x_ * x_)] for x_ in (-.40, -.24, -.08, .08, .24, .40)], 9, seed=j * 7)
+        if kind == 0: ink(c, h, [[(-.20, .52), (0, .57), (.20, .52)]], 9, seed=j * 7)
         elif kind == 1: ink(c, h, [nape, [(-.36, -.40), (-.28, .2), (-.08, .62)], [(0, -.50), (0, .60)], [(.36, -.40), (.28, .2), (.08, .62)]], 9, seed=j * 7)
         elif kind == 2: ink(c, h, [[(.10, .70), (.13, .1), (.05, -1.05)], [(-.30, .10), (-.40, -.5), (-.44, -1.0)], [(.44, .10), (.47, -.5), (.50, -1.0)]], 9, seed=j * 7)
 # ---- the mentor: a pair of glasses and two eyebrows
