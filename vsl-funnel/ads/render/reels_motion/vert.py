@@ -73,6 +73,8 @@ def viewr(T):
 def frame(im, m, T, K):
     """im, m = the source picture and his cut-out at any size (16:9)"""
     if LIVE: M.office().live(im, m, T)
+    v = view(T); k = 3840 / im.shape[1]; A = np.diag([K, K, 1.]) @ v @ np.diag([k, k, 1.]); sz = (int(2160 * K), int(3840 * K)); s = A[0, 0]
+    if s < .7: im = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); m = None if m is None else cv2.resize(m, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); A = A @ np.diag([2., 2., 1.])      # small in this shot: half the size holds everything he can show, and all work on his edge is four times quicker
     if m is not None: m = alone(m, srcf(T), im)
     raw = im
     if m is not None and OWN and (g := drawn(T)) > 0: im, m = _mt.hair_gaps(im, m, srcf(T), g, M.lit(T))
@@ -81,9 +83,7 @@ def frame(im, m, T, K):
         if col.max() > .02:
             hd = np.load(LF + '/head.npz')['h'][srcf(T)] * m.shape[1] / 3840 if '_h' not in R else R['_h'][srcf(T)] * m.shape[1] / 3840; m = m.copy(); x = np.arange(m.shape[1]); his = np.clip((x - hd[2]) / 20 + 1, 0, 1) * np.clip((hd[3] - x) / 20 + 1, 0, 1); y = np.arange(int(h * .17), dtype=np.float32)[:, None]     # a short fade in his hair, a long one along an arm
             g = np.clip(y / (h * (.055 * his + .165 * (1 - his)))[None], 0, 1); g = g * g * (3 - 2 * g); m[:len(y)] *= (1 - col[None] * (1 - g)).astype(np.float32)
-    v = view(T); k = 3840 / im.shape[1]; A = np.diag([K, K, 1.]) @ v @ np.diag([k, k, 1.]); sz = (int(2160 * K), int(3840 * K)); s = A[0, 0]
     raw = None if raw is im or M.lit(T) > .996 else raw      # (his hair was worked on: in daylight the untouched picture stays behind him)
-    if s < .7: im = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); raw = None if raw is None else cv2.resize(raw, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); m = None if m is None else cv2.resize(m, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); A = A @ np.diag([2., 2., 1.])
     im = cv2.warpAffine(im, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); raw = None if raw is None else cv2.warpAffine(raw, np.float32(A[:2]), sz, flags=cv2.INTER_CUBIC if s > .9 else cv2.INTER_LINEAR); busy = needs(T); m = cv2.warpAffine(m, np.float32(A[:2]), sz, flags=cv2.INTER_LINEAR) if busy else None
     im = M.compose(im, m, T, K, raw); return im if any(a <= T < b for a, b in MUTE) else caption(im, T, K)
 def drawn(T):
