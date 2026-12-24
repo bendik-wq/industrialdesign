@@ -106,6 +106,14 @@ def fit_titles():
             if i == (1050, 1430)[j] - a: o[f'l{j}'] = cv2.copyMakeBorder(cv2.dilate(np.uint8(q[top_ + 10:top_ + h_ - 10, 160:140 + w].max(2) > 70) * 255, np.ones((5, 5), np.uint8)), 34, 34, 34, 34, cv2.BORDER_CONSTANT)
         rd.wait(); on = np.nonzero(S)[0]; print('title', j, [(a + int(i), int(Y[i]), round(float(S[i]), 3)) for i in on[:16]]); S[on[Y[on] == 0]] = 1.; o[f's{j}'], o[f'y{j}'] = S.clip(0, 1), Y
     np.savez_compressed(V.LF + '/sims/if_titles.npz', **o)
+def fit_fade():
+    """once, after fit_titles: how far each title has gone while it fades out, read off its own white letters"""
+    p = V.LF + '/sims/if_titles.npz'; o = dict(np.load(p))
+    for j, (a, b, w, top_, h_) in enumerate(PLATE):
+        ref = (1050, 1430)[j]; box = (slice(top_, top_ + h_), slice(150, 150 + w)); rd = _raw(ref, 1); q = full(rd)[box].astype(np.float32); rd.wait(); core = cv2.erode(np.uint8(q.min(2) > 232), np.ones((3, 3), np.uint8)) > 0; f0 = (1066, 1452)[j]; rd = _raw(f0, b - f0); v = []
+        for i in range(b - f0): q = full(rd)[box].astype(np.float32).min(2); r = q[core]; g = cv2.dilate(np.uint8(core), np.ones((25, 25), np.uint8)) - cv2.dilate(np.uint8(core), np.ones((13, 13), np.uint8)); u = np.median(q[g > 0]); v.append((float(np.median(r)), float(u)))
+        rd.wait(); v = np.array(v); s_ = np.clip((v[:, 0] - v[:, 1]) / (v[0, 0] - v[0, 1]), 0, 1); s_ = np.where(s_ > .97, 1, np.where(s_ < .05, 0, s_)); k = np.nonzero(s_ == 0)[0]; k.size and s_.__setitem__(slice(k[0], None), 0); o[f's{j}'][f0 - a:] = s_; print('fade', j, [(f0 + i, round(float(x), 2)) for i, x in enumerate(s_) if x < 1][:14])
+    np.savez_compressed(p, **o)
 _frame = V.frame
 def frame(im, m, T, K_): return _frame(im if im.shape[1] == SRC.W else patch(im, V.srcf(T)), m, T, K_)
 V.frame = frame
@@ -407,10 +415,13 @@ def groove(c, T, polys):
         if len(j) < 8: continue
         x, y = X[j[0]:j[-1] + 1], Y[j[0]:j[-1] + 1]; u = np.linspace(0, 1, len(x)); b = np.sin(pi * u) ** .6
         for g in (-1, 1): line(c, np.c_[x, y + g * (hw + 5 + 9 * (1 - b))], 6 + 8 * b, WH, 1500 + 10 * i + g, boil=.5)
+def behind_pipe(c):
+    """what is drawn inside stays behind the real pipe (a measuring tool that draws without footage sees it all)"""
+    import contextlib, world; return world.get().behind(c, pipe_mask) if getattr(M.office(), 'im', None) is not None else contextlib.nullcontext()
 def held(c, S, q, k, u, T, names=PARTS, tight=None, back_=True):
     """the cushions behind the real pipe: its pixels stay in front, the rubber gives way and closes over its edges"""
-    import world; md = pinch(T); f = q['head'].mean(0)
-    with world.get().behind(c, pipe_mask):
+    md = pinch(T); f = q['head'].mean(0)
+    with behind_pipe(c):
         back_ and c.fill(S(ell(*f, 2.3, 2.4)), CARD)
         for v in names: rubber(c, S, q[v], k.press(v, u), 100 + 70 * PARTS.index(v), tight=1. if tight is None else tight[v], mod=md)
     groove(c, T, [md(S(I.round_(q[v]))) for v in names if v[:5] in ('belly', 'sleev')])
@@ -445,16 +456,16 @@ def face6(T):
     b = B_; land = LAND; up = (.95, .75); stare = (.95, -.85); G = [(b['lookat'], (.7, -.8)), (b['lookat'] + .3, (1, -.1)), (b['ask'] + .6, (1, .2)), (b['ten'] + .2, up), (b['ten'] + 1., up), (b['ten'] + 1.3, stare), (b['m13'] - .15, stare), (b['m13'] + .05, up), (b['m13'] + .4, (1, -.2)), (b['yr13'] + .5, (1, -.2)), (b['yr13'] + .8, stare), (b['m4'] - .1, stare), (b['m4'] + .1, up), (b['m4'] + .4, (1, .1)), (b['profit'], (1, -.25)), (b['free'] - .1, (1, -.2)), (b['free'] + .1, (1, .15)), (b['flow'] - .15, (1, .15)), (b['flow'] + .05, (1, .35)), (b['tell'], (1, .4)), (b['sec'] + .16, (0, 0)), (b['sec'] + .30, (1, .10)), (b['sec'] + .80, (1, .10)), (b['sec'] + .92, (0, -.05)), (b['sec'] + 1.38, (0, -.05)), (b['sec'] + 1.50, (1, .10)), (b['sec'] + 1.76, (1, .10)), (b['sec'] + 1.86, (0, -.05)), (GAS - .1, (0, -.05)), (GAS + .5, (.6, -.8)), (land - 1.0, (.3, -1.)), (land + .10, (0, -1.)), (land + .26, (.95, -.30)), (land + .80, (.95, -.30)), (land + .95, (0, -1.)), (land + 1.55, (0, -1.)), (land + 1.68, (.95, -.30)), (land + 4, (.95, -.30))]
     s = dict(gaze=keys(T, *G), smile=.6, visor=0., lid=0., brow=(.15, .15)); s['lid'] = max(math.exp(-((T - x) / .055) ** 2) for x in (b['ask'], b['ten'] + 1.15, b['yr13'] + .7, b['free'] + .45, b['flow'] + .35, b['sec'] + .90, b['sec'] + 1.53, land + .20, land + .62)); rise = seg(T, b['free'], .2) * .5 + seg(T, b['flow'], .2) * .6; s['brow'] = (.15 + rise, .15 + .5 * rise)
     s['smile'] = .6 - .9 * seg(T, b['flow'] - .2, .4) + .5 * seg(T, land + .25, .25) + .7 * seg(T, land + 1.62, .2); s['visor'] = back(seg(T, GAS - .42, .24)); s['yaw'] = keys(T, *[(t_ + .05, g_[0]) for t_, g_ in G]) * (.35 + .65 * seg(T, b['sec'], .1)); s['open'] = .14 * seg(T, b['flow'] + .2, .2) * (1 - seg(T, GAS, .3)); sg_ = seg(T, GAS + .1, .5) * (1 - seg(T, land - .1, .3)); s['lid'] = max(s['lid'], .34 * sg_); s['brow'] = (s['brow'][0] - .3 * sg_, s['brow'][1] + .5 * sg_); return s
-import inflate_security as BK; GAS = BK.GAS(B_); LAND = GAS + BK.BREATH; JC = B_['job'] + .10
+import inflate_security as BK; GAS = BK.GAS(B_); V.MUTE.append((B_['sec'] + .04, B_['btw'] - .06)); LAND = GAS + BK.BREATH; JC = B_['job'] + .10
 @shot(B_['lookat'] - .75, JC, dim=DIMS)
 @flow.shutter(3)
 def deal(c, t):
     T = c.T; b = B_; T0 = b['lookat'] - .25
-    if not T0 - .02 <= T < JC or b['tell'] - .10 <= T < b['sec'] + .04: return
+    if not T0 <= T < JC or b['tell'] - .10 <= T < b['sec'] + .04: return
     k = I.take('if_s6'); u = T - T0; q = k.at(u); n = nail(T) * ease((T - T0) / .8); near = alone_(T); f = q['head'].mean(0)
     S = aim(f, (-1.30, .75), 3.0) if near else Stage(*n); st = face6(T); tight = {k_: 1 - .9 * seg(T, GAS + d, .9) for k_, d in BK.ORDER.items()}
     names = [v for v in PARTS if abs(I.area(q[v])) > .22]
-    if near: c.fill([(-50, -50), (2210, -50), (2210, 3890), (-50, 3890)], CARD); ball(c, S, k, u, {**st, 'mirror': 1 - seg(T, GAS - .46, .1)}, order=names); tie(c, S, f + A(0, -1.02), .06 * sn(2 * T)); line(c, S([(X10, -7), (X10, 9)]), 15, WH, 1399); bricks(c, S, X10, GROUND, 100, WH, 2000); return
+    if near: c.fill([(-50, -50), (2210, -50), (2210, 3890), (-50, 3890)], CARD); kp = c.im.copy(); ball(c, S, k, u, {**st, 'mirror': 1 - seg(T, GAS - .46, .1)}, order=names); tie(c, S, f + A(0, -1.02), .06 * sn(2 * T)); line(c, S([(X10, -7), (X10, 9)]), 15, WH, 1399); bricks(c, S, X10, GROUND, 100, WH, 2000); T > b['btw'] - .1 and flow.clear_band(c, kp, T); return
     if T > GAS + .5: small(c, S, k, u, {**st, **{'tight_' + v: 0. for v in ('vest', 'band', 'ring', 'knee')}})
     held(c, S, q, k, u, T, names, tight, T < GAS + .6)
     if T < GAS + 1.6: feet(c, S, q)
@@ -520,4 +531,4 @@ def home(c, t):
         if cg > .4: inn = collar(c, S, Q); c.fill(inn, (9, 7, 5))
         up = back(seg(T, tEnd - .42, .26))
         if up > .02:                                                         # and he is in it again: next working day
-            d_ = A(0, -2.1 * (1 - up)); head(c, S, {'head': Q['head'] + d_, 'helmet': Q['helmet'] + d_}, dict(visor=0., gaze=(.45, -.95), smile=.75, brow=(.25, .25))); up < .97 and rubber(c, S, Q['bellyC'], k.press('bellyC', u), 100 + 70 * PARTS.index('bellyC')); up > .97 and tie(c, S, f + A(0, -1.02), 0.)
+            d_ = A(0, -2.1 * (1 - up)); head(c, S, {'head': Q['head'] + d_, 'helmet': Q['helmet'] + d_}, dict(visor=0., gaze=(.45, -.95), smile=.75, brow=(.25, .25))); up < .97 and rubber(c, S, Q['bellyC'], k.press('bellyC', u), 100 + 70 * PARTS.index('bellyC')); up > .97 and tie(c, S, f + A(0, -1.02), 0.); ar = ease(seg(T, tEnd - .20, .17)); ar > .05 and arm_out(c, S, k, u, (1.45 + 1.10 * ar, -.30 + .40 * ar), .1, fk=.25 + .75 * ar)

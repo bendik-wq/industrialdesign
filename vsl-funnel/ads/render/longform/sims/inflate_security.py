@@ -65,7 +65,8 @@ class Big:
             a.skin('collar', oval(0, -.06, 1.36, 1.44, 64) + s.c0, mass=1.2, soft=4e-4, give=3e-4, bend=.05, calm=9., g=.2, keep=.02); a.apart('collar', 'head', 'helmet'); s.ring = True
             s.pins = [(n('helmet', (0, .84 * K)), (0, .84 * K)), (n('head', (0, -.66 * K)), (0, -.66 * K)), (n('helmet', (-.66 * K, .16 * K)), (-.66 * K, .16 * K)), (n('helmet', (.66 * K, .16 * K)), (.66 * K, .16 * K))]
         for k, (x, z, p, q, tn) in s.PART.items():
-            n_ = 80; P = even(tilt(oval(0, 0, p, q, 400, 2.3), tn), n_); b = a.skin(k, P + s.c0 + (x, z), mass=mass, soft=6e-4, limp=0., give=4e-4, bend=.09, calm=9., g=.35); s.off[k] = A(x, z); s.sz[k] = g0; i = slice(b['a'], b['b']); a.X[i] = s.c0 + s.off[k] / math.hypot(x, z) * ((.60 + (math.hypot(x, z) - s.half[k] - .60) * g0) + s.half[k] * g0) + P * g0
+            n_ = 80; P = even(tilt(oval(0, 0, p, q, 400, 2.3), tn), n_); b = a.skin(k, P + s.c0 + (x, z), mass=mass, soft=6e-4, limp=0., neat=True, give=4e-4, bend=.15, calm=9., g=.35); s.off[k] = A(x, z); s.sz[k] = g0; i = slice(b['a'], b['b']); a.X[i] = s.c0 + s.off[k] / math.hypot(x, z) * ((.60 + (math.hypot(x, z) - s.half[k] - .60) * g0) + s.half[k] * g0) + P * g0
+        s.through('head', 'helmet')                                          # (the ring round his neck keeps them off his face)
         if man: s.through(*man.mine); [a.through('collar', q) for q in man.mine]
     def near(s, b, q): B = s.a.B[b]; return B['a'] + int(np.argmin(np.hypot(*(s.a.X[B['a']:B['b']] - s.c0 - A(q)).T)))
     def through(s, *names): [s.a.through(k, n) for k in s.PART for n in names]
@@ -156,7 +157,7 @@ def bake_s5():
     for i, (w, h) in enumerate(sz): a.skin(f'no{i}', plate(w, h) + O, mass=(4., 9.)[i], keep=.95, soft=1e-6, give=1e-5, g=1.15); [a.through(f'no{i}', q) for q in ('head', 'helmet', f'no{1 - i}')]
     aim_ = [A(3.0, 1.9), A(2.8, 1.7)]; done = [False, False]; bump = lambda T, x, d=.5, w=17., z=5.: 0. if T < x else d * math.exp(-z * (T - x)) * math.sin(w * (T - x))
     def each(a, t):
-        T = t + T0; a.drag = 8. if t < -.5 else .5; [B.size(k, settle(t, .98), 1.12) for k in B.PART]; r = b['fk'] + .10; roll = ease((T - r) / .46) - ease((T - r - .58) / .66); tn = 1.45 * roll + bump(T, r + 1.24, -.20, 9., 3.5) + bump(T, hit[0], .14, 15.)
+        T = t + T0; a.drag = 8. if t < -.5 else .5; [B.size(k, settle(t, .90), 1.06) for k in B.PART]; r = b['fk'] + .10; roll = ease((T - r) / .46) - ease((T - r - .58) / .66); tn = 1.45 * roll + bump(T, r + 1.24, -.20, 9., 3.5) + bump(T, hit[0], .14, 15.)
         c = HOME + A(-1.35, .25) * roll + A(bump(T, hit[0], -.80), bump(T, hit[0], .20)) + A(bump(T, r + 1.24, .35, 9., 3.5), 0); B.hold(c, tn, 9e-4); B.face((0, 0), 0., 1.5e-4)
         for i in (0, 1):
             fl = (.24, .20)[i]; n = f'no{i}'; bd = a.B[n]
@@ -168,12 +169,12 @@ BRICK = (.5, .25); TOWER = (-2.0, 0.)                                      # one
 FACE6 = A(-3.72, 1.15)
 def bake_s6():
     """the deal needs room: ten million in bricks slide in and press him to the side. Later the air goes out, and he comes down until his feet stand on the real pipe"""
-    b = beats(); T0 = b['lookat'] - .25; gas = b['gas'] = GAS(b); import r_security as Rz; FT = A(-3.65, Rz.pipe_stage(gas + BREATH, -3.65) - .01); a = I.Air(g=10, sub=30, mu=.35); hc = FT + A(0, 2.74 * K); m = Man(a, *FT); B = Big(a, hc, .05, own=False, man=m); a.wall((1, 0), -8.2, .6); a.wall((0, -1), -6.45, .5); box = lambda x: even([(x, -9.), (x + 16., -9.), (x + 16., 12.), (x, 12.)], 140); a.skin('tower', box(9.), mass=50.); [a.through('tower', n) for n in m.mine + ['head', 'helmet']]
+    b = beats(); T0 = b['lookat'] - .25; gas = b['gas'] = GAS(b); import r_security as Rz; FT = A(-3.65, Rz.pipe_stage(gas + BREATH, -3.65) - .01); a = I.Air(g=10, sub=30, mu=.35); hc = FT + A(0, 2.74 * K); m = Man(a, *FT); B = Big(a, hc, .45, own=False, man=m); a.X += HOME - hc; a.wall((1, 0), -8.2, .6); a.wall((0, -1), -6.45, .5); box = lambda x: even([(x, -9.), (x + 16., -9.), (x + 16., 12.), (x, 12.)], 140); a.skin('tower', box(9.), mass=50.); [a.through('tower', n) for n in m.mine + ['head', 'helmet']]
     order = ORDER
     def each(a, t):
-        T = t + T0; a.drag = 8. if t < -.5 else .6; s0 = settle(t, .98); push = ease((T - b['lookat'] - .05) / 1.35); x = 5.6 + (TOWER[0] - 5.6) * push; a.solid('tower', box(x)); u = {k: .45 * seg(T, gas + d, BREATH - .5) + .55 * ease(seg(T, gas + d, BREATH - .5)) for k, d in order.items()}
+        T = t + T0; a.drag = 8. if t < -.5 else .6; s0 = settle(t, .90); push = ease((T - b['lookat'] - .05) / 1.35); x = 5.6 + (TOWER[0] - 5.6) * push; a.solid('tower', box(x)); u = {k: .45 * seg(T, gas + d, BREATH - .5) + .55 * ease(seg(T, gas + d, BREATH - .5)) for k, d in order.items()}
         B.sag = {k: -1.1 * math.sin(pi * u[k]) for k in B.PART}
-        for k in B.PART: e = u[k]; g = (s0 - .12 * push) * (1 - .97 * ease(e) ** .9); B.size(k, max(.05, g), 1.12 - .26 * math.sin(pi * min(1, e * 1.15)) ** .8); a.B[k]['g'] = .35 + 1.6 * math.sin(pi * e)
+        for k in B.PART: e = u[k]; g = (s0 - .24 * push) * (1 - .97 * ease(e) ** .9); B.size(k, max(.05, g), 1.12 - .26 * math.sin(pi * min(1, e * 1.15)) ** .8); a.B[k]['g'] = .35 + 1.6 * math.sin(pi * e)
         down = .35 * seg(T, gas + .2, BREATH - .2) + .65 * ease((T - gas - .2) / (BREATH - .2)); at0 = HOME + (FACE6 - HOME) * push; c = at0 * (1 - down) + hc * down + A(0, .035 * math.sin(T * 1.9) * (1 - down)); B.hold(c, 0., 1.5e-3); cg = 1. - .30 * ease((T - gas - 1.1) / 2.1); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2 * (1.1 - .3 * down)
         d = c - hc; m.stand(d, 1e-4); land = T > gas + BREATH; land and [a.pull(i, (0, 0), None) for i, _ in B.pins[1:]]; B.face((0, 0), .05 * math.sin(3.1 * (T - gas)) * (seg(T, gas, .3) - seg(T, gas + 2.6, .9)), 2e-4) if not land else a.pull(m.top, hc + A(0, .84 * K - .02), 1.5e-3)
         for g_, k in ((-1, 'L'), (1, 'R')): a.pull(m.ft[k], m.P((g_ * .29, .14)), 1e-5 if T > gas + BREATH - .15 else None); hh = ease((T - gas - 1.5) / 1.3); m.hand(k, (g_ * .98 + d[0] / K, 1.02 + d[1] / K), 6e-4) if hh > .02 else m.hand(k, None)

@@ -128,6 +128,25 @@ def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Lp, Bk, Dm, Sm, Q0, tie, tl, tc
                 j = nxt[i]
                 if j < 0 or W[i] <= 0 or W[j] <= 0: continue
                 dx, dy = (V[j, 0] - V[i, 0]) * q, (V[j, 1] - V[i, 1]) * q; V[i, 0] += dx; V[i, 1] += dy; V[j, 0] -= dx; V[j, 1] -= dy
+@njit(cache=True)
+def _crossed(P):
+    """does this closed line cross itself?"""
+    n = len(P)
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1: continue
+            c, d = P[j], P[(j + 1) % n]; u = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); v = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])
+            if u * v >= 0: continue
+            u = (d[0] - c[0]) * (a[1] - c[1]) - (d[1] - c[1]) * (a[0] - c[0]); v = (d[0] - c[0]) * (b[1] - c[1]) - (d[1] - c[1]) * (b[0] - c[0])
+            if u * v < 0: return True
+    return False
+def untwist(P):
+    """a skin that begins to cross itself is laid out again as its own outer outline, every point next to where it was"""
+    from cv2 import fillPoly, findContours, RETR_EXTERNAL, CHAIN_APPROX_NONE
+    lo = P.min(0); k = 400. / max(np.ptp(P, 0).max(), 1e-3); m = np.zeros((440, 440), np.uint8); q = np.int32(np.round((P - lo) * k)) + 16
+    for w in (P, ): fillPoly(m, [q], 1)
+    m = np.maximum(m, 0); import cv2; cv2.polylines(m, [q], True, 1, 3); c = max(findContours(m, RETR_EXTERNAL, CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float); c = (c - 16) / k + lo; c = c if area(c) > 0 else c[::-1]; Q = even(c, len(P)); f = [float(((np.roll(Q, o, 0) - P) ** 2).sum()) for o in range(len(P))]; Q = np.roll(Q, int(np.argmin(f)), 0); return .25 * np.roll(Q, 1, 0) + .5 * Q + .25 * np.roll(Q, -1, 0)
 class Air:
     def __init__(s, g=12., sub=30, mu=.5, drag=.25): s.g, s.sub, s.mu, s.drag = g, sub, mu, drag; s.B, s.T, s.Pn, s.Wl, s.Co = {}, [], {}, [], []; s.X = np.zeros((0, 2)); s.m = np.zeros(0); s.R = np.zeros(0); s.no = set(); s.t = 0.; s.only = None
     def _add(s, name, P, mass, r, closed, **k):
@@ -165,6 +184,8 @@ class Air:
             for i, L in b.get('baf', ()): s.T[i][2] = L * b.get('thick', b['grow'])
         T = s.T or [[0, 0, 0., -1., 0]]; tie = np.array([t[:2] for t in T], np.int64); tl, tc, tm = (np.array([float(t[k]) for t in T]) for k in (2, 3, 4)); P = s.Pn or {0: (0., 0., -1.)}; pi_ = np.array(list(P), np.int64); pv = np.array(list(P.values()), float); wl = np.array(s.Wl or [[0, 1, -1e6, 0, 0, 0]], float); s.press[:] = 0; h = (dt or 1 / F) / s.sub
         _step(s.X, s.V, s.W * s.free, s.R, G, np.array([b['a'] for b in B]), np.array([b['b'] for b in B]), At, q('give'), er, q('soft'), q('limp'), q('bend'), q('calm'), q('keep'), s.Q0 * np.concatenate([np.full(b['b'] - b['a'], float(b.get('size', b['grow']))) for b in B])[:, None], tie, tl, tc, tm, np.array([q[:2] for q in s.Co] or [[0, 0]], np.int64), np.array([float(q[2]) for q in s.Co] or [-1.]), np.array([b.get('to', (0., 0., -1.))[:2] for b in B], float), np.array([float(b.get('to', (0., 0., -1.))[2]) for b in B]), pi_, pv[:, :2], pv[:, 2], wl, s.hit, s.press, h, s.sub, s.mu, s.nxt, s.drag); s.t += dt or 1 / F
+        for b in B:
+            if b.get('neat') and _crossed(s.X[b['a']:b['b']]): i = slice(b['a'], b['b']); s.X[i] = untwist(s.X[i]); s.V[i] = s.V[i].mean(0)
     def run(s, T, each=None, save=None, pre=0., extra=None, rate=1):
         """T seconds of film. pre = seconds that run before the first kept frame (t is negative there). rate = how often each() is asked inside one frame (3 when solid things are moved by hand)"""
         s.start(); n0 = round(pre * F); n = round(T * F) + 1; ex = []
