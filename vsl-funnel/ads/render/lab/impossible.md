@@ -38,6 +38,7 @@ Processor time, measured while eight people shared the machine: object with writ
 - A face needs two lenses and two eyebrows. The brows are the whole performance: one up = doubt, both down = no, both up and the glasses slip = amazed.
 - A plain crowd seen from behind became four masks and one skull before it became people: any curve in the lower half of a head reads as a mouth. Give them silhouettes (bun, curls, long hair), no lines inside.
 - One event per word: "impossible" is stamped on the beam, on the second "impossible" four cards turn to a red cross, "scam" is stamped on the other beam.
+- **Bring one thing back into the real picture.** In the close daylight shot he says "impossible" again, and the same four red cards come up behind his real shoulders. Nothing else is drawn there, so one second of it is enough to tie his plain face to the drawn shots.
 - The key falls behind his shoulder, and one cut later he really has something small in his hands.
 - The loop: the door shuts 0.28 s before the end and what follows already is the first swing of the film, same angle, same speed.
 
