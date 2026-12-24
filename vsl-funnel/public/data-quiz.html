@@ -169,7 +169,7 @@ footer a{color:inherit}
 
 .vid-scr{position:absolute;inset:0;background:#000;visibility:hidden;clip-path:circle(0 at var(--cx,75%) var(--cy,85%))}
 .vid-scr.on{visibility:visible;clip-path:circle(150% at var(--cx,75%) var(--cy,85%));transition:clip-path .75s cubic-bezier(.35,.6,.1,1)}
-.vid-scr video{width:100%;height:100%;object-fit:cover;display:block}
+.vid-scr video{display:block;width:100%;aspect-ratio:9/16;max-height:100%;object-fit:cover}
 .vtop{position:absolute;left:0;right:0;top:0;padding:calc(16px + env(safe-area-inset-top)) 18px 30px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
 .vtop img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff}
 .vtop b{font-size:15px} .vtop small{display:block;font-size:12px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
@@ -179,7 +179,7 @@ footer a{color:inherit}
 .vbot{position:absolute;left:0;right:0;bottom:0;padding:24px 18px calc(22px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px}
 .rnd{width:52px;height:52px;border:0;padding:0;cursor:pointer;background:rgba(20,24,36,.5);color:#fff;flex:none}
 .rnd svg{width:24px;height:24px;fill:#fff} .rnd.end{background:rgba(255,69,58,.86)} .rnd.end svg{transform:rotate(135deg)}
-.go-q{flex:1;height:52px;border:0;border-radius:26px;background:#fff;color:#0b1222;font:700 15.5px Inter,sans-serif;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s,transform .4s}
+.go-q{flex:1;height:52px;padding:0;border:0;border-radius:26px;background:#fff;color:#0b1222;font:700 15px Inter,sans-serif;font-size:clamp(13px,3.7cqw,15.5px);white-space:nowrap;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s,transform .4s}
 .go-q.on{opacity:1;transform:none;pointer-events:auto}
 .endsheet{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-end;background:rgba(5,8,16,.72)}
 .endsheet.on{display:flex;animation:in .35s ease both}
@@ -414,7 +414,7 @@ footer a{color:inherit}
     P.classList.add('live'); v.classList.add('on'); ring.classList.add('gone');
     setTimeout(() => { ring.style.display = 'none'; face.pause(); }, 800);
     const p = reel.play(); if (p && p.catch) p.catch((e) => { if (e.name === 'NotAllowedError') { reel.muted = true; reel.play().catch(() => {}); } else if (e.name === 'NotSupportedError') noVideo(); });
-    later(12000, () => $('goq').classList.add('on')); $('hang').focus({ preventScroll: true });
+    $('hang').focus({ preventScroll: true });
   };
   $('decline').onclick = () => toQuiz('skip_ring');
   $('hang').onclick = () => toQuiz('hang_up');
@@ -423,7 +423,12 @@ footer a{color:inherit}
   $('replay').onclick = () => { $('endsheet').classList.remove('on'); reel.currentTime = 0; reel.play().catch(() => {}); };
   $('mute').onclick = () => { reel.muted = !reel.muted; };
   document.addEventListener('keydown', (e) => { if (!call.hidden && !answered && e.key === 'Escape') toQuiz('skip_ring'); });
-  reel.addEventListener('timeupdate', () => { $('vt').textContent = fmt(reel.currentTime); if (reel.duration) $('vb').style.width = `${(reel.currentTime / reel.duration) * 100}%`; });
+  const PAYOFF = 24; // seconds: he has finished the thought the ring screen cut off
+  reel.addEventListener('timeupdate', () => {
+    $('vt').textContent = fmt(reel.currentTime); if (!reel.duration) return;
+    $('vb').style.width = `${(reel.currentTime / reel.duration) * 100}%`;
+    $('goq').classList.toggle('on', !reel.ended && reel.currentTime > Math.min(PAYOFF, reel.duration * .6));
+  });
   reel.addEventListener('ended', () => { track('data_call_complete', {}); buzz([20, 40, 20]); $('goq').classList.remove('on'); $('endsheet').classList.add('on'); });
   // No video, no call: before answering they land on the quiz's own first screen, after it on question 1.
   const noVideo = () => { if (answered) toQuiz('video_error'); else hangUp('video_missing'); };
