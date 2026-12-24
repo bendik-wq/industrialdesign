@@ -211,7 +211,8 @@ def tall_room(ceil_l, head, glass, seen_l, seen_r, objects, bench):
     f = np.clip((Y + 2) / 38., 0, 1)[..., None]; T[:H + 40] = np.where(Y[..., None] < -2, o, T[:H + 40] * f + o * (1 - f)); T = T.clip(0, 255).astype(np.uint8); cv2.imwrite(LF + '/room/sp_tall.png', T)
     # in front of the walls: whatever differs from the smooth paint
     m = np.ones(T.shape[:2], np.float32); q = T[EXT:].astype(np.float32); poly = lambda z: cv2.fillPoly(np.zeros(q.shape[:2], np.uint8), [np.int32([(x + ox, y) for x, y in k]) for k in z], 1) > 0; fl, fr = _wallfit(q, poly(seen_l)), _wallfit(q, poly(seen_r)); Yb, Xb = np.mgrid[0:q.shape[0]:4, 0:w:4]; side = Xb - ox < P.pl[0][3][0][0]; A_ = np.where(side[..., None], fl(Xb - 0., Yb + 0.), fr(Xb - 0., Yb + 0.)); fit = cv2.resize(A_.astype(np.float32), (w, q.shape[0]), interpolation=cv2.INTER_LINEAR); df = np.abs(q - fit).max(2); ob = np.clip((df - 14) / 26., 0, 1)
-    b = poly(bench); keep = ob * b; keep = cv2.morphologyEx(keep.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)); m[EXT:] -= keep; cv2.imwrite(LF + '/room/sp_mask.png', (cv2.GaussianBlur(m, (0, 0), 1.5) * 255).astype(np.uint8)); return T, m
+    b = poly(bench); keep = ob * b; keep = cv2.morphologyEx(keep.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)); m[EXT:] -= keep; yy, xx = np.mgrid[0:m.shape[0]:8, 0:w:8].astype(np.float32); g = np.exp(-np.hypot((xx - ox - 2500) / 1500, (yy - EXT - 100) / 1100) ** 1.5); m *= cv2.resize(1 - .30 * g, (w, m.shape[0]), interpolation=cv2.INTER_LINEAR)         # the window fills the shadows near it with its own light
+    cv2.imwrite(LF + '/room/sp_mask.png', (cv2.GaussianBlur(m, (0, 0), 1.5) * 255).astype(np.uint8)); return T, m
 class _Stage:
     """the engine asks for a room; this reel paints its own, so it gets blanks and saves the time"""
     def __init__(s): s.foc = 2240.; s.L = []

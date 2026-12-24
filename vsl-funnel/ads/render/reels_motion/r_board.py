@@ -8,7 +8,7 @@ from vert import at, end, cam, CAPY, MUTE
 R = V.R; END = R['len']; A = np.array; pi = math.pi; P = SP.pose; per = SP.person; but = SP.but; blend = SP.blend; keys_ = SP.keys
 seg_ = lambda T, a, b: ease((T - a) / (b - a))
 def cut(t): return min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) - .0205       # the cut in his footage nearest to second t, half a frame early
-ROOM = SP.room(vl=(4931, 1207), vr=(67, 1207), corner=(2404, 1828), top=(2388, 37), lens=1.05, ledge=2.47, recess=.17); SP.install()
+ROOM = SP.room(vl=(4931, 1207), vr=(67, 1207), corner=(2404, 1828), top=(2388, 37), lens=1.05, ledge=2.47, recess=.25); SP.install()
 C1, C2, C3, C4, C5, C6, C7, C8, C9, CA, CB, CC, CD, CE = map(cut, (5.17, 7.72, 9.09, 10.93, 13.18, 15.06, 17.56, 30.36, 33.32, 37.50, 40.17, 41.79, 55.51, 59.43))
 MID = (0., .60, 1.6); stand = SP.stand
 def spot(x, Z, lp=MID):
@@ -24,24 +24,24 @@ LOUNGE = dict(L=('h', .13, .02, -.10), R=('h', -.13, .02, -.10), eL=(1, .25, -.1
 SHRUG = dict(L=('c', .36, -.02, .22), R=('c', -.36, -.02, .22), dL=((.5, .5, .6), (0, 1, -.2)), dR=((-.5, .5, .6), (0, 1, -.2)), shrug=1.)
 SIT = dict(sit=.52, footL=(.12, 0, .46), footR=(-.12, 0, .42)); KNEES = dict(L=('b', .13, .07, .40), R=('b', -.13, .07, .40))
 # ================================================================ ten arms: four people in line behind him, only their arms show
-ARM = (0., 1.02, 1.6); FAN = (('max', 75, -.42), ('leo', 52, -.72), ('fin', 28, -1.10), ('ada', 3, -1.42)); BEND = (.97, .96, .92, .84)
-def fan(T, name, ang, Z, up=1., sh=0., i=0, x=None):
+ARM = (0., 1.02, 1.6); FAN = (('max', -.46), ('leo', -.84), ('fin', -1.22), ('ada', -1.50)); LFT, RGT = ((75, .97), (52, .93), (27, .86), (2, .80)), ((86, .97), (45, .83), (20, .82), (-6, .77))       # (angle, how straight) of every arm, picture left and right
+def fan(T, name, Z, up=1., sh=0., i=0, x=None):
     """up 0..1: folded away behind his back .. fully out; sh: they shrug with him"""
-    q = ease(cl(up * 1.15 - .15)); a0 = ang + 4. * math.sin(T * 1.25 + i * .75); o = []
-    for s in (1, -1):
-        a = lerp(-62 + i * 6, a0 + 2.5 * math.sin(T * 1.7 + i + s), q); a = lerp(a, a * .82 - 4, sh); k = lerp(.22, BEND[i] + .02 * math.sin(T * 1.6 + i * 1.3 + s), q) * lerp(1, .84, sh); r = .58 * k; h = math.radians(a + lerp(0, -38, sh) + 6 * math.sin(T * 1.9 + i * .9 + s * .6)); o.append((('c', s * (.17 + r * math.cos(math.radians(a))), .24 + r * math.sin(math.radians(a)), -.02), ((s * math.cos(h), math.sin(h), 0), (0, 0., 1.))))
-    cu = [cl(.05 + .10 * math.sin(T * 2.1 + i * .8 + j * .55) + .5 * (1 - q)) for j in range(5)]; b = SP.body(name); return per(name, P(at=spot(him(T) if x is None else x, Z, ARM), sit=.99 - (b.sho - b.hip[1]) - .10 - .34 * (1 - q), L=o[0][0], R=o[1][0], dL=o[0][1], dR=o[1][1], eL=(.25, -1, -.2), eR=(-.25, -1, -.2), fL=cu, fR=cu), only='arms')
+    q = ease(cl(up * 1.15 - .15)); o = []
+    for s, (ang, k0) in ((1, RGT[i]), (-1, LFT[i])):
+        a = ang + 3.2 * math.sin(T * 1.25 + i * .75) + 2.2 * math.sin(T * 1.7 + i + s); a = lerp(-62 + i * 6, a, q); a = lerp(a, a * .90 - 5, sh); k = lerp(.22, k0 + .018 * math.sin(T * 1.6 + i * 1.3 + s), q) * lerp(1, .90, sh); r = .58 * k; h = math.radians(a + lerp(0, -22, sh) + 6 * math.sin(T * 1.9 + i * .9 + s * .6)); o.append((('c', s * (.17 + r * math.cos(math.radians(a))), .24 + r * math.sin(math.radians(a)), -.02), ((s * math.cos(h), math.sin(h), 0), (0, 0., 1.))))
+    cu = [cl(.05 + .10 * math.sin(T * 2.1 + i * .8 + j * .55) * (1 - sh) + .5 * (1 - q)) for j in range(5)]; b = SP.body(name); return per(name, P(at=spot(him(T) if x is None else x, Z, ARM), sit=.99 - (b.sho - b.hip[1]) - .10 - .34 * (1 - q), L=o[0][0], R=o[1][0], dL=o[0][1], dR=o[1][1], eL=(.25, -1, -.2), eR=(-.25, -1, -.2), fL=cu, fR=cu), only='arms')
 GO = (at('doctor') + .12, at('healthcare professional') + .75, at('single dollar') - .05, at('in healthcare', 1) + .25)
 @SP.scene(0, C2)
 def ten(T):
     t = at("I'm not a doctor"); sh = seg_(T, t - .05, t + .45) * (1 - seg_(T, t + 1.0, t + 1.5)); o = [SP.lamp(ARM, r=.016)]
-    for i, (n, a, z) in enumerate(FAN):
+    for i, (n, z) in enumerate(FAN):
         up = 1 - cl((T - GO[i]) / .62)
-        if up > .02: o.append(fan(T, n, a, z, up, sh, i))
+        if up > .02: o.append(fan(T, n, z, up, sh, i))
     return o
 # ================================================================ the empty seat, and the first one who takes it
 STOOL0, STOOL1, SEATH = (.83, -2.76), (1.055, -2.62), .62                   # where the real stool stands, and where it is pulled to (room metres); height of its seat
-tPull = end('get creative') + .12; tSit = at('directors') + .34; tIn = C6 - .30
+tPull = end('get creative') + .12; tSit = at('directors') + .34; tIn = at('I built') - .62
 def roll(T): """0..1: how far the stool has rolled: a tug, a glide, a small settle"""; u = cl((T - tPull - .10) / 1.0); return 1 - (1 - u) ** 2.6
 def sink(T): """metres the seat gives under a weight"""; u = T - tSit; return 0. if u <= 0 else .032 * (1 - math.exp(-u * 9) * math.cos(u * 17))
 def stool_at(T): r = roll(T); return (lerp(STOOL0[0], STOOL1[0], r), lerp(STOOL0[1], STOOL1[1], r))
@@ -60,16 +60,19 @@ SP.PROPS.append(real_stool)
 WORK = (-.75, .80, 1.6); sp_ = lambda x, Z: spot(x, Z, WORK)
 def his(a=.55): return dict(him=a, hz=1.02)
 def day(T): return [SP.lamp(WORK, r=.045, **his(.55 * (1 - seg_(T, tBd, tBd + 1.)))), SP.tris(*SP.stool(stool_at(T), h=SEATH - sink(T)))]
-def on_stool(T, **k): x, z = stool_at(T); return but(P(at=(x, z), yaw=-52, **{**SIT, 'sit': SEATH - .01 - sink(T)}, L=('b', .15, .06, .36), R=('b', -.13, .16, .30), dL=((-.2, -.2, 1), (0, -1, 0)), lean=3), **k)
-MAXIN = [(1.75, .55), (1.60, -1.2), (1.36, -2.30)]
+def on_stool(T, **k): x, z = stool_at(T); return but(P(at=(x, z), yaw=-52, **{**SIT, 'sit': SEATH - .01 - sink(T)}, L=('b', .24, .10, .32), R=('b', -.22, .11, .30), eL=(1, .15, -.3), eR=(-1, .15, -.3), dL=((-.5, -.3, .8), (0, -1, 0)), dR=((.5, -.3, .8), (0, -1, 0)), lean=4), **k)
+MAXIN = [spot(4300, .45, WORK), spot(3500, -.75, WORK), spot(3080, -2.05, WORK)]
 def max_board(T):
     """walks in from behind the lens (huge and soft, then small and sharp), stops, looks at the seat, sits down, looks at him"""
-    sit = on_stool(T, head=(0, 6, 0)); sit = blend(sit, but(sit, head=(-30, 2, 0), lean=1), seg_(T, tSit + .55, tSit + 1.05)); up = P(at=(sit['at'][0] + .02, sit['at'][1] + .30), yaw=-62, head=(-8, 20, 0), L=('b', .22, .05, .10), R=('b', -.22, .05, .10)); w = SP.stroll(T, tIn, MAXIN, up, v=2.1, stride=.78); e = ease((T - (tSit - .55)) / .66); q = blend(w, sit, e); return but(q, lean=q['lean'] + 26 * math.sin(pi * e)) if 0 < e < 1 else q        # leans forward on the way down, like everybody
+    sit = on_stool(T, head=(0, 6, 0)); sit = blend(sit, but(sit, head=(-30, 2, 0), lean=1), seg_(T, tSit + .55, tSit + 1.05)); up = P(at=(sit['at'][0] + .02, sit['at'][1] + .30), yaw=-62, head=(-8, 20, 0), L=('b', .22, .05, .10), R=('b', -.22, .05, .10)); w = SP.stroll(T, tIn, MAXIN, up, v=2.0, stride=.78); e = ease((T - (tSit - .55)) / .66); q = blend(w, sit, e); return but(q, lean=q['lean'] + 26 * math.sin(pi * e)) if 0 < e < 1 else q        # leans forward on the way down, like everybody
 tBd = at('national') - .45                                                    # until here nothing but him and the first one
-@SP.scene(C4, tBd)
+def ladder(c, t):
+    T = c.T; P0 = [(.06, 1.68), (.24, 1.68), (.24, 1.83), (.41, 1.83), (.41, 1.98), (.57, 1.98), (.57, 2.13), (.72, 2.13), (.72, 2.28), (.88, 2.28)]
+    if T < C5: SP.ink(c, 'r', P0, cl((T - at("can't") + .05) / 1.15), 11, seed=4); SP.ink(c, 'r', [(.10, 2.22), (.80, 1.70)], ease((T - at('way', after=12.) - .02) / .20), 21, (58, 62, 226), seed=8)
+@SP.scene(C4, tBd, ink=ladder)
 def seat(T): return [SP.lamp(WORK, r=.045, **his()), SP.tris(*SP.stool(stool_at(T), h=SEATH - sink(T)))] + ([per('max', SP.alive(max_board(T), T, 1))] if T > tIn else [])
 # ================================================================ the board: one after the other, each on his word
-st_ = lambda x, k=1080: stand(x, k, WORK); TALL = .24; S_ADA, S_LEO, S_FIN = st_(2400, 1030), st_(1500), st_(1010)
+st_ = lambda x, k=1080: stand(x, k, WORK); TALL = .24; S_ADA, S_LEO, S_FIN = st_(2290, 1030), st_(1500), st_(1010)
 tAda, tLeo, tFin = at('CEOs') - 1.7, at('legal') - 1.15, at('finance') - 1.15
 def look(p, *h): return but(p, head=tuple(a + b for a, b in zip(p['head'], h)))
 def ada_b(T): return SP.stroll(T, tAda, [(1.75, -.2), (1.5, -1.9), S_ADA], P(at=S_ADA, yaw=22, h=TALL, head=(20, 5, 0), **FOLD), v=1.75, stride=.66)
@@ -81,23 +84,26 @@ def group(T, a=1.):
 def names(c, t):
     """one name at a time, gone when it is read"""
     T = c.T
-    for w, tx, side, u, y, cap in (('CEOs', 'CEOs', 'r', .98, 1.98, .17), ('legal', 'LEGAL', 'l', 2.05, 2.50, .17), ('finance', 'FINANCE', 'l', 2.02, 2.50, .17)): t0 = at(w) - .05; SP.label(c, tx, side, u, y, cap, cl((T - t0) / .4), cl((T - t0 - (1.05 if w == 'legal' else 1.75)) / .22))
+    if T >= C8: return
+    for w, tx, side, u, y, cap in (('CEOs', 'CEOs', 'r', .98, 1.98, .17), ('legal', 'LEGAL', 'l', 2.05, 2.50, .17), ('finance', 'FINANCE', 'l', 2.12, 2.46, .135)): t0 = at(w) - .05; SP.label(c, tx, side, u, y, cap, cl((T - t0) / .4), cl((T - t0 - (1.05 if w == 'legal' else 1.75)) / .22))
 @SP.scene(tBd, C8, ink=names)
 def board(T): return day(T) + group(T)
 # ================================================================ a shadow signs in real ink
-SHEET = (2.13, 2.06, .62, .84)                                                # centre along the wall, height above the floor, width, height (metres)
+SHEET = (2.06, 2.06, .62, .84)                                                # centre along the wall, height above the floor, width, height (metres)
 sh_ = lambda a, b: (SHEET[0] - a * SHEET[2] / 2, SHEET[1] + b * SHEET[3] / 2)       # a -1..1 left to right, b -1..1 bottom to top
 SIG = [sh_(*q) for q in ((-.62, -.52), (-.48, -.24), (-.40, -.62), (-.24, -.30), (-.14, -.58), (.02, -.40), (.14, -.58), (.30, -.44), (.62, -.50))]
 tSig = at('do my first deal') - .12; dSig = .85
 def deal(c, t):
-    T = c.T; SP.ink(c, 'l', [sh_(*q) for q in ((-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 1))], seg_(T, C8 + .04, C8 + .55), 10)
+    T = c.T
+    if T >= C9: return
+    SP.ink(c, 'l', [sh_(*q) for q in ((-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 1))], seg_(T, C8 + .04, C8 + .55), 10)
     for i, (y, w) in enumerate(((.62, .66), (.34, .66), (.06, .3))): SP.ink(c, 'l', [sh_(-.66, y), sh_(w, y)], seg_(T, C8 + .25 + i * .1, C8 + .55 + i * .1), 7, seed=i + 5)
     SP.ink(c, 'l', SIG, cl((T - tSig) / dSig), 9, seed=9); SP.ink(c, 'l', [sh_(.42, .20), sh_(.66, -.06), sh_(1.16, .74)], ease((T - tSig - dSig - .14) / .28), 21, (84, 170, 36), seed=2)
 def sig_at(T): n = len(SIG) - 1; u = cl((T - tSig) / dSig) * n; j = min(n - 1, int(u)); return [lerp(SIG[j][q], SIG[j + 1][q], u - j) for q in (0, 1)]
 @SP.scene(C8, C9, ink=deal)
 def first_deal(T):
     """a hand from behind him signs; then it says: good"""
-    L_ = A(WORK); B_ = (spot(1790, -1.35, WORK)); u, y = sig_at(T); X = ROOM.wall('l', u, 0, y); k = (WORK[2] + 1.42) / (WORK[2] - X[2]); h = L_ + (X - L_) * k; e0 = seg_(T, C8 + .05, tSig - .05); e1 = seg_(T, tSig + dSig + .02, tSig + dSig + .55); base = P(at=B_, yaw=-20, sit=.36, L=('b', .2, -.1, .1), R=('b', -.22, -.1, .05), eR=(-.6, -.8, -.1)); w = but(base, R=('w', float(h[0]) + .085, float(h[1]) - .075, float(h[2]) + .02), dR=((-.75, .55, -.1), (-.2, .3, -1)), fR=(.30, .28, .5, .65, .75)); up = but(base, R=('c', -.50, .36, .06), dR=((-.80, .12, .0), (.05, .1, 1)), fR=(-.25, .95, 1, 1, 1))
+    L_ = A(WORK); B_ = spot(1985, -1.30, WORK); u, y = sig_at(T); X = ROOM.wall('l', u, 0, y); k = (WORK[2] + 1.36) / (WORK[2] - X[2]); h = L_ + (X - L_) * k; e0 = seg_(T, C8 + .05, tSig - .05); e1 = seg_(T, tSig + dSig + .02, tSig + dSig + .55); base = P(at=B_, yaw=-20, sit=.36, L=('b', .2, -.1, .1), R=('b', -.22, -.1, .05), eR=(-.6, -.8, -.1)); w = but(base, R=('w', float(h[0]) + .085, float(h[1]) - .075, float(h[2]) + .02), dR=((-.75, .55, -.1), (-.2, .3, -1)), fR=(.30, .28, .5, .65, .75)); up = but(base, R=('c', -.50, .36, .06), dR=((-.72, -.58, .0), (0, .1, 1)), fR=(-.15, .95, 1, 1, 1))
     return [SP.lamp(WORK, r=.035), per('leo', SP.alive(blend(blend(base, w, e0), up, e1), T, 3, .4), only='armR', props=[SP.pen('R', .17)] if e1 < .3 else [])]
 # ================================================================ time runs: the sun crosses the room, and they are still there
 tFF, tNow = at('fast forward') - .05, at('they are my') - .30
@@ -106,8 +112,8 @@ def row(n, T, **k): x, z, y = ROW[n]; return but(P(at=stand(x, z, MID), yaw=y, h
 def advise(n, T):
     """the two beside him lean in, a hand at the mouth"""
     q = row(n, T)
-    if n == 'leo': q = blend(q, but(q, at=stand(1330, 1100, MID), h=-.02, yaw=80, lean=30, side=0, head=(0, -4, 0), R=('h', .05, -.04, .17), dR=((.1, .95, .2), (1, 0, .1)), eR=(-.2, -1, .3), L=('b', .16, .0, .16), dL=None, fR=(.1, .05, .05, .05, .05)), ADV(T))
-    if n == 'max': q = blend(q, but(q, at=stand(2530, 1100, MID), h=-.02, yaw=-80, lean=30, side=0, head=(0, -4, 0), L=('h', -.05, -.04, .17), dL=((-.1, .95, .2), (-1, 0, .1)), eL=(.2, -1, .3), R=('b', -.16, .0, .16), dR=None, fL=(.1, .05, .05, .05, .05)), ADV(T))
+    if n == 'leo': q = blend(q, but(q, at=stand(1090, 1060, MID), h=-.24, yaw=82, lean=33, side=0, head=(0, -4, 0), R=('h', .05, -.04, .17), dR=((.1, .95, .2), (1, 0, .1)), eR=(-.2, -1, .3), L=('b', .16, .0, .16), dL=None, fR=(.1, .05, .05, .05, .05)), ADV(T))
+    if n == 'max': q = blend(q, but(q, at=stand(2790, 1060, MID), h=-.24, yaw=-82, lean=33, side=0, head=(0, -4, 0), L=('h', -.05, -.04, .17), dL=((-.1, .95, .2), (-1, 0, .1)), eL=(.2, -1, .3), R=('b', -.16, .0, .16), dR=None, fL=(.1, .05, .05, .05, .05)), ADV(T))
     return q
 ADV = lambda T: seg_(T, at('my advisors') - .15, at('my advisors') + .45) * (1 - seg_(T, C1 + 99, C1 + 100))
 def sun(T):
@@ -120,16 +126,20 @@ def forward(T):
 # ================================================================ no longer formal: the ties come off; then they sit back like he does
 tTie = at('formal') - .15
 def tie(p):
-    """a strip of cloth from the collar to the hand, then loose in the hand"""
+    """p 0..1: from the collar to the hand (taut), then it slips off and hangs from the hand"""
     def f(st):
-        b, Rm, Pm, q = st; h = SP.palm(st, 'R')[0]; n = Pm[b.b['neck']] + Rm[b.b['chest']] @ A((0, -.02, .10)); lo = h + A((0, -.36, 0)); e = ease((p - .45) / .3); a = n * (1 - e) + lo * e; m = (a + h) / 2 + A((0, -.05, 0)); k = [tuple(h * (1 - u) ** 2 + 2 * m * u * (1 - u) + a * u * u) for u in np.linspace(0, 1, 9)]; X = A(k); w = A((.022, 0, .0)); return np.concatenate([X - w, X + w]), A([q for i in range(8) for q in ((i, i + 1, i + 9), (i + 1, i + 10, i + 9))])
+        b, Rm, Pm, q = st; h = SP.palm(st, 'R')[0]; n = Pm[b.b['neck']] + Rm[b.b['chest']] @ A((0, -.03, .10)); e = ease((p - .42) / .26); sw = .16 * math.sin((p - .5) * 9) * math.exp(-max(0, p - .5) * 3); lo = h + A((sw - .02, -.58, 0)); a = n * (1 - e) + lo * e; m = (a + h) / 2 + A((0, -.03 * (1 - e), 0)); u = np.linspace(0, 1, 11); X = np.array([h * (1 - k) ** 2 + 2 * m * k * (1 - k) + a * k * k for k in u]); w = np.interp(u, (0, .15, .86, 1), (.016, .022, .052, .004)); d = X[-1] - X[0]; d = A((-d[1], d[0], 0)); d = d / (np.linalg.norm(d) + 1e-9); return np.concatenate([X - d * w[:, None], X + d * w[:, None]]), A([q for i in range(10) for q in ((i, i + 1, i + 11), (i + 1, i + 12, i + 11))])
     return f
+def loose(q, t):
+    """the hand lets go: it falls behind his head"""
+    b = SP.body('max'); st = (b, *SP.solve(b, q)[1:], q); v, f = tie(1.)(st); return lambda _: (v + A((.05 * t, -4.2 * t * t, 0)), f)
 @SP.scene(CA, CC)
 def casual(T):
     o = [SP.lamp(MID, r=.045)]; hard = T >= CB
     for i, n in enumerate(ROW):
-        q = row(n, T); u = T - tTie - i * .14; e = seg_(u, 0, .35) * (1 - seg_(u, 1.0, 1.35)); pr = []
-        if n != 'ada' and e > .02: q = blend(q, but(q, R=('c', -.26 - .22 * ease((u - .35) / .35), .20 + .12 * ease((u - .35) / .35), .22), eR=(-1, -.2, .1), dR=((-.5, .7, .3), (0, 0, 1)), fR=(.6, .8, .8, .8, .8)), e); pr = [tie(cl(u / .9))]
+        q = row(n, T); u = T - tTie + .12; e = seg_(u, -.1, .22) * (1 - seg_(u, 1.10, 1.5)); pr = []
+        if n == 'max' and e > .02: g = ease((u - .22) / .32); q = blend(q, but(q, yaw=-12, R=('c', lerp(-.04, -.50, g), lerp(.24, .42, g), .20), eR=(-1, -.4, .1), dR=((-.7, .5, .3), (0, 0, 1)), fR=(.6, .8, .8, .8, .8), L=HIPS['L'], eL=HIPS['eL'], dL=None), e); pr = [tie(cl(u / 1.1))] if u < 1.02 else [loose(q, u - 1.02)]
+        if n == 'leo': q = blend(q, but(q, L=HIPS['L'], eL=HIPS['eL'], dL=None, R=('b', -.20, .0, .06), eR=(-.5, -.3, -.8), dR=None), seg_(T, tTie + .3, tTie + .9))
         l = 1. if hard else seg_(T, CB - .55, CB - .05); q = blend(q, but(P(at=q['at'], yaw=q['yaw'], **LOUNGE)), l); o.append(per(n, SP.alive(q, T, i, 1.), props=pr if l < .1 else []))
     return o
 # ================================================================ your own shadow falls into the room
@@ -137,12 +147,14 @@ tYou = at('you should do') - .55; tIf = at('done acquisitions') - .5; YX, YK = 1
 PHONE = dict(R=('c', -.05, .0, .32), dR=((.25, .75, .55), (.2, .55, -.75)), fR=(.1, .35, .4, .45, .5), L=('b', .2, -.05, .03))
 def you(T, **k):
     s = seg_(T, at('no idea') - .15, at('no idea') + .35) * (1 - seg_(T, at('right?') - .1, at('right?') + .35)); q = but(P(at=stand(YX, YK, MID), yaw=52, h=TALL, head=(0, 27, 0), **PHONE), **k); q = blend(q, but(q, L=('h', .10, .12 + .012 * math.sin(T * 16), .02), dL=((-.7, .6, -.2), (-.3, 0, 1)), eL=(1, -.2, .3), head=(-6, 8, 7)), s); return look(q, -40 * seg_(T, at('right?') - .1, at('right?') + .3), -24 * seg_(T, at('right?') - .1, at('right?') + .3), 0)
-MISS = (('acq', 'leo', at('acquisitions'), 1500, 22, 1050), ('ind', 'ada', at('the industry'), 800, 28, 1080), ('buy', 'max', at('buy the company'), 2410, -14, 1040))
+MISS = (('acq', 'leo', at('acquisitions'), 1545, 16, 1060), ('ind', 'ada', at('the industry'), 780, 24, 1080), ('buy', 'max', at('buy the company'), 1950, 0, 1060))
 WHO = [(k, n, P(at=stand(x, sc, MID), yaw=y, h=TALL, **(FOLD if n in ('ada', 'leo') else HIPS))) for k, n, _, x, y, sc in MISS]
 def gaps(c, t):
     """for every if there is somebody missing"""
-    T = c.T; D = SP.outlines(WHO, MID, [('you', you(0.))], low=1330.)
-    for k, n, t0, *_ in MISS: SP.dashes(c, D[k], cl((T - t0 + .1) / .75), 12.)
+    T = c.T
+    if T >= CE: return
+    D = SP.outlines(WHO, MID, [('you', you(0.))], dash=21., gap=10.5, low=560.)
+    for k, n, t0, *_ in MISS: SP.dashes(c, D[k], cl((T - t0 + .1) / .75), 13.)
 @SP.scene(CC + 1.2, CD, ink=gaps)
 def yours(T): return [SP.lamp(MID, r=.045), per('you', SP.alive(SP.stroll(T, tYou - .5, [(-1.1, .55), spot(YX - 60, -.6), stand(YX, YK, MID)], you(T), v=1.75), T, 9), props=[SP.card('R')])]
 @SP.scene(CD, CE, ink=gaps)
@@ -158,9 +170,9 @@ SIDE = {'max': (2380, 1060, -26), 'leo': (1470, 1060, 26), 'fin': (1010, 1060, 3
 @SP.scene(CE, END + 1)
 def many(T):
     o = [SP.lamp(ARM, r=.016 + .02 * (1 - seg_(T, at('credibility') - .3, at('credibility') + .3)))]; t = (at('credibility'), at('capabilities'), at('expertise'), at('you name it')); sh = seg_(T, at('Use other') - .1, at('Use other') + .22) * (1 - seg_(T, at('Use other') + .22, at('Use other') + .75))
-    for i, (n, a, z) in enumerate(FAN):
-        x, zz, y = SIDE[n]; q = SP.alive(P(at=stand(x, zz, ARM), yaw=y, h=TALL, **{'fin': HIPS, 'leo': FOLD, 'max': HIPS, 'ada': FOLD}[n]), T, i); up = cl((T - t[i] - .05) / .7) * (1 - .16 * sh); f = fan(T - END, n, a, z, up, 0, i, x=him(T)); e = seg_(T, t[i] - .62, t[i] + .12); f['pose'] = blend(q, f['pose'], e); f['only'] = None if e < .97 else 'arms'; o.append(f)
+    for i, (n, z) in enumerate(FAN):
+        x, zz, y = SIDE[n]; q = SP.alive(P(at=stand(x, zz, ARM), yaw=y, h=TALL, **{'fin': HIPS, 'leo': FOLD, 'max': HIPS, 'ada': FOLD}[n]), T, i); up = cl((T - t[i] - .05) / .7) * (1 - .16 * sh); f = fan(T - END, n, z, up, 0, i, x=him(T)); e = seg_(T, t[i] - .62, t[i] + .12); f['pose'] = blend(q, f['pose'], e); f['only'] = None if e < .97 else 'arms'; o.append(f)
     return o
 # ================================================================ camera and captions
-S0 = V.S0; cam(0, 1.16, .5, d=0); cam(C2, S0, .5, d=0); cam(C4, 1.42, .25, d=0); cam(tBd + .1, 1.36, .27, d=1.); cam(tLeo + .1, 1.30, .72, d=1.0); cam(at('these people have') - .3, 1.18, .5, d=1.1); cam(C8, 1.36, .70, d=0); cam(C9, 1.18, .5, d=0); cam(CA, 1.18, .5, d=0); cam(CB, 1.14, .5, d=0); cam(CC, S0, .5, d=0); cam(tYou - .7, 1.14, .68, d=1.0); cam(CD, 1.20, .68, d=0); cam(CE, 1.16, .5, d=0)
+S0 = V.S0; cam(0, 1.20, .475, d=0); cam(C2, S0, .5, d=0); cam(C4, 1.38, .235, d=0); cam(tBd + .1, 1.36, .27, d=1.); cam(tLeo + .1, 1.30, .72, d=1.0); cam(at('these people have') - .3, 1.18, .5, d=1.1); cam(C8, 1.36, .70, d=0); cam(C9, 1.18, .5, d=0); cam(CA, 1.18, .5, d=0); cam(CB, 1.14, .5, d=0); cam(CC, S0, .5, d=0); cam(tYou - .7, 1.34, .70, d=1.0); cam(at('acquisitions') - .75, 1.16, .76, d=1.0); cam(CD, 1.34, .72, d=0); cam(CE, 1.20, .5, d=0)
 CAPY += [(0, 99, 2985.)]
