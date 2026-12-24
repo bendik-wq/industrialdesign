@@ -181,7 +181,7 @@ LEAN.append((K5, K6, E4, topple_wall, lambda T: .30 + .70 * sm(T, tKnock - .02, 
 @scene(K5, K6)
 def months(c, T):
     E = E4(T); ln = topple_wall(T); a = fall4(T); wall_ink(c, E, ln, a=.45 + .55 * sm(T, tKnock, tBut))
-    if ln >= pi / 2 - .01: clinic_(c, T, lit=lit_(T), drop=.16 * math.exp(-(T - tLand) * 9) * abs(math.sin((T - tLand) * 22)))
+    if ln >= pi / 2 - .01: clinic_(c, T, lit=lit_(T), open_=ease((T - tVen + .04) / .42), drop=.16 * math.exp(-(T - tLand) * 9) * abs(math.sin((T - tLand) * 22)))
     else:
         a = swept(max(0., ln)) if T >= tBut - .22 else a
         for i in (2, 1, 0): ln < 1.25 and thing(c, E, MO[i], lean=a[i])
@@ -190,8 +190,9 @@ def months(c, T):
 # ---------------------------------------------------------------- the tops of the giants get lost in the dark, and the captions have their own place there
 def high_dark(bg, ctx):
     T0 = round(ctx['T'] * F) / F
-    if not any(a <= T0 + 1e-4 < b for a, b in WIDES) or T0 < K1 or T0 > tBut - .2 and T0 < K8: return bg
-    K = ctx['K']; h = bg.shape[0]; y = np.arange(h) / K; a = np.clip((y - 640) / 300, 0, 1).astype(np.float32); a = (a * a * (3 - 2 * a))[:, None, None]; j = int(960 * K); bg = bg.copy(); bg[:j] = (np.float32(BLACK) * (1 - a[:j]) + bg[:j] * a[:j]).astype(np.uint8); return bg
+    g_ = 1. - sm(T0, tKnock, tBut - .3) if K5 - .1 < T0 < K7 else 1.
+    if not any(a <= T0 + 1e-4 < b for a, b in WIDES) or T0 < K1 or g_ < .01: return bg
+    K = ctx['K']; h = bg.shape[0]; y = np.arange(h) / K; a = np.clip((y - 640) / 300, 0, 1).astype(np.float32); a = 1 - g_ * (1 - (a * a * (3 - 2 * a)))[:, None, None]; j = int(960 * K); bg = bg.copy(); bg[:j] = (np.float32(BLACK) * (1 - a[:j]) + bg[:j] * a[:j]).astype(np.uint8); return bg
 M.HOOKS['ink'].append(high_dark)
 # ---------------------------------------------------------------- hands that hold something by its edge
 def grip(c, P, ang, k, open_=0., back=False, w=16., flip=1, seed=700):
@@ -203,14 +204,19 @@ def grip(c, P, ang, k, open_=0., back=False, w=16., flip=1, seed=700):
     for i, (y, l) in enumerate(((.88, .98), (.30, 1.18), (-.28, 1.12), (-.84, .86))): l = l * (1 - .55 * open_) + .0; finger(c, F2, [(-.25, y), (l * .45, y * 1.02), (l, y * .98)], [.29, .29, .25], w, seed=seed + 10 + 3 * i, nail=0, open_=3)
 # ---------------------------------------------------------------- 5  what stood behind the wall: his company. "Didn't know what I was doing, relied on my board of directors"
 import blend_ink as B
-tFin = at('finance'); tDid, tRel, tBoard, tDire = at("Didn't"), at('relied'), at('board'), at('directors'); tMore, tHelp, tDir, tCo = at('more', after=44.), at('help'), at('direction'), at('company')
+tFin, tVen = at('finance'), at('vendor'); tDid, tRel, tBoard, tDire = at("Didn't"), at('relied'), at('board'), at('directors'); tMore, tHelp, tDir, tCo = at('more', after=44.), at('help'), at('direction'), at('company')
 SC, BASE = 1.80, (0., 1.0, -2.1)
 def lit_(T): return sm(T, tLand + .06, tLand + .30)
 def comp(a, b): return (np.vstack([a, [0, 0, 0, 1]]) @ np.vstack([b, [0, 0, 0, 1]]))[:3]
+def sliding(c, q, u, w=19.):
+    """the door slides to the left into the wall; what is behind it is light"""
+    x0, x1, z0, z1 = -1.31, -.39, .09, 1.79; xe = lerp(x1, x0 + .06, 1 - (1 - u)); xe = lerp(x1, x0 + .05, u); c.fill(q([(xe, -.06, z0), (xe, -.06, z1), (x1, -.06, z1), (x1, -.06, z0)]), mix(CARD, GRN, .80)); u < .97 and c.pen(q([(xe, -.07, z0), (xe, -.07, z1)]), WH, w * .8, 1, seed=91)
+    c.pen(q([(x0, -.07, z0), (x0, -.07, z1), (x1, -.07, z1), (x1, -.07, z0)]), WH, w * .9, 1, seed=92)
 def clinic_(c, T, yaw=-.26, roll=0., lit=1., open_=0., drop=0., w=19.):
     """his clinic. roll tips it over its left or right corner, lit 0..1"""
-    m = comp(B.mat(pos=(BASE[0], BASE[1], BASE[2] + drop), rot=(0, 0, yaw), scale=SC), B.mat(rot=(0, roll, 0), piv=(2.1 if roll > 0 else -2.1, 0, 0))); g = mix(CARD, GRN, .12 + .88 * lit); l_ = C.hollow(WH, .26 + .74 * lit); it = B.item('clinic', col=l_, hide=('bars',), pc=dict(window=l_, door=l_, frame=l_, sign=g), parts=dict(door=B.mat(rot=(0, 0, -1.75 * open_), piv=B.model('clinic').piv[list(B.model('clinic').names).index('door')])) if open_ > 0 else None); it['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3])
+    m = comp(B.mat(pos=(BASE[0], BASE[1], BASE[2] + drop), rot=(0, 0, yaw), scale=SC), B.mat(rot=(0, roll, 0), piv=(2.1 if roll > 0 else -2.1, 0, 0))); g = mix(CARD, GRN, .12 + .88 * lit); l_ = C.hollow(WH, .26 + .74 * lit); it = B.item('clinic', col=l_, hide=('bars',), pc=dict(window=l_, door=l_, frame=l_, sign=g), ); it['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3])
     B.draw(c, [it], w=w, key=('cl', round(T * 48), round(lit * 50)))
+    open_ > .01 and sliding(c, q, open_, w)
     if lit > .02:
         c.words('OPEN', q([(.17, -.12, 1.70), (1.43, -.12, 1.70), (1.43, -.12, .92), (.17, -.12, .92)]), lit, GRN, fit=True); c.glow((0, .4, 1.), 6., GRN, .30 * lit)
     return m, q
@@ -229,7 +235,7 @@ def the_board(c, T):
     r = wobble(T); fl_ = .5 * (1 - sm(T, K6 + .3, K6 + 1.3)); fl_ > .02 and floor_wall(c, T, fl_); m = comp(B.mat(pos=BASE, rot=(0, 0, -.26), scale=SC), B.mat(rot=(0, r, 0), piv=(2.1 if r > 0 else -2.1, 0, 0))); q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3])
     H = [(i, q([(x, 0, z)])[0], an, fl, k, 1 - out(cl((T - t0 + .22) / .22), 3)) for i, (t0, x, z, an, fl, k) in enumerate(HANDS) if T > t0 - .22]; go = lambda P, an, u: P - A(math.cos(math.radians(an)), -math.sin(math.radians(an))) * u * 950
     for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, back=True, flip=fl, seed=700 + 30 * i)
-    clinic_(c, T, roll=r)
+    clinic_(c, T, roll=r, open_=1.)
     for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, open_=u, flip=fl, seed=700 + 30 * i)
 # ---------------------------------------------------------------- 6  they set the next row, stone by stone. The first and smallest one is his: "someone who's willing to do the sh*t that no one wants to do"
 RE = lambda T: Eye(focus=(0., 0.), k=1., yaw=.87, dist=9., eye=4.2, at=(-1.0, -1.75))
@@ -237,7 +243,7 @@ RT = [bell, phone(1.10, -3.42, seed=500, col=GRN), note(1.25, -2.86, seed=520), 
 for q_ in RT[3:5]: q_.th = .13
 SETS = [at('than me') + .22, tHelp + .04, at('advise') + .10, at('govern') + .06, tDir + .02, tCo + .0]                 # when each stone is set down, the biggest first
 def row(c, T):
-    E = RE(T); m = B.mat(pos=(2.42, 1.6, -1.45), rot=(0, 0, -.52), scale=1.44); g = B.item('clinic', col=WH, hide=('bars',), pc=dict(window=WH, door=WH, frame=WH, sign=GRN)); g['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3]); B.draw(c, [g], w=18., key=('row', 1)); c.words('OPEN', q([(.17, -.12, 1.70), (1.43, -.12, 1.70), (1.43, -.12, .92), (.17, -.12, .92)]), 1., GRN, fit=True)
+    E = RE(T); m = B.mat(pos=(2.42, 1.6, -1.45), rot=(0, 0, -.52), scale=1.44); g = B.item('clinic', col=WH, hide=('bars',), pc=dict(window=WH, door=WH, frame=WH, sign=GRN)); g['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3]); B.draw(c, [g], w=18., key=('row', 1)); c.words('OPEN', q([(.17, -.12, 1.70), (1.43, -.12, 1.70), (1.43, -.12, .92), (.17, -.12, .92)]), 1., GRN, fit=True); sliding(c, q, 1., 16.)
     for i in range(5, -1, -1):
         t0 = SETS[5 - i]; q_ = T - t0
         if q_ < -.40: continue
