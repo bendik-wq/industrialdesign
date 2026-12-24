@@ -6,7 +6,7 @@ In step = a curtain of parallel waves. Out of step = the waves tangle, and becau
     P.board(c, st, ...); P.lines(c, st, ...); P.metronome(c, st, x, th, ...)
 Physics: every metronome is a van der Pol oscillator (that is what an escapement does: Pantaleone, Am. J. Phys. 70, 2002) with its own natural beat. They feel each other through the board, and they can bump arms.
 A disturbed one is nervous: it ticks faster and wider for a while, and nerves travel to its neighbours. Nobody is keyframed, only the one hero arm is directed (swing())."""
-import hashlib, json, math, os, sys
+import contextlib, hashlib, json, math, os, sys
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE + '/../longform',) if p not in sys.path]
 import motion as M
@@ -21,39 +21,42 @@ def swing(t, K):
     return float(K[-1][1])
 def track(K, t0, t1, f=1.): return np.array([swing(t0 + i / HZ, K) for i in range(int((t1 - t0) * HZ) + 2)]) * f
 # ------------------------------------------------------------------ the crowd
+KINDS = [(1.7, .8), (.8, 1.9), (2.3, .45), (1.25, 1.6), (.9, .10), (1.45, 1.25), (2.0, .7), (.7, 1.5)]      # how people take it at full nerves: (beat x, swing x). One rushes, one overdoes it, one trembles, one freezes
 def bake(name, s, hz=192):
     """s = dict(t0=, t1= seconds, X=(n, N) places on the board at HZ (they may be shoved: the shove swings their arms), L=arm, hp=pivot height, P=period of a calm one, A=calm swing (rad), seed=,
-         hero=dict(x=, L=, hp=, th=(n,))                      the directed arm: the crowd's arms cannot pass through it
+         hero=dict(x=, L=, hp=, th=(n,))                      (L and hp may be (n,) too) the directed arm: the crowd's arms cannot pass through it
          K=[(t, coupling)], nerve=[(t, contagion)], calm=[(t, recovery)]     schedules, straight between the points
          look=[(t0, t1, angle)]                               all stop and lean towards the hero, the near ones first, and go on together at t1
-         stop={i: t}, push=(n,) sideways jolt of the whole board (rad/s2), hit=[(t, i or None, kick)])
+         stop={i: t}, act=[(i, t0, t1, angle)], kinds=[(beat, swing)], push=(n,) sideways jolt of the whole board (rad/s2), hit=[(t, i or None, kick)])
     -> dict(t0, th (n, N), nerve (n, N))"""
     enc = lambda a: np.round(np.asarray(a, float), 3).tolist(); k = hashlib.md5(json.dumps(s, sort_keys=True, default=enc).encode()).hexdigest()[:10]; f = f'{LF}/sims/pend_{name}_{k}.npz'
     if os.path.exists(f): d = np.load(f); return {q: d[q] for q in d.files}
-    g = np.random.default_rng(s.get('seed', 1)); XX = np.asarray(s['X'], float); N = XX.shape[1]; L, hp, t0 = s['L'], s['hp'], s['t0']; w0 = 2 * pi / s['P']; A = s['A']; dt = 1 / hz; n = int((s['t1'] - t0) * hz); H = s.get('hero'); own = g.uniform(-1, 1, N); own -= own.mean(); odd = g.uniform(-.55, 1., N); wide = g.uniform(.55, 1.25, N)
+    g = np.random.default_rng(s.get('seed', 1)); XX = np.asarray(s['X'], float); N = XX.shape[1]; L, hp, t0 = s['L'], s['hp'], s['t0']; w0 = 2 * pi / s['P']; A = s['A']; dt = 1 / hz; n = int((s['t1'] - t0) * hz); H = s.get('hero'); own = g.uniform(-1, 1, N); own -= own.mean(); odd, wide = (np.array(q, float) for q in zip(*[s.get('kinds', KINDS)[i % len(s.get('kinds', KINDS))] for i in range(N)]))
     AX = np.gradient(np.gradient(XX, axis=0), axis=0) * HZ * HZ; AX = np.stack([np.convolve(q, np.hanning(9) / np.hanning(9).sum(), 'same') for q in AX.T], 1); order = np.argsort(XX[0]); inv = np.argsort(order); tl = np.array([[abs(inv[i] - inv[j]) == 1 for j in range(N)] for i in range(N)], float); deg = np.maximum(tl.sum(1), 1)
-    th = np.full(N, A * .98); om = np.zeros(N); nv = np.zeros(N); nz = np.zeros(N); O, NV = [], []; sched = lambda q, t: float(np.interp(t, *zip(*s[q]))) if s.get(q) else 0.; hits = sorted(s.get('hit', []), key=lambda q: q[0]); stop = {int(i): v for i, v in s.get('stop', {}).items()}; look = [list(q) + [False] for q in s.get('look', [])]
+    th = np.full(N, A * .98); om = np.zeros(N); nv = np.zeros(N); nz = np.zeros(N); G_ = g.normal(0, 1, (n, N)) * 7. * math.sqrt(dt / 192); O, NV = [], []; tt = t0 + np.arange(n) * dt; S_ = {k_: np.interp(tt, *zip(*s[k_])) if s.get(k_) else np.zeros(n) for k_ in ('K', 'nerve', 'calm', 'hurt')}; hits = sorted(s.get('hit', []), key=lambda q: q[0]); stop = {int(i): v for i, v in s.get('stop', {}).items()}
     for q in range(n):
         t = t0 + q * dt; j = min(len(XX) - 1, int((t - t0) * HZ)); X = XX[j]
         if q % (hz // HZ) == 0: O.append(th.copy()); NV.append(nv.copy())
-        K = sched('K', t); w = w0 * (1 + .015 * own + nv * .42 * odd); a = A * (1 + nv * wide) / 2; nz += -nz * 3 * dt + g.normal(0, 1, N) * 7. * math.sqrt(dt / 192)
-        acc = -w * w * np.sin(th) - 1.1 * w0 * ((th / a) ** 2 - 1) * om + K * w0 * (tl @ om - deg * om) + K * .5 * w0 * w0 * (tl @ th - deg * th) + nv * nz * 90. - np.clip(AX[j] / L, -60, 60) * np.cos(th)
+        K = S_['K'][q]; w = w0 * (1 + .015 * own + nv * (odd - 1)); a = np.maximum(.02, A * (1 + nv * (wide - 1))) / 2; nz += -nz * 3 * dt + G_[q]
+        acc = -w * w * np.sin(th) - 1.1 * w0 * np.minimum((th / a) ** 2 - 1, 7) * om + K * w0 * (tl @ om - deg * om) + K * .5 * w0 * w0 * (tl @ th - deg * th) + nv * nz * 90. - np.clip(AX[j] / L, -60, 60) * np.cos(th)
         if s.get('push') is not None: acc = acc + float(s['push'][min(len(s['push']) - 1, j)]) * np.cos(th)
         tip = X + L * np.sin(th); d = np.diff(tip[order]) - s.get('gap', .34); c = np.minimum(0, d)                              # arms that meet push each other away, and it makes them nervous
         if (c < 0).any(): acc[order[:-1]] += c * 320; acc[order[1:]] -= c * 320; b = np.nonzero(c < 0)[0]; nv[order[b]] = np.minimum(1, nv[order[b]] + 3.6 * dt); nv[order[b + 1]] = np.minimum(1, nv[order[b + 1]] + 3.6 * dt)
         if H:
-            a_ = float(H['th'][min(len(H['th']) - 1, j)]); z = hp + L * np.cos(th); xa = H['x'] + (z - H['hp']) * math.tan(max(-1.35, min(1.35, a_))); side = np.sign(X - H['x']); on = (z < H['hp'] + H['L'] * cs(a_) + .1) & (np.sign(a_) == side); gap = (tip - xa) * side - .22; k = (gap < 0) & on
-            acc = acc - np.where(k, np.maximum(gap, -.6) * 520 * side, 0) - np.where(k, 6 * om, 0); nv = np.where(k, np.minimum(1, nv + dt * 9 * sched('hurt', t)), nv)
-        nv = np.clip(nv + dt * (sched('nerve', t) * np.maximum(0, (tl @ nv) / deg - .12) * (1 - nv) - sched('calm', t) * nv), 0, 1)
+            a_, HL, Hh = (float(v[min(len(v) - 1, j)]) if np.ndim(v) else v for v in (H['th'], H['L'], H['hp'])); z = hp + L * np.cos(th); xa = H['x'] + (z - Hh) * math.tan(max(-1.35, min(1.35, a_))); side = np.sign(X - H['x']); on = (z < Hh + HL * cs(a_) + .1) & (np.sign(a_) == side); gap = (tip - xa) * side - .22; k = (gap < 0) & on
+            acc = acc - np.where(k, np.maximum(gap, -.6) * 520 * side, 0) - np.where(k, 6 * om, 0); nv = np.where(k, np.minimum(1, nv + dt * 9 * S_['hurt'][q]), nv)
+        nv = np.clip(nv + dt * (S_['nerve'][q] * np.maximum(0, (tl @ nv) / deg - .12) * (1 - nv) - S_['calm'][q] * nv), 0, 1)
         while hits and hits[0][0] <= t: _, i, v = hits.pop(0); om = om + (v if i is None else np.where(np.arange(N) == i, v, 0))
-        near = np.argsort(np.argsort(np.abs(X))) // 2
-        for z in look:
-            u0, u1, an, done = z; e = np.clip((t - u0 - .06 * near) / .14, 0, 1) * (t < u1); side = np.sign(X); acc = acc * (1 - e) + e * (-170 * (th + side * an * (1 - .05 * near)) - 21 * om)
-            if t >= u1 and not done: th = np.full(N, A * .98 * z[4] if len(z) > 5 else A * .98) * 0 + th; z[3] = True
+        for u0, u1, an in s.get('look', []):
+            if u0 <= t <= u1 + s['P'] / 2:
+                side = np.sign(X); near = np.argsort(np.argsort(np.abs(X))) // 2; e = np.clip((t - u0 - .06 * near) / .14, 0, 1) * (t < u1 + (side < 0) * s['P'] / 2)      # (the left half joins half a beat later: then all are in step again)
+                acc = acc * (1 - e) + e * (-170 * (th + side * an * (1 - .05 * near)) - 21 * om)
+        for i, u0, u1, an in s.get('act', []):                              # one of them does something on purpose
+            if u0 <= t < u1: e = min(1, (t - u0) / .12); acc[i] = acc[i] * (1 - e) + e * (-130 * (th[i] - an) - 17 * om[i])
         for i, ts in stop.items():
             if t > ts: acc[i] = -45 * th[i] - 5.5 * om[i]
         om = om + acc * dt; th = th + om * dt
-    d = dict(t0=t0, th=np.array(O, np.float32), nerve=np.array(NV, np.float32)); os.makedirs(LF + '/sims', exist_ok=True); tmp = f'{f}.{os.getpid()}.npz'; np.savez_compressed(tmp, **d); os.replace(tmp, f); return d
+    assert np.isfinite(O[-1]).all(), 'the physics blew up'; d = dict(t0=t0, th=np.array(O, np.float32), nerve=np.array(NV, np.float32)); os.makedirs(LF + '/sims', exist_ok=True); tmp = f'{f}.{os.getpid()}.npz'; np.savez_compressed(tmp, **d); os.replace(tmp, f); return d
 # ------------------------------------------------------------------ where the board stands
 class Stage:
     """board coordinates (x right, y back, z up from the top of the board, in units) -> canvas pixels. o = the room point of its middle, k = size, x = which place of the board stands in the middle, A = 2x3 matrix on canvas pixels (nailed to a moving picture)"""
@@ -89,25 +92,42 @@ def metronome(c, st, x, th, k=1., col=WH, L=1.7, hp=.2, w=11, a=1., tilt=0., z=0
 def tip(x, th, k=1., L=1.7, hp=.2, b=.47, tilt=0., z=0.):
     """where the chalk of a metronome is (arrays welcome) -> x, z on the board"""
     u, w, px = np.sin(th) * L * k, (hp + L * np.cos(th)) * k, b * k * np.where(np.asarray(tilt) > 0, 1, -1); ct, s_ = np.cos(tilt), -np.sin(tilt); return x + px + (u - px) * ct - w * s_, z + (u - px) * s_ + w * ct
-def board(c, st, x0=-9., x1=9., th=.3, col=WH, w=13, a=1.):
-    """the one thing they all stand on"""
-    q = st.px(c, [(x0, -.3, 0), (x1, -.3, 0), (x1, -.3, -th), (x0, -.3, -th)]); c.fill(q); C = dim(col, a); g = st.g(c); [c.pen(q[[i, j]], C, w * g * f, 1, 71 + i) for i, j, f in ((0, 1, 1.), (3, 2, .8), (0, 3, .8), (1, 2, .8))]
-def lines(c, st, X, Z, t, v=1.5, top=8., col=WH, w=8., a=1., on=None, fade=(.6, 1.), step=2, relax=0., zt=0.):
+def board(c, st, x0=-9., x1=9., th=.3, col=WH, w=12, a=1., give=None):
+    """the one thing they all stand on. give(x) = how far it bends there (up is +)"""
+    xs = np.linspace(x0, x1, 2 if give is None else 61); g_ = np.zeros(len(xs)) if give is None else np.array([give(x) for x in xs]); t = st.px(c, np.c_[xs, np.full(len(xs), -.3), g_]); u = st.px(c, np.c_[xs, np.full(len(xs), -.3), g_ - th]); c.fill(np.r_[t, u[::-1]]); C = dim(col, a); g = st.g(c)
+    c.pen(t, C, w * g, 1, 71); c.pen(u, C, w * g * .8, 1, 72); c.pen([t[0], u[0]], C, w * g * .8, 1, 73); c.pen([t[-1], u[-1]], C, w * g * .8, 1, 74)
+def lines(c, st, X, Z, t, v=1.5, top=8., col=WH, w=8., a=1., on=None, fade=(.6, 1.), step=2, relax=0., zt=0., rim=0., now=None):
     """what the tips have written: X, Z = (n, N) tip places on the board at HZ, t = seconds since the first row. The paper runs up at v units a second, everything above `top` is gone. on = (n, N) pen down?
-    a, w, col may be one per arm. relax, zt = a wide arm dips at its turning points: within `relax` seconds its line is pulled straight to a clean wave as if written at height zt. fade = from where to where (share of the height) a line melts into the dark"""
+    a, w may be one per arm. relax, zt = a wide arm dips at its turning points: within `relax` seconds its line is pulled straight to a clean wave as if written at height zt. fade = from where to where (share of the height) a line melts into the dark. rim = dark edge that lifts it off the lines behind"""
     n, N = X.shape; now = t * HZ; m = int((top + 1) / v * HZ / step); i0 = math.floor(now / step) * step; idx = np.r_[now, i0 - np.arange(0, m) * step]; idx = idx[idx >= 0]; age = (now - idx) / HZ
     if len(idx) < 3: return
-    j = np.minimum(n - 2, idx.astype(int)); u = (idx - j).clip(0, 1); B = lambda q, i: q[j, i] * (1 - u) + q[j + 1, i] * u; pick = lambda q, i: q[i] if isinstance(q, (list, np.ndarray)) else q; seg = 9; g = st.g(c)
-    for i in range(N):
+    j = np.minimum(n - 2, idx.astype(int)); u = (idx - j).clip(0, 1); B = lambda q, i: q[j, i] * (1 - u) + q[j + 1, i] * u; pick = lambda q, i: float(q[i]) if isinstance(q, (list, np.ndarray)) else q; g = st.g(c); Q = []
+    for i in np.argsort([pick(a, i) for i in range(N)]):                    # quiet ones first
         al = pick(a, i)
         if al <= .02: continue
-        x, z = B(X, i), B(Z, i); z = z + (zt - z) * (1 - np.exp(-(age / relax) ** 2)) if relax else z; z = z + v * age; ok = z < top; ok = ok & (on[j, i] > .5) if on is not None else ok; e = np.nonzero(np.diff(np.r_[0, ok.astype(int), 0]))[0]
+        x, z = B(X, i), B(Z, i); z = z + (zt - z) * (1 - np.exp(-(age / relax) ** 2)) if relax else z; z = z + v * age; ok = z < top + .3; ok = ok & (on[j, i] > .5) if on is not None else ok; e = np.nonzero(np.diff(np.r_[0, ok.astype(int), 0]))[0]
         for p, q in zip(e[::2], e[1::2]):
-            if q - p < 2: continue
-            P = st.px(c, np.stack([x[p:q], np.full(q - p, -.02), z[p:q]], 1)); h = z[p:q] / top; W_ = pick(w, i) * g; C = col[i] if isinstance(col, list) else col
-            for s0 in range(0, q - p - 1, seg):
-                r = slice(s0, min(q - p, s0 + seg + 1)); b = al * (1 - ease((float(h[r].mean()) - fade[0]) / (fade[1] - fade[0])))
-                if b > .02: ink(c, P[r], C, W_, b)
+            if q - p > 1: Q.append((st.px(c, np.stack([x[p:q], np.full(q - p, -.02), z[p:q]], 1)), al, pick(w, i) * g))
+    y0, y1 = (float(st.px(c, (0, 0, top * f))[0, 1]) for f in (fade[1], fade[0]))
+    if not Q: return
+    def f(im):
+        k = c.K; mk = np.zeros(im.shape[:2], np.uint8); mr = np.zeros(im.shape[:2], np.uint8) if rim else None
+        for P, al, wd in Q:
+            q = np.ascontiguousarray(np.round(P * k * 16).astype(np.int32)); th = max(1, int(round(wd * k)))
+            if rim: cv2.polylines(mr, [q], False, int(255 * al), th + 2 * max(1, int(round(rim * g * k))), cv2.LINE_AA, 4)
+            cv2.polylines(mk, [q], False, int(255 * al), th, cv2.LINE_AA, 4)
+        ys = np.nonzero(mk.any(1))[0]
+        if not len(ys): return
+        a0, a1 = ys[0], ys[-1] + 1; r = im[a0:a1]; h = np.clip((np.arange(a0, a1) / k - y0) / max(1., y1 - y0), 0, 1); h = np.float32(h * h * (3 - 2 * h))[:, None] / 255.
+        if rim: d = mr[a0:a1] * h; r[:] = (r * (1 - d * .9)[..., None] + .5).astype(np.uint8)
+        d = (mk[a0:a1] * h)[..., None]; r[:] = (r * (1 - d) + np.float32(col) * d + .5).astype(np.uint8)
+    c._do(f)
+@contextlib.contextmanager
+def above(c, st, z=0.):
+    """whatever is drawn inside is hidden below this height of the board: things that come up from behind it"""
+    keep, q = c.q, []; c.q = q; yield; c.q = keep; y = float(st.px(c, (0, 0, z))[0, 1])
+    def f(im): i = int(np.clip(round(y * c.K), 0, im.shape[0])); b = im[i:].copy(); [g(im, *a) for g, a in q]; im[i:] = b
+    c._do(f)
 def ink(c, P, col, w, b=1.):
     """a smooth chalk line through canvas points, b = how bright. Lighter than pen(): made for thousands of points"""
     C = tuple(float(v) for v in col)

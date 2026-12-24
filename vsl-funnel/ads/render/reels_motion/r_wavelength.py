@@ -3,110 +3,151 @@ You are the big green one. You rise between them like a wedge, you swing the way
 Then one line ends, the row looks at you, and it is quiet. The last picture runs into the first. Technique: ../lab/pendulum.py (real coupled oscillators; only the green arm is directed)."""
 import os, sys, math
 import numpy as np, cv2
-import vert as V, motion as M, pendulum as P
+import vert as V, motion as M, pendulum as P, type_ink as ti
 from motion import *
 from vert import at, end, cam
-A = lambda *v: np.array(v[0] if len(v) == 1 else v, float); R_ = V.R; LEN = R_['len']; deg = math.radians; HZ = P.HZ
+A = lambda *v: np.array(v[0] if len(v) == 1 else v, float); R_ = V.R; LEN = R_['len']; deg = math.radians; HZ = P.HZ; sin, cos, pi = math.sin, math.cos, math.pi
 CUT = lambda phrase, nth=0, after=0.: max(n0 / F for n0, *_ in R_['seg'] if n0 / F <= at(phrase, nth, after) + .1)
 # ---------------------------------------------------------------- times, all from his words
 tF1, tW = CUT('unlike the average'), CUT('So why would')                    # his face; two waves side by side
-tIn = CUT('Now unfortunately'); tBuild = at("you aren't") - .12; tSlide = end('culture') + .62; tTeam = CUT('You got a good')
+tIn = CUT('Now unfortunately'); tBuild = at("you aren't") - .22; tSlide = end('culture') + .55; tTeam = CUT('You got a good')
 gGuy, gMan, gBoss, gLand = at('guy') - .14, at('new manager') + .02, at('new boss') - .04, at('in and') + .06
 gGo = at('by default') + .12                                                # its first ordinary swing goes over the neighbour's head on 'default'
 tF2, tGreen, tAsk, tF3 = CUT("they're not like you"), CUT("They don't have"), CUT('So why would they'), CUT('Why should they be')
-tUp, tF4 = CUT("They're not the ones who"), CUT('As a leader'); tFire = at('you should never') - .22; gStop = at('firing people') + .10; gHappy = at('or happy') + .28
+tUp, tF4 = CUT("They're not the ones who"), CUT('As a leader'); tFire = at('you should never') - .3; gStop = at('firing people') + .10; gHappy = at('or happy') + .28
 tR1, tR2 = at("risk that you're"), at('risk that you are'); tF5 = CUT("it's time"); tLast = at('where you are') + .52
-U = lambda T: T if T >= tIn - 1e-6 else T + LEN                             # one simulation for the whole reel; the first act comes after the last one: that is the loop
-S0U, S1U = 8., LEN + tIn + .3
+EX, tY0, tY1 = 2.6, at('a few years') - .32, at('all of a') - .06           # 'a few years': time itself runs faster for a moment, the row stays in step
+U = lambda T: T - EX * (1 - ease((T - tY0) / (tY1 - tY0))) if T >= tIn - 1e-6 else T + LEN      # one simulation for the whole reel; the first act comes after the last one: that is the loop
+S0U, S1U = tIn - EX - 6.2, LEN + tIn + .3; _t = np.linspace(tIn, tY1, 4000); _u = np.array([U(t) for t in _t]); Tof = lambda u: u + EX if u < _u[0] else float(np.interp(u, _u, _t)) if u < tY1 else u
 # ---------------------------------------------------------------- the cast
 LW_, HP, BODY = 1.7, .2, (.47, .21, 1.05); KG, LG = 2.4, 1.5; BG = (.40, .17, 1.05); N = 12
 SG = A([s for k in range(N // 2) for s in (-1, 1)]); X0 = A([s * (.625 + 1.25 * k) for k in range(N // 2) for s in (-1, 1)]); ONE = 1     # ONE = its right neighbour
-uL = LEN                                                                    # the green one's turning points (degrees). u = LEN is frame 1
+uL = LEN                                                                    # u = LEN is frame 1
 W1, W2 = at('you', 0) + .06, at('entrepreneur', 1) + .33
 ARM = [(gLand + .75, 0), (gGo - .72, -11), (gGo + .28, 50), (gGo + 1.36, -50), (gGo + 2.44, 50), (gGo + 3.5, -50), (gGo + 4.55, 50), (gGo + 5.6, -46), (tGreen - 1.1, 38), (tGreen + .12, -38),
        (at('ambitions') + .36, 46), (at('desires', 1) + .22, -52), (tR1 + .30, 58), (end('taking') + .02, 58), (tAsk + .55, 40), (at('care as') + .1, 44), (at('as you', 1) + .16, 44), (tF3 + .1, 0), (tF3 + .7, -30), (tUp - .6, 34), (tUp + .75, -44),
-       (at('upside') + .06, 56), (at('upside') + .32, 51), (at('upside') + .5, 54), (tR2 + .10, -58), (tF4 + .1, -56), (tF4 + 1.2, 30), (tFire - .1, -32), (at('comfortable') + .1, 6), (gStop - .32, 6), (gStop - .02, 40), (gStop + .62, 40), (gStop + 1.28, -3), (gStop + 1.52, 0),
+       (at('upside') + .06, 56), (at('upside') + .30, 50), (at('upside') + .5, 53), (tR2 + .10, -58), (tF4 + .1, -56), (tF4 + 1.2, 30), (tFire - .1, -32), (at('comfortable') + .1, 6), (gStop - .32, 6), (gStop - .02, 40), (gStop + .62, 40), (gStop + 1.28, -3), (gStop + 1.52, 0),
        (at('comfortable', 1) - .1, 0), (at('comfortable', 1) + .42, 14), (gHappy - .25, -26), (gHappy + .1, 30), (gHappy + .46, -32), (gHappy + .82, 26), (gHappy + 1.16, 24), (gHappy + 2.0, -2), (gHappy + 2.4, 0),
-       (tLast - .9, 0), (tLast - .5, -9), (tLast + .12, 30), (tLast + .95, -44), (uL + .10, 50), (uL + W1, -50), (uL + W1 + 1.06, 50), (uL + W1 + 2.12, -50), (uL + W2, 50),
-       (uL + at('dreams') + .16, -52), (uL + at('visions') + .18, 57), (uL + at('desires') + .06, -62), (uL + tF1 + .7, 44)] + [(uL + tW + .05 + 1.1 * i, (-38, 38)[i % 2]) for i in range(6)]
+       (tLast - .9, 0), (tLast - .5, -9), (tLast + .12, 30), (tLast + .95, -40), (uL + .10, 44), (uL + W1, -42), (uL + W1 + 1.06, 42), (uL + W1 + 2.12, -42), (uL + W2, 42),
+       (uL + at('dreams') + .16, -48), (uL + at('visions') + .18, 58), (uL + at('desires') + .06, -68), (uL + tF1 + .7, 44)] + [(uL + tW + .05 + 1.1 * i, (-38, 38)[i % 2]) for i in range(6)]
 ARM = [(t, deg(a)) for t, a in ARM]; assert all(a[0] < b[0] for a, b in zip(ARM, ARM[1:])), [(round(a[0], 2), round(b[0], 2)) for a, b in zip(ARM, ARM[1:]) if a[0] >= b[0]]
-RISE = [(gGuy - .22, -4.3), (gGuy + .10, -2.35), (gGuy + .26, -2.5), (gMan - .16, -2.5), (gMan + .12, -1.05), (gMan + .28, -1.2), (gBoss - .14, -1.32), (gBoss + .20, .42), (gLand, 0.)]
-LOOKS = [(gGuy + .2, 0), (gGuy + .42, deg(-15)), (gGuy + .52, deg(-15)), (gMan - .12, deg(14)), (gMan + .1, 0)]                               # it looks left, it looks right
-SHOVE = [(gGuy - .2, 0), (gGuy + .12, .16), (gMan - .12, .16), (gMan + .14, .62), (gBoss - .08, .62), (gBoss + .2, 1.16), (gLand + .2, 1.125)]
-TILT = [(tR1 + .02, 0), (tR1 + .42, .27), (tR1 + .62, .22), (tR1 + .84, .275), (end('taking') - .02, .25), (end('taking') + .22, 0),
-        (tR2 - .14, 0), (tR2 + .20, -.27), (tR2 + .42, -.22), (tR2 + .66, -.27), (tF4 + .3, 0)]
-gang = lambda u: P.swing(u, ARM) + (P.swing(u, LOOKS) if u < gMan + .2 else 0)
-slide = lambda u: 16.5 * (1 + 6.2 * max(0, u - tSlide)) * math.exp(-6.2 * max(0, u - tSlide)) if u > tSlide - 2 else 0.                     # the bought team arrives on its board
-uu = np.arange(int((S1U - S0U) * HZ) + 2) / HZ + S0U; gth = A([gang(u) for u in uu]); gti = A([P.swing(u, TILT) for u in uu]); gz = A([P.swing(u, RISE) for u in uu]); sh = A([P.swing(u, SHOVE) for u in uu])
-XX = X0[None] + SG[None] * sh[:, None]; sl = A([slide(u) for u in uu]); push = -np.gradient(np.gradient(sl)) * HZ * HZ / LW_ * .42
-SPEC = dict(t0=S0U, t1=S1U, X=XX, L=LW_, hp=HP, P=1.25, A=deg(17), seed=5, hero=dict(x=0, L=KG * LG, hp=KG * HP, th=np.where(uu > gLand + .5, gth, 0.)), push=push,
-            K=[(0, .35), (gGo - .1, .35), (gGo + .3, .02), (tF2, .02), (tF2 + 1.5, .3), (99, .35)], nerve=[(gGo, 0), (gGo + .1, 3.4), (tF2 - .2, 3.4), (tF2, 0)], calm=[(0, .6), (gGo, .6), (gGo + .1, .05), (tF2, .05), (tF2 + 1, 1.2), (99, 1.2)], hurt=[(gGo, 0), (gGo + .05, 1.), (tF2, 1.), (tF2 + .5, .15), (99, .15)],
-            look=[(gHappy + .5, tF5 - .3, deg(20))], stop={ONE: gStop})
-SIM = P.bake('wavelength', SPEC); TH = SIM['th'].astype(float); n_ = min(len(TH), len(uu)); TH, XX, gth, gti, gz, uu = TH[:n_], XX[:n_], gth[:n_], gti[:n_], gz[:n_], uu[:n_]
-XT, ZT = P.tip(XX, TH, 1., LW_, HP, BODY[0]); GX, GZ = P.tip(0., gth, KG, LG, HP, BG[0], gti, gz)
+HOP, TF = .42, .245
+RISE = [(gGuy - .24, -4.4), (gGuy + .08, -2.2), (gGuy + .26, -2.42), (gMan - .16, -2.42), (gMan + .10, -.95), (gMan + .28, -1.12), (gBoss - .14, -1.25), (gBoss + .16, HOP), (gLand - TF, HOP)]
+rise = lambda u: P.swing(u, RISE) if u < gLand - TF else HOP * max(0, 1 - ((u - gLand + TF) / TF) ** 2)                                                                      # up in three pushes, down by its own weight
+LOOKS = [(gGuy + .22, 0), (gGuy + .42, deg(-13)), (gGuy + .52, deg(-13)), (gMan - .10, deg(13)), (gMan + .1, 0)]                               # it looks left, it looks right
+BIG = [(uL + at('dreams') - .10, 1.), (uL + at('dreams') + .22, 1.10), (uL + at('visions') - .10, 1.10), (uL + at('visions') + .22, 1.21), (uL + at('desires') - .16, 1.21), (uL + at('desires') + .16, 1.34), (uL + tF1 + .2, 1.34), (uL + tF1 + .9, 1.)]       # dreams, visions, desires: it needs more room every time
+SHOVE = [(gGuy - .2, 0), (gGuy + .10, .14), (gMan - .12, .14), (gMan + .12, .60), (gBoss - .08, .60), (gBoss + .16, 1.16), (gLand + .2, 1.125)] + [(t, 1.125 + (k - 1) * .96) for t, k in BIG]
+TILT = [(tR1 + .02, 0), (tR1 + .42, .27), (tR1 + .62, .22), (tR1 + .84, .275), (end('taking') - .02, .25), (end('taking') + .22, 0), (tR2 - .14, 0), (tR2 + .20, -.27), (tR2 + .42, -.22), (tR2 + .66, -.27), (tF4 + .3, 0)]
+slide = lambda u: (lambda w: 16.5 * (1 + w + w * w / 2) * math.exp(-w))(8.6 * max(0, u - tSlide)) if u > tSlide - 2 else 0.                     # the bought team arrives on its board
+def give(x, u):
+    """the board gives where the boss lands, and the bend runs outward"""
+    t = u - gLand - abs(x) / 11.; return 0. if t <= 0 or t > 2.5 else -.17 * math.exp(-abs(x) / 5.) * math.exp(-3.4 * t) * sin(2 * pi * 3. * t) * 1.6
+uu = np.arange(int((S1U - S0U) * HZ) + 2) / HZ + S0U; tr = lambda K_: A([P.swing(u, K_) for u in uu])
+gth = tr(ARM) + tr(LOOKS) * (uu < gMan + .2); gti, sh, gk = tr(TILT), tr(SHOVE), KG * tr(BIG); gz = A([rise(u) for u in uu]); sl = A([slide(Tof(u)) for u in uu]); jol = np.gradient(np.gradient(sl)) * HZ * HZ; jol[uu < U(tSlide)] = 0; push = -jol / LW_ * .16; XX = X0[None] + SG[None] * sh[:, None]
+SPEC = dict(t0=S0U, t1=S1U, X=XX, L=LW_, hp=HP, P=1.25, A=deg(17), seed=5, hero=dict(x=0, L=gk * LG, hp=gk * HP, th=np.where(uu > gLand + .5, gth, 0.)), push=push,
+            K=[(0, .35), (gGo - .1, .35), (gGo + .3, .02), (tF2, .02), (tF2 + 1.5, .3), (99, .35)], nerve=[(gGo, 0), (gGo + .1, 8.), (tF2 - .2, 8.), (tF2, 0)], calm=[(0, .6), (gGo, .6), (gGo + .1, .05), (tF2, .05), (tF2 + 1, 1.2), (99, 1.2)], hurt=[(gGo, 0), (gGo + .05, 1.), (tF2, 1.), (tF2 + .5, .15), (99, .15)],
+            kinds=[(1.35, 1.7), (.8, 1.9), (.9, .12), (2., .8), (2.1, .75), (1.25, 1.6), (.75, 1.7), (2.4, .5), (1.5, 1.3), (.7, 1.5), (1.9, .8), (1.2, 1.5)],      # how each of them takes it: one overdoes it, one freezes, one rushes, one trembles
+            look=[(gHappy + .5, tF5 + .02, deg(20))], stop={ONE: gStop}, act=[(ONE, at('care as') + .02, at('as you', 1) + .10, deg(24)), (3, tUp + .75, at('upside') + .30, deg(21)), (5, tUp + .92, at('upside') + .42, deg(-21))], hit=[(gLand + abs(x) / 11., i, float(np.sign(x)) * .9) for i, x in enumerate(X0)])
+SIM = P.bake('wavelength', SPEC); TH = SIM['th'].astype(float); n_ = min(len(TH), len(uu)); TH, XX, gth, gti, gz, gk, uu = (q[:n_] for q in (TH, XX, gth, gti, gz, gk, uu))
+XT, ZT = P.tip(XX, TH, 1., LW_, HP, BODY[0]); GX, GZ = P.tip(0., gth, gk, LG, HP, BG[0], gti, gz)
 ON = np.ones(XT.shape); ON[uu > gStop + .75, ONE] = 0; GON = (uu > gLand + .3)[:, None] * 1.
 J = lambda u: (max(0., min(n_ - 1.001, (u - S0U) * HZ)))
 def get(q, u): j = J(u); i = int(j); return q[i] + (q[i + 1] - q[i]) * (j - i)
 # ---------------------------------------------------------------- his place in the frame, and the light
-WIDE = .7; cam(-9, WIDE, .5, d=0); cam(tF1, 1.78, .5, d=0); cam(tW, WIDE, .5, d=0); cam(tIn, 1.78, .5, d=0); cam(tBuild - .1, WIDE, .5, d=.75); cam(tF2, 1.78, .5, d=0); cam(tGreen, WIDE, .5, d=0); cam(tF3, 1.78, .5, d=0); cam(tUp, WIDE, .5, d=0); cam(tF4, 1.78, .5, d=0); cam(tFire, WIDE, .5, d=.75); cam(tF5, 1.78, .5, d=0); cam(tLast, WIDE, .5, d=0)
-NIGHT = .85; LIGHT = [(-9., NIGHT, 0), (tF1, 0., 0), (tW, NIGHT, 0), (tIn, 0., 0), (tBuild - .05, NIGHT, .6), (tF2, 0., 0), (tGreen, NIGHT, 0), (tF3, 0., 0), (tUp, NIGHT, 0), (tF4, 0., 0), (tFire + .05, NIGHT, .6), (tF5, 0., 0), (tLast, NIGHT, 0)]
+WIDE, NEAR = .7, 1.2; cam(-9, WIDE, .5, d=0); cam(tF1, NEAR, .5, d=0); cam(tW, WIDE, .5, d=0); cam(tIn, NEAR, .5, d=0); cam(tBuild - .1, WIDE, .5, d=.7); cam(tF2, NEAR, .5, d=0); cam(tGreen, WIDE, .5, d=0); cam(tF3, NEAR, .5, d=0); cam(tUp, WIDE, .5, d=0); cam(tF4, NEAR, .5, d=0); cam(tFire, WIDE, .5, d=.7); cam(tF5, NEAR, .5, d=0); cam(tLast, WIDE, .5, d=0)
+NIGHT = .8; LIGHT = [(-9., NIGHT, 0), (tF1, 0., 0), (tW, NIGHT, 0), (tIn, 0., 0), (tBuild - .05, NIGHT, .55), (tF2, 0., 0), (tGreen, NIGHT, 0), (tF3, 0., 0), (tUp, NIGHT, 0), (tF4, 0., 0), (tFire + .05, NIGHT, .55), (tF5, 0., 0), (tLast, NIGHT, 0)]
 def lit(T):
     v = 0.; T = round(T * F) / F + 1e-6
     for t, x, d in LIGHT:
         if T >= t: v = v + (x - v) * (ease((T - t) / d) if d else 1.)
     return v
-M.lit = lit
-for a, b in ((-1, tF1), (tW, tIn), (tBuild, tF2), (tGreen, tF3), (tUp, tF4), (tFire, tF5), (tLast, 99)): V.CAPY.append((a, b, 580.))
+M.lit = lit; V.CAPY.append((-9, 999, 580.))                                 # one height for every caption
+ti.KEEP += ["no one's going to be like you", 'on the same wavelength', 'as you', 'a good team', 'for a few years', 'some new guy', 'some new manager', 'some new boss', 'freaks people out', "They're not the ones", 'get the upside', 'you inherit it', 'the average human', 'comes in and', 'where you are', 'to reconsider', "You're an entrepreneur", 'who get the upside']
+def places():
+    """where the left edge of his picture stands, frame by frame, at both sizes: while he walks the frame goes with him, and it never shows more than the camera saw"""
+    o = {}; g = np.exp(-np.arange(-40, 41) ** 2 / (2 * 13. ** 2)); g /= g.sum(); sm = lambda q: np.convolve(np.pad(q, 40, 'edge'), g, 'valid')
+    for s in (WIDE, NEAR):
+        v = np.zeros(R_['n'])
+        for n0, fa, fb, _ in R_['seg']: h = R_['_h'][fa:fb, 0]; walk = tIn - .1 < n0 / F < tF2 - .1; v[n0:n0 + fb - fa] = sm(np.clip(1080 - (sm(h) if walk or s == NEAR else np.full(len(h), np.median(h))) * s, 2166 - 3840 * s, -6))
+        o[s] = v
+    return o
+PL = places(); _cam = V.camera
+def camera(T): s, _ = _cam(T); i = V._i(T); u = cl(math.log(s / WIDE) / math.log(NEAR / WIDE)); return s, (lerp(PL[WIDE][i], PL[NEAR][i], u) + R_['md'][i] * s) / 2160
+V.camera = camera
 # ---------------------------------------------------------------- the board lies on the top edge of his picture, whatever the camera does
-def stage(T, k=1., x=0.):
-    v = V.view(T); s = v[1, 1]; z = s / WIDE; y = v[1, 2] - 52 * z; return P.Stage((0, 0, (1920 - y) / 200), k * z, x)
-TOP = 8.05                                                                  # the paper melts away under the captions
+def stage(T, k=1., x=0.): v = V.view(T); s = v[1, 1]; z = s / WIDE; y = v[1, 2] - 52 * z; return P.Stage((0, 0, (1920 - y) / 200), k * z, x)
+TOP = 8.1                                                                   # the paper melts away under the captions
 def scene(a, b):
     def d(f):
-        def g(c, t): T = max(a, min(c.T, b - 1e-4)); c.T < b and f(c, T)
-        g.__name__ = f.__name__; shot(a, b)(g); return f
+        def g(c, t):                                                        # hard cuts: all there on the first frame, all gone on the last
+            if a - .021 <= c.T < b: f(c, max(a, min(c.T, b - 1e-4)))
+        g.__name__ = f.__name__; shot(a - .5, b)(g); return f
     return d
-def crowd(c, st, u, al=1., skip=(), aw=None, only=None):
+def crowd(c, st, u, al=1., aw=None, w=11):
     th, X = get(TH, u), get(XX, u); aw = np.ones(N) if aw is None else aw
     for i in np.argsort(-np.abs(X)):
         p = 1. if i != ONE else (1 - seg(u, gStop + .75, .8))
-        if p > 0 and i not in skip and aw[i] * al > .02: P.metronome(c, st, X[i], float(th[i]), L=LW_, hp=HP, body=BODY, a=aw[i] * al, p=p)
-def paper(c, st, u, v=1.5, al=.92, aw=None, green=1., top=TOP, w=14, gw=22):
-    tp = top / st.k * (1 if st.k >= 1 else 1); aw = np.ones(N) if aw is None else aw
-    P.lines(c, st, XT, ZT, u - S0U, v=v, top=tp, w=w, a=aw * al, on=ON); green > 0 and P.lines(c, st, GX[:, None], GZ[:, None], u - S0U, v=v, top=tp, col=GRN, w=gw, a=green, on=GON, relax=.35, zt=KG * (LG + HP))
-def green(c, st, u, a=1.): u >= gGuy - .2 and P.metronome(c, st, 0, float(get(gth, u)), k=KG, L=LG, hp=HP, col=GRN, w=11, marks=7, body=BG, tilt=float(get(gti, u)), z=float(get(gz, u)), a=a)
+        if i == ONE and p < .5:                                             # its place stays marked
+            for sg in (-1, 1): c.pen(st.px(c, [(X[i] + sg * .47, -.31, .20), (X[i] + sg * .47, -.31, .05), (X[i] + sg * .28, -.31, .05)]), P.dim(WH, ease((.5 - p) / .5) * .5 * aw[i]), 10, 1, 5)
+        if p > 0 and aw[i] * al > .02: P.metronome(c, st, X[i], float(th[i]), L=LW_, hp=HP, body=BODY, a=aw[i] * al, p=p, z=give(X[i], u), side=st.k > 1.2, w=w)
+def paper(c, st, u, v=1.5, al=1., aw=None, green=1., top=TOP, w=13, gw=22):
+    aw = np.ones(N) if aw is None else aw
+    P.lines(c, st, XT, ZT, u - S0U, v=v, top=top / st.k, w=w, a=aw * al * .95, on=ON); green > 0 and P.lines(c, st, GX[:, None], GZ[:, None], u - S0U, v=v, top=top / st.k, col=GRN, w=gw, a=green, on=GON, relax=.35, zt=KG * (LG + HP), rim=8)
+def green(c, st, u, a=1.): u >= gGuy - .2 and P.metronome(c, st, 0, float(get(gth, u)), k=float(get(gk, u)), L=LG, hp=HP, col=GRN, w=11, marks=7, body=BG, tilt=float(get(gti, u)), z=float(get(gz, u)) + (give(0., u) if u > gLand else 0), a=a)
+def plank(c, st, u, a=-9., b=9.): P.board(c, st, a, b, give=(lambda x: give(x, u)) if gLand < u < gLand + 2.4 else None)
+def wedge(c, st, u):
+    """the gap under it while it stands on one corner: that is the risk"""
+    t = float(get(gti, u)); k = float(get(gk, u)); b = BG[0] * k; s = 1 if t > 0 else -1; e = cl(abs(t) / .12)
+    for i in range(6):
+        q = (i + 1.2) / 6.6; x0 = s * (b - 2 * b * q); h = 2 * b * q * sin(abs(t)); q2 = cl(q + .09); c.pen(st.px(c, [(x0, -.05, .03), (s * (b - 2 * b * q2 * cos(t)), -.05, 2 * b * q2 * sin(abs(t)) - .05)]), RED, 15, e if h > .06 else 0, 40 + i)
 # ---------------------------------------------------------------- 1  the wild one among the calm ones
 @scene(-1, tF1)
-def wild(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); P.board(c, st)
+def wild(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
 # ---------------------------------------------------------------- 2  two wavelengths
 @scene(tW, tIn)
 def waves(c, T):
-    u = U(T); st = stage(T, 1.12, 1.45); f = 1 - .84 * ease((T - at('average human', 1) + .3) / .5); aw = np.full(N, f); aw[5] = 1.; v = 1.2
-    paper(c, st, u, v=v, aw=aw); crowd(c, st, u, aw=aw); green(c, st, u); P.board(c, st)
-    for tb, Pd, x, col, X_, Z_, z0 in ((at('average human', 1) + .1, 1.25, 3.85 + 1.125 - 1.125, WH, XT[:, 5], ZT[:, 5], HP + LW_), (at('same wavelength') + .05, 2.2, 2.62, GRN, GX, GZ, KG * (LG + HP))):
+    u = U(T); st = stage(T, 1., 1.95); f = 1 - .84 * ease((T - at('average human', 1) + .5) / .6); aw = np.full(N, f); aw[5] = 1.; v = 1.1
+    paper(c, st, u, v=v, aw=aw, w=lerp(13, 16, ease((T - at('average human', 1) + .5) / .6))); crowd(c, st, u, aw=aw); green(c, st, u); plank(c, st, u)
+    for tb, Pd, x, col, X_, z0 in ((at('average human', 1) + .1, 1.25, 5.05, WH, XT[:, 5], HP + LW_), (at('same wavelength') + .12, 2.2, 2.62, GRN, GX, KG * (LG + HP))):
         e = ease((T - tb) / .45)
         if e > 0:
-            tk = U(tb) - .25; ks = np.arange(int(J(tk - Pd * 1.2)), int(J(tk))); k1 = ks[np.argmax(X_[ks])] / HZ + S0U; z1 = z0 + v * (u - k1); z2 = z1 + v * Pd * e; q = st.px(c, [(x - .12, 0, z1), (x + .06, 0, z1), (x + .06, 0, z2), (x - .12, 0, z2)]); c.pen(q[:2], col, 12, 1, 5); c.pen(q[1:3], col, 12, 1, 6); c.pen(q[2:], col, 12, 1, 7)
+            i1 = int(J(U(tb))); w_ = X_[i1 - int(Pd * HZ * 1.15):i1 + 1]; pk = [i for i in range(1, len(w_) - 1) if w_[i] >= w_[i - 1] and w_[i] > w_[i + 1]]; k1 = (i1 - len(w_) + 1 + pk[-1]) / HZ + S0U; z1 = z0 + v * (u - k1); z2 = z1 + v * Pd * e
+            q = st.px(c, [(x - .16, 0, z1), (x + .06, 0, z1), (x + .06, 0, z2), (x - .16, 0, z2)]); [c.pen(q[i:i + 2], col, 13, 1, 5 + i) for i in range(3)]
 # ---------------------------------------------------------------- 3  you do not build it, it arrives
+YOUNG = [(1.05, .30, 0.), (1.42, .24, 2.), (.88, .34, 4.), (1.2, .2, 1.)]     # beat, swing, phase: three beginners, three beats
+def young(T, i): t = T - tBuild - .95 - .46 * i; b, s_, ph = YOUNG[i]; return s_ * sin(2 * pi * t / b + ph) * ease(t / .5) if t > 0 else 0.
 @scene(tBuild, tTeam)
 def inherit(c, T):
-    u = U(T); st = stage(T); x = slide(u); sx = min(0., x - 7.6 - 1.15); p = ease((T - tBuild - .25) / 1.25)
-    if sx > -9: s1 = P.Stage(st.o, st.k, -sx); th = deg(17) * math.sin(2 * math.pi * (T - tBuild - 1.5) / 1.25) * ease((T - tBuild - 1.45) / .5); P.metronome(c, s1, 0, th + .16 * min(0, sx) * 0, L=LW_, hp=HP, body=BODY, p=p); P.board(c, s1, -1.1 * ease((T - tBuild) / .4), 1.1 * ease((T - tBuild) / .4))
-    if x < 16: s2 = P.Stage(st.o, st.k, -x); paper(c, s2, u); crowd(c, s2, u); P.board(c, s2, -7.6, 7.6)
+    u = U(T); st = stage(T); x = slide(T) if T > tSlide else 99.; sx = min(0., x - 7.6 - 1.75)
+    if sx > -9:
+        s1 = P.Stage(st.o, st.k, -sx); X_ = A([-3.6 + 1.4 * i for i in range(4)]); tt = np.arange(int((T - tBuild) * HZ) + 3) / HZ + tBuild; y_ = A([[young(t, i) for i in range(4)] for t in tt]); xt, zt = P.tip(X_, y_, 1., LW_, HP, BODY[0]); on = A([[t > tBuild + 1.0 + .46 * i for i in range(4)] for t in tt]) * 1.; on[:, 3] = 0
+        P.lines(c, s1, xt, zt, T - tBuild, v=1.5, top=TOP, w=13, on=on); P.board(c, s1, -4.35, lerp(-4.35, 1.75, ease((T - tBuild - .1) / .6)))
+        for i in range(4): P.metronome(c, s1, X_[i], young(T, i), L=LW_, hp=HP, body=BODY, p=.999 * cl((min(T, tSlide + .42) - tBuild - .2 - .46 * i) / .8), side=False)
+    if x < 16: s2 = P.Stage(st.o, st.k, -x); paper(c, s2, u); crowd(c, s2, u); plank(c, s2, u, -7.6, 7.6)
 # ---------------------------------------------------------------- 4  a good team; a new boss comes in
 @scene(tTeam, tF2)
-def team(c, T): u = U(T); st = stage(T, lerp(1, .82, ease((T - gGo - .6) / 3.))); paper(c, st, u); green(c, st, u) if u < gLand - .05 else None; crowd(c, st, u); green(c, st, u) if u >= gLand - .05 else None; P.board(c, st, -9, 9)
+def team(c, T):
+    u = U(T); z = ease((T - gGo - .6) / 3.); st = stage(T, lerp(1, .82, z)); paper(c, st, u, w=lerp(13, 15.5, z), gw=lerp(22, 25, z)); up = u < gLand - TF - .1
+    if up:
+        with P.above(c, st): green(c, st, u)
+    crowd(c, st, u); up or green(c, st, u); plank(c, st, u)
 # ---------------------------------------------------------------- 5  what it carries; 6  why should they
 @scene(tGreen, tAsk)
-def risk(c, T): u = U(T); st = stage(T, 1.45); paper(c, st, u, al=.4, green=.5); crowd(c, st, u, .5); green(c, st, u); P.board(c, st)
+def risk(c, T): u = U(T); st = stage(T, 1.45); paper(c, st, u, al=.32, green=.45); crowd(c, st, u, .45); green(c, st, u); wedge(c, st, u); plank(c, st, u)
 @scene(tAsk, tF3)
-def why(c, T): u = U(T); st = stage(T, 1.45, .75); aw = np.full(N, .4); aw[ONE] = 1; paper(c, st, u, al=.4, green=.5, aw=aw); crowd(c, st, u, aw=aw); green(c, st, u); P.board(c, st)
+def why(c, T): u = U(T); st = stage(T, 1.6, .85); aw = np.full(N, .3); aw[ONE] = 1; paper(c, st, u, al=.32, green=.35, aw=aw); crowd(c, st, u, aw=aw); green(c, st, u); plank(c, st, u)
+def bell(c, st, x, z, k, a, col, seed=0):
+    """a bell on its hook, swung by a"""
+    R = lambda q: st.px(c, [(x + (u * cos(a) + w * sin(a)) * k, -.02, z + (-u * sin(a) + w * cos(a)) * k) for u, w in q]); q = R([(-.62, -1.16), (-.50, -1.0), (-.40, -.52), (-.26, -.24), (0, -.14), (.26, -.24), (.40, -.52), (.50, -1.0), (.62, -1.16)]); c.fill(q); c.pen(q, col, 14, 1, seed); c.pen(q[[0, -1]], col, 14, 1, seed + 1); c.pen(R([(0, 0), (0, -.14)]), col, 12, 1, seed + 2); c.pen(R([(-.10, -1.2), (0, -1.32), (.10, -1.2)]), col, 14, 1, seed + 3)
 @scene(tUp, tF4)
 def reach(c, T):
-    u = U(T); st = stage(T, 1.12); crowd(c, st, u, .75); r = KG * LG + .35; h = KG * HP; f = lambda a: (r * math.sin(a), 0, h + r * math.cos(a)); q = st.px(c, [f(a) for a in np.linspace(deg(-60), deg(60), 60)]); [c.pen(q[i:i + 3], WH, 8, 1, i) for i in range(0, 58, 4)]; green(c, st, u); P.board(c, st)
-    e = seg(T, at('upside') - .1, .4); c.words('UPSIDE', st.px(c, [(1.6, 0, 4.9), (4.4, 0, 4.9), (4.4, 0, 4.1), (1.6, 0, 4.1)]), e, GRN, fit=True); e = seg(T, tR2 - .1, .35); c.words('RISK', st.px(c, [(-4.2, 0, 4.9), (-1.9, 0, 4.9), (-1.9, 0, 4.1), (-4.2, 0, 4.1)]), e, RED, fit=True)
+    u = U(T); st = stage(T, 1.12); crowd(c, st, u, .8); r = KG * LG + .28; h = KG * HP; f = lambda a: (r * sin(a), 0, h + r * cos(a)); q = st.px(c, [f(a) for a in np.linspace(deg(-57), deg(49), 64)]); e = ease((T - tUp - .1) / .8); [c.pen(q[i:i + 3], WH, 8, 1, i) for i in range(0, int(62 * e), 4)]
+    g = at('upside') + .02; t = T - g; bell(c, st, 3.62, 3.62, 1.05, .42 * math.exp(-1.6 * t) * sin(2 * pi * 1.25 * t) if t > 0 else 0, GRN)
+    if 0 < t < .5: [c.pen(st.px(c, [(3.62 + d * sin(a), 0, 2.85 + d * cos(a)) for d in (lerp(.95, 1.25, out(t / .5)), lerp(1.0, 1.6, out(t / .5)))]), GRN, 14 * (1 - t / .5) + 2, 1, i) for i, a in enumerate(deg(v) for v in (35, 65, 95, 125))]
+    wedge(c, st, u); green(c, st, u); plank(c, st, u)
+    e = seg(T, at('upside') - .02, .36); c.words('UPSIDE', st.px(c, [(1.95, 0, 4.85), (4.2, 0, 4.85), (4.2, 0, 4.05), (1.95, 0, 4.05)]), e, GRN, fit=True); e = seg(T, tR2 - .06, .3); c.words('RISK', st.px(c, [(-4.25, 0, 4.3), (-2.6, 0, 4.3), (-2.6, 0, 3.5), (-4.25, 0, 3.5)]), e, RED, fit=True)
 # ---------------------------------------------------------------- 7  one line ends
 @scene(tFire, tF5)
-def fire(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); P.board(c, st)
+def fire(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
 @scene(tLast, 99)
-def last(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); P.board(c, st)
+def last(c, T): u = U(T); st = stage(T); paper(c, st, u); crowd(c, st, u); green(c, st, u); plank(c, st, u)
