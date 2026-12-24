@@ -127,6 +127,16 @@ class Act:
         elif 'Rh' not in d: d['Rh'] = d['Rc'].copy()
         d['Rh'] = np.stack([limit(d['Rc'][i], d['Rh'][i], getattr(s, 'neck', 1.45)) for i in range(s.n)]); v = spring(head, 11., .32) - head; loc = np.einsum('nji,nj->ni', d['Rh'], v) / S; d['hair'] = np.stack([np.clip(loc[:, 0] * 9, -1.6, 1.6), np.clip(loc[:, 2] * 9, -.6, 1.8)], 1); d.setdefault('gaze', np.zeros((s.n, 2)))
         for k in FACE: d.setdefault(k, np.zeros(s.n) + (.25 if k == 'smile' else 0))
+        # elbows and knees remember where they were: they never flip over
+        for nm, l1, l2, jt, sd in (('hl', P.UA, P.FA, 'e', 1), ('hr', P.UA, P.FA, 'e', -1), ('fl', P.TH, P.SH, 'k', 1), ('fr', P.TH, P.SH, 'k', -1)):
+            if nm not in d: continue
+            k = jt + nm[1]; own = d.get(k); O = np.empty((s.n, 3)); e = None
+            for i in range(s.n):
+                q = dict(pel=d['pel'][i] / S, Rp=d['Rp'][i], Rc=d['Rc'][i], Rh=None); up = float(d.get('s' + nm[1], np.zeros(s.n))[i]); j0 = P.shoulder(q, sd, up) if jt == 'e' else P.hipj(q, sd); a = unit(d[nm][i] / S - j0); p0 = own[i] if own is not None else (d['Rc'][i] @ V3(sd * .5, .8, -.5) if jt == 'e' else d['Rp'][i] @ V3(sd * .15, -1, .1)); p0 = unit(p0); p1 = p0 - a * (p0 @ a); w = np.linalg.norm(p1)
+                if e is None: e = unit(p1)
+                else: e = e - a * (e @ a); e = unit(unit(e) * 1. + p1 * (.16 * w))
+                O[i] = e
+            d[k] = O
         s.head = head; return s
     def save(s, **more):
         o = {k: np.asarray(v, np.float32) for k, v in s.d.items() if v is not None}; f = f'{LF}/sims/cl_{s.name}.npz'; np.savez_compressed(f, S=s.S, fps=FPS, t0=s.t0, **o, **{k: np.asarray(v, np.float32) for k, v in more.items()}); print('baked', s.name, s.n, 'moments', os.path.getsize(f) // 1024, 'KB'); return s
@@ -203,11 +213,13 @@ def _sim(A, B, hasB, Ln, n, g, dt, sub, planes, load, half, top, q0, p0, wspin, 
                             if lt > 1e-6: tt = vt / lt; rt = R.T @ np.cross(r, tt); imp = imp - tt * min(mu * (j + g * h), lt / (im + (rt * rt / I).sum()))
                             pv += imp * im; w += R @ ((R.T @ np.cross(r, imp)) / I)
         TN[f] = pull / sub / h / h / g
-def swing(A, L, B=None, load=None, planes=(), n=40, g=60., sub=24, drag=.6, turn_=0., yawk=0., bounce=.25, mu=.4, at=0., start=None):
+def swing(A, L, B=None, load=None, planes=(), n=40, g=60., sub=24, drag=.6, turn_=0., yawk=0., bounce=.25, mu=.4, at=0., start=None, pre=0.):
     """rope of length L (number or one per moment) that starts at A (one point per moment). B = the other end if it is held, load = dict(half=(half sizes), yaw=) a box hanging on it, planes = [(n, d)] real walls and floors (n·x = d), at = second at which the load is let go
     -> dict(rope=(T, n, 3), pos, rot (T, 3, 3) of the middle of the box, pull = how hard it pulls, in times its weight)"""
-    A = np.asarray(A, float); N = len(A); Ln = np.broadcast_to(np.asarray(L, float), N).copy(); pl = np.array([(*unit(a), b / np.linalg.norm(a)) for a, b in planes] or np.zeros((0, 4)), float).reshape(-1, 4); half = np.array(load['half'] if load else (1., 1., 1.), float); top = np.array((0., 0., half[2])) if load is None or 'top' not in load else np.asarray(load['top'], float); yaw = load.get('yaw', 0.) if load else 0.; q = np.array((math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))); p0 = A[0] - (0, 0, Ln[0] + top[2]) if start is None else np.asarray(start, float)
+    A = np.asarray(A, float); np_ = int(pre * FPS)
+    if np_: A = np.r_[np.repeat(A[:1], np_, 0), A]; L = np.r_[np.full(np_, np.broadcast_to(np.asarray(L, float), len(A) - np_)[0]), np.broadcast_to(np.asarray(L, float), len(A) - np_)]; B = None if B is None else np.r_[np.repeat(np.asarray(B, float)[:1], np_, 0), B]      # it has been hanging there for a while
+    N = len(A); Ln = np.broadcast_to(np.asarray(L, float), N).copy(); pl = np.array([(*unit(a), b / np.linalg.norm(a)) for a, b in planes] or np.zeros((0, 4)), float).reshape(-1, 4); half = np.array(load['half'] if load else (1., 1., 1.), float); top = np.array((0., 0., half[2])) if load is None or 'top' not in load else np.asarray(load['top'], float); yaw = load.get('yaw', 0.) if load else 0.; q = np.array((math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))); p0 = A[0] - (0, 0, Ln[0] + top[2]) if start is None else np.asarray(start, float)
     X, PO, QO, TN = np.empty((N, n, 3)), np.empty((N, 3)), np.empty((N, 4)), np.zeros(N); _sim(A, np.asarray(B, float) if B is not None else A, B is not None, Ln, n, g, 1 / FPS, sub, pl, 1 if load else 0, half, top, q, p0, np.array((0., 0., turn_)), drag, yawk, yaw, bounce, mu, at, X, PO, QO, TN)
-    return dict(rope=X, pos=PO, rot=np.stack([_q2m(k) for k in QO]), pull=TN)
+    return dict(rope=X[np_:], pos=PO[np_:], rot=np.stack([_q2m(k) for k in QO[np_:]]), pull=TN[np_:])
 def carton(s, w, half):
     """a simulated box -> the 3x4 matrices of the drawn washing machine (width w, stands on its own z = 0)"""; R = s['rot']; return np.concatenate([R * w, (s['pos'] - R[:, :, 2] * half[2])[:, :, None]], 2)

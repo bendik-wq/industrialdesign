@@ -42,7 +42,7 @@ def solve(c, items, w=12., solid=(), wmin=3.4, wmax=60., tol=.03):
         if len(m.ST): CN = m.CN[m.ST] if it['verts'] is None else B._vnormals(np.ascontiguousarray(V), m.T, m.vp, m.CN, m.ST); O = np.empty((ni * len(m.ST), 3, 3)); B._turn(np.ascontiguousarray(CN), m.vp[m.T[m.ST, 0]], PM, IM, A, O); nc = B._outline_strokes(X, O, len(V), m.nf, ni, ba, m.T, m.TP, m.ST, m.SE, m.ne, m.PP, pp, pk * 1.05, hide, pcol, dim, iseed, F, cx, cy, lw, c.v, fog, zb, ib, RS, W_, H_, tol * 1.8, wmin, wmax, cap, cc, nc)
         if it.get('case'): top.append((n0, nc, it['case']))
         L = np.tile(np.r_[np.array(M.CARD if it['paper'] is None or it['paper'] is False else it['paper'], float), 1.], (m.nf, 1))
-        if it.get('shade') is not None: L[:, :3] += np.round(np.clip(m.fn @ np.asarray(it['shade'], float), 0, 1) * 2)[:, None] / 2 * np.array((34., 30., 27.)); L[m.pfill[m.PP] <= 0, 3] = 0
+        if it.get('shade') is not None: L[:, :3] += (m.PP == m.names.index('body'))[:, None] * np.round(np.clip(m.fn @ np.asarray(it['shade'], float), 0, 1) * 2)[:, None] / 2 * np.array((34., 30., 27.)); L[m.pfill[m.PP] <= 0, 3] = 0
         if it['paper'] is False: L[:, 3] = 0
         L[:, 3] *= it.get('pa', 1.)
         Y = np.repeat(L[None], ni, 0); Y[..., 3] *= np.clip(pp[:, m.PP] * 3 - .6, 0, 1) * np.clip(dim[:, None], 0, 1); pa[ba:ba + ni * m.nf] = Y.reshape(-1, 4)
@@ -165,7 +165,7 @@ def body(R, S=1., pos=(0, 0, 0), seed=3, look='me', dim=1., p=1., hide=(), cap=N
     if lk.get('shirt'): I += [B.item('cl_dark', verts=V, hide=hide | tops, paper=DARK, col=WHITE, pc=eyes, **kw), B.item('cl_dark', verts=V, hide={n for n in B.model('cl_dark').names if n not in tops}, paper=lk['shirt'], col=DARK, **kw)]
     else: I.append(B.item('cl_dark', verts=V, hide=hide, paper=DARK, col=WHITE, pc=eyes, **kw))
     I.append(B.item('cl_white', verts=verts('cl_white', R['white']), hide=hide, paper=WHITE, col=DARK, **kw)); I.append(B.item('cl_line', verts=verts('cl_line', R['line']), hide=hide, col=DARK, pc={k: WHITE for k in ('strand', 'belt')}, **kw))
-    if lk.get('cap') and cap is not False: Rc, pc = (R['J']['Rh'], R['J']['head'] * S + np.asarray(pos, float)) if cap is None else cap; I.append(B.item('cl_cap', pos=pc, rot=Rc, scale=S, paper=DARK, col=WHITE, dim=dim, p=p, seed=seed + 5))
+    if lk.get('cap') and cap is not False: Rc, pc = (R['J']['Rh'], R['J']['head'] * S + np.asarray(pos, float)) if cap is None else cap; I.append(B.item('cl_cap', pos=pc, rot=Rc, scale=S, paper=WHITE, col=DARK, dim=dim, p=p, seed=seed + 5, w=1.15))
     return I
 ROPE_N = 90
 def rope(pts, w=1.1, case=1.75, seed=60, col=WHITE):
@@ -193,8 +193,8 @@ def has(name): return os.path.exists(f'{M.LF}/sims/cl_{name}.npz')
 def take(name):
     if name not in _T: _T[name] = Take(name)
     return _T[name]
-def scene(c, men, items=(), faces=(), lamps=(), solid=(), w=13., at=None, a=.5, ao=.5, more=(), size=1.2):
+def scene(c, men, items=(), faces=(), lamps=(), solid=(), w=13., at=None, a=.5, ao=.5, more=(), size=1.2, fat=None):
     """everything of one moment in one depth: men = [(what man() returned, his height, look)] , items = ropes and loads, more = extra shadow sticks"""
     st = [q for R, S, lk in men for q in sticks(R['J'], S)] + list(more); I = [i for k, (R, S, lk) in enumerate(men) for i in body(R, S, seed=3 + 40 * k, look=lk)] + list(items); at = at if at is not None else men[0][0]['J']['pel'] * men[0][1]
     if faces: shadow(c, st, faces, lamps, a, size, solid, ao)
-    return ink(c, I, px(c, at, w), solid=list(solid) + [f.solid() for f in faces])
+    w = px(c, at, w); return ink(c, I, w, solid=list(solid) + [f.solid() for f in faces], **(dict(wmax=fat * M.D * c.cf / c._p(at)[1][0]) if fat else {}))      # fat = things close to the lens get at most this much thicker lines

@@ -13,7 +13,7 @@ cut = lambda k: V.R['seg'][k][0] / M.F                                       # r
 def px_(T, P_): return float(W.src(T, np.asarray(P_, float)[None])[0][0, 0])       # where a real point stands in the footage
 def follow(t0, t1, fn, step=.45):
     """frame keys that keep a point of the place in the middle: fn(T) -> world point"""
-    return [(T, float(np.clip(px_(T, fn(T)), 607, 3233))) for T in np.r_[np.arange(t0, t1 - .1, step), t1 - .002]]
+    return [(T, float(np.clip(px_(T, fn(T)), 607, 3233))) for T in np.r_[np.arange(t0 + .001, t1 - .1, step), t1 - .06]]
 bar_ = (G.BL + G.BR) / 2; mix3 = lambda T, *k: np.array(keys(T, *k))
 AIM = [(0, 1560), (cut(1) - .001, 1600), (cut(1), 2130), (2.1, 2400), (2.75, 2500), (3.4, 2560), (3.95, 2680), (cut(2) - .001, 2850)] + \
       follow(cut(2), cut(3), lambda T: (float(np.interp(T, (4.4, 6.6, 9., 10.4), (-5.3, -5.6, -6.0, -6.6))), 28., -4.5)) + \
@@ -28,11 +28,11 @@ def aim(T):
     return next((float(f(min(T, b - .001))) for a, b, f in _A['f'] if a - 1e-6 <= T < b), None)
 _A = {}
 def view(T):
-    x = aim(T)
+    T = V._i(T) / M.F; x = aim(T)                                           # one frame of footage has one framing, also inside the shutter
     if x is None: return _view(T)
     s = V.camera(T)[0]; return np.array([[s, 0, 1080 - x * s], [0, s, 3840 - 2160 * s], [0, 0, 1.]])
 V.view = M.VIEW = view; M.VIEWR = V.viewr
-cam(0, 1.78, d=0); cam(cut(6), 2.2, d=0)
+cam(0, 1.78, d=0); cam(cut(2), 2.25, d=0); cam(6.6, 1.78, d=2.0); cam(cut(6), 2.2, d=0)
 V.CAPY.append((cut(2), cut(3), 640.))
 # ================================================================ the empty rooms
 LAUNDRY = dict(faces=[G.BACK, G.LEFT], lamps=G.TUBE, solid=[G.PIPE.solid()])
@@ -52,8 +52,8 @@ def on_the_walls(c, t):
 def into_place(c, t):
     """the drawn machine comes down over the real one, and is it"""
     a = K.take('C2'); R = a.man(t); Mx = a.get('M', t); land = a.get('land', 0); q = K.washer(Mx); q['pa'] = 1 - ease((t - land - .10) / .34); q['dim'] = 1.; k = 1 - ease((t - land - .30) / .30)
-    K.scene(c, [(R, a.S, 'me')], [K.rope(a.get('rope', t)), K.rope(a.get('tail', t), seed=61)] + ([q] if q['pa'] > .02 else []), w=14, at=R['J']['pel'] * a.S, more=K.boxsticks(Mx) if t < land else (), **LAUNDRY)
-    if t > land + .06 and k > .02: g = K.washer(Mx, paper=False); K.ink(c, [g], w=K.px(c, (-3.3, 20, -4), 14), a=k)
+    K.scene(c, [(R, a.S, 'me')], [K.rope(a.get('rope', t)), K.rope(a.get('tail', t), seed=61)] + ([q] if q['pa'] > .02 else []), w=14, at=R['J']['pel'] * a.S, more=K.boxsticks(Mx) if t < land else (), fat=1.25, **LAUNDRY)
+    if t > land + .06 and k > .02: g = K.washer(Mx, paper=False); K.ink(c, [g], w=K.px(c, R['J']['pel'] * a.S, 14), a=k, wmax=1.25 * M.D * c.cf / c._p(R['J']['pel'] * a.S)[1][0])
 def mug(R, S, k, seed):
     """a mug in his hand (k = 1 left, -1 right)"""
     n = 'l' if k > 0 else 'r'; H = R['J']['H' + n]; p = R['J']['wri_' + n] * S + H @ V3(0, .30, .62) * P.HAND * S - V3(0, 0, .030 * S); return K.B.item('cl_mug', pos=p, scale=S * 1.25, rot=P.rz(0 if k > 0 else math.pi), paper=K.WHITE, col=K.DARK, seed=seed)
@@ -71,10 +71,14 @@ ROOMS = {0: (too_light, 0), 1: (up_the_wall, 1), 2: (treadmill, 2), 3: (on_the_w
 # ================================================================ his face: the machine on one end of the rope, the men on the other
 # The set hangs from his camera, so it swings with every real turn of his hand (climber_spider.camera_way).
 WHO = ('me', 'mate', 'new'); HAIR = dict(me='drop', mate='crew', new='crew')
+NEAR = (at('and he\'s like') - .2, at('But I guess'))                       # the one who says it comes closer (the drawn set does, not his face)
+def closer(c, T):
+    """the set grows by a quarter round the man on the machine and comes down, so that his head stands clear of the phone's top bar"""
+    e = ease((T - NEAR[0]) / .9) * (1 - ease((T - NEAR[1]) / .9)); z = 1 + .24 * e; c.cf = z; c.pp = (200 * e * (-2.35 + 2.63 * z), -200 * e * (4.2 - 5.9 * z)); return z
 def balance(c, T):
-    k = K.take('BAL'); t = T - k.d['t0']; S = k.S; I = []; n = 2 if k.get('men', t) < 2.5 else 3
+    closer(c, T); k = K.take('BAL'); t = T - k.d['t0']; S = k.S; I = []; n = 2 if k.get('men', t) < 2.5 else 3
     for j in range(n): R = P.man(cut=HAIR[WHO[j]], **k.pose(t, f'm{j}_')); I += K.body(R, S, seed=3 + 40 * j, look=WHO[j], cap=(k.get('capR', t, True), k.get('capP', t)) if j == 2 else None)
-    K.ink(c, I + [K.washer(k.get('M', t)), K.rope(k.get('ropeM', t)), K.rope(k.get('ropeH', t), seed=61)], w=12.5)
+    K.ink(c, I + [K.washer(k.get('M', t)), K.rope(k.get('ropeM', t)), K.rope(k.get('ropeH', t), seed=61)], w=K.px(c, 14., 13))
 PULL = at('what we\'re doing') - .15; SAY = cut(10)
 @shot(PULL, cut(8), dim=.5)
 def lunacy(c, t): c.T < cut(8) and balance(c, c.T)

@@ -85,7 +85,7 @@ def lock(swing=0., lift=0.):
     C = curve([(.006, -.070, .080), (.002 + .002 * swing, -.090, .072 + .002 * lift), (-.010 + .009 * swing, -.0985 - .003 * lift, .056 + .006 * lift), (-.021 + .018 * swing, -.0985 - .009 * lift, .037 + .016 * lift), (-.028 + .028 * swing, -.0940 - .014 * lift, .017 + .028 * lift)], 12); return tube(C, tip(12, .015, .006, 0, .35), 10, up=(1, 0, 0), flat=.6)
 def crew(n=10, m=30):
     """short hair, for the second man"""
-    a = np.arange(m) * 2 * pi / m - pi / 2; f = np.abs(((a + pi / 2 + pi) % (2 * pi)) - pi); lo = np.interp(f, (0., .7, 1.0, 1.3, 1.6, 2.2, pi), (.044, .042, .020, -.004, -.010, -.036, -.046)); u = np.linspace(0, 1, n)[:, None]; th = u * np.arccos(np.clip(lo / .090, -1, 1))[None]; q = np.sin(th); return np.stack([np.sin(a + pi / 2)[None] * q * .0725, -np.cos(a + pi / 2)[None] * q * .083 + .006, np.cos(th) * .090 + .002], -1).reshape(-1, 3)
+    a = np.arange(m) * 2 * pi / m - pi / 2; f = np.abs(((a + pi / 2 + pi) % (2 * pi)) - pi); lo = np.interp(f, (0., .7, 1.0, 1.3, 1.6, 2.2, pi), (.044, .042, .020, -.004, -.010, -.036, -.046)); u = np.linspace(0, 1, n)[:, None]; th = u * np.arccos(np.clip(lo / .096, -1, 1))[None]; q = np.sin(th); return np.stack([np.sin(a + pi / 2)[None] * q * .0785, -np.cos(a + pi / 2)[None] * q * .092 + .007, np.cos(th) * .096 + .003], -1).reshape(-1, 3)
 SHOE = 1.12
 def shoe():
     """ankle at 0, toes along -y, sole at z = -ANK. Rings from the heel to the toe"""
