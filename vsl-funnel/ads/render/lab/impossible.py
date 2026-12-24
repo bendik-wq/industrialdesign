@@ -60,7 +60,7 @@ class Door:
         f = math.radians(yaw); B = s.solid(f if lock else 0.); off = 0. if lock else abs(yaw); to = s.place(x, z, u, roll); V = {n: {j: to(s.px(P, f)) for j, P in b.items()} for n, b in B.items() if n in 'LRTG'}; L, R, T, G = V['L'], V['R'], V['T'], V['G']; crack = ease(off / 3.5); td = ease((off - math.degrees(s.th) + 17) / 14) if tidy is None else tidy; e_ = 1.2 * min(1., u); k = u * M.Z
         half = lambda a, b: a + (b - a) * .5; tn = lambda a: tone[a]; e_ = 1.2 * min(1., u)
         c.fill([R['l0'], R['m0'], R['m1'], R['l1']], tn('c')); c.fill([R['m0'], R['r0'], R['r1'], R['m1']], tn('b'))
-        c.fill([T['t0'], T['t1'], T['m1'], T['m0']], tn('a')); c.fill([T['m0'], T['m1'], T['b1'], T['b0']], tn('b'))
+        bl = T['b1'] + (T['b0'] - T['b1']) * meet(T['b1'], T['b0'], L['o0'], L['o1']); c.fill([T['t0'], T['t1'], T['m1'], T['m0']], tn('a')); c.fill([T['m0'], T['m1'], T['b1'], bl], tn('b'))
         c.fill([L['m0'], L['i0'], L['i1'], L['m1']], tn('a')); c.fill([L['o0'], L['m0'], L['m1'], L['o1']], tn('c'))
         # square in front of the door the lintel lies on both posts, as a lintel should: its end slides over the left one
         mb0 = lambda p, q: p + (q - p) * meet(p, q, L['i0'], L['i1']); q0, q1 = mb0(T['m0'], T['m1']), mb0(T['b0'], T['b1']); lb = T['m0']; li = lb + (T['b1'] - T['m1']) * (-1, 1)
@@ -86,9 +86,9 @@ class Door:
             line(L['i0'], L['m0'], [hR, hG], 15)
             if sill: sill = mix(WH, sill, ease((off / math.degrees(s.th) - .45) / .5)); line(G['b'], G['c'], [hR], 16, cc=sill); line(G['a'], G['d'], [hR], 17, cc=sill); line(G['a'], G['b'], [hR], 18, cc=sill)
         return V
-    def hole(s, yaw, x, z, u, roll=0.):
-        """the opening behind the beams, canvas px"""
-        f = math.radians(yaw); B = s.solid(0.); L, R = B['L'], B['R']; mid = lambda a, b: (a + b) / 2; return s.place(x, z, u, roll)(s.px(np.stack([mid(L['m1'], L['o1']), mid(R['m1'], R['l1']), mid(R['m0'], R['l0']), mid(L['m0'], L['o0'])]), f))
+    def hole(s, yaw, x, z, u, roll=0., wide=0.):
+        """the opening behind the beams, canvas px. wide=1: up to the outer edges of the posts"""
+        f = math.radians(yaw); B = s.solid(0.); L, R = B['L'], B['R']; mid = lambda a, b: a + (b - a) * (.5 + .4 * wide); return s.place(x, z, u, roll)(s.px(np.stack([mid(L['m1'], L['o1']), mid(R['l1'], R['m1']), mid(R['l0'], R['m0']), mid(L['m0'], L['o0'])]), f))
     def quad(s, name, a, b, yaw, x, z, u, lock=False, roll=0., lo=.16, hi=.84):
         """four corners (tl tr br bl, canvas px) of a strip of writing. name: sign = the lintel's front (a, b = from .. to in beam widths as the first place sees it, 0 = middle); left, right = the sides that only the first place sees (a, b = heights along the post, 0 = foot, n = lintel)"""
         f = math.radians(yaw); B = s.solid(f if lock else 0.); to = s.place(x, z, u, roll)
