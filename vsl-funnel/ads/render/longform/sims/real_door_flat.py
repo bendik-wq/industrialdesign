@@ -34,6 +34,11 @@ def shift(A, B, ok):
         st = np.linalg.solve(H + 1e-3 * np.eye(2), g); d -= st
         if np.abs(st).max() < .01: break
     return d if np.abs(d).max() < 14 else None
+def heal(t, cnt, k):
+    """where a filled hole begins there must be no seam: a band along its edge gets the calm tone of its surroundings"""
+    h = np.uint8(cnt == 0)
+    if not h.any(): return t
+    n = int(.36 * k) | 1; band = cv2.dilate(h, np.ones((n, n), np.uint8)) & (1 - cv2.erode(h, np.ones((n, n), np.uint8))); s = t.astype(np.float32); w = np.float32(1 - band); f = lambda a: cv2.GaussianBlur(a, (0, 0), .4 * k); c = f(s * w[..., None]) / np.maximum(f(w), 1e-3)[..., None]; g = cv2.GaussianBlur(np.float32(band), (0, 0), .08 * k)[..., None]; return (s * (1 - g) + c * g).clip(0, 255).astype(np.uint8)
 def run(name):
     p = dict(WALLS[name], name=name); o, x, up, n = plane(p); k = float(p['k']); U, V = grid(p, k); X = o + U[..., None] * x + V[..., None] * up; X = X.reshape(-1, 3); L = []; gr = lambda a: cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), (0, 0), 1.6).astype(np.float32); R0 = None
     for f in [p['ref']] + [f for f in p['use'] if f != p['ref']]:
@@ -61,7 +66,7 @@ def run(name):
     if 'mirror' in p:                                                       # the place is built symmetric: what was hidden is taken from the other side
         c = p['mirror']; mx = np.float32((2 * c - U - p['box'][0]) * k - .5); my = np.float32((p['box'][3] - V) * k - .5); few = cnt < p.get('few', 1); r = cv2.remap(out, mx, my, cv2.INTER_LINEAR); rk = cv2.remap(np.float32(ok & ~few), mx, my, cv2.INTER_LINEAR) > .98; g = cv2.GaussianBlur(np.float32(few & rk), (0, 0), 6)[..., None]; g = np.where((few & rk)[..., None], 1., g); out = np.where((rk[..., None]), out * (1 - g) + r * g, out); ok = ok | rk
     if (~ok).any(): sm = cv2.resize(out, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA).clip(0, 255).astype(np.uint8); hole = cv2.dilate(np.uint8(cv2.resize(np.float32(~ok), sm.shape[1::-1], interpolation=cv2.INTER_AREA) > .01), np.ones((5, 5), np.uint8)); fl = cv2.resize(cv2.inpaint(sm, hole, 5, cv2.INPAINT_TELEA), out.shape[1::-1], interpolation=cv2.INTER_CUBIC).astype(np.float32); g = cv2.GaussianBlur(cv2.dilate(np.float32(~ok), np.ones((9, 9))), (0, 0), 4)[..., None]; out = out * (1 - g) + fl * g
-    tex = out.clip(0, 255).astype(np.uint8); a, b = p['range']; nd = np.full((b - a, 2), np.nan); z = max(1., k * max(p['box'][2] - p['box'][0], p['box'][3] - p['box'][1]) / 420); U2, V2 = grid(p, k / z); X2 = (o + U2[..., None] * x + V2[..., None] * up).reshape(-1, 3); T2 = gr(cv2.resize(tex, U2.shape[::-1], interpolation=cv2.INTER_AREA))
+    tex = heal(out.clip(0, 255).astype(np.uint8), cnt, k); a, b = p['range']; nd = np.full((b - a, 2), np.nan); z = max(1., k * max(p['box'][2] - p['box'][0], p['box'][3] - p['box'][1]) / 420); U2, V2 = grid(p, k / z); X2 = (o + U2[..., None] * x + V2[..., None] * up).reshape(-1, 3); T2 = gr(cv2.resize(tex, U2.shape[::-1], interpolation=cv2.INTER_AREA))
     for f, im, m in pv.frames(a / F, b - a):
         A, k_ = look(im, fat(m, 13), f, X2, U2.shape); s = shift(T2, gr(A), k_ & (np.arange(k_.shape[0])[:, None] > 3))
         if s is None: continue

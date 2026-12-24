@@ -150,7 +150,7 @@ def bigger(w, du=9.84, u0=-1.3, dv=10.5, v0=24.5):
 def cleaned(w, sharp=None, cell=4.92, c0=8.55, mid=6.18):
     """the front without the tree: one window column and one bare strip were seen clearly, and the house is symmetric, so the others are the same column and the same strip again"""
     t, k = w.tex.t[0].copy(), w.tex.k; X = lambda u: int(round((u - w.tex.u0) * k)); Y = lambda v: int(round((w.tex.v1 - v) * k))
-    if sharp is not None: s, ks = sharp.tex.t[0], sharp.tex.k; h, wd = t.shape[:2]; xx, yy = np.meshgrid(np.arange(wd), np.arange(h)); u, v = w.tex.u0 + (xx + .5) / k, w.tex.v1 - (yy + .5) / k; q = cv2.remap(s, np.float32((u - .05 - sharp.tex.u0) * ks - .5), np.float32((sharp.tex.v1 - v) * ks - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((u - 8.4) / .3, 0, 1) * np.clip((13.6 - v) / .8, 0, 1) * np.clip((21. - u) / .2, 0, 1) * np.clip((v + .1) / .4, 0, 1); m = np.float32(m)[..., None]; ok = m[..., 0] > .99; g = np.median(t[ok], 0) / np.median(q[ok], 0); t = (t * (1 - m) + q * g * m).clip(0, 255).astype(np.uint8)
+    if sharp is not None: s, ks = sharp.tex.t[0], sharp.tex.k; h, wd = t.shape[:2]; xx, yy = np.meshgrid(np.arange(wd), np.arange(h)); u, v = w.tex.u0 + (xx + .5) / k, w.tex.v1 - (yy + .5) / k; q = cv2.remap(s, np.float32((u - .05 - sharp.tex.u0) * ks - .5), np.float32((sharp.tex.v1 - v) * ks - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((u - 8.4) / .3, 0, 1) * np.clip((13.6 - v) / .8, 0, 1) * np.clip((13.35 - u) / .3, 0, 1) * np.clip((v + .1) / .4, 0, 1); m = np.float32(m)[..., None]; ok = m[..., 0] > .99; g = np.median(t[ok], 0) / np.median(q[ok], 0); t = (t * (1 - m) + q * g * m).clip(0, 255).astype(np.uint8)
     a, n = X(c0), int(round(cell * k)); src = t[:, a:a + n].copy()
     for i in (1, 2): t[:, a - i * n:a - (i - 1) * n] = src
     e = a - 2 * n; m = int(round(2 * (mid - w.tex.u0) * k)); cols = np.clip(m - np.arange(e), 0, t.shape[1] - 1); t[:, :e] = t[:, cols]; q = RD.Wall.__new__(RD.Wall); q.__dict__.update(w.__dict__); q.tex = RD.Tex(t, w.tex.u0, w.tex.v1, k); return q
@@ -381,16 +381,16 @@ def roof9(T, f=None):
     """the top of that wall, from two points of its edge"""
     f = fr(T) if f is None else f; q = [W.src(0, (lambda e, d: e + d / np.linalg.norm(d) * 30)(*W.ray(0, p, 1380)), f)[0][0] for p in ((1560, 0), (3120, 262))]; a, b = q; k = (b[1] - a[1]) / (b[0] - a[0]); return [(-9000., a[1] + (-9000 - a[0]) * k), tuple(b), (b[0], 2160.), (-9000., 2160.)]
 G.street(2, notsky=lambda T: [roof9(T)], solids=lambda T: [roof9(T)], tones=lambda T: [(roof9(T), (236, 228, 218), .97, .5)], fade=300.)
-def saw(c, L, p, w=6.5):
+def saw(c, L, p, w=8.5):
     """a thin cut in the plaster: a dark line with a lit edge"""
-    if p > 0: q = c.px(np.concatenate([PW.at(*np.linspace(a, b, 24).T) for a, b in zip(L, L[1:])])); c.pen(q, (104, 100, 96), w, p, 3, wob=.2); c.pen(q + (w * .55, w * .3), (246, 244, 240), w * .45, p, 3, wob=.2)
+    if p > 0: q = c.px(np.concatenate([PW.at(*np.linspace(a, b, 24).T) for a, b in zip(L, L[1:])])); c.pen(q, (62, 58, 55), w, p, 3, wob=.2); c.pen(q + (w * .7, w * .35), (250, 248, 246), w * .5, p, 3, wob=.2)
 @act(WIDE9, END + 1)
 def cut_line(c, T):
     if PW is None: return
-    u = max(0., T - (LAST + .02)) / max(.1, END - LAST - .02); th = math.radians(20.) * into(u, 1.7)
+    t0 = LAST - .74; u = max(0., T - t0) / (END - t0); th = math.radians(35.) * into(u, 1.75)
     with PW.on(c):
         if th > .004:
-            D_ = RD.Door(PW, WG, 'l', d=1.6, soft=1.)
-            with D_.inside(c): D_.room(c)
-            D_.rim(c); at_ = D_.leaf(c, th); q = c.px(at_(*np.array(WS + WS[:1]).T)); c.pen(q, (104, 100, 96), 5, 1., 4, wob=.2)
-        else: saw(c, [WG[0], WG[3], WG[2], WG[1]], ease((T - (LARG - .1)) / 1.75)); saw(c, WS + WS[:1], ease((T - (SMAL - .05)) / .75), 5.)
+            D_ = RD.Door(PW, WG, 'r', d=1.6, soft=1.)
+            with D_.inside(c): D_.room(c); hall(c, PW, G0, G1, GB, 10.6, deep=(5., 10., 16., 24., 34.), wd=8)
+            D_.rim(c); at_ = D_.leaf(c, th); q = c.px(at_(*np.array(WS + WS[:1]).T)); c.pen(q, (62, 58, 55), 6.5, 1., 4, wob=.2)
+        else: saw(c, [WG[0], WG[3], WG[2], WG[1]], ease((T - (LARG - .1)) / 1.75)); saw(c, WS + WS[:1], ease((T - (SMAL - .05)) / .75), 6.5)
