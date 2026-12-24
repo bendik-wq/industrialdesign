@@ -36,13 +36,15 @@ def sound(a=0, b=None):
     z = (z / np.sqrt(np.maximum(e, .05)))[k // 2:k // 2 + j - i]; f = int(.012 * sr); m = np.ones((j - i, 1), np.float32); m[:f, 0] = np.linspace(0, 1, f); m[-f:, 0] = np.linspace(1, 0, f); q[i:j] = (z * m + q[i:j] * (1 - m) * 0 + .5).clip(-32768, 32767).astype(np.int16); b = V.R['n'] if b is None else b; return q[round(a * 1001 / 24000 * sr):round(b * 1001 / 24000 * sr)], sr
 V.sound = sound
 # ---------------------------------------------------------------- the source is a finished edit: two titles are burned into it
-# A dark glass plate (corner radius 34, rim 3 px) that slid up by whole pixels while it faded in. Its shape is known to the pixel, so every pixel is an equation: seen = picture x (1 - a) + a x glass.
+# A dark glass plate (corner radius 34, rim 3 px, a wide soft shadow) that slid up by whole pixels while it faded in. Its shape is known to the pixel, so every pixel is an equation: seen = picture x keep + add.
 # It is solved before anything else sees the frame, the cut-out included: his cheek behind the glass is his real cheek, nothing is painted there. Only what lies under the letters is filled, from what is right next to it
 import matte as SRC; from PIL import Image as _I, ImageDraw as _D
-PLATE = [(1470, 1514, 923), (1538, 1650, 1247)]; GLASS, RIM, AG, AR = np.float32((17.62, 14.31, 13.18)), np.float32((203.9, 199.8, 199.3)), .8127, .2297          # source frames, width; it stands at 150, 1630 and is 341 high. Colours and strengths measured along its edges over 99 frames
+PLATE = [(1470, 1514, 923), (1538, 1650, 1247)]                             # source frames, width; it stands at 150, 1630 and is 341 high
+GLASS, RIM, SHADE = (.222, np.float32((13.9, 11.7, 10.75))), (.8187, np.float32((47.1, 46.2, 46.0))), (.619, 37.7, 17)      # keep, add; shadow: strength, softness, how much lower. Measured over 99 frames, and against the frames just before it came
+LATE = {1480: (17, 0), 1481: (17, 0), 1482: (13, 0), 1483: (6, 24), 1484: (6, 24), 1547: (17, 0), 1548: (13, 0), 1549: (9, 0), 1550: (6, 24)}          # frames in which a line of letters is only fading in: how many rows lower the small and the big line still stand
 _ti = {}; _raw = SRC.reader; full = lambda r: np.frombuffer(r.stdout.read(SRC.W * SRC.H * 3), np.uint8).reshape(SRC.H, SRC.W, 3)
-def plate(j, dy, q, pad=24):
-    """at this picture size: where the plate is, its rim, its glass"""
+def plate(j, dy, q, pad=24, far=116):
+    """at this picture size: where the plate is, its rim, its glass, its shadow"""
     if (j, dy, q) not in _ti:
         w, h = PLATE[j][2], 341; M_ = []
         for o in ({'outline': 255, 'width': 3}, {'fill': 255}): i = _I.new('L', (w + 2 * pad, h + 2 * pad)); _D.Draw(i).rounded_rectangle([pad, pad, pad + w - 1, pad + h - 1], radius=34, **o); M_.append(np.array(i) > 0)
@@ -50,7 +52,8 @@ def plate(j, dy, q, pad=24):
         rim, inn = M_[0], M_[1] & ~M_[0]; R1, G1 = r(rim), r(inn); all_ = np.float32(R1 + G1 > .5); K = lambda v: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(1, round(v * q)) + 1,) * 2); ero = lambda v: cv2.erode(np.float32(G1 > .98), K(v)); dil = lambda v: cv2.dilate(all_, K(v))
         # how far a pixel can be trusted near the rim: the video codec smeared it over a few rows, and inside the glass that is multiplied by five
         sure = 1 - .6 * (dil(2) - all_) - .75 * (R1 > .02) - .99 * np.maximum(0, np.float32(G1 > .02) - ero(4)) - .8 * np.maximum(0, ero(4) - ero(8)); edge = cv2.GaussianBlur(np.float32((dil(3) - ero(9)) > 0), (0, 0), max(.4, 1.6 * q)).clip(0, 1)
-        _ti[j, dy, q] = (k, R1[..., None], G1[..., None], sure.clip(.01, 1)[..., None], edge[..., None], ero(6), np.maximum(0, ero(8) - ero(18)), dil(12) - dil(3))
+        X0, Y0 = round((150 - far) * q), round((1630 + dy - far) * q); X1, Y1 = round((150 + w + far) * q), round((1971 + dy + far) * q); P_ = np.vectorize(lambda v: .5 * (1 + math.erf(v / math.sqrt(2)))); A_, sg, oy = SHADE; bx, by = (P_((c / q - a) / sg) - P_((c / q - b) / sg) for c, a, b in ((np.arange(X0, X1) + .5, 150, 150 + w), (np.arange(Y0, Y1) + .5, 1630 + dy + oy, 1971 + dy + oy))); sh = np.float32(A_ * by[:, None] * bx[None])[..., None]
+        _ti[j, dy, q] = (k, R1[..., None], G1[..., None], sure.clip(.01, 1)[..., None], edge[..., None], ero(6), np.maximum(0, ero(8) - ero(18)), dil(12) - dil(3), np.exp(-cv2.distanceTransform(np.uint8(G1 > .02), cv2.DIST_L2, 5) / (34 * q))[..., None], (X0, Y0, X1, Y1), sh)
     return _ti[j, dy, q]
 def knit(v, k, n=7):
     """fill the holes (k = 0) from their surroundings, near ones first"""
@@ -64,14 +67,22 @@ def patch(im, f):
         if not a <= f < b: continue
         if 'z' not in _ti: p = V.LF + '/sims/ci_titles.npz'; _ti['z'] = dict(np.load(p)) if os.path.exists(p) else {}
         if f's{j}' not in _ti['z'] or (s := float(_ti['z'][f's{j}'][f - a])) <= 0: continue
-        q = im.shape[1] / 3840; (X0, Y0, X1, Y1), R_, G, sure, edge, solid, ins, out = plate(j, int(_ti['z'][f'y{j}'][f - a]), q); r = im[Y0:Y1, X0:X1].astype(np.float32); al = G * AG * s + R_ * AR * s; o = (r - G * AG * s * GLASS - R_ * AR * s * RIM) / (1 - al); sg = lambda v: max(.4, v * q)
-        # the letters: brighter than anything can be behind this glass
-        k = np.uint8((r.max(2) > (1 - AG * s) * 255 + AG * s * 18 + 5) * solid); k = cv2.dilate(k, np.ones((2 * max(1, round(6 * q)) + 1,) * 2, np.uint8)).astype(np.float32); free = (1 - k)[..., None]
-        # what is left of a step between inside and outside is spread over the whole plate; the rim itself is knitted together from both sides
-        z = max(1, round(8 * q)); sz = (max(4, r.shape[1] // z), max(4, r.shape[0] // z)); mean = lambda m: (cv2.resize(o * m[..., None], sz, interpolation=cv2.INTER_AREA), cv2.resize(m, sz, interpolation=cv2.INTER_AREA)); B = lambda v, g: cv2.GaussianBlur(v, (0, 0), g); I, O = (tuple(B(v, 2.5) for v in mean(m)) for m in (ins * free[..., 0], out)); w = np.minimum(I[1], O[1]); d = (O[0] / np.maximum(O[1], 1e-4)[..., None] - I[0] / np.maximum(I[1], 1e-4)[..., None]).clip(-14, 14) * w[..., None]
-        o = o + cv2.resize(sum(B(d, g) * v for g, v in ((5, 1.), (22, .08))) / np.maximum(sum(B(w, g) * v for g, v in ((5, 1.), (22, .08))), 1e-5)[..., None], (r.shape[1], r.shape[0]), interpolation=cv2.INTER_LINEAR) * G
-        nb = lambda v, w, g: B(v * w, g) / np.maximum(B(w[..., 0], g), 1e-3)[..., None]; o = o + (nb(o, free, sg(2.2)) - o) * G * free          # (the glass was frosted: nothing sharp to lose, and the five-step grain of the division goes)
-        o = knit(o, free); o = o + (nb(o, sure, sg(3.4)) - o) * edge; im = im.copy(); im[Y0:Y1, X0:X1] = (o + .5).clip(0, 255).astype(np.uint8)
+        q = im.shape[1] / 3840; (X0, Y0, X1, Y1), R_, G, sure, edge, solid, ins, out, near, (x0, y0, x1, y1), sh = plate(j, int(_ti['z'][f'y{j}'][f - a]), q); sg = lambda v: max(.4, v * q); B = lambda v, g: cv2.GaussianBlur(v, (0, 0), g); nb = lambda v, w, g: B(v * w, g) / np.maximum(B(w[..., 0], g), 1e-3)[..., None]
+        raw_ = im[y0:y1, x0:x1].astype(np.float32); un = raw_ / (1 - s * sh); i_ = (slice(Y0 - y0, Y1 - y0), slice(X0 - x0, X1 - x0)); r = raw_[i_]; S_ = 1 - sh[i_]; add = s * (G * GLASS[1] + R_ * RIM[1]); keep = 1 - s + s * S_ * (1 - G - R_ + G * GLASS[0] + R_ * RIM[0]); o = (r - add) / keep
+        # the letters: brighter than anything can be behind this glass. While they are only fading in: their known shape, where it stands in that frame
+        k = np.uint8((((r - s * GLASS[1]).max(2) > (1 - s + s * .19) * 255 + 6)) * solid); k = cv2.dilate(k, np.ones((2 * max(1, round(6 * q)) + 1,) * 2, np.uint8))
+        if f in LATE and f'l{j}' in _ti['z']:
+            L_ = _ti['z'][f'l{j}']; u = np.zeros_like(L_); dy = int(_ti['z'][f'y{j}'][f - a])
+            for d, (r0, r1) in zip(LATE[f], ((0, 149), (149, len(L_)))):
+                if d: d -= dy; h = min(r1 + d, len(L_)) - r0 - d; u[r0 + d:r0 + d + h] = np.maximum(u[r0 + d:r0 + d + h], L_[r0:r0 + h])
+            k = np.maximum(k, np.uint8(cv2.resize(cv2.dilate(u, np.ones((9, 9), np.uint8)), (r.shape[1], r.shape[0]), interpolation=cv2.INTER_AREA) > 40) * np.uint8(solid > 0))
+        free = (1 - k.astype(np.float32))[..., None]
+        # what is left of a step between inside and outside goes near the rim (the glass was frosted, so there the outside had bled in); the rim itself is knitted together from both sides
+        z = max(1, round(8 * q)); sz = (max(4, r.shape[1] // z), max(4, r.shape[0] // z)); mean = lambda m: (cv2.resize(o * m[..., None], sz, interpolation=cv2.INTER_AREA), cv2.resize(m, sz, interpolation=cv2.INTER_AREA)); I, O = (tuple(B(v, 1.6) for v in mean(m)) for m in (ins * free[..., 0], out)); w = np.minimum(I[1], O[1]); d = O[0] / np.maximum(O[1], 1e-4)[..., None] - I[0] / np.maximum(I[1], 1e-4)[..., None]
+        loc = B(d.clip(-60, 60) * w[..., None], 2.) / np.maximum(B(w, 2.), 1e-3)[..., None]; o = o + cv2.resize(loc, (r.shape[1], r.shape[0]), interpolation=cv2.INTER_LINEAR) * near * G
+        # nothing sharp to lose behind frosted glass, and the grain of the division goes. In the dark parts the codec kept hardly any colour: what it did keep is noise times ten, so only strong colour counts there
+        Y_ = (o @ np.float32((.114, .587, .299)))[..., None]; C_ = nb(o - Y_, free, sg(9)); Y_ = (B(Y_ * free, sg(3.2)) / np.maximum(B(free[..., 0], sg(3.2)), 1e-3))[..., None]; tau = 1.6 / keep * np.clip((95 - Y_) / 45, 0, 1); C_ = C_ * np.maximum(0, 1 - tau / np.maximum(np.abs(C_).max(2, keepdims=True), 1e-3)); o = o + (Y_ + C_ - o) * G * free
+        o = knit(o, free); un[i_] = o + (nb(o, sure, sg(3.4)) - o) * edge; im = im.copy(); im[y0:y1, x0:x1] = (un + .5).clip(0, 255).astype(np.uint8)
     return im
 class reader:
     """the source without the titles, for the cut-out and the final picture"""
@@ -82,26 +93,26 @@ SRC.reader = reader
 def fit_titles():
     """once: where the plate stands and how far it has faded in, in every single frame -> $LF/sims/ci_titles.npz"""
     o = {}
-    for j, (a, b, _) in enumerate(PLATE):
+    for j, (a, b, w) in enumerate(PLATE):
         rd = _raw(a, b - a); S, Y = np.zeros(b - a), np.zeros(b - a, int)
         for i in range(b - a):
-            q = full(rd); g = q[1600:1700, 200:1000].astype(np.float32).mean(2); d = np.abs(np.diff(g, axis=0)).mean(1); k = int(np.argmax(d[:-3] + d[3:])); num = den = 0.
+            q = full(rd); g = q[1600:1700, 200:1000].astype(np.float32).mean(2); d = np.abs(np.diff(g, axis=0)).mean(1); k = int(np.argmax(d[:-3] + d[3:]))
             if d[k] + d[k + 3] < 12: continue
-            Y[i] = k - 29; r = q[1630 + Y[i]:1971 + Y[i]].astype(np.float32); u = q[1600 + Y[i]:1630 + Y[i]].astype(np.float32); v = q[1971 + Y[i]:2001 + Y[i]].astype(np.float32)
-            for x in range(200, 150 + PLATE[j][2] - 74, 24):
-                m = lambda p, y0, y1: p[y0:y1, x:x + 24].mean((0, 1))
-                for I_, O_, B_ in ((m(r, 6, 14), m(u, 20, 27), m(r, 0, 3)), (m(r, -14, -6), m(v, 3, 10), m(r, -3, None))):
-                    for y, c, al in ((I_, GLASS, AG), (B_, RIM, AR)): e = al * (c - O_); w = float(np.abs(y - O_ - e).max() < 60); num += w * float(((y - O_) * e).sum()); den += w * float((e * e).sum())
-            S[i] = num / den
-        rd.wait(); on = np.nonzero(S)[0]; S[on[Y[on] == 0]] = 1.; o[f's{j}'], o[f'y{j}'] = S.clip(0, 1), Y; print('title', j, [(a + int(i), int(Y[i]), round(float(S[i]), 3)) for i in on[:14]])
+            Y[i] = k - 29; (x0, y0, x1, y1), sh = plate(j, int(Y[i]), 1.)[-2:]; r = q[y0:y1, x0:x1].astype(np.float32); t, n = 1630 + Y[i] - y0, 1971 + Y[i] - y0; m = lambda p, u, v: np.array([p[u:v, x:x + 24].mean((0, 1)) for x in range(170, w, 24)]); P_ = [[(m(r, *z), m(1 - sh, *z)) for z in Z] for Z in (((t + 6, t + 14), (t - 10, t - 3), (t, t + 3)), ((n - 14, n - 6), (n + 3, n + 10), (n - 3, n)))]
+            def off(s_): return np.median(np.concatenate([np.abs(y - (O_ / (1 - s_ + s_ * So) * (1 - s_ + s_ * kp * Sy) + s_ * c)).ravel() for (I_, Si), (O_, So), (B_, Sb) in P_ for y, Sy, (kp, c) in ((I_, Si, GLASS), (B_, Sb, RIM))]))
+            z = np.linspace(.02, 1, 197); S[i] = z[int(np.argmin([off(v) for v in z]))]
+            if i == (1496, 1562)[j] - a: o[f'l{j}'] = cv2.copyMakeBorder(cv2.dilate(np.uint8(q[1640:1961, 160:140 + w].max(2) > 70) * 255, np.ones((5, 5), np.uint8)), 34, 34, 34, 34, cv2.BORDER_CONSTANT)
+        rd.wait(); on = np.nonzero(S)[0]; print('title', j, [(a + int(i), int(Y[i]), round(float(S[i]), 3)) for i in on[:16]]); S[on[Y[on] == 0]] = 1.; o[f's{j}'], o[f'y{j}'] = S.clip(0, 1), Y
     np.savez_compressed(V.LF + '/sims/ci_titles.npz', **o)
 def corner(bg, ctx):
-    """the lower left of the room falls into the dark while a title is there (the room only, never him)"""
-    T = ctx['T']; e = ease((T - DARK[0]) / .5) * (T < DARK[1])
-    if e <= 0: return bg
-    h, w = bg.shape[:2]; k = (h, w)
-    if k not in _ti: x, y = np.meshgrid(np.linspace(0, 1, w, dtype=np.float32), np.linspace(0, 1, h, dtype=np.float32)); _ti[k] = (1 - .90 * np.clip((y - .80) / .09, 0, 1) ** 1.2 * np.clip((.72 - x) / .30, 0, 1))[..., None]
-    return (bg * (1 - e + e * _ti[k])).astype(np.uint8)
+    """room only, never him: the lower left falls into the dark while a title is there, and in the last garage shot so does the ceiling right above his head while his hair leaves the top of the source picture (black hair into black, no line)"""
+    T = ctx['T']; e = ease((T - DARK[0]) / .5) * (T < DARK[1]); h, w = bg.shape[:2]
+    if 'cut' not in _ti: n = np.arange(V.R['n']); g = np.hanning(21); _ti['cut'] = np.convolve(np.clip((34 - V.R['top']) / 16, 0, 1) * (n / F >= tTeam) * (n / F < tOwn), g / g.sum(), 'same')
+    u = float(_ti['cut'][V._i(T)]) if tTeam <= T < tOwn else 0.
+    if e <= 0 and u < .01: return bg
+    x, y = np.linspace(0, 2160, w, dtype=np.float32)[None], np.linspace(0, 3840, h, dtype=np.float32)[:, None]; k = 1 - e * .90 * np.clip((y - 3072) / 346, 0, 1) ** 1.2 * np.clip((1555 - x) / 648, 0, 1)
+    if u >= .01: H_ = M.head(T); S_ = lambda v: (v := np.clip(v, 0, 1)) * v * (3 - 2 * v); k = k * (1 - .90 * u * S_((x - H_['left'] + 760) / 980) * (1 - S_((y - 1930) / 760)))          # one wide soft fall of light from the upper right, never a patch
+    return (bg * k[..., None]).astype(np.uint8)
 M.HOOKS['room'].append(corner)
 _frame = V.frame
 def frame(im, m, T, K): return _frame(im if im.shape[1] == SRC.W else patch(im, V.srcf(T)), m, T, K)
