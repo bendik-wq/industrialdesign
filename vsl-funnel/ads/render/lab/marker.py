@@ -128,7 +128,7 @@ class Board:
     B.put(c, name or Stroke, path=None, **k)   path in board pixels; None = where he drew it
     B.fill(c, poly)               the bare board inside a shape: what is behind it is hidden (paper)"""
     def __init__(s, ink):
-        s.ink = dict(ink); s.P = np.load(LF + '/room/board.npz')['P']; s.mine, s.other = [], []; s._m = {}; s.bare = None; import motion as M; s.M = M; M.HOOKS['room'].append(s.room); s.day = lambda T: 1 - M.lit(T)
+        s.ink = dict(ink); s.P = np.load(LF + '/room/board.npz')['P']; s.mine, s.other = [], []; s._m = {}; s._t = {}; s.bare = s.sky = None; import motion as M; s.M = M; M.HOOKS['room'].append(s.room); s.day = lambda T: 1 - M.lit(T)
     def own(s, names, t0, t1=1e9): s.mine += [(n, t0, t1) for n in (names.split() if isinstance(names, str) else names)]
     def foreign(s, mask, f0, f1): s.other.append((mask, f0, f1))
     # -- places
@@ -149,6 +149,15 @@ class Board:
             if x1 <= x0 or y1 <= y0: return
             m = np.zeros((y1 - y0, x1 - x0), np.uint8); cv2.fillPoly(m, [np.round((q - (x0, y0)) * 16).astype(np.int32)], int(255 * a), cv2.LINE_AA, 4); r = im[y0:y1, x0:x1]; b = np.zeros_like(r) if bare is None else bare[y0:y1, x0:x1]; m = m[..., None].astype(np.uint16); r[:] = ((r * (255 - m) + b * m + 127) // 255).astype(np.uint8)
         c._do(f)
+    def thing(s, c, name, x, y, ang=0., k=1., dim=1., shade=1.):
+        """a real thing cut out of the footage ($LF/room/NAME.npz: rgb, a, sh = the shadow it throws, at = its middle) laid on the board at x, y, turned by ang degrees"""
+        if name not in s._t: d = np.load(f'{LF}/room/{name}.npz'); s._t[name] = (d['rgb'].astype(np.float32), d['a'].astype(np.float32) / 255, d['sh'].astype(np.float32) / 250, d['at'] - d['o'])
+        rgb, al, sh, o = s._t[name]; A = np.diag([c.K, c.K, 1.]) @ s.mat(c.T); r = math.radians(ang); q = np.array([[math.cos(r), -math.sin(r), x], [math.sin(r), math.cos(r), y], [0, 0, 1]]) @ np.diag([k, k, 1.]) @ np.array([[1, 0, -o[0]], [0, 1, -o[1]], [0, 0, 1]]); X = A @ q; day = s.day(c.T) if c.K >= .2 else 0.
+        def f(im):
+            h, w = al.shape; p = np.array([(0, 0), (w, 0), (w, h), (0, h)], float) @ X[:2, :2].T + X[:2, 2]; x0, y0 = np.maximum(np.floor(p.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(p.max(0)).astype(int) + 1, (im.shape[1], im.shape[0]))
+            if x1 - x0 < 2 or y1 - y0 < 2: return
+            Y = X.copy(); Y[0, 2] -= x0; Y[1, 2] -= y0; sz = (int(x1 - x0), int(y1 - y0)); z = X[0, 0] ** 2 + X[1, 0] ** 2; fl = cv2.INTER_LINEAR; g = (lambda v: cv2.GaussianBlur(v, (0, 0), .45 / math.sqrt(z))) if z < .6 else (lambda v: v); W_ = lambda v, b: cv2.warpAffine(g(v), np.float32(Y[:2]), sz, flags=fl, borderMode=cv2.BORDER_CONSTANT, borderValue=b); a = W_(al, 0)[..., None]; t = W_(sh, (1, 1, 1)); i = W_(rgb * al[..., None], (0, 0, 0)); r_ = im[y0:y1, x0:x1]; b = r_.astype(np.float32) * (1 - (1 - t) * shade); lum = dim if day > .5 else dim * .62; r_[:] = (b * (1 - a) + i * lum + .5).clip(0, 255).astype(np.uint8)
+        c._do(f)
     # -- the real ink goes away
     def mask(s, T):
         """everything that has to go at this moment, in half-size reference pixels"""
@@ -168,7 +177,11 @@ class Board:
                 y, x = np.nonzero(m); e = int(60 * K * 4); x0, x1, y0, y1 = max(0, x.min() - e), min(w, x.max() + e), max(0, y.min() - e), min(h, y.max() + e); r = bg[y0:y1, x0:x1].astype(np.float32); k = m[y0:y1, x0:x1]; him = ctx['matte'][y0:y1, x0:x1]
                 n = max(1, int(round(8 * K))); sz = (max(1, (x1 - x0) // n), max(1, (y1 - y0) // n)); g = max(3, int(12 * K * s.size(T)) | 1); wt = ((cv2.dilate(k, np.ones((g, g), np.uint8)) < 8) & (cv2.dilate(him, np.ones((g, g), np.uint8)) < .03)).astype(np.float32); ws = cv2.resize(wt, sz, interpolation=cv2.INTER_AREA); rs = cv2.resize(r * wt[..., None], sz, interpolation=cv2.INTER_AREA); fl = np.zeros_like(rs); dn = np.zeros_like(ws); u = 8 * K * s.size(T) / n
                 for sg in (2.2, 6., 18.): b = cv2.GaussianBlur(ws, (0, 0), sg * u); c = cv2.GaussianBlur(rs, (0, 0), sg * u) / (b[..., None] + 1e-6); q = np.clip((b - .03) / .12, 0, 1) * (1 - dn); fl += c * q[..., None]; dn += q
-                fl += r.mean((0, 1)) * (1 - dn[..., None]); fl = cv2.resize(fl, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR); t = (r + 1) / (fl + 1); blue = np.clip((t[..., 0] - t[..., 2] - .02) / .05, 0, 1); near = np.clip((.10 - np.abs(t - 1).max(2)) / .04, 0, 1); go = cv2.GaussianBlur(np.maximum(blue, near), (0, 0), max(.5, 1.2 * K * 2)) * (k / 255.) * (1 - L); bg = bg.copy(); bg[y0:y1, x0:x1] = (r * (1 - go[..., None]) + fl * go[..., None] + .5).clip(0, 255).astype(np.uint8)
+                fl += r.mean((0, 1)) * (1 - dn[..., None]); fl = cv2.resize(fl, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR); t = (r + 1) / (fl + 1); blue = np.clip((t[..., 0] - t[..., 2] - .02) / .05, 0, 1); near = np.clip((.10 - np.abs(t - 1).max(2)) / .04, 0, 1); far = cv2.erode((him < .03).astype(np.float32), np.ones((max(3, int(90 * K * s.size(T)) | 1),) * 2, np.uint8)); go = cv2.GaussianBlur(np.maximum(np.maximum(blue, near), far), (0, 0), max(.5, 1.2 * K * 2)) * (k / 255.) * (1 - L); bg = bg.copy(); bg[y0:y1, x0:x1] = (r * (1 - go[..., None]) + fl * go[..., None] + .5).clip(0, 255).astype(np.uint8)
+        V_ = s.M.VIEW(T); y0 = V_[1, 2] * K
+        if y0 > .5 and L < .996:                                          # above the upper edge of his picture the wall goes on
+            if s.sky is None: q = cv2.imread(LF + '/room/top.png'); s.sky = q if q is not None else np.zeros((720, 3840, 3), np.uint8) + 200
+            q = s.sky; A = np.diag([K, K, 1.]) @ V_ @ np.array([[1, 0, 0], [0, 1, -float(len(q))], [0, 0, 1]]); n = int(math.ceil(y0)); up = cv2.warpAffine(q, np.float32(A[:2]), (bg.shape[1], n), flags=cv2.INTER_AREA if A[0, 0] < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); bg = bg.copy(); bg[:n] = up if L <= .004 else cv2.addWeighted(up, 1 - L, bg[:n], L, 0)
         s.bare = bg.copy(); return bg
 
 
@@ -178,10 +191,10 @@ class Man:
     man.curves(**pose) -> {name: line in board pixels};  man.draw(B, c, **pose)
     x y s rot       hip on the board, size, turned as a whole (degrees)        lean bend bl    body: angle, bow, length
     tilt nx ny sx sy   head: angle, shifted, squashed                          fx fy           where he looks, -1..1 (the face slides in the head: that is the whole trick)
-    eye lid smile mw mo mx my   size of the dots, 1 = shut, mouth 1 as drawn .. 0 flat .. -1 down, its width, 1 = open, shifted      hair hx    hair standing up, blown aside
+    eye lid ex ey smile mw mo mx my   size of the dots, 1 = shut, the dots alone look somewhere (-1..1), mouth 1 as drawn .. 0 flat .. -1 down, its width, 1 = open, shifted      hair hx    hair standing up, blown aside
     hlx hly hrx hry el er al    hands from the shoulder, which way the elbows point, arm length       flx fly frx fry kl kr ll    feet from the hip, which way the knees point, leg length
     brow ba         eyebrows: 0 none, angle"""
-    REST = dict(x=0., y=0., s=1., rot=0., lean=0., bend=0., bl=1., tilt=0., nx=0., ny=0., sx=1., sy=1., fx=0., fy=0., eye=1., lid=0., smile=1., mw=1., mo=0., mx=0., my=0., hair=1., hx=0., hlx=0., hly=0., hrx=0., hry=0., el=1., er=-1., al=1., flx=0., fly=0., frx=0., fry=0., kl=1., kr=1., ll=1., brow=0., ba=0., sweat=0.)
+    REST = dict(x=0., y=0., s=1., rot=0., lean=0., bend=0., bl=1., tilt=0., nx=0., ny=0., sx=1., sy=1., fx=0., fy=0., eye=1., lid=0., ex=0., ey=0., smile=1., mw=1., mo=0., mx=0., my=0., hair=1., hx=0., hlx=0., hly=0., hrx=0., hry=0., el=1., er=-1., al=1., flx=0., fly=0., frx=0., fry=0., kl=1., kr=1., ll=1., brow=0., ba=0., sweat=0.)
     def __init__(m, ink):
         m.ink = I = ink; c = lambda k: np.asarray(I[k].c, float); b = c('body'); m.N, m.H = b[0].copy(), b[-1].copy(); m.res = {}; a = c('arm'); i = np.abs(a[:, 0] - (m.N[0] + m.H[0]) / 2 - 2).argmin(); m.S0 = a[i]; m.us = (m.H[1] - m.S0[1]) / (m.H[1] - m.N[1]); q = i / (len(a) - 1); m.st = dict(armL=I['arm'].part(0, q), armR=I['arm'].part(q, 1)); m.hand = dict(L=a[0] - m.S0, R=a[-1] - m.S0); lL, lR = c('legL'), c('legR'); m.foot = dict(L=lL[-1] - m.H, R=lR[-1] - m.H); m.la = {k: np.hypot(*v) for k, v in m.hand.items()}; m.ll = {k: np.hypot(*v) for k, v in m.foot.items()}
         m.st['armL'] = Stroke(m.st['armL'].c[::-1], m.st['armL'].t[::-1, ::-1]); m.st.update({k: I[k] for k in ('head', 'hair', 'eyeL', 'eyeR', 'mouth', 'body', 'legL', 'legR')}); m.st['body'] = Stroke(I['body'].c[::-1], I['body'].t[::-1, ::-1])
@@ -203,7 +216,7 @@ class Man:
         # the face slides over the head like over a ball
         sq = 1 - .22 * abs(p['fx']); off = m.ax * p['fx'] * 44 + m.ay * p['fy'] * 27; f = lambda v: (np.asarray(v, float) - m.hc) @ np.stack([m.ax, m.ay], 1) @ np.diag([sq, 1 - .15 * abs(p['fy'])]) @ np.stack([m.ax, m.ay]) + m.hc + off
         for k in ('eyeL', 'eyeR'):
-            e = m.eye0[k] + (0, 0); lid = p['lid']; w = 13 * p['eye'] if lid < .5 else 11.; v = np.stack([e - m.ax * w, e, e + m.ax * w]); v[1] += m.ay * (4. if lid > .5 else 0); o[k] = hp(f(v if lid < .5 else resample(smooth(resample(v, 2.), 2), 2.)))
+            e = m.eye0[k] + m.ax * p['ex'] * 15 + m.ay * p['ey'] * 11; lid = p['lid']; w = 13 * p['eye'] if lid < .5 else 11.; v = np.stack([e - m.ax * w, e, e + m.ax * w]); v[1] += m.ay * (4. if lid > .5 else 0); o[k] = hp(f(v if lid < .5 else resample(smooth(resample(v, 2.), 2), 2.)))
         M = np.asarray(m.st['mouth'].c, float); g = np.linspace(-1, 1, len(M)); mc = M.mean(0) + m.ay * -6; a = p['smile']; line = mc + m.ax * (g * 34 * p['mw'])[:, None] + m.ay * ((1 - g * g) * 15 * (a if a < 0 else 0) + (g * g) * 0)[:, None]; q = line if a <= 0 else M * a + line * (1 - a) if p['mw'] == 1 else (mc + (M - mc) * (1 - (1 - p['mw']) * np.outer(np.ones(len(M)), np.abs(m.ax)))) * a + line * (1 - a)
         if p['mo'] > 0: th = np.linspace(-math.pi * .5, math.pi * 1.5, len(M)); ring = mc + m.ay * 2 + m.ax * (np.sin(th) * 15 * p['mw'])[:, None] + m.ay * (-np.cos(th) * 13)[:, None]; q = q * (1 - p['mo']) + ring * p['mo']
         o['mouth'] = hp(f(q + m.ax * p['mx'] + m.ay * p['my']))
@@ -226,10 +239,10 @@ class Man:
 class Act:
     """acting, pose to pose: a = Act(x=.., ..);  a.go(t, d, ease, **pose) moves these values from wherever they are to the new ones between t and t + d;  a(t) -> pose. A pure function of time"""
     E = dict(io=lambda x: x ** 3 * (x * (6 * x - 15) + 10), out=lambda x: 1 - (1 - x) ** 3, into=lambda x: x ** 3, lin=lambda x: x, back=lambda x: 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2, snap=lambda x: 1 - (1 - x) ** 5, hop=lambda x: math.sin(math.pi * x))
-    def __init__(s, **start): s.k = {k: [(-1e9, 0, v, 'lin')] for k, v in start.items()}
-    def go(s, t, d=.3, ease='io', **p):
-        for k, v in p.items(): s.k.setdefault(k, [(-1e9, 0, Man.REST.get(k, 0.), 'lin')]).append((t, d, v, ease))
-        return s
+    def __init__(self, /, **start): self.k = {k: [(-1e9, 0, v, 'lin')] for k, v in start.items()}
+    def go(self, t, d=.3, ease='io', /, **p):
+        for k, v in p.items(): self.k.setdefault(k, [(-1e9, 0, Man.REST.get(k, 0.), 'lin')]).append((t, d, v, ease))
+        return self
     def __call__(s, t):
         o = {}
         for k, L in s.k.items():
