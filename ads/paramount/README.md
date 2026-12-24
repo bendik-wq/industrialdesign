@@ -6,7 +6,9 @@ This folder holds Meta ad creatives in Paramount's own brand (Bebas Neue and Pop
 
 The copy, frameworks, review-loop scores, targeting and pre-launch checks are in [COPY.md](COPY.md).
 
-There's also a condition series: 10 statics, one each for meniscus, ACL, knee arthritis, hip, lower back, neck, shoulder, elbow, plantar heel pain and running. Its research, Meta copy and voice rules are in [CONDITIONS.md](CONDITIONS.md).
+There's also a condition series: 10 statics, one each for meniscus, ACL, knee arthritis, hip, lower back, neck, shoulder, elbow, plantar heel pain and running. Its research and voice rules are in [CONDITIONS.md](CONDITIONS.md).
+
+The Meta text fields for all 15 ads (primary text, hook variants, headline, description, CTA) are in [AD-COPY.md](AD-COPY.md), written with the Sultanic FF Swipe File frameworks.
 
 ```
 scrape.py             pulls every image off paramountphysiotherapy.com.au -> assets/scraped/

@@ -66,121 +66,41 @@ Both critics expect **Static 1** to win. Use **Static 3** as the retargeting clo
 
 `out/v6/v6-1-stopped-asking/v6-1-stopped-asking.png`
 
-- **Framework:** Sultanic emotional open loop (the kid stopped asking), a Not-Your-Fault turn ("not because he outgrew it"), then the mechanism and offer.
 - **D2C precedent:** the founder- or customer-story static (Hims, Hinge Health). The photo is real, the line is human, the offer is specific.
 
-**Primary text**
-> He used to ask every Saturday.
-> "Dad, kick the footy?"
-> "Not today, mate."
->
-> Then it was "next weekend." Then he stopped asking.
->
-> Not because he outgrew it. Because Dad's back kept making the call for him.
->
-> Most people try the same three things first: rest, painkillers and waiting it out. On their own, none of them is a plan.
->
-> Paramount's 60-minute Comprehensive Initial Assessment is built for exactly this. It finds what's driving it, starts hands-on treatment, and gives him a step-by-step plan around what he wants back. In his case, the backyard.
->
-> No GP referral needed. All private health funds. Book online in under 30 seconds.
-> 2/83 Stevedore St, Williamstown
-
-| Headline | Description | CTA |
-|---|---|---|
-| 60 minutes. One clear plan. | Physio in Williamstown · No GP referral | Book now |
+**Meta copy:** primary text, hook variants, headline, description and CTA are in [AD-COPY.md](AD-COPY.md).
 
 ## Static 2 · "Rest, painkillers and 'next weekend, mate' aren't a plan."
 
 `out/v6/v6-2-not-a-plan/v6-2-not-a-plan.png`
 
-- **Framework:** Saturated-mechanism opener (name what everyone already tries) into Us vs Them, with a twist row ("Still guessing a month from now").
 - **D2C precedent:** the us-vs-them checklist (AG1, Ridge, Athletic Brewing), the most reliable static format in DTC.
 
-**Primary text**
-> Rest. Painkillers. "Next weekend, mate."
->
-> It's the plan most people run for months. Technically it's a plan. It just never finds anything out.
->
-> What waiting it out doesn't do:
-> ✕ find what's actually driving it
-> ✕ hands-on treatment to help settle it
-> ✕ a step-by-step plan to help stop it coming back
-> ✕ strength work in a gym and Clinical Pilates studio
->
-> Paramount does all four under one roof in Williamstown. It starts with a 60-minute assessment. No GP referral needed.
-
-| Headline | Description | CTA |
-|---|---|---|
-| Waiting it out vs. a plan | Physio, gym & Clinical Pilates in Williamstown | Book now |
+**Meta copy:** primary text, hook variants, headline, description and CTA are in [AD-COPY.md](AD-COPY.md).
 
 ## Static 3 · "60 minutes. One clear plan." (offer-first)
 
 `out/v6/v6-3-sixty-minutes/v6-3-sixty-minutes.png`
 
-- **Framework:** offer-first with stacked risk-reversal: no referral, rebates, rating, and booking in under 30 seconds.
 - **D2C precedent:** the offer and proof banner used for retargeting (Ro, Function Health).
 
-**Primary text**
-> 60 minutes. One clear plan.
->
-> Paramount's Comprehensive Initial Assessment runs twice the length of a standard first visit, because it takes time to understand an injury and what someone wants to get back to.
->
-> In those 60 minutes:
-> → an assessment of what's driving it, not just where it hurts
-> → hands-on treatment to help settle things
-> → exercises to keep going at home
-> → a step-by-step plan to help stop it coming back
->
-> $220. No GP referral needed. All private health funds accepted, usually 30–50% back depending on cover. WorkCover, TAC, DVA and NDIS too.
->
-> Book online in under 30 seconds.
-
-| Headline | Description | CTA |
-|---|---|---|
-| 60-minute assessment · $220 | No GP referral · Health fund rebates | Book now |
+**Meta copy:** primary text, hook variants, headline, description and CTA are in [AD-COPY.md](AD-COPY.md).
 
 ## Carousel 4 · "The quiet list" (5 cards)
 
 `out/v6/v6-4-quiet-list/v6-4-quiet-list-1.png` … `-5.png`
 
-- **Framework:** problem-listicle and timeline of failure (things stop one at a time), then Not-Your-Fault (struck: "It's just age"), then the mechanism (find it, settle it, build it back), then a future pace ("Bring the list").
 - **D2C precedent:** the problem-listicle carousel. Each card earns the next swipe.
 
-**Primary text**
-> Back pain rarely takes everything at once.
->
-> First it's the footy in the backyard. Then picking up the little one. Then the Sunday walk on the Strand. Then a full night's sleep.
->
-> Nobody decides to give these up. They just stop happening, and "it's just age" becomes the explanation.
->
-> Often the real story is simpler: nobody's built a plan.
->
-> Swipe to see how Paramount builds one. →
-
-| Headline | Description | CTA |
-|---|---|---|
-| Find it. Settle it. Build it back. | Physio + gym + Clinical Pilates, Williamstown | Book now |
+**Meta copy:** primary text, hook variants, headline, description and CTA are in [AD-COPY.md](AD-COPY.md).
 
 ## Carousel 5 · "Next weekend, mate." (5 cards)
 
 `out/v6/v6-5-next-weekend/v6-5-next-weekend-1.png` … `-5.png`
 
-- **Framework:** Two Types / two futures (Version A vs Version B over the next 30 days), then the process timeline, an objection FAQ (the after-close), and the team as proof.
 - **D2C precedent:** the "two paths" story carousel, with an FAQ card that handles objections before the click.
 
-**Primary text**
-> "Next weekend, mate."
-> Four weekends running.
->
-> The next 30 days can go two ways. In one, it's still "next weekend": still sitting out, still guessing. In the other, he's booked the 60 minutes, knows what's driving it, and has a plan to work through.
->
-> Swipe for how a plan usually runs, and the questions people ask before they book. →
->
-> No GP referral needed · All private health funds · Open 6 days
-
-| Headline | Description | CTA |
-|---|---|---|
-| Book the 60 minutes | Comprehensive Initial Assessment · $220 | Book now |
+**Meta copy:** primary text, hook variants, headline, description and CTA are in [AD-COPY.md](AD-COPY.md).
 
 ## Animation · "Back pain never stays in the back" (stickman, 9:16, 34 s)
 
@@ -197,7 +117,7 @@ Both critics expect **Static 1** to win. Use **Static 3** as the retargeting clo
 | 25.4–29.6 s | Kid onto his shoulders, walking down the Strand | Future pace (illustrated) |
 | 29.6–34 s | Logo, "Book an assessment.", address, rating | CTA end card |
 
-**Primary text:** use Static 1's. **Headline:** It benches you.
+**Meta copy:** primary text, hook variants, headline, description and CTA are in [AD-COPY.md](AD-COPY.md).
 
 ---
 
@@ -230,6 +150,7 @@ Both critics expect **Static 1** to win. Use **Static 3** as the retargeting clo
 6. **Staff:** only current staff appear (team page, Dec 2026). Photos showing a former clinician were excluded. The hands-only knee close-up on card 4-4 (069) comes from the same photo session, with no face visible. Confirm the clinic is happy to use it.
 7. **Text fields:** the copy above follows the same rules as the images. Re-check any edit made in Ads Manager against the voice rules at the top.
 8. **Landing page:** point every ad at the online booking page, not the homepage.
+9. **Animation end beat:** at about 25–30 s the kid goes up onto Dad's shoulders straight after "Strengthen". The direct-response critic flags this as an illustrated outcome under AHPRA s133. Get clinic sign-off, or end on the plan rather than the shoulders.
 
 ## Reviews
 
