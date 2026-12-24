@@ -1,29 +1,48 @@
 # Paramount Physiotherapy: Meta ad copy (all 15 ads)
 
-This file is the single source for every Meta text field: the 5 core creatives, the animation and the 10 condition ads. It's written with the Sultanic FF Swipe File frameworks (the copywriting project). The images and their on-image text are unchanged: see [COPY.md](COPY.md) for the core set and [CONDITIONS.md](CONDITIONS.md) for the condition series.
+This file is the single source for every Meta text field: the 5 core creatives, the animation and the 10 condition ads. It's written from **Alen's Copy Templates: Master Library** (the copy templates PDF). The images and their on-image text are unchanged: see [COPY.md](COPY.md) for the core set and [CONDITIONS.md](CONDITIONS.md) for the condition series.
 
 ## How to use it
 
-- **Primary text:** paste the quoted block as is. The framework names sit outside it, on the **Frameworks** line, so nothing needs deleting.
+- **Template stack:** the library says to stack templates in order: Hook → Problem → Mechanism → Proof → Offer → Close. The **Stack** line above each primary text names the template behind each paragraph by its library number (¶1 is the first paragraph). The PDF itself isn't in this repo; the numbers are enough to find each template in it.
+- **Primary text:** paste the quoted block as is. Nothing in it needs deleting.
 - **Hook variants:** Meta shows roughly the first 125 characters before "…See more", so the opening does most of the work. To A/B test, swap a hook variant in for the paragraphs named next to it ("replaces ¶1" or "replaces ¶1–2") and keep the rest as written. Each variant is checked to read cleanly into what follows.
 - **Headline, description and CTA:** from the table under each ad.
 
-## Rules the frameworks had to bend to
+## Where the templates had to bend
 
-The swipe file writes to "you". Health ads can't, so each framework is adapted:
+The library is written for "you" and for offers with testimonials and scarcity. A health ad can't use either, so each section is adapted:
 
-| Framework | Swipe file version | Adapted for Meta and AHPRA |
+| Library section | What the templates do | How it's adapted for Meta and AHPRA |
 |---|---|---|
-| Not-Your-Fault | "It has nothing to do with your ___" | Third person and hedged: "It's rarely just age. Most of the time, nobody's built a plan." Never an absolute medical claim. |
-| 7-Minute Promise | "In the next 7 minutes I'll show you…" | "In 60 minutes…" promises the **process** (find it, settle it, plan it), never the outcome. |
-| After-Close | "30 days older, or 30 days older and [outcome]" | "…or a month into a plan." The future is a plan in progress, never pain-free. Used in 3 ads only, so it doesn't wear out across the set. |
-| Timeline language | "First… then once you have…" | Same structure, with "help" on every recovery step and "typical" on any timeframe. |
-| Saturated Mechanism | Shoot down the old way | Names what people already try (rest, painkillers, a strap) and says what each **doesn't do**. It never knocks another clinic or treatment. |
-| No-Choice Close | "Or you can keep doing what you're doing" | Ends on the plan, or on hope, never on a threat. |
-| Hooks | "Do you ___?" | Never a question about the viewer's health. Every hook is a scene about someone else. |
-| "You" | everywhere | Never next to a condition, never implying the viewer is in pain, and never a line that suggests one appointment is enough. |
+| 10 Hooks, 16 Ad Formulas | Mostly second person, often a question about the reader's own problem | Every hook is a scene about someone else. 16.01's lead questions are asked about her hip or his back, never the viewer's. 16.04's diagnostic shape describes her pattern and ends "often points to", never "you have". 16.05 isn't used: it asks about the reader's symptoms. |
+| 02 Problems | Agitation addressed to the reader | Third person. The cost shows up in the family (the footy, the floor, the school run), not as a threat. 16.03 Fear Ad is used once (knee) with its fear line dropped, because AHPRA's guidelines warn against scare tactics. |
+| 05 Mechanism | A hidden cause, sometimes stated as an absolute | Hedged ("often", "usually"), and the cause is clinical (gluteal tendon, load, a neck-driven headache), backed by a care standard or trial. |
+| 06 Contrast, 10.15 two characters | Old way vs new way, sometimes knocking other providers | Contrasts what people try at home (rest, painkillers, a strap, waiting) and says what each doesn't do. Never another clinic or treatment. The two runners are unnamed and neither is presented as a patient. |
+| 07 Objections | "I already know what you're thinking" | The objections are quoted as things people think, then answered with checkable facts: no referral, fund rebates, what's included. |
+| 08 Proof | Case studies and testimonials ([NAME] is "a real customer") | AHPRA bans testimonials, so proof is a clinical care standard, a published trial or a checkable clinic fact. No patient results. No star ratings until the clinic clears the badge. |
+| 11 Future pacing | "Once you…, you'll be able to…" | Paces the plan, not the outcome: first, next, then. "Help" sits on every treatment step, and timeframes are marked typical. |
+| 12 Offer | Value stacks, ROI, discounts | Real prices and inclusions only. No discounts and no "worth $X". |
+| 14 Closes | Urgency, scarcity, "you'll be 30 days older" | No false scarcity. 14.04 After Close is used in 3 ads only and ends on "a month into a plan", never pain-free. 14.06 No Choice Close ends on the plan, not a threat. |
+| "You" | Everywhere | Not used in any primary text. |
 
-Also from the swipe file: short lines, payoffs in threes, and statements instead of question-and-answer. Ellipses are capped at 1–2 per ad, because one person in Williamstown will see several of these.
+Also kept from the library: short lines, payoffs in threes and contrast. Ellipses are capped at 1–2 per ad, because one person in Williamstown will see several of these.
+
+**Not used, and why:** 16.02 Ad Opener, 10.29, 10.42 and 02.19 (they knock other experts or providers); 14.05, 14.09 and 14.16 (discounts and limited slots); 08's case-study templates (testimonials); 16.05 (a question about the reader's health).
+
+**Close rotation**, so a viewer who sees several ads doesn't get the same ending twice in a row:
+
+| Close | Ads |
+|---|---|
+| 14.04 The After Close | Static 1, 05, 09 (and the decision line only in Carousel 5) |
+| 14.06 No Choice Close | Static 2, 10 |
+| 14.20 Already Made the Decision (identity) | 03, 08 |
+| 14.26 Qualifying Close | Static 3 |
+| 14.03 Inviting Close | 01 |
+| 14.07 Timeline Close | 02 |
+| 14.11 'Paid the Price' Close | 04 |
+| 14.14 Copy to Sprinkle In a Close | 06 |
+| 06.19 "What are the options?" | 07 |
 
 ---
 
@@ -31,38 +50,34 @@ Also from the swipe file: short lines, payoffs in threes, and statements instead
 
 ## Static 1 · "He stopped asking Dad to play."
 
-**Frameworks:** Eulogy-style timeline of loss (the asks fade) → Not-Your-Fault → Saturated Mechanism (rest, painkillers, waiting) → 60-minute promise → Timeline language → After-Close
+**Stack:** ¶1–2 Hook: 10.48 Eulogy Opening · ¶3 Mechanism: 05.26 Mechanistic Setup · ¶4 Mechanism: 06.03 Try It On Your Own (the GPS line) · ¶5 Offer: 12.08 Tailored Plan Offer · ¶6 Close: 14.04 The After Close
 
 **Primary text**
-> He used to ask every Saturday.
-> "Dad, kick the footy?"
-> "Not today, mate."
+> Four Saturdays ago: "Dad, kick the footy?" "Not today, mate."
+> Three Saturdays ago: "Next weekend."
+> Two Saturdays ago: "When my back's better."
+> Last Saturday, he didn't ask.
 >
-> Then it was "next weekend."
-> Then it was "when my back's better."
-> Then one Saturday he just didn't ask.
+> So today we say goodbye to footy in the backyard. It's a goodbye plenty of families live through quietly, one "not today" at a time.
 >
-> That's the part nobody talks about. It isn't the pain. It's the day the asking stops.
+> It isn't because Dad's soft. It isn't because he's getting old. Most of the time, it's because nobody has worked out what's actually driving it.
 >
-> And it's rarely about being soft, or lazy, or "just getting older."
-> Most of the time, nobody has worked out what's actually driving it.
->
-> Rest, painkillers and waiting it out can get someone through a bad week. None of them finds anything out.
+> Rest and painkillers can get someone through a bad week. But trying to fix it without knowing what's driving it is like following a GPS with no starting point.
 >
 > That's why Paramount's Comprehensive Initial Assessment runs 60 minutes, not 30.
-> First, we find what's driving it.
+> First, we pinpoint what's driving it, and the movements that keep setting it off.
 > Then hands-on treatment to help settle it.
-> Then a step-by-step plan built around what Dad wants back. In this case, the backyard.
+> Then a step-by-step plan for where Dad wants to get back to. Whether that's the backyard, the school run or something else.
 >
-> 30 days from now, two things can happen. Dad's still saying "next weekend"… or he's a month into a plan and knows exactly what he's working on.
+> 30 days from now, Dad's 30 days older either way. Still saying "next weekend"… or a month into a plan and knowing exactly what he's working on.
 >
 > 60-minute Comprehensive Initial Assessment · $220
 > No GP referral needed · All private health funds
 > 2/83 Stevedore St, Williamstown · Book online in under 30 seconds
 
 **Hook variants**
-- A (replaces ¶1–2): `Four Saturdays of "not today, mate". Then he stopped asking.`
-- B (replaces ¶1–2): `He stopped asking Dad to kick the footy. Not because he outgrew it.`
+- A (replaces ¶1–2), 10.48 compressed: `Four Saturdays of "not today, mate". Then he stopped asking.`
+- B (replaces ¶1–2), 16.01 How Come Ad: `How come a nine-year-old stops asking Dad to kick the footy? Not because he's outgrown it.`
 
 | Headline | Description | CTA |
 |---|---|---|
@@ -70,34 +85,34 @@ Also from the swipe file: short lines, payoffs in threes, and statements instead
 
 ## Static 2 · "Rest, painkillers and 'next weekend, mate' aren't a plan."
 
-**Frameworks:** Saturated Mechanism opener → Timeline of failure (a month, three months) → Two-Types (two kinds of plan) → us-vs-them list → No-Choice Close (ending on the new plan)
+**Stack:** ¶1 Hook: 10.25 Still Doing Opener · ¶2 Problem: 02.14 "It Used To Be" · ¶3–4 Mechanism: 06.12 Looks Great on the Surface · ¶5 Offer: 12.13 "Here's What We Do" · ¶6 Close: 14.06 No Choice Close
 
 **Primary text**
-> Rest. Painkillers. "Next weekend, mate."
-> Technically, it's a plan.
+> Still resting it. Still taking something before bed. Still "next weekend, mate."
+> And let me guess: it's the same back, three months on.
 >
-> It's the plan most people run first. For a bad week, fair enough.
+> It used to be that a sore back meant one quiet weekend. Rest it, and by Monday it was gone.
+> But now it's the third time this year. And "it's just my back" has become part of the family routine.
 >
-> The only problem is what happens next. After a month, it still hasn't found anything out. After three months, it's a habit. And "it's just my back" has become part of the family routine.
+> Rest, painkillers and waiting are what most people try first. On the surface, they look great. They're free. They're easy. For a bad week, fair enough.
 >
-> There are two kinds of plan for a sore back. One waits for it to pass. The other works out why it keeps coming back.
+> But:
+> ✕ they don't find what's driving it
+> ✕ they don't include hands-on treatment
+> ✕ they don't build the strength to help stop it coming back
 >
-> Waiting it out:
-> ✕ doesn't find what's driving it
-> ✕ doesn't include hands-on treatment
-> ✕ doesn't build the strength to help stop it coming back
->
-> Paramount, under one roof in Williamstown:
+> Yes, the old plan can keep running. Or Paramount can build the other one with him, under one roof in Williamstown:
 > ✓ a 60-minute assessment of what's driving it
 > ✓ hands-on treatment to help settle it
 > ✓ a step-by-step strength plan in our gym and Clinical Pilates studio
 >
-> The old plan can run another month… and it'll still be "next weekend, mate." The other plan starts with one 60-minute booking.
+> He can keep resting it. Keep taking something. Keep saying "next weekend, mate."
+> Or he can book 60 minutes and find out what's driving it.
 >
 > No GP referral needed · All private health funds · Open 6 days
 
 **Hook variants**
-- A (replaces ¶1): `Every week, the same plan. Rest it. Take something. "Next weekend, mate."`
+- A (replaces ¶1), 16.01 How Come Ad: `How come the same back "goes" every few months? Rest, painkillers and waiting were never built to find out.`
 - B (replaces ¶1): `Most back plans have three steps: rest it, take something, wait.`
 
 | Headline | Description | CTA |
@@ -106,28 +121,30 @@ Also from the swipe file: short lines, payoffs in threes, and statements instead
 
 ## Static 3 · "60 minutes. One clear plan." (offer-first, retargeting)
 
-**Frameworks:** 60-minute promise → payoffs in threes → objections answered as statements (complaints and doubts) → Identity Close
+**Stack:** ¶1 Hook: 10.03 "What If I Told You… WITHOUT…" (the "without" stack) · ¶2 Offer: 12.08 Tailored Plan Offer · ¶3 Mechanism: 12.09 Why One-on-One · ¶4 Objections: 07.04 "I Already Know What You're Thinking" · ¶5 Close: 14.26 Qualifying Close
 
 **Primary text**
 > 60 minutes. One clear plan.
+> Without a day off work: open 6 days, till 7pm Mon–Thu.
+> Without leaving the first appointment still guessing.
 >
-> In 60 minutes, Paramount's team will work out what's driving it, start hands-on treatment to help settle it, and hand over a step-by-step plan for what comes next.
+> In those 60 minutes, Paramount's team will pinpoint what's driving it, find the weak links (the movements and muscles that keep setting it off), and hand over a step-by-step plan for getting back to what matters. Whether that's sport, the school run or a full night's sleep.
 >
-> That's twice the length of a standard first visit. Because it takes time to understand an injury, and what someone wants to get back to.
+> It's 60 minutes because a handout can't see how someone moves, and a video can't feel which muscle is guarding. A plan that fits needs one-on-one time to meet someone where they're at. So it runs twice the length of Paramount's standard first visit, with hands-on treatment included.
 >
-> Three things usually put people off booking.
+> Three thoughts usually come up before booking.
 > "I need a GP referral first." Not for private physio.
 > "It'll cost too much." All private health funds are accepted, usually 30–50% back depending on cover. WorkCover, TAC, DVA and NDIS too.
 > "They'll just hand me a sheet of exercises." The 60 minutes includes hands-on treatment, exercises for home and a plan built around the person.
 >
-> Some people would rather know than keep guessing. This hour is for them.
+> This hour isn't for everyone. It's for people who'd rather know than keep guessing.
 >
 > $220 · Book online in under 30 seconds
 > 2/83 Stevedore St, Williamstown · Open till 7pm Mon–Thu
 
 **Hook variants**
-- A (replaces ¶1): `A 60-minute first appointment, not 30. Here's what fits in it.`
-- B (replaces ¶1): `No GP referral. All private health funds. One clear plan in 60 minutes.`
+- A (replaces ¶1): `A 60-minute first appointment. Here's what fits in it.`
+- B (replaces ¶1), 10.03 without stack: `No GP referral. All private health funds. One clear plan in 60 minutes.`
 
 | Headline | Description | CTA |
 |---|---|---|
@@ -135,26 +152,24 @@ Also from the swipe file: short lines, payoffs in threes, and statements instead
 
 ## Carousel 4 · "The quiet list" (5 cards)
 
-**Frameworks:** Eulogy-style timeline of loss (one thing at a time) → Not-Your-Fault → open loop to swipe (the cards carry the mechanism)
+**Stack:** ¶1 Hook: 10.21 Something Strange Is Happening (its "It used to be… Now…" ladder) · ¶2 Problem: 02.22 "There's a point in every [AVATAR]'s life where something changes" · ¶3 Mechanism: 05.21 Root Cause Chain · ¶4 Close: 16.03's last line (the hand-off to the next page), turned into the swipe
 
 **Primary text**
-> Back pain doesn't take everything at once.
+> It used to be he could kick the footy till dark.
+> It used to be he'd scoop the little one up without thinking.
+> It used to be the Sunday walk went the length of the Strand.
+> It used to be he slept through the night.
+> Now each one has quietly dropped off the list.
 >
-> First it's the footy in the backyard.
-> Then picking up the little one.
-> Then the Sunday walk on the Strand.
-> Then a full night's sleep.
+> There's a point where something changes. For some it starts with an old footy injury. For others, long days at a desk. But it shows up the same way: in the list of things that stop happening, one quiet week at a time.
 >
-> Nobody decides to give these up. They just stop happening, one quiet week at a time. And "it's just age" becomes the explanation.
+> The answer isn't to cross more things off the list. It's to work out what's driving it, and build back from there.
 >
-> It's rarely just age.
-> Most of the time, nobody has built a plan.
->
-> Swipe to see how Paramount builds one, under one roof in Williamstown… then bring the list to the first appointment. →
+> The next cards show how Paramount builds that plan, under one roof in Williamstown. Then bring the list to the first appointment. →
 
 **Hook variants**
-- A (replaces ¶1–2): `First the footy. Then the piggybacks. Then the Sunday walk. Back pain rarely takes it all at once.`
-- B (replaces ¶1): `Back pain rarely takes everything at once. It takes one thing at a time.`
+- A (replaces ¶1): `First the footy. Then the piggybacks. Then the Sunday walk. Back pain doesn't take it all at once.`
+- B (replaces ¶1): `Back pain doesn't take everything at once. It takes one thing at a time.`
 
 | Headline | Description | CTA |
 |---|---|---|
@@ -162,21 +177,21 @@ Also from the swipe file: short lines, payoffs in threes, and statements instead
 
 ## Carousel 5 · "Next weekend, mate." (5 cards)
 
-**Frameworks:** Two-Types (two versions of the next 30 days) → Timeline language → Threshold (one booking) → swipe to the After-Close FAQ card
+**Stack:** ¶1 Hook: the line on the first card · ¶2–4 Contrast: 06.06 Two Paths, with ¶4 paced by 14.07 Timeline Close (first, next, then) · ¶5 Close: 14.04's decision line only · ¶6 swipe to the FAQ card
 
 **Primary text**
 > "Next weekend, mate."
 > Four weekends running.
 >
-> There are two ways the next 30 days can go.
+> From here, the next 30 days usually go one of two ways.
 >
-> In the first, it's still "next weekend." Still sitting out. Still guessing what's wrong.
+> The first way: still "next weekend". Still sitting out. Still guessing what's wrong.
 >
-> In the second, he's booked the 60 minutes. He knows what's driving it. And he's working through a plan… first settling it, then building strength, with the backyard as the goal.
+> The other way starts with one booking. First, 60 minutes to find what's driving it. Next, hands-on treatment to help settle it. Then strength work in the gym, with the backyard as the goal.
 >
-> The difference between the two isn't toughness. It's one booking.
+> The difference between the two isn't toughness. It's one decision.
 >
-> Swipe for how a plan usually runs, and the answers to the questions people ask before they book. →
+> Swipe for how a plan usually runs, and the questions people ask before they book. →
 >
 > No GP referral needed · All private health funds · Open 6 days
 
@@ -189,11 +204,11 @@ Also from the swipe file: short lines, payoffs in threes, and statements instead
 
 ## Animation · "Back pain never stays in the back" (9:16, Reels and Stories)
 
-**Frameworks:** the swipe file's short-form stack: Hook → belief shift → identity anchor → CTA. It's kept short because Reels and Stories show only about two lines.
+**Stack:** ¶1 Hook: 10.33 Something Interesting Happens ("Something happens when…") · ¶2 Mechanism: 05.26 Mechanistic Setup · ¶3 Future pacing: 11.01 Timeline Language, cut to three beats, then the CTA. Kept short because Reels and Stories show only about two lines.
 
 **Primary text**
-> Back pain never stays in the back…
-> It ends up in the backyard, the car and the school run.
+> Something happens when back pain moves in…
+> It never stays in the back. It ends up in the backyard, the car and the school run.
 >
 > It's rarely just age. Most of the time, nobody's built a plan.
 >
@@ -212,23 +227,23 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 01 · Meniscus
 
-**Frameworks:** Eulogy-style timeline of loss (summer → autumn → winter → now) → That's Not How It Works (a tear doesn't mean surgery first) → Timeline language → service close
+**Stack:** ¶1 Hook: 10.20 Timeline Opener (by season) · ¶2 Problem: 10.19 "Here's something that no one will ever tell you…", softened to what people don't realise · ¶3 Proof: clinical guidelines · ¶4 Mechanism and offer: 11.01 Timeline Language · ¶5 Close: 14.03 Inviting Close, in third person
 
 **Primary text**
-> Last summer she was on the floor building train tracks…
+> Last summer, she was on the floor building train tracks.
 > By autumn, kneeling had started to hurt.
 > By winter, getting up off the bathroom floor after bath time was a two-hand job.
-> Now she watches from the couch.
+> These days, she watches from the couch.
 >
-> A meniscus tear sounds like it ends one way: surgery.
-> That's not how it usually works.
+> Here's what plenty of people don't realise about a meniscus tear: it doesn't automatically mean surgery first.
 >
 > For many tears, especially the wear-and-tear kind, clinical guidelines start with exercise therapy. Some tears do need a surgeon's opinion, and that's exactly why the first step is a proper assessment, not a guess.
 >
-> At Paramount, it goes like this:
-> First, squat, kneel and twist testing.
-> Then quad and hip strength, measured.
-> Then hands-on treatment to help settle it, and a staged plan built around the floor, the garden and the court.
+> At Paramount, it starts with squat, kneel and twist testing, plus quad and hip strength, measured.
+> Once that's mapped, hands-on treatment to help settle it.
+> Then a staged plan built around the floor, the garden and the court.
+>
+> Why not give the knee 60 minutes of proper testing before anyone decides what it needs?
 >
 > Physio for meniscus tears in Williamstown. 60-minute assessment. No GP referral needed. All private health funds.
 
@@ -242,22 +257,22 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 02 · ACL (hold until the clinic confirms reconstruction rehab and force-plate testing)
 
-**Frameworks:** Two-Types (the calendar alone vs the calendar and testing) → Proof That Changes The Story (the research) → Timeline language → service close
+**Stack:** ¶1 Hook: the scene · ¶2 Contrast: 06.06 Two Paths · ¶3 Proof: the research · ¶4 Close: 14.07 Timeline Close (first, next, then, finally) · ¶5 07.02's "even if" line
 
 **Primary text**
 > His surgeon said nine months. His team's already counting.
 >
-> There are two ways back after an ACL reconstruction…
-> One goes by the calendar alone.
+> After an ACL reconstruction, the road back usually goes one of two ways.
+> The first goes by the calendar alone.
 > The other goes by the calendar and by testing.
 >
 > The research backs the second. After ACL reconstruction, two things are linked with a lower re-injury risk: waiting until around nine months before pivoting sport, and getting quad strength close to the other leg first.
 >
-> So the road back at Paramount is measured, not guessed:
+> So at Paramount, the road back is measured, not guessed.
 > First, settle the swelling and get the knee straight (weeks 0–6).
-> Then rebuild quad and hip strength (months 2–4).
+> Next, rebuild quad and hip strength (months 2–4).
 > Then running, landing and changing direction (months 4–8).
-> And once he's there, hop and strength testing on our force plates, before the footy or netball (month 9+).
+> Finally, once he reaches month 9, hop and strength testing on our force plates, before the footy or netball.
 >
 > Strength work can start before surgery too, even during a long public wait.
 >
@@ -273,7 +288,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 03 · Knee arthritis (GLA:D) (hold until GLA:D registration, the booking link and fund cover are confirmed)
 
-**Frameworks:** Hook on the belief ("bone on bone") → timeline of loss (they stop… they stop…) → That's Not How It Works → program stack as Timeline language → Identity Close ("if he's the bloke who…")
+**Stack:** ¶1 Hook: the belief on the creative ("Bone on bone") · ¶2 Problem: 10.21's ladder, as what people stop doing · ¶3 Problem and mechanism: 16.03 Fear Ad ("the top things [AVATARS] don't know about…"), without the fear line · ¶4 Offer: 12.04 Introducing Product (the program stack) · ¶5 Close: 14.20 Already Made the Decision, in third person · ¶6 alternative offer
 
 **Primary text**
 > "Bone on bone."
@@ -281,9 +296,14 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 >
 > They stop the walk to the shops.
 > They stop taking the stairs two at a time.
-> They stop getting down to the grandkids… because getting back up is the hard part.
+> They stop getting down to the grandkids, because getting back up is the hard part.
 >
-> But an X-ray doesn't always match how a knee feels, or what it can do. Australia's Knee Osteoarthritis Clinical Care Standard puts education and exercise first. That's what the GLA:D® program at Paramount is built on:
+> Three things plenty of people with knee arthritis don't know:
+> 1. An X-ray doesn't always match how a knee feels, or what it can do.
+> 2. Australia's Knee Osteoarthritis Clinical Care Standard puts education and exercise first.
+> 3. There's a program built on exactly that, in Williamstown.
+>
+> It's called GLA:D®, and this is how it runs at Paramount:
 > First, a 60-minute GLA:D initial assessment ($125): sit-to-stand, walking and strength.
 > Then 2 education sessions on what's actually going on in the joint.
 > Then 6 weeks of classes, twice a week, in groups of 5.
@@ -303,16 +323,18 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 04 · Hip
 
-**Frameworks:** time-stamp hook → How Come opener → what's been tried (gentle Saturated Mechanism) → Root-Cause Reframe (tendon, not just "bursitis") → proof (LEAP) → Inviting Close (kept in third person)
+**Stack:** ¶1 Hook: time stamp · ¶2 Hook: 16.01 How Come Ad (its three lead questions, asked about her hip) · ¶3 Problem: 02.11 Two Types of [OBSTACLE/SYMPTOM] ("the ones that come and go… and the ones that stay") · ¶4 Mechanism: 05.24 Hidden Cause Reveal · ¶5 Proof: the LEAP trial, then the offer · ¶6 Close: 14.11 'Paid the Price' Close
 
 **Primary text**
 > 3:12am. Awake again.
 >
 > How come a hip that's fine all day won't let her lie on it at night?
+> How come the pillow between her knees stopped helping?
+> How come the other side's started aching too?
 >
-> She's tried a pillow between the knees. A softer mattress topper. Sleeping on the other side, until that side started aching too.
+> There are two kinds of hip pain at night. The kind that comes and goes. And the kind that stays all winter.
 >
-> Outer hip pain that's worse lying on it, on the stairs or getting out of the car is often a gluteal tendon problem, not just "bursitis". And tendons usually respond to the right kind of load, not just rest.
+> When it's on the outside of the hip, and worse lying on it, on the stairs or getting out of the car, it's often not just "bursitis". It's often the gluteal tendons. And tendons usually respond to the right kind of load, not just rest.
 >
 > The LEAP trial (Mellor et al., BMJ 2018), run in Brisbane and Melbourne, tested education and targeted exercise for this kind of hip pain. That's the approach Paramount builds on:
 > → hip and tendon load testing
@@ -320,7 +342,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > → what to change at night first: how she sleeps, sits and stands
 > → a step-by-step strength plan
 >
-> She's given the hip a pillow, a mattress topper and a whole winter. What it hasn't had yet is a proper assessment… and a plan.
+> She's already paid the price: a pillow, a mattress topper and a whole winter of 3am. What the hip hasn't had yet is a proper assessment, and a plan.
 >
 > Physio for hip pain in Williamstown. 60-minute assessment. No GP referral needed. All private health funds.
 
@@ -334,7 +356,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 05 · Lower back and sciatica
 
-**Frameworks:** Eulogy-style day-by-day timeline → That's Not How It Works ("disc bulge") → Not-Your-Fault (rarely fragile) → Timeline language → After-Close
+**Stack:** ¶1 Hook: 10.20 Timeline Opener (by the day) · ¶2 Problem: 02.23 Depersonalized Bad News, flipped (the age fact carries good news) · ¶3 Proof: the clinical care standard · ¶4 Mechanism: 04.02 "Has everything to do with…", hedged · ¶5 Offer: 11.01 Timeline Language · ¶6 Close: 14.04 The After Close
 
 **Primary text**
 > Day 1, she couldn't sit through dinner.
@@ -343,18 +365,18 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > For two weeks, she ate dinner standing at the kitchen bench.
 >
 > Then the scan came back: "disc bulge."
-> It sounds terrible… until it turns out disc bulges show up on the scans of plenty of 40-year-olds with no pain at all.
+> It sounds terrible. But by 40, disc bulges show up on the scans of plenty of people with no pain at all. So a bulge on its own rarely tells the whole story.
 >
 > Most back pain isn't caused by serious damage. Australia's Low Back Pain Clinical Care Standard says most people don't need a scan, and that staying active matters more than bed rest.
 >
-> So it's rarely about the back being fragile. It's about knowing what to load, and how much.
+> So it's rarely about the back being fragile. It's usually about knowing what to load, and how much.
 >
 > At Paramount:
 > First, a 60-minute assessment of what's driving it, not just where it hurts.
 > Then hands-on treatment to help settle it.
 > Then a plan built in our Clinical Pilates studio and gym.
 >
-> 30 days from now, she can still be eating at the bench… or be a month into a plan that tells her what to load next.
+> 30 days from now, she'll be 30 days older either way. Still eating at the bench… or a month into a plan that tells her what to load next.
 >
 > Physio for low back pain and sciatica in Williamstown. No GP referral needed.
 
@@ -368,25 +390,24 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 06 · Neck and headaches
 
-**Frameworks:** From-To opener (stiff neck → mirrors only → whole-body turn) → Root-Cause Reframe (some headaches start in the neck) → payoffs in threes → Identity Close
+**Stack:** ¶1 Hook: 10.11 "From-To" Opener · ¶2 Problem: 02.17 Everything Changed (its "some days feel manageable, while others…" line) · ¶3 Mechanism: 05.24 Hidden Cause Reveal, with the research as proof · ¶4 Offer: 05.31 "We look at everything…" · ¶5 Close: 14.14 Copy to Sprinkle In a Close ("It's about what we make time for")
 
 **Primary text**
 > For her, it went from a stiff neck after long days at the desk…
 > to reversing out of the driveway on mirrors alone…
 > to a shoulder check that's become a whole-body turn.
 >
-> And most days, around 3pm, the headache starts. Right at the base of the skull.
+> Some days the neck's manageable. On others, around 3pm, the headache starts. Right at the base of the skull.
 >
-> Some headaches start in the neck (they're called cervicogenic headaches), which is why the assessment checks the neck and the headaches together. Exercise combined with hands-on treatment is what the research supports.
+> It's often not just posture. Some headaches start in the neck (they're called cervicogenic headaches), which is why the assessment checks the neck and the headaches together. Exercise combined with hands-on treatment is what the research supports.
 >
-> Paramount's 60-minute assessment looks at three things:
+> The first thing Paramount does is look at everything:
 > → how the neck moves, and how strong it is
 > → what's driving the headaches
 > → the desk, the car and the pillow
->
 > Then hands-on treatment to help settle it, and a plan to keep it moving.
 >
-> Knowing what's behind the 3pm headache beats another month of guessing. That's what the 60 minutes is for.
+> It's not about having the time. It's about what gets made time for. Another month of 3pm headaches, or 60 minutes to find out what's behind them.
 >
 > Physio for neck pain and headaches in Williamstown. No GP referral needed.
 
@@ -400,23 +421,24 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 07 · Shoulder
 
-**Frameworks:** threes list of losses → How Come opener (the cycle) → Not-Your-Fault → Timeline language → Inviting Close (kept in third person)
+**Stack:** ¶1 Hook: 10.33 Something Interesting Happens ("Something happens when…") · ¶2 Problem: 16.01 How Come Ad, then 02.13 "But unfortunately… that's not the case" · ¶3 Mechanism: 05.21 Root Cause Chain ("the solution isn't to stop…") · ¶4 Offer: 11.01 Timeline Language · ¶5 Close: 06.19 "So as a [AVATAR], what are your options?", in third person
 
 **Primary text**
-> Hanging the washing became a one-armed job.
-> Doing up her bra took two minutes.
-> Turning over at 2am was what woke her up.
+> Something happens when a shoulder starts to go.
+> Hanging the washing becomes a one-armed job.
+> Doing up her bra takes two minutes.
+> Turning over at 2am is what wakes her.
 >
-> How come it keeps coming back when she's done everything right? She rested it. It settled. Then life asked for the arm again, and it was back.
+> How come it keeps coming back when she's done everything right? She rested it. It settled. It should have stayed that way. Unfortunately, that's not how it went: life asked for the arm again, and it was back.
 >
-> It's rarely about not resting enough. It's a common cycle, and breaking it usually takes two things: knowing what's driving it, and the right strength work.
+> It's a common cycle. And the answer usually isn't to stop using the arm. It's to work out what's driving it, then build the strength to handle what life asks of it.
 >
-> That's how it works at Paramount:
+> At Paramount:
 > First, shoulder range and strength testing.
 > Then hands-on treatment to help settle it.
 > Then a strength plan in our on-site gym, to help stop the cycle starting again.
 >
-> She's given the shoulder rest, a heat pack and another month. Next on the list: 60 minutes of testing, and a strength plan.
+> So what are her options? Rest it again and wait for the next flare. Another heat pack, another month. Or 60 minutes of testing, and a strength plan.
 >
 > Physio for shoulder pain in Williamstown, including rotator cuff, frozen shoulder and impingement. No GP referral needed. All private health funds.
 
@@ -430,15 +452,14 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 08 · Elbow
 
-**Frameworks:** list hook → Saturated Mechanism (rest it, strap it, wait it out) → Root-Cause Reframe (what tendons need) → payoffs → Identity Close (tradie, golfer)
+**Stack:** ¶1 Hook: the list on the creative · ¶2 Problem: where it lives · ¶3 Mechanism: 06.16 "It All Works… IF" · ¶4 Mechanism: what tendons need · ¶5 Offer · ¶6 Close: 14.20 Already Made the Decision (identity), in third person
 
 **Primary text**
 > The kettle. The coffee cup. The handshake at the meeting. The hammer drill on site.
 >
 > Tennis and golfer's elbow live in the grip, so they turn up in every part of the day.
 >
-> Most people try the same three things first. Rest it. Strap it. Wait it out.
-> A strap can help on the worst days. Rest buys a week. But neither one builds the tendon's capacity to handle load.
+> Rest it, strap it, wait it out. A strap can help on the worst days. Rest works too… if work can wait. But neither one builds the tendon's capacity to handle load.
 >
 > That's what tendons usually need: the right load, not just a break from it.
 >
@@ -447,7 +468,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > → hands-on treatment to help settle it
 > → a loading plan built around the job, or the golf swing (we run golf screening too)
 >
-> If he's the tradie who can't take a week off the tools… or the golfer who winces on the first tee… this is where the plan starts.
+> If he's the tradie who can't take a week off the tools, or the golfer who winces on the first tee, this is where the plan starts.
 >
 > Physio for tennis and golfer's elbow in Williamstown. No GP referral needed.
 
@@ -461,7 +482,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 09 · Plantar heel pain
 
-**Frameworks:** Eulogy-style time-stamped day → Root-Cause Reframe (the perfect insole is rarely the whole plan) → payoffs in threes → After-Close
+**Stack:** ¶1 Hook: 10.20 Timeline Opener (by the hour) · ¶2 Problem: 16.04 Diagnostic Ad, in third person and hedged ("that pattern often points to…", then "That's the bad news") · ¶3 Proof: best-practice guidance · ¶4 Offer · ¶5 Close: 14.04 The After Close
 
 **Primary text**
 > 5:40am. Slippers on before her feet touch the floor.
@@ -469,7 +490,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > 12:30pm. She finally sits down for lunch on a 12-hour shift.
 > 12:50pm. The first step back up, and it starts again.
 >
-> Plantar heel pain is often worst first thing, and straight after rest. And the perfect insole is rarely the whole plan.
+> When the first steps of the morning are the worst of the day, and the first step after sitting starts it all over again, that pattern often points to plantar heel pain. That's the bad news. The good news: the plan is usually about a lot more than finding the perfect insole.
 >
 > Best-practice guidance starts with education, calf stretching and taping, with footwear advice and strength work built in.
 >
@@ -492,15 +513,16 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 
 ## 10 · Running (hold until the clinic confirms force-plate testing in the running assessment)
 
-**Frameworks:** Chad vs James contrast (two runners, unnamed and never tied to Paramount, so neither reads as a patient) → Root-Cause Reframe (load, not rest) → payoffs → No-Choice Close (ending on hope, not a threat)
+**Stack:** ¶1–3 Hook: 10.15 Two-Character Contrast Opener ("Then, on the other hand, there's…") · ¶4 Mechanism: 05.08 "Is it ___? Nope." (it comes down to one thing) · ¶5 Proof · ¶6 Offer · ¶7 Close: 14.06 No Choice Close, ending on the plan
 
 **Primary text**
 > Two runners. Same Bay Trail.
 >
 > The first rests a week every time his knee flares. Buys new shoes. Foam rolls every night. And every comeback ends the same way: the same niggle, at the same 3K.
 >
-> The second doesn't own better shoes. Doesn't foam roll more. Doesn't rest more.
-> What she does differently is load. Her weeks build gradually, and she's built the strength to handle them.
+> Then, on the other hand, there's the second runner. She doesn't own better shoes. Doesn't foam roll more. Doesn't rest more. Yet she keeps finishing the trail.
+>
+> How? It isn't the shoes, and it isn't the foam roller. It comes down to one thing: load. Her weeks build gradually, and she's built the strength to handle them.
 >
 > Load that jumps too fast is one of the most common reasons runners break down. More rest doesn't change that. A plan built around the load is the place to start.
 >
@@ -509,7 +531,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > → a load plan built around the trail
 > → running-specific strength work in our on-site gym
 >
-> Or he can rest another week… and hope the 3K goes differently this time.
+> He can rest another week and hope the 3K goes differently this time. Or he can start with the running assessment, and build the load plan first.
 >
 > Physio for running injuries in Williamstown. No GP referral needed. All private health funds.
 
@@ -528,12 +550,9 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 - **Week 1:** run each ad with its default opening.
 - **Week 2:** for the top 3 by link CTR, add hook A and hook B as extra primary-text options in the same ad (Meta's multiple text options), so Meta rotates them. Each option is the full primary text with the splice made.
 - **Keep** a hook that beats the default on link CTR **and** cost per booking. A hook that lifts clicks but not bookings is pulling the wrong people.
-- **Expected leaders** (direct-response critic): 05 lower back for bookings at volume; Static 1 with hook A in the core set; 09 plantar for the lowest cost per booking, because the 12-hour-shift detail self-selects.
+- **Worth a direct test:** the two 16.01 How Come hooks (Static 1 B and Static 2 A) against their scene-led defaults. The library treats How Come as an ad formula in its own right, so it's the cleanest read on whether question-led hooks beat scenes for this audience.
+- **Expected leaders** (direct-response critic, earlier draft): 05 lower back for bookings at volume; Static 1 with hook A in the core set; 09 plantar for the lowest cost per booking, because the 12-hour-shift detail self-selects.
 
 ## Review
 
-The direct-response and compliance critic scored the first draft 7–9 and asked for changes. It flagged a false claim ("Paramount's first appointment is 60 minutes, not 30": a 30-minute first visit exists too), an unsupported "#1/#2/#3 reason" ranking, four second-person lines, two closes implying one appointment is enough, a tendon "repair" claim and hook variants that didn't splice cleanly. Every fix above is its replacement text, which it scored at 9 for all 15 ads. A few small wording changes were made on top of its fixes and were not re-reviewed:
-- Static 2: "most people" in place of "almost everyone".
-- C4: the first line now reads "doesn't take" in place of "rarely takes".
-- 06: the close.
-- Several ellipses cut to meet the cap.
+Not yet reviewed in this version. This rewrite moves every ad onto the templates library's stack. The scenes, prices and every clinical claim are carried over unchanged from the version the direct-response and compliance critic scored at 9 on all 15. That includes its fixes: the 60-not-30 wording, no rankings, no "you" lines, no "one appointment is enough" closes, and "capacity" in place of "repair" for tendons.

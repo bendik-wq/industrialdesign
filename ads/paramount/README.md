@@ -8,7 +8,7 @@ The copy, frameworks, review-loop scores, targeting and pre-launch checks are in
 
 There's also a condition series: 10 statics, one each for meniscus, ACL, knee arthritis, hip, lower back, neck, shoulder, elbow, plantar heel pain and running. Its research and voice rules are in [CONDITIONS.md](CONDITIONS.md).
 
-The Meta text fields for all 15 ads (primary text, hook variants, headline, description, CTA) are in [AD-COPY.md](AD-COPY.md), written with the Sultanic FF Swipe File frameworks.
+The Meta text fields for all 15 ads (primary text, hook variants, headline, description, CTA) are in [AD-COPY.md](AD-COPY.md), written from Alen's Copy Templates: Master Library (Hook → Problem → Mechanism → Proof → Offer → Close, with each paragraph's template named).
 
 ```
 scrape.py             pulls every image off paramountphysiotherapy.com.au -> assets/scraped/
