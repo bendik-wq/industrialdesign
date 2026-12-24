@@ -147,7 +147,9 @@ def red(im):
 def pipe_mask(T):
     """where the real pipe stands in front of the ink: its red pixels, inside a narrow band round the fitted line"""
     def f(im):
-        src = M.office().im; h, w = src.shape[:2]; q, y = W.src(T, np.array([pipe(x) for x in np.linspace(-34, 26, 61)])); k = y > 1.; q, y = q[k] * w / 3840, y[k]; r = 4 * W.K[2][0] * PR * 1.5 / y * w / 3840; n = 960; s = max(1, w // n); band = np.zeros((h // s, w // s), np.uint8); a, b = q - np.c_[0 * r, r + 2], q + np.c_[0 * r, r + 2]; cv2.fillPoly(band, [np.int32(np.round(np.r_[a, b[::-1]] / s * 16))], 255, cv2.LINE_AA, 4)
+        src = getattr(M.office(), 'im', None)
+        if src is None: return None                                          # (a measuring tool draws without footage)
+        h, w = src.shape[:2]; q, y = W.src(T, np.array([pipe(x) for x in np.linspace(-34, 26, 61)])); k = y > 1.; q, y = q[k] * w / 3840, y[k]; r = 4 * W.K[2][0] * PR * 1.5 / y * w / 3840; n = 960; s = max(1, w // n); band = np.zeros((h // s, w // s), np.uint8); a, b = q - np.c_[0 * r, r + 2], q + np.c_[0 * r, r + 2]; cv2.fillPoly(band, [np.int32(np.round(np.r_[a, b[::-1]] / s * 16))], 255, cv2.LINE_AA, 4)
         small = src if s == 1 else cv2.resize(src, (w // s, h // s), interpolation=cv2.INTER_AREA); m = red(small) * band.astype(np.float32) / 255; m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)); m = cv2.GaussianBlur(m, (0, 0), .8); v = M.VIEW(T); K = im.shape[1] / M.W; g = 3840 / m.shape[1]; A_ = np.diag([K, K, 1.]) @ v @ np.diag([g, g, 1.]); return cv2.warpAffine(m, np.float32(A_[:2]), (im.shape[1], im.shape[0]), flags=cv2.INTER_LINEAR)
     return f
 # ---------------------------------------------------------------- the boss: where it stands
@@ -305,7 +307,9 @@ def shake(T):
     """his hand holds the camera: the small tremble of the real picture, passed on to ink that floats in the air"""
     k = V.R['cl'][V._i(T)]; n0, fa, fb, _ = V.R['seg'][k]
     if k not in _sh:
-        t = (n0 + np.arange(fb - fa)) / F; P = there(float(t[len(t) // 2]), (820, 1250), 15.); a = np.array([W.canvas(x, P[None])[0][0] for x in t]); g = np.exp(-.5 * (np.arange(-40, 41) / 9.) ** 2); g /= g.sum(); m = np.stack([np.convolve(np.pad(a[:, j], 40, 'reflect', reflect_type='odd') if len(a) > 41 else np.pad(a[:, j], 40, 'edge'), g, 'valid') for j in (0, 1)], 1); _sh[k] = np.clip(a - m, -70, 70)
+        # step by step (where does the point that was here one frame ago go?), so a wide pan cannot carry the point out of the picture; only the tremble is kept, softly limited
+        t = (n0 + np.arange(fb - fa)) / F; h_ = np.array((820., 1250.)); st = np.array([np.zeros(2)] + [W.canvas(float(v), there(float(u), h_, 15.)[None])[0][0] - h_ for u, v in zip(t, t[1:])]); st = np.where(np.isfinite(st), st, 0.).clip(-160, 160); a = np.cumsum(st, 0); g = np.exp(-.5 * (np.arange(-40, 41) / 7.) ** 2); g /= g.sum(); q_ = np.exp(-.5 * (np.arange(-4, 5) / 1.1) ** 2); q_ /= q_.sum()
+        f = lambda v, w, r: np.stack([np.convolve(np.pad(v[:, j], r, 'reflect', reflect_type='odd') if len(v) > r + 1 else np.pad(v[:, j], r, 'edge'), w, 'valid') for j in (0, 1)], 1); d = f(a, q_, 4) - f(a, g, 40); e = np.minimum(1, np.minimum(np.arange(len(a)), np.arange(len(a))[::-1]) / 5.)[:, None] if len(a) > 12 else 1.; _sh[k] = 46 * np.tanh(.7 * d / 46) * e
     i = min(V._i(T) - n0, fb - fa - 1); return _sh[k][max(0, i)]
 
 def old_head(c, p, r, kind, a=0., look=(0., 0.), lid=0., smile=1., w=13, tie=False):
@@ -355,9 +359,12 @@ def team(c, T): d = shake(T); c.pp = (float(d[0]), float(d[1])); chute(c, T); c.
 import blend_ink as B
 S4 = 2.5; tOne, tTwo, tMore, tBoil = at('own', after=52.), at('two', after=52.), at('more deals') + .06, at('boil.')
 QUIET = (118, 124, 124)
-def house(c, base, k, yaw, lit=0., p=1., quiet=False, tilt=0.):
-    """a clinic standing on base (room point), k = size"""
-    B.draw(c, [B.item('clinic', pos=base, rot=(0, tilt, yaw), scale=k, p=p, col=QUIET if quiet else None, dim=.8 if quiet else 1., pc=dict(window=mix(WH, GRN, lit), door=mix(WH, GRN, lit)) if not quiet else {})], w=15 if quiet else 20, key=('h', round(float(base[0]), 3), quiet))
+CROSS_R, CROSS_Y, CROSS_Z = .60, -.18, 2.90                                # on the gable, in the model's own units
+def house(c, base, k, yaw, p=1., quiet=False, tilt=0.):
+    """a clinic standing on base (room point), k = size. White, with one solid green cross: the only colour that has to be read. quiet = not finished yet, no cross"""
+    B.draw(c, [B.item('clinic', pos=base, rot=(0, tilt, yaw), scale=k, p=p, col=QUIET if quiet else None, dim=.8 if quiet else 1., hide=('sign',), pc={} if quiet else dict(window=WH, door=WH, frame=WH, bars=WH))], w=15 if quiet else 20, key=('h', round(float(base[0]), 3), quiet)); u = ease((p - .62) / .38)
+    if quiet or u < .02: return
+    R = B.mat(base, (0, tilt, yaw), k); r, b = CROSS_R * u, CROSS_R * .34 * u; P = A([(x, CROSS_Y, CROSS_Z + z) for x, z in ((-b, -r), (b, -r), (b, -b), (r, -b), (r, b), (b, b), (b, r), (-b, r), (-b, b), (-r, b), (-r, -b), (-b, -b))]); c.fill(c.px(P @ R[:, :3].T + R[:, 3]), GRN)
 def steam(c, p, T, a):
     """something is cooking"""
     for i in range(3):
@@ -369,8 +376,8 @@ def giant(c, T):
         x3 = ease((more + .22) / .30); h = O + R @ A(0, -.05, 1.04) * S + A(0, 0, .14 * abs(math.sin(9 * max(0, more))) * math.exp(-6 * max(0, more))); house(c, h, .29 * (.6 + .4 * x3), .35, p=x3, quiet=True, tilt=.05 * math.sin(4 * T) * (more > .2)); more > 0 and steam(c, h + A(.16, -.1, 1.10), T, ease((T - tBoil + .25) / .4))
     old_head(c, O + R @ A(0, -.05, .56) * S, .47 * S, 0, a, look=lk, lid=1. if (T * .8) % 1 < .05 else 0., w=16)
     for g, x, yw, sd in ((0, x1, .38, -1), (1, x2, -.38, 1)):
-        if x > .01: house(c, wr[g] + A(0, -.05, .16 * S), .50 * (.6 + .4 * x), yw, lit=ease((T - tSmile[0]) / .1), p=x)
+        if x > .01: house(c, wr[g] + A(0, -.05, .16 * S), .50 * (.6 + .4 * x), yw, p=x)
 @cut(tOwn, tSmile[0])
 def two_clinics(c, T): giant(c, T)
-@cut(tSmile[1], 999.)
+@cut(tSmile[1], V.R['len'] + .1)
 def on_the_boil(c, T): giant(c, T)
