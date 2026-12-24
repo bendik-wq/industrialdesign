@@ -44,7 +44,7 @@ class Tex:
         """what is seen of it in the canvas box bx when it lies on the plane (o, x, up)"""
         x0, y0, x1, y1 = bx; st = 8; gx, gy = np.arange(x0, x1 + st, st, float), np.arange(y0, y1 + st, st, float); X, Y = np.meshgrid(gx / K, gy / K); e, d = rays(T, X, Y, src); q = d @ n; q = np.where(np.abs(q) < 1e-6, 1e-6, q); l = ((o - e) @ n) / q; P = e + d * l[..., None] - o; u, v = P @ x, P @ up; bad = l <= 0; u[bad] = -1e4; v[bad] = -1e4
         i = np.unravel_index(int(np.argmin(np.hypot(gx.mean() - gx[None], gy.mean() - gy[:, None]))), u.shape); i = (min(i[0], u.shape[0] - 2), min(i[1], u.shape[1] - 2)); z = math.sqrt(abs((u[i[0], i[1] + 1] - u[i]) * (v[i[0] + 1, i[1]] - v[i]) - (u[i[0] + 1, i[1]] - u[i]) * (v[i[0], i[1] + 1] - v[i]))) / st * s.k; lv = int(np.clip(round(math.log2(max(z, 1e-3)) - .1), 0, len(s.t) - 1)); k = s.k / 2 ** lv
-        w, h = x1 - x0, y1 - y0; A = np.float32([[1 / st, 0, 0], [0, 1 / st, 0]]); mp = lambda z: cv2.warpAffine(np.float32(z), A, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP); return cv2.remap(s.t[lv], mp((u - s.u0) * k - .5), mp((s.v1 - v) * k - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP if wrap else cv2.BORDER_REPLICATE)
+        w, h = x1 - x0, y1 - y0; A = np.float32([[1 / st, 0, 0], [0, 1 / st, 0]]); mp = lambda z: cv2.warpAffine(np.float32(z), A, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP); return cv2.remap(s.t[lv], mp((u - s.u0) * k - .5), mp((s.v1 - v) * k - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT if wrap == 'mirror' else cv2.BORDER_WRAP if wrap else cv2.BORDER_REPLICATE)
 def section(n=48, k=24, seed=4):
     """what a cut wall looks like inside: grey blocks in courses between two skins of plaster. One block high = 1 unit along, 1 = the thickness"""
     g = np.random.default_rng(seed); L = np.zeros((n * k, k * 2, 3), np.float32); blur = lambda a, s_: cv2.GaussianBlur(a.astype(np.float32), (0, 0), s_)
@@ -63,8 +63,12 @@ class Wall:
         T = c.T; P3 = s.at(*dense(poly, 10).T)
         def f(im):
             if im.shape[1] <= M.LW: return
-            Door._face(s, im, T, im.shape[1] / M.W, P3, s.tex, (s.o, s.x / s.s, s.up / s.s, s.n), np.broadcast_to(np.float32(tone), 3), soft)
+            Door._face(s, im, T, im.shape[1] / M.W, P3, s.tex, (s.o, s.x / s.s, s.up / s.s, s.n), np.broadcast_to(np.float32(tone), 3), soft, wrap=s.wrap)
         c._do(f)
+    def plain(s, box, tone=1.):
+        """a wall of nothing but this bare patch (u0, v0, u1, v1) of the real one, endless in all directions"""
+        u0, v0, u1, v1 = box; t, k = s.tex.t[0], s.tex.k; q = t[int((s.tex.v1 - v1) * k):int((s.tex.v1 - v0) * k), int((u0 - s.tex.u0) * k):int((u1 - s.tex.u0) * k)].astype(np.float32); q = q - cv2.GaussianBlur(q, (0, 0), 40) + q.mean((0, 1)); w = s.moved(s.o, s.x, s.up, s.n, s.s); w.tex = Tex((q * tone).clip(0, 255).astype(np.uint8), u0, v1, k); w.wrap = 'mirror'; return w
+    wrap = False
     def clean(s, T, K, bx): return s.tex.warp(T, K, bx, s.o, s.x / s.s, s.up / s.s, s.n)
     def off(s, T): return np.zeros(2) if s.nudge is None else s.nudge[int(np.clip(M.SRCF(T) - s.f0, 0, len(s.nudge) - 1))]
     @contextlib.contextmanager

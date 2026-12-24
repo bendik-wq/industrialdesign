@@ -10,17 +10,17 @@ ST = dict(roofL=[(2252, 957), (2216, 990), (2180, 1022)], roofR=[(2252, 957), (2
 def hold(f, g=25): return onto(np.repeat((cv2.dilate(him(f), np.ones((g, g), np.uint8)) < .03).astype(np.float32)[..., None], 3, 2), f)[..., 0]
 def ink(): I, _ = K.lift(onto(full(REF), REF), ST, hold(REF)); I.update(K.lift(onto(full(895), 895), dict(cf=('box', 2446, 1262, 2686, 1350), plus=('box', 2520, 1388, 2640, 1466), e=('box', 2462, 1498, 2638, 1632)), hold(895))[0]); K.save(LF + '/room/ink.npz', I); print('strokes', {k: round(v.L) for k, v in I.items()})
 KEEP = dict(home=(2330, 1096, 2950, 1236), word=(2336, 1092, 2910, 1280), cfe=(2440, 1262, 2780, 1640)); ER = dict(up=(2560, 440, 3060, 1060), mid=(2560, 560, 3060, 1160), left=(1720, 110, 2120, 460), low=(2560, 1780, 3080, 2160))
-TAKES = dict(c0=((1905, 2264), (2044, 2206, 2251), (), ('left',)), c1=((12, 286), (90, 160), ('home',), ('up',)), c2=((312, 669), (440, 480, 609), ('word',), ('mid',)), c3=((695, 919), (790, 860, 895), (), ('mid',)), c4=((945, 1088), (1032, 1068), (), ('mid',)), c5=((1124, 1342), (1239, 1295, 1339), (), ('mid',)), c6=((1368, 1726), (1372, 1470, 1596, 1722), (), ('low',)), c7=((1752, 1880), (1798, 1845, 1877), (), ('low',)))
+TAKES = dict(c0=((1905, 2264), (2044, 2206, 2251), (), ('left',)), c1=((12, 286), (90, 160), ('home',), ('up',)), c2=((312, 669), (440, 480, 609), ('word',), ('mid',)), c3=((695, 919), (790, 860, 895), (), ('mid',)), c4=((945, 1088), (1032, 1068), (), ('mid',)), c5=((1124, 1342), (1239, 1295, 1339), (), ('mid',)), c6=((1368, 1726), (1372, 1470, 1500, 1596, 1640, 1722), (), ('low',)), c7=((1752, 1880), (1798, 1845, 1877), (), ('low',)))
 def writing():
     o = {}
     for k, ((a, b), fs, keep, er) in TAKES.items():
         m = np.zeros((1080, 1920), np.uint8)
-        for f in fs: m = np.maximum(m, K.writing(full(f), P[f], him(f)))
+        for f in fs: m = np.maximum(m, K.writing(full(f), P[f], him(f), *((.962, 9) if k in ('c3', 'c4', 'c5') else (.945, 8) if k in ('c6', 'c7') else (.93, 7))))
         m[:, :812] = 0; m[:, 1530:] = 0; m[:52] = 0
         for z in keep: x0, y0, x1, y1 = KEEP[z]; m[y0 // 2:y1 // 2, x0 // 2:x1 // 2] = 0
         if er: e = np.zeros_like(m); x0, y0, x1, y1 = ER[er[0]]; f = fs[0] if k != 'c6' else 1372; im = onto(full(f), f); g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)[y0:y1, x0:x1]; d = (g < 92).astype(np.uint8); n, l, s, _ = cv2.connectedComponentsWithStats(d); j = 1 + int(np.argmax(s[1:, 4])) if n > 1 else 0; bx = s[j]; o[k + '_er'] = np.array((x0 + bx[0], y0 + bx[1], x0 + bx[0] + bx[2], y0 + bx[1] + bx[3])); print(k, 'eraser', o[k + '_er']); z = o[k + '_er'] / 2; cv2.rectangle(e, (int(z[0]) - 48, int(z[1]) - 26), (int(z[2]) + 48, int(z[3]) + 60), 255, -1); m = np.maximum(m, e)
         o[k] = m; o[k + '_f'] = np.array((a, b))
-    np.savez_compressed(LF + '/room/writing.npz', **o); print('writing', {k: round(float((v > 0).mean()), 3) for k, v in o.items() if '_' not in k})
+    o['c6'] = o['c7'] = np.maximum(o['c6'], o['c7']); np.savez_compressed(LF + '/room/writing.npz', **o); print('writing', {k: round(float((v > 0).mean()), 3) for k, v in o.items() if '_' not in k})
 def bare():
     """the empty room out of eight frames: wherever he is not, without ink, light matched to the first"""
     F_ = (440, 2044, 90, 1032, 2251, 1798, 2150, 1720); acc = np.zeros((H, W, 3), np.float32); wt = np.zeros((H, W), np.float32); first = None
@@ -42,5 +42,13 @@ def bare():
 def top():
     """the wall above his picture (from the neighbour's recipe), its colour matched column by column to the top edge of the picture"""
     Y.top(); im = cv2.imread(LF + '/room/board_clean.png').astype(np.float32); t = cv2.imread(LF + '/room/top.png').astype(np.float32); x = np.arange(W); ok = (x < 1540) | (x > 3150); want, have = im[3:16].mean(0), t[-26:-6].mean(0); d = want - have; d = np.stack([np.interp(x, x[ok], d[ok, k]) for k in range(3)], 1); d = cv2.GaussianBlur(d[None], (0, 0), 22)[0]; y = np.arange(len(t))[:, None]; rail = np.abs(t - np.median(t[:200], 0)).max(2) > 16; rail[:-60] = False; t = t + d[None] * (1 - cv2.GaussianBlur(rail.astype(np.float32), (0, 0), 1.2))[..., None]; cv2.imwrite(LF + '/room/top.png', t.clip(0, 255).astype(np.uint8)); print('wall matched', np.round(np.abs(d).max(0), 1))
+def seam():
+    """for every take: the colour of the wall at the upper edge of the live picture against the wall drawn above it, column by column, nothing of him in it"""
+    import pv; t = cv2.resize(cv2.imread(LF + '/room/top.png')[-40:-4].astype(np.float32).mean(0)[None], (240, 1), interpolation=cv2.INTER_AREA)[0]; o = []; cx = np.arange(240) * 16 + 8
+    for a, b in ((1909, 2261), (16, 283), (315, 666), (698, 791), (803, 916), (948, 1085), (1127, 1339), (1371, 1723), (1755, 1877)):
+        A, M_ = [], []
+        for f in np.linspace(a + 2, b - 3, 9).astype(int): _, im, m = next(pv.frames(f / pv.F, 1)); A.append(cv2.resize(im[1:6].astype(np.float32).mean(0)[None], (240, 1), interpolation=cv2.INTER_AREA)[0]); M_.append(cv2.resize(cv2.dilate(m[:14], np.ones((1, 41), np.uint8)).max(0)[None], (240, 1), interpolation=cv2.INTER_AREA)[0])
+        A, M_ = np.array(A), np.array(M_); A[M_ > .03] = np.nan; import warnings; warnings.simplefilter('ignore'); q = np.nanmedian(A, 0); r = q / (t + 1e-3); ok = np.isfinite(q[:, 0]) & ((cx < 1530) | (cx > 3170)) & (np.abs(r - 1).max(1) < .22); r = np.stack([np.interp(cx, cx[ok], r[ok, k]) for k in range(3)], 1); r = cv2.GaussianBlur(np.pad(r, ((40, 40), (0, 0)), 'edge')[None], (0, 0), 9)[0][40:-40]; o.append(r); print(a, 'wall x', np.round(r[[20, 120, 220]].mean(1), 3))
+    np.savez(LF + '/room/seam.npz', r=np.array(o, np.float32))
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ('ink', 'writing', 'bare', 'top'): globals()[k](); print(k, 'done', flush=True)
+    for k in sys.argv[1:] or ('ink', 'writing', 'bare', 'top', 'seam'): globals()[k](); print(k, 'done', flush=True)
