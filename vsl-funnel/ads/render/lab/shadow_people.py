@@ -240,6 +240,16 @@ def _room(bg, ctx):
         if _RG.get('mk') != key: _RG['mk'] = key; _RG['m'] = cv2.warpAffine(G.mask, np.float32(B[:2]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255
         S = S * _RG['m'] * lm['a']; o = (o.astype(np.float32) * (1 - S[..., None] * np.float32(DENS))).clip(0, 255).astype(np.uint8)
     return o
+def lay(bg, im, B, a=1., gain=None):
+    """a picture (BGR, or BGRA with its own edge) laid over the frame by the 2 x 3 matrix B, only where it falls"""
+    h, w = im.shape[:2]; q = np.array([(0, 0, 1), (w, 0, 1), (w, h, 1), (0, h, 1.)]) @ np.asarray(B).T; x0, y0 = np.maximum(np.floor(q.min(0)).astype(int) - 1, 0); x1, y1 = min(bg.shape[1], int(np.ceil(q[:, 0].max())) + 1), min(bg.shape[0], int(np.ceil(q[:, 1].max())) + 1)
+    if x1 - x0 < 2 or y1 - y0 < 2 or a <= 0: return bg
+    C = np.float32(B).copy(); C[:, 2] -= (x0, y0); s = float(np.hypot(C[0, 0], C[1, 0]))
+    if s < .55: im = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); C = C @ np.float32([[2, 0, .5], [0, 2, .5], [0, 0, 1]])
+    if im.shape[2] == 4: pm = im.astype(np.float32); al = pm[..., 3:] / 255; z = cv2.warpAffine(np.dstack([pm[..., :3] * al, al]), C, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR); c, m = z[..., :3], z[..., 3:] * a; c = c * a
+    else: c = cv2.warpAffine(im, C, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = cv2.warpAffine(np.full((im.shape[0], im.shape[1]), 1., np.float32), C, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR)[..., None] * a; c = c * m
+    if gain is not None: c = c * np.float32(gain)
+    bg = bg.copy(); r = bg[y0:y1, x0:x1].astype(np.float32); bg[y0:y1, x0:x1] = (r * (1 - m) + c + .5).clip(0, 255).astype(np.uint8); return bg
 DENS = (.40, .455, .48)       # what is missing in the deepest shade, blue green red: the room's own shadows are bluish
 def install():
     """hook into the engine (once per reel)"""

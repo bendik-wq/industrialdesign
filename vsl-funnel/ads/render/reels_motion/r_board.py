@@ -40,19 +40,31 @@ def ten(T):
         if up > .02: o.append(fan(T, n, a, z, up, sh, i))
     return o
 # ================================================================ the empty seat, and the first one who takes it
-STOOL0, STOOL1 = (0.985, -3.17), (1.20, -2.86)                               # where the real stool stands, and where it is pulled to (room metres)
+STOOL0, STOOL1, SEATH = (.83, -2.76), (1.055, -2.62), .62                   # where the real stool stands, and where it is pulled to (room metres); height of its seat
 tPull = at('creative') - .22; tSit = at('directors') + .22
 def roll(T): """0..1: how far the stool has rolled: a tug, a glide, a small settle"""; u = cl((T - tPull - .10) / 1.0); return 1 - (1 - u) ** 2.6
 def sink(T): """metres the seat gives under a weight"""; u = T - tSit; return 0. if u <= 0 else .032 * (1 - math.exp(-u * 9) * math.cos(u * 17))
 def stool_at(T): r = roll(T); return (lerp(STOOL0[0], STOOL1[0], r), lerp(STOOL0[1], STOOL1[1], r))
+tBack = at('fast forward') + .52                                              # time runs: the room is as it was
+_st = {}
+def real_stool(bg, T, K, A_):
+    """the stool itself: cut out of the empty room, the place behind it painted in, rolled along the real floor. Its seat gives under somebody who is not there"""
+    if not tPull - .05 <= T < tBack + .2 or V.camera(T)[0] > 1.7: return bg
+    if not _st:
+        import json; _st.update(json.load(open(M.LF + '/room/sp_stool.json')), low=cv2.imread(M.LF + '/room/sp_stool_low.png', -1), top=cv2.imread(M.LF + '/room/sp_stool_top.png', -1)); f = cv2.imread(M.LF + '/room/sp_fill.png'); h, w = f.shape[:2]; e = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[None], np.arange(h)[:, None]) / 12.; _st['fill'] = np.dstack([f, (np.clip(e, 0, 1) * 255).astype(np.uint8)]); G = SP.ground(); _st['ref'] = G.tall[SP.EXT + 1450:SP.EXT + 1600, G.ox + 3060:G.ox + 3200].reshape(-1, 3).mean(0) + 1.
+    o = np.array([[1, 0, _st['x0']], [0, 1, _st['y0']], [0, 0, 1.]]); q = (A_ @ (3130., 1525., 1.))[:2].astype(int); r = int(50 * K * V.camera(T)[0]); p = bg[max(0, q[1] - r):q[1] + r, max(0, q[0] - r):q[0] + r]; g = np.clip((p.reshape(-1, 3).mean(0) + 1.) / _st['ref'], .93, 1.07) if p.size and q[0] + r < bg.shape[1] else None; a = 1 - seg_(T, tBack, tBack + .2)
+    x, z = stool_at(T); k = STOOL0[1] / z; X = 1920 + 2359 * x / -z; m = np.array([[k, 0, X - k * _st['ax']], [0, k, 1207 * (1 - k)], [0, 0, 1.]]); bg = SP.lay(bg, _st['fill'], (A_ @ o)[:2], a, g)
+    c = (A_ @ m @ (_st['ax'], 2095., 1.))[:2]; s = k * A_[0, 0]; h, w = bg.shape[:2]; yy, xx = np.mgrid[0:h:4, 0:w:4].astype(np.float32); d = np.exp(-(((xx - c[0]) / (190 * s)) ** 2 + ((yy - c[1]) / (62 * s)) ** 2) ** 1.3) * .34 * a; y0 = int(max(0, c[1] - 160 * s)); d = cv2.resize(d, (w, h), interpolation=cv2.INTER_LINEAR)[y0:, :, None]; bg[y0:] = (bg[y0:] * (1 - d)).astype(np.uint8)       # it darkens the carpet under itself
+    bg = SP.lay(bg, _st['low'], (A_ @ m @ o)[:2], a, g); dy = sink(T) * 2359 / STOOL0[1] * -1; return SP.lay(bg, _st['top'], (A_ @ m @ np.array([[1, 0, 0], [0, 1, dy], [0, 0, 1.]]) @ o)[:2], a, g)
+SP.PROPS.append(real_stool)
 WORK = (-.75, .80, 1.6); sp_ = lambda x, Z: spot(x, Z, WORK)
 def his(a=.75): return dict(him=a, hz=1.02)
-def day(T): return [SP.lamp(WORK, r=.045, **his()), SP.tris(*SP.stool(stool_at(T), h=.56 - sink(T)))]
+def day(T): return [SP.lamp(WORK, r=.045, **his()), SP.tris(*SP.stool(stool_at(T), h=SEATH - sink(T)))]
 def reach(T):
     """his own shadow does what he does not: it takes the empty stool by the seat"""
     p = seg_(T, tPull - .42, tPull) * (1 - seg_(T, tPull + 1.15, tPull + 1.7)); s = stool_at(T + .09); g = A((s[0] - .06, .60, s[1] + .02)); L_ = A(WORK); h = L_ + (g - L_) * .52        # the point on the way of the light where a hand covers the seat
     return P(at=(.06, -1.02), sit=.45, L=[(p, 'w', tuple(h)), (1 - p, 'b', (.20, .02, .10))], dL=((.75, -.45, -.5), (0, -1, .2)), eL=(.4, -.6, -.4), fL=(.2, .25, .3, .3, .3)), p
-def on_stool(T, **k): x, z = stool_at(T); return but(P(at=(x, z), yaw=-52, **{**SIT, 'sit': .555 - sink(T)}, L=('b', .15, .06, .36), R=('b', -.13, .16, .30), dL=((-.2, -.2, 1), (0, -1, 0)), lean=3), **k)
+def on_stool(T, **k): x, z = stool_at(T); return but(P(at=(x, z), yaw=-52, **{**SIT, 'sit': SEATH - .01 - sink(T)}, L=('b', .15, .06, .36), R=('b', -.13, .16, .30), dL=((-.2, -.2, 1), (0, -1, 0)), lean=3), **k)
 MAXIN = [(1.55, .35), (1.42, -1.4), (1.24, -2.52)]
 def max_board(T):
     """walks in from behind the lens, turns and takes the seat"""

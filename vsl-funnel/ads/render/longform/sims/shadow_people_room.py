@@ -38,9 +38,11 @@ def stool():
     def mk(P, sh=0.): m = np.zeros((h * 4, w * 4), np.uint8); cv2.fillPoly(m, [np.int32((np.array(P, float) - O) * 4)], 255); m = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; return np.clip(cv2.GaussianBlur(m, (0, 0), 1.1) * 1.6 - .6 - sh, 0, 1)
     ax = AX - x0; flip = lambda im: cv2.warpAffine(im, np.float32([[-1, 0, 2 * ax], [0, 1, 0]]), (w, h), flags=cv2.INTER_LINEAR); col = np.zeros_like(q); al = np.zeros((h, w), np.float32)
     def put(c, a): nonlocal col, al; col = c * a[..., None] + col * (1 - a[..., None]); al = a + al * (1 - a)
-    half = np.clip((np.arange(w) - ax) / 1. + .5, 0, 1).astype(np.float32)[None].repeat(h, 0); put(flip(q), flip(np.maximum(mk(PART['l3']), mk(PART['c3']))))
-    for k in ('c5', 'l3', 'c3', 'c1', 'c2', 'l1', 'l2', 'base', 'rod', 'tube', 'ring', 'hub', 'lever'): put(q, mk(PART[k]))
-    sr = mk([(AX - 4, 1533)] + [z for z in SEAT if z[0] > AX] + [(AX - 4, 1646)]); put(flip(q), flip(sr)); put(q, sr); cv2.imwrite(LF + '/room/sp_stool.png', np.dstack([col.clip(0, 255), al * 255]).astype(np.uint8)); json.dump(dict(x0=x0, y0=y0, ax=AX, seat=[1524, 1662], rod=[1655, 1756]), open(LF + '/room/sp_stool.json', 'w'))
+    put(flip(q), flip(np.maximum(mk(PART['l3']), mk(PART['c3']))))
+    for k in ('c5', 'l3', 'c3', 'c1', 'c2', 'l1', 'l2', 'base', 'rod', 'tube', 'ring'): put(q, mk(PART[k]))
+    low = np.dstack([col.clip(0, 255), al * 255]).astype(np.uint8); col, al = np.zeros_like(q), np.zeros((h, w), np.float32)      # two layers: what stands on the floor, and the seat that gives when somebody sits down
+    for k in ('hub', 'lever'): put(q, mk(PART[k]))
+    sr = mk([(AX - 4, 1533)] + [z for z in SEAT if z[0] > AX] + [(AX - 4, 1646)]); put(flip(q), flip(sr)); put(q, sr); top = np.dstack([col.clip(0, 255), al * 255]).astype(np.uint8); cv2.imwrite(LF + '/room/sp_stool_low.png', low); cv2.imwrite(LF + '/room/sp_stool_top.png', top); json.dump(dict(x0=x0, y0=y0, ax=AX), open(LF + '/room/sp_stool.json', 'w')); col, al = (low[..., :3] * 1., low[..., 3] / 255.); put(top[..., :3] * 1., top[..., 3] / 255.)
     # behind it
     f = q.copy(); Y, X = np.mgrid[0:h, 0:w].astype(np.float32); X += x0; Y += y0; rg = np.random.default_rng(2)
     def lay(c, P, soft=1.): nonlocal f; m = cv2.GaussianBlur(mk(P), (0, 0), soft)[..., None] if soft > .2 else mk(P)[..., None]; f = f * (1 - m) + (c if np.ndim(c) == 3 else np.float32(c)[None, None]) * m
