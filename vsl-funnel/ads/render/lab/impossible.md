@@ -27,7 +27,7 @@ def turn(c, t):
 No perspective anywhere in the object: with it the two pictures are not both exact. The room behind it has the perspective, and it swings a third as far.
 
 ## Cost
-Object with writing 6 to 9 ms a frame at 540x960, 25 to 30 ms for a whole shot with puppets (machine shared by eight). The daylight in the door is one more view of the room: about 30 ms.
+Processor time, measured while eight people shared the machine: object with writing 12 ms a frame at 540x960, 14 ms at 1080x1920. A whole shot with puppets 36 to 73 ms and 57 to 87 ms. In the few frames of a fast flight the engine takes up to 24 pictures of it. The daylight in the door is one more view of the room, about 30 ms at preview size.
 
 ## What the reel taught
 - **Write opinions on the sides that turn away and the name on the side that stays.** Nobody has to be told what changed.
@@ -37,7 +37,8 @@ Object with writing 6 to 9 ms a frame at 540x960, 25 to 30 ms for a whole shot w
 - His arm really sweeps to the left in the last second. The door closes under it, and it looks as if he did it. Look at the footage first, then write the shot.
 - A face needs two lenses and two eyebrows. The brows are the whole performance: one up = doubt, both down = no, both up and the glasses slip = amazed.
 - A plain crowd seen from behind became four masks and one skull before it became people: any curve in the lower half of a head reads as a mouth. Give them silhouettes (bun, curls, long hair), no lines inside.
-- One event per word: word on the beam, cards turn, word on the beam.
+- One event per word: "impossible" is stamped on the beam, on the second "impossible" four cards turn to a red cross, "scam" is stamped on the other beam.
+- The key falls behind his shoulder, and one cut later he really has something small in his hands.
 - The loop: the door shuts 0.28 s before the end and what follows already is the first swing of the film, same angle, same speed.
 
 ## Taken from others (pages closed to this machine, read from search extracts)
