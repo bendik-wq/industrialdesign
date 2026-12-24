@@ -1,9 +1,10 @@
-"""The real red pipes of the garage, frame by frame, as straight lines in source pixels: y = a x + b. Red pixels outside him, lines voted by all of them, steadied over time -> $LF/sims/if_pipes.npz: P = exit sign x, y, thin pipe's y at the sign, its slope, seen; D = the thick diagonal pipe (slope, y at 0, votes).
+"""The real red pipes of the garage, frame by frame, as straight lines in source pixels: y = a x + b. Red pixels outside him, lines voted by all of them, steadied over time -> $LF/sims/if_pipes.npz: P = exit sign x, y, thin pipe's y at the sign, its slope, seen; D = the thick diagonal pipe (slope, y at 0, votes); C = left edge of the white pillar (from 900 to 950).
     python3 inflate_pipes.py [show OUT.jpg]"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/..']
 import cv2, numpy as np, pv
 LF = os.environ['LF']; A0, A1 = 884, 1706
+PILLAR = {900: 3210, 908: 3020, 916: 2843, 924: 2680, 932: 2621, 941: 2611}         # source frame: where the pillar's left edge stands, read off the pictures
 def red(im): x = im.astype(np.float32); d = x[..., 2] - np.maximum(x[..., 0], x[..., 1]); return np.clip((d - 16) / 16, 0, 1) * np.clip((x[..., 2] - 46) / 20, 0, 1)
 def lines(k, lo, hi, xm):
     """the straight line with the most red on it, slope between lo and hi, looked for left of xm"""
@@ -30,11 +31,17 @@ if __name__ == '__main__':
         q = f - A0; S[q] = sign(im, m); k = red(im) * (cv2.dilate(m, np.ones((9, 9))) < .05); k[420:] = 0
         if np.isfinite(S[q, 0]) and f < 1590:                                # the thin pipe runs a good arm above the sign
             sx, sy = S[q, :2] / 4; y, x = np.nonzero(k > .4); best = (0,)
-            for a in np.linspace(.06, .26, 41): b = y - a * (x - sx); i = (b > sy - 170) & (b < sy - 84); h = np.convolve(np.bincount(np.round((b[i] - sy + 170) / 2).astype(int), minlength=44), (1, 1, 1), 'same') if i.any() else np.zeros(44); j = int(h.argmax()); best = max(best, (int(h[j]), a, sy - 170 + 2 * j))
+            for a in np.linspace(.06, .26, 41): b = y - a * (x - sx); far = 236 if f < 960 else 170; i = (b > sy - far) & (b < sy - 84); h = np.convolve(np.bincount(np.round((b[i] - sy + far) / 2).astype(int), minlength=80), (1, 1, 1), 'same') if i.any() else np.zeros(80); j = int(h.argmax()); best = max(best, (int(h[j]), a, sy - far + 2 * j))
             if best[0] > 60: _, a, b0 = best; i = np.abs(y - a * (x - sx) - b0) < 6; a, b0 = np.polyfit(x[i] - sx, y[i], 1); L[q] = (b0 * 4, a, best[0])
         s, a, b = lines(k, -.62, -.10, 960); D[q] = (a, b * 4, s, 0)
         if q % 17 == 0 and f > 985: vis[f] = im.copy()
-    P = np.c_[steady(S[:, 0]), steady(S[:, 1]), steady(L[:, 0]), steady(L[:, 1], 2.), np.isfinite(S[:, 0]) & np.isfinite(L[:, 0])]; np.savez_compressed(LF + '/sims/if_pipes.npz', P=P, D=D, a0=A0); print('sign and thin pipe seen in', int(P[:, 4].sum()), 'pictures')
+    fk, xk = zip(*PILLAR.items()); C = np.full(n, np.nan)                     # the left edge of the white pillar: dark to bright, looked for next to the marks
+    for f, im, m in pv.frames(896 / pv.F, 60):
+        g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); g[cv2.dilate(m, np.ones((9, 9))) > .05] = np.nan; x0 = float(np.interp(f, fk, xk)) / 4
+        with np.errstate(all='ignore'): r = np.nanmean(g[165:225], 0)
+        a, b = int(x0 - 16), int(min(950, x0 + 17)); d = np.array([np.nanmean(r[x + 1:x + 6]) - np.nanmean(r[x - 5:x]) if a > 6 else np.nan for x in range(a, b)]); C[f - A0] = (a + int(np.nanargmax(d))) * 4 if np.isfinite(d).any() and np.nanmax(d) > 14 else np.nan
+    C[0], C[-1] = PILLAR[900] + 200, PILLAR[941]; C = steady(C, 1.6); print('pillar', [int(C[f - A0]) for f in PILLAR])
+    P = np.c_[steady(S[:, 0]), steady(S[:, 1]), steady(L[:, 0]), steady(L[:, 1], 2.), np.isfinite(S[:, 0]) & np.isfinite(L[:, 0])]; np.savez_compressed(LF + '/sims/if_pipes.npz', P=P, D=D, C=C, a0=A0); print('sign and thin pipe seen in', int(P[:, 4].sum()), 'pictures')
     if len(sys.argv) > 2:
         for f, im in vis.items():
             sx, sy, b, a, ok = P[f - A0]; [cv2.line(im, (0, int((b - a * sx) / 4) + d), (959, int((b + a * (3836 - sx)) / 4) + d), (0, 255, 255), 1, cv2.LINE_AA) for d in (0,)]; cv2.circle(im, (int(sx / 4), int(sy / 4)), 6, (0, 255, 0), 1); a, b, s_, _ = D[f - A0]; cv2.line(im, (0, int(b / 4)), (959, int(a * 959 + b / 4)), (255, 200, 0), 1, cv2.LINE_AA); cv2.putText(im, f'{f} {int(ok)}', (8, 30), 0, .9, (0, 255, 0), 2); I.append(cv2.resize(im, (384, 216)))

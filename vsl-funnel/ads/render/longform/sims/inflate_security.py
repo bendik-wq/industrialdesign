@@ -99,13 +99,14 @@ def bake_s4():
     """how it began: helmet, vest, armbands, ring, knees, and then he blows himself up until he touches both sides"""
     b = beats(); T0 = b['s4']; a = I.Air(g=11, sub=30, mu=.4, drag=.6); X0 = 1.75; m = Man(a, X0, GROUND); m.gear('vest', 'bands', 'knees', 'ring'); hc = m.P((0, 2.74)); B = Big(a, hc, .05, own=False, man=m)
     a.wall((1, 0), -5.32, .9); a.wall((-1, 0), -5.32, .9); a.wall((0, -1), -6.45, .4); C1 = A(0, 1.)
+    import r_security as Rz
     def each(a, t):
-        T = t + T0; a.drag = 6. if t < -.15 else .6; v = pop(T, b['vest']); r = pop(T, b['ring'], .2, .2)
+        T = t + T0; a.drag = 6. if t < -.15 else .6; xw = 5.32 if T < b['s5'] else min(5.32, Rz.pillar_x(T)); a.Wl[1][2] = -xw; v = pop(T, b['vest']); r = pop(T, b['ring'], .2, .2)
         L = .30 * ease((T - b['blow1']) / .34) + .30 * ease((T - b['blow2']) / .36) + .40 * ease((T - b['blow3']) / .42); br = .10 * math.exp(-((T - b['breath'] - .32) / .16) ** 2)
         for g, k in ((-1, 'L'), (1, 'R')):
             m.blow('vest' + k, 1 + .42 * v + br * .5, .95 + .20 * v, 1 + .30 * v + br); p = pop(T, b['band' + k], .12, .25); m.blow('band' + k, 1 + .85 * p, .93 + .10 * p); p = pop(T, b['knee'] + (.10 if g > 0 else 0), .12, .25); m.blow('knee' + k, 1 + .60 * p, .90 + .12 * p)
         m.blow('ring', 1 + .46 * r, .90 + .30 * r, 1 + 1.05 * r); lift = .16 * K * ease((T - b['ring']) / .22) + .10 * K * ease((T - b['knee']) / .2); go = ease((T - b['blow1']) / 1.5) * L; nod = .05 * K * sum(math.sin(pi * seg(T, x, .30)) for x in (b['yes'], b['do']))
-        c = hc * (1 - go) + C1 * go + A(0, lift * (1 - go)); full = 1.10 + .10 * ease((T - b['tight']) / .3)
+        c = hc * (1 - go) + C1 * go + A(-.42 * (5.32 - xw), lift * (1 - go) + .10 * (5.32 - xw)); full = 1.10 + .10 * ease((T - b['tight']) / .3)
         for k in B.PART: B.size(k, .05 + .95 * L, full)
         a.B['collar']['grow'] = .80 + .20 * ease((T - b['blow1']) / .3); a.B['collar']['air'] = a.B['collar']['grow'] ** 2 * (1 + .12 * L); B.hold(c, 0., 1.5e-3 if L > .02 else 2e-5); d = c - hc; m.stand(d, 3e-4 if L < .02 else 1e-4)
         if L > .02: B.face((0, -nod), 0., 2e-4)
@@ -147,38 +148,39 @@ def bake_s2():
         t > -.3 and shaken(a, B, T, .3)
     a.run(b['butno'] - T0 + .3, each, 'if_s2', pre=2.8)
 def plate(w, h, n=36, r=.3): return even(oval(0, 0, w / 2, h / 2, 200, 7.), n)
-HOME = A(-1.30, 1.0)                                                        # where the ball sits while he talks to him: on his left
+HOME = A(-1.55, 1.0)                                                        # where the ball sits while he talks to him: on his left
 def bake_s5():
     """NO makes a dent. The second one sends him rolling against the wall, and he rolls right back"""
-    b = beats(); T0 = b['w5']; a = I.Air(g=12, sub=30, mu=.4); B = Big(a, HOME, .45); a.wall((1, 0), -5.32, .9); a.wall((0, -1), -6.45, .5); a.wall((-1, 0), -9., .5); O = A(1.75, -4.3); sz = ((2.5, 1.45), (3.3, 1.9)); hit = (b['no'] + .05, b['fk'] + .06)
+    b = beats(); T0 = b['w5']; a = I.Air(g=12, sub=30, mu=.4); B = Big(a, HOME, .45); a.wall((1, 0), -5.32, .9); a.wall((0, -1), -6.45, .5); a.wall((-1, 0), -9., .5); O = A(5.3, -3.9); sz = ((2.3, 1.35), (3.1, 1.8)); hit = (b['no'] + .05, b['fk'] + .06)
     for i, (w, h) in enumerate(sz): a.skin(f'no{i}', plate(w, h) + O, mass=(4., 9.)[i], keep=.95, soft=1e-6, give=1e-5, g=1.7); [a.through(f'no{i}', q) for q in ('head', 'helmet', f'no{1 - i}')]
-    aim_ = [A(1.15, .55), A(.9, .35)]; done = [False, False]; bump = lambda T, x, d=.5, w=17., z=5.: 0. if T < x else d * math.exp(-z * (T - x)) * math.sin(w * (T - x))
+    aim_ = [A(2.75, .60), A(2.55, 1.0)]; done = [False, False]; bump = lambda T, x, d=.5, w=17., z=5.: 0. if T < x else d * math.exp(-z * (T - x)) * math.sin(w * (T - x))
     def each(a, t):
-        T = t + T0; a.drag = 8. if t < -.5 else .5; [B.size(k, settle(t, .98), 1.12) for k in B.PART]; r = b['fk'] + .10; roll = ease((T - r) / .42) - ease((T - r - .62) / .62); tn = 2.35 * roll + bump(T, r + 1.24, -.22, 9., 3.5) + bump(T, hit[0], .16, 15.)
-        c = HOME + A(-1.75, .35) * roll + A(bump(T, hit[0], -.75), bump(T, hit[0], .55)) + A(bump(T, r + 1.24, .35, 9., 3.5), 0); B.hold(c, tn, 9e-4); B.face((0, 0), 0., 1.5e-4)
+        T = t + T0; a.drag = 8. if t < -.5 else .5; [B.size(k, settle(t, .98), 1.12) for k in B.PART]; r = b['fk'] + .10; roll = ease((T - r) / .46) - ease((T - r - .58) / .66); tn = 1.45 * roll + bump(T, r + 1.24, -.20, 9., 3.5) + bump(T, hit[0], .14, 15.)
+        c = HOME + A(-1.35, .25) * roll + A(bump(T, hit[0], -.80), bump(T, hit[0], .20)) + A(bump(T, r + 1.24, .35, 9., 3.5), 0); B.hold(c, tn, 9e-4); B.face((0, 0), 0., 1.5e-4)
         for i in (0, 1):
             fl = (.24, .20)[i]; n = f'no{i}'; bd = a.B[n]
             if T < hit[i] - fl: a.X[bd['a']:bd['b']] = plate(*sz[i]) @ A([(1, .1), (-.1, 1)]) + O; a.V[bd['a']:bd['b']] = 0
-            elif not done[i]: done[i] = True; a.kick(n, (aim_[i] - O) / fl + A(0, 12 * 1.7 * fl / 2), .3); a.V[bd['a']:bd['b']] = a.V[bd['a']:bd['b']]
+            elif not done[i]: done[i] = True; a.kick(n, (aim_[i] - O) / fl + A(0, 12 * 1.7 * fl / 2), 1.2); a.V[bd['a']:bd['b']] = a.V[bd['a']:bd['b']]
         t > -.3 and shaken(a, B, T, .3)
     a.run(b['ask'] - T0 + .4, each, 'if_s5', pre=2.8)
 BRICK = (.5, .25); TOWER = (-2.0, 0.)                                      # one brick = 100 000. Ten million = 100 of them, four across, twenty-five high, so 6.25 units
 FACE6 = A(-3.72, 1.15)
 def bake_s6():
     """the deal needs room: ten million in bricks slide in and press him to the side. Later the air goes out, and he comes down until his feet stand on the real pipe"""
-    b = beats(); T0 = b['lookat'] - .25; gas = b['gas'] = GAS(b); import r_security as Rz; FT = A(-3.65, Rz.pipe_stage(gas + 3.62, -3.65) - .01); a = I.Air(g=10, sub=30, mu=.35); hc = FT + A(0, 2.74 * K); m = Man(a, *FT); B = Big(a, hc, .05, own=False, man=m); a.wall((1, 0), -8.2, .6); a.wall((0, -1), -6.45, .5); box = lambda x: even([(x, -7.), (x + 2.6, -7.), (x + 2.6, GROUND + 6.25), (x, GROUND + 6.25)], 60); a.skin('tower', box(9.), mass=50.); [a.through('tower', n) for n in m.mine + ['head', 'helmet']]
+    b = beats(); T0 = b['lookat'] - .25; gas = b['gas'] = GAS(b); import r_security as Rz; FT = A(-3.65, Rz.pipe_stage(gas + BREATH, -3.65) - .01); a = I.Air(g=10, sub=30, mu=.35); hc = FT + A(0, 2.74 * K); m = Man(a, *FT); B = Big(a, hc, .05, own=False, man=m); a.wall((1, 0), -8.2, .6); a.wall((0, -1), -6.45, .5); box = lambda x: even([(x, -9.), (x + 16., -9.), (x + 16., 12.), (x, 12.)], 140); a.skin('tower', box(9.), mass=50.); [a.through('tower', n) for n in m.mine + ['head', 'helmet']]
     order = ORDER
     def each(a, t):
-        T = t + T0; a.drag = 8. if t < -.5 else .6; s0 = settle(t, .98); push = ease((T - b['lookat'] - .05) / 1.35); x = 5.6 + (TOWER[0] - 5.6) * push; a.solid('tower', box(x)); u = {k: seg(T, gas + d, 1.9) for k, d in order.items()}
+        T = t + T0; a.drag = 8. if t < -.5 else .6; s0 = settle(t, .98); push = ease((T - b['lookat'] - .05) / 1.35); x = 5.6 + (TOWER[0] - 5.6) * push; a.solid('tower', box(x)); u = {k: .45 * seg(T, gas + d, BREATH - .5) + .55 * ease(seg(T, gas + d, BREATH - .5)) for k, d in order.items()}
         B.sag = {k: -1.1 * math.sin(pi * u[k]) for k in B.PART}
         for k in B.PART: e = u[k]; g = (s0 - .12 * push) * (1 - .97 * ease(e) ** .9); B.size(k, max(.05, g), 1.12 - .26 * math.sin(pi * min(1, e * 1.15)) ** .8); a.B[k]['g'] = .35 + 1.6 * math.sin(pi * e)
-        down = ease((T - gas - .5) / 3.4); at0 = HOME + (FACE6 - HOME) * push; c = at0 * (1 - down) + hc * down + A(0, .035 * math.sin(T * 1.9) * (1 - down)); B.hold(c, 0., 1.5e-3); cg = 1. - .30 * ease((T - gas - .9) / 1.7); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2 * (1.1 - .3 * down)
-        d = c - hc; m.stand(d, 1e-4); land = T > gas + 3.55; land and [a.pull(i, (0, 0), None) for i, _ in B.pins[1:]]; B.face((0, 0), .05 * math.sin(3.1 * (T - gas)) * (seg(T, gas, .3) - seg(T, gas + 3, .6)), 2e-4) if not land else a.pull(m.top, hc + A(0, .84 * K - .02), 1.5e-3)
-        for g_, k in ((-1, 'L'), (1, 'R')): a.pull(m.ft[k], m.P((g_ * .29, .14)), 1e-5 if T > gas + 3.35 else None); m.hand(k, None)
+        down = .35 * seg(T, gas + .2, BREATH - .2) + .65 * ease((T - gas - .2) / (BREATH - .2)); at0 = HOME + (FACE6 - HOME) * push; c = at0 * (1 - down) + hc * down + A(0, .035 * math.sin(T * 1.9) * (1 - down)); B.hold(c, 0., 1.5e-3); cg = 1. - .30 * ease((T - gas - 1.1) / 2.1); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2 * (1.1 - .3 * down)
+        d = c - hc; m.stand(d, 1e-4); land = T > gas + BREATH; land and [a.pull(i, (0, 0), None) for i, _ in B.pins[1:]]; B.face((0, 0), .05 * math.sin(3.1 * (T - gas)) * (seg(T, gas, .3) - seg(T, gas + 2.6, .9)), 2e-4) if not land else a.pull(m.top, hc + A(0, .84 * K - .02), 1.5e-3)
+        for g_, k in ((-1, 'L'), (1, 'R')): a.pull(m.ft[k], m.P((g_ * .29, .14)), 1e-5 if T > gas + BREATH - .15 else None); hh = ease((T - gas - 1.5) / 1.3); m.hand(k, (g_ * .78 + d[0] / K, 1.30 + d[1] / K), 6e-4) if hh > .02 else m.hand(k, None)
         t > -.3 and shaken(a, B, T, .25)
-    a.run(b['most'] - T0 + .3, each, 'if_s6', pre=2.8, rate=3)
-ORDER = dict(crown=.55, hoodR=0., hoodL=.30, sleeveR=.80, sleeveL=1.05, bellyR=1.25, bellyL=1.45, bellyC=1.65)          # which cushion lets go when
-def GAS(b): """the moment the valve opens"""; return b['btw'] + .10
+    a.run(b['job'] - T0 + .6, each, 'if_s6', pre=2.8, rate=3)
+ORDER = dict(crown=.16, hoodR=0., hoodL=.10, sleeveR=.22, sleeveL=.28, bellyR=.36, bellyL=.42, bellyC=.50)          # one long breath: they all let go together, a little one after the other
+BREATH = 3.7                                                               # how long it takes
+def GAS(b): """the moment the valve opens"""; return b['btw'] + .36
 def bake_s8():
     """the vest he left on the pipe blows itself up again"""
     b = beats(); T0 = b['they'] - .3; a = I.Air(g=10, sub=30, mu=.5); P0 = A(-3.0, -3.4); B = Big(a, P0, .05); a.wall((1, 0), -5.32, 1.1); a.wall((-1, 0), -5.32, 1.1); a.wall((0, -1), -6.45, .5); C1 = A(0, 1.30); end_ = words().R['len']
