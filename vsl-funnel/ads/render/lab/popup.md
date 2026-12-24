@@ -26,6 +26,14 @@ Units are pixels of the board in the reference frame, z comes towards us. `A(ang
 - **Timing**: `slap()` for a leaf thrown against the board (small dip, faster and faster, hits, bounces twice), `fold()` for things that jump up (gone at once, a little too far, soft settle). A fast leaf is laid in three strips so that its free end lags behind.
 - The wave follows the real hand: each column turns 0.1 s after his hand has passed it.
 
+## What a reel can do with it (from "estate")
+- **Contact is the whole trick.** His pen presses the first house into the board, a paper strip in his fist pulls the turn, his eraser takes the word away, his pen points at letters he really wrote and they turn green, a shop hangs on the real marker by a wire (its front half is drawn over the marker with `c.front()`).
+- **Let the footage choose the picture.** Print where his hand is (`hands_*.npz`), look at every eighth frame, then place the paper where he already reaches.
+- **One long cut and a little sound from elsewhere**: when only his arm is in the frame, another moment of the same take can carry the last word (`HEAR` in the reel: which source frames are heard under the last piece).
+- **Close-up**: raise `KIT.q` and draw the few cards again. The real marker ink holds up at eight times its size.
+- **From one page to a globe**: every page keeps its distance and direction from the first page along the surface; only the curvature of the sheet changes, so the flat street of streets curls into a ball in one move (`globe1`).
+- When the camera has cut off the top of his head, nothing lit may stand behind that edge: darken the things there, or let him sink out of the frame.
+
 ## Cost
 Preview (540 x 960) 0.2 to 0.4 s a frame on a busy machine, final size about three times that. Cards are drawn once at the start (about 5 s).
 

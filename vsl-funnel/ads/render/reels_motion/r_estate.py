@@ -270,7 +270,7 @@ def lattice(L, w_, s, n):
     c = card(w_, L, s, dark=True, clear=True); c.front[:] = c.back[:] = (196, 203, 202); bar(c, (4, 0), (4, L), 7); bar(c, (w_ - 4, 0), (w_ - 4, L), 7); y = np.linspace(3, L - 3, n + 1)
     for j in range(n): a, b = ((4, y[j]), (w_ - 4, y[j + 1])) if j % 2 else ((w_ - 4, y[j]), (4, y[j + 1])); bar(c, a, b, 5.)
     bar(c, (0, 3), (w_, 3), 6); bar(c, (0, L - 3), (w_, L - 3), 6); return c
-MAST, JIB = lattice(330., 34., 550, 9), lattice(262., 28., 551, 8); WALL = card(118, 66, 552, dark=True); line(WALL, box(4, 4, 114, 62) + [(4, 4)], .8, 1, chalk=True); [(fill(WALL, q, PALE), WALL.shine(q), line(WALL, q + q[:1], .6, 3, chalk=True)) for q in (box(16, 18, 48, 46), box(70, 18, 102, 46))]
+MAST, JIB = lattice(330., 34., 550, 9), lattice(222., 28., 551, 7); WALL = card(118, 66, 552, dark=True); line(WALL, box(4, 4, 114, 62) + [(4, 4)], .8, 1, chalk=True); [(fill(WALL, q, PALE), WALL.shine(q), line(WALL, q + q[:1], .6, 3, chalk=True)) for q in (box(16, 18, 48, 46), box(70, 18, 102, 46))]
 def trades(S_, T, i, so, loc, u, v):
     n = np.cross(u, v)
     if i == SHOP['health']:
@@ -287,7 +287,7 @@ def trades(S_, T, i, so, loc, u, v):
         q = fold(T - TC, .46); j = fold(T - TC - .30, .5)
         if q > .02:
             b = loc(-130, 0, 156); a = R_(88) * (1 - q); stand(S_, MAST, b, a, order=so + 5); top = b + tip((0, -322, 0), a); r = R_(90) * (1 - j)
-            if q > .6: ju = ar((math.cos(r), -math.sin(r) * .98, .05)); S_.put(JIB, top + (0, 12, 3) - ju * 46, ar((-ju[1], ju[0], 0)) * 1., ju, order=so + 5.2); hk = top + ju * 176 + (0, 16, 4); dr = 60 + 150 * ease((T - TC - .55) / .35) - 118 * ease((T - TC - 1.05) / 1.2); S_.hook = (hk, hk + (0, dr, 0)); sw_ = .10 * math.sin((T - TC) * 4.) * math.exp(-max(0, T - TC - 1.2) * .5); j > .6 and T > TC + .55 and S_.put(WALL, hk + ar((-59 + 30 * sw_, dr, 8)), ar((math.cos(sw_), math.sin(sw_), 0)), ar((-math.sin(sw_), math.cos(sw_), 0)), order=so + 9, glow=1.1)
+            if q > .6: ju = ar((math.cos(r), -math.sin(r) * .98, .05)); S_.put(JIB, top + (0, 12, 3) - ju * 46, ar((-ju[1], ju[0], 0)) * 1., ju, order=so + 5.2); hk = top + ju * 122 + (0, 16, 4); dr = 60 + 150 * ease((T - TC - .55) / .35) - 118 * ease((T - TC - 1.05) / 1.2); S_.hook = (hk, hk + (0, dr, 0)); sw_ = .10 * math.sin((T - TC) * 4.) * math.exp(-max(0, T - TC - 1.2) * .5); j > .6 and T > TC + .55 and S_.put(WALL, hk + ar((-59 + 30 * sw_, dr, 8)), ar((math.cos(sw_), math.sin(sw_), 0)), ar((-math.sin(sw_), math.cos(sw_), 0)), order=so + 9, glow=1.1)
     if i == HERO: hero(S_, T, so, loc, u, v)
 
 
@@ -500,10 +500,10 @@ def tags(c, T):
 # ================================================================ shots
 WIDE_ = 1.46
 look(0., 2420, 1080, 1.56); look(.02, 2415, 1080, 1.66, 2.6); look(S(2032), 1450, 1080, S0); look(S(2058), 3026, 838, 7.6); look(S(2110), 2500, 620, 2.3); look(S(2110) + .02, 2800, 600, 2.3, 3.7)
-look(CUT[16], 1520, 1080, S0); look(S(34), 2390, 740, 2.1); look(S(113), 1410, 1080, S0); look(S(234), 2500, 1080, 1.62)
+look(CUT[16], 1520, 1080, S0); look(S(34), 2390, 836, 2.1); look(S(113), 1410, 1080, S0); look(S(234), 2500, 1080, 1.62)
 look(CUT[315], 2342, 1080, 1.40); look(CUT[315] + .02, 2342, 1080, 1.50, 3.1); look(S(513), 1400, 1080, S0); look(S(563), 2224, 880, 1.9)
-look(S(724), 2780, 1000, 2.1, 1.0); look(CUT[803], 2740, 1000, 2.1); look(S(833), 1450, 1080, S0); look(S(856), 2790, 1000, 2.2)
-look(CUT[948], 2700, 1000, 1.95); look(S(1036), 2342, 1080, WIDE_); look(CUT[1127], 1380, 1080, S0); look(S(1206), 2850, 790, 2.8); look(S(1268), 2700, 960, 1.95, .8)
+look(S(724), 2780, 1027, 2.1, 1.0); look(CUT[803], 2740, 1027, 2.1); look(S(833), 1450, 1080, S0); look(S(856), 2790, 1046, 2.2)
+look(CUT[948], 2690, 1020, 2.75); look(S(1036), 2342, 1080, 1.405); look(CUT[1127], 1380, 1080, S0); look(S(1206), 2850, 729, 2.8); look(S(1268), 2700, 990, 1.95, .8)
 look(CUT[1371], 1700, 1080, S0); look(PULL, 1900, 1080, .95); look(CUT[1755], 2342, 1080, WIDE_); look(S(1798), 1905, 1080, S0); look(LAST, 2470, 1190, 2.0)
 MUTE.append((S(411), S(470)))                                                # he has just written the word on the real board
-NIGHT.append((NI, DAY)); NIGHT.append((PULL - .10, CUT[1755])); SINK.append((S(1684), .66, 2300., CUT[1755])); CAPY.append((LAST, END + 1., 3130.)); CAPY.append((-1., END + 1., 2880.)); MUTE.append((S(1478), S(1522))); MUTE.append((S(1612), S(1652)))
+NIGHT.append((NI, DAY)); NIGHT.append((PULL - .10, CUT[1755])); SINK.append((S(1684), .66, 2300., CUT[1755])); CAPY.append((LAST, END + 1., 3130.)); CAPY.append((-1., END + 1., 2880.)); MUTE.append((S(1836), S(1851))); MUTE.append((LAST + .62, END + 1.)); MUTE.append((S(1478), S(1522))); MUTE.append((S(1612), S(1652)))
