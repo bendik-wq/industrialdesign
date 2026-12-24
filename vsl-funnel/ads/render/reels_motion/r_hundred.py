@@ -411,7 +411,7 @@ def properly(c, T):
     with W.on(c):
         BK8.draw(c, T, math.radians(OPEN), inside=lambda: host(c, T, BK8, u=14.8, ul=9.4, hat=hat, show=show, look=-.35 * free - .1, nod=.10 + .16 * hat, bow=.5 * hat), top=None if free else (lambda S: stuck(c, S, T, BK8, look)))
         if free:
-            a = np.array((3.2, 6.5)); b = np.array((6.0, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, JUST + .12, JUST + .35) * (1 - seg_(T, JUST + .8, JUST + 1.0)); pap = seg_(T, PRES + .1, PRES + .45); S = BK8.stand(p[0], -.7, p[1])
+            a = np.array((2.6, 3.5)); b = np.array((6.0, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)) + (0, 1.5 * math.sin(pi * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, JUST + .12, JUST + .35) * (1 - seg_(T, JUST + .8, JUST + 1.0)); pap = seg_(T, PRES + .1, PRES + .45); S = BK8.stand(p[0], -.7, p[1])
             q = dict(head=(.55 * up, .18 * (1 - up) + .10 * tie, 0.), gaze=(.6 * up, .15), smile=.1 + .5 * pap, brow=(.3 * up,) * 2, lid=(.1 + blink(T, LAND_M + .4) * .9,) * 2, lean=(0., .25 * (1 - up), 0.), hl=V3(1.6, -.9, 3.2) * (1 - tie) + V3(.35, -1.75, 5.5) * tie, hr=V3(-1.6, -.9, 3.2) * (1 - tie) + V3(-.25, -1.75, 5.0) * tie, fl=(.55, -.1, 0), fr=(-.55, -.1, 0), toe=(.3, -.3))
             if pap > 0: q |= dict(hl=np.array(q['hl']) * (1 - pap) + V3(1.15, -1.9, 4.5) * pap, hr=np.array(q['hr']) * (1 - pap) + V3(-1.0, -1.9, 4.5) * pap)
             man(c, S.body(0, 0, 54. * (1 + .06 * sq)), q)
