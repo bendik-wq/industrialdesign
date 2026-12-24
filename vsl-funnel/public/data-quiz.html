@@ -210,7 +210,7 @@ footer a{color:inherit}
     <div class="ring-scr" id="ring">
       <!-- ring.mp4: a silent loop of Josh making the "call me" sign, his name set behind his hair. ring.jpg is its first frame. -->
       <div class="hero">
-        <video class="face" id="face" src="/assets/data-call/ring.mp4" poster="/assets/data-call/ring.jpg" muted loop autoplay playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+        <video class="face" id="face" src="/media/data-call/ring.mp4" poster="/assets/data-call/ring.jpg" muted loop autoplay playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
         <h2 class="nm">Josh<br>Li</h2>
         <p class="org">G&amp;L M&amp;A<br>Advisory</p>
       </div>
@@ -228,7 +228,7 @@ footer a{color:inherit}
       </div>
     </div>
     <div class="vid-scr" id="vid">
-      <video id="reel" playsinline preload="metadata" poster="/assets/data-call/poster.jpg"><source src="/assets/data-call/reel.mp4" type="video/mp4"></video>
+      <video id="reel" playsinline preload="metadata" poster="/assets/data-call/poster.jpg"><source src="/media/data-call/reel.mp4" type="video/mp4" onerror="this.parentNode.dataset.failed=1"></video>
       <div class="vtop"><img src="/assets/data-recap/josh.jpg" alt="" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><div><b>Josh Li</b><small id="vt">0:00</small></div><span class="rec">Recorded</span></div>
       <div class="vbar"><i id="vb"></i></div>
       <div class="vbot">
@@ -433,7 +433,7 @@ footer a{color:inherit}
   // No video, no call: before answering they land on the quiz's own first screen, after it on question 1.
   const noVideo = () => { if (answered) toQuiz('video_error'); else hangUp('video_missing'); };
   reel.addEventListener('error', noVideo, true);
-  if (reel.networkState === 3) noVideo(); // it failed before this script ran
+  if (reel.dataset.failed) noVideo(); // it failed before this script ran (networkState can't tell: Safari starts at "no source")
 
   /* ---- rewards ---- */
   const PTS = JSON.parse(document.getElementById('qz-pts').textContent);

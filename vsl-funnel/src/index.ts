@@ -1,5 +1,5 @@
 import { cameraTestPost } from './rooms/camera-test';
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { maybeSyncMetaSpend } from './integrations/meta-ads';
 import { type AppEnv, type Runtime, publicOrigin, runtimeFrom } from './app';
 import { canView, isAdmin, login, logout, requireAdmin, sameOriginWrite } from './admin/auth';
@@ -162,8 +162,8 @@ for (const l of PUBLIC_RATE_LIMITS) app.on(l.method, l.path, rateLimit(l));
 app.post(CSP_REPORT_PATH, cspReportRoute);
 // Video files with HTTP Range support (static assets answer every request with the
 // whole file, and Safari/iOS won't play an MP4 without 206 partial responses).
-app.on(['GET', 'HEAD'], '/media/:file{[\\w.-]+\\.(mp4|webm|jpg)}', async (c) => {
-  const asset = await c.env.ASSETS.fetch(new Request(new URL(`/assets/media/${c.req.param('file')}`, c.req.url)));
+const rangedAsset = async (c: Context<AppEnv>, path: string) => {
+  const asset = await c.env.ASSETS.fetch(new Request(new URL(path, c.req.url)));
   if (!asset.ok) return c.notFound();
   const type = asset.headers.get('content-type') ?? 'application/octet-stream';
   const headers = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400' };
@@ -177,7 +177,10 @@ app.on(['GET', 'HEAD'], '/media/:file{[\\w.-]+\\.(mp4|webm|jpg)}', async (c) => 
   start = Math.max(0, start);
   if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
   return new Response(head ? null : buf.slice(start, end + 1), { status: 206, headers: { ...headers, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) } });
-});
+};
+app.on(['GET', 'HEAD'], '/media/:file{[\\w.-]+\\.(mp4|webm|jpg)}', (c) => rangedAsset(c, `/assets/media/${c.req.param('file')}`));
+// The data quiz's ring loop and reel (public/assets/data-call: gitignored, uploaded from disk at deploy).
+app.on(['GET', 'HEAD'], '/media/data-call/:file{[\\w.-]+\\.mp4}', (c) => rangedAsset(c, `/assets/data-call/${c.req.param('file')}`));
 // ── Search + AI search: robots.txt (AI crawlers named), sitemap, llms.txt (per host) ──
 app.get('/robots.txt', robotsRoute);
 // Apple Pay domain verification for Whop's payment form (Apple Pay and Google Pay on our own pages).

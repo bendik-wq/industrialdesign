@@ -104,7 +104,9 @@ describe('data-quiz: scoring', () => {
   it('opens with a recorded video message that says it is not a live call', () => {
     const html = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
     expect(html).toContain('id="answer"');
-    expect(html).toContain('/assets/data-call/reel.mp4');
+    expect(html).toContain('/media/data-call/reel.mp4');
+    // Straight from /assets the server ignores Range requests, and iPhones then refuse to play the video.
+    expect(html).not.toMatch(/\/assets\/[^"']+\.mp4/);
     expect(html).toContain('Recorded video, not a live call.');
     expect(html).toContain('playsinline');
     // The animated preview and the one screen readers get are the same words, and neither gives the point away.
@@ -127,6 +129,24 @@ describe('data-quiz: scoring', () => {
     const { scoreDataQuiz, scoreEmail } = await import('../src/data-recap/quiz');
     const m = scoreEmail('Dana', scoreDataQuiz(ALL), 'https://apply.test/data-recap');
     expect(auditEmail({ subject: m.subject, preheader: m.preheader, body: m.paras })).toEqual([]);
+  });
+});
+
+describe('data-quiz: videos', () => {
+  it('answers partial requests, which iPhones need to play video', async () => {
+    const bytes = Uint8Array.from({ length: 1000 }, (_, k) => k % 251);
+    (extraEnv as Record<string, unknown>).ASSETS = { fetch: async (r: Request) => (new URL(r.url).pathname === '/assets/data-call/reel.mp4' ? new Response(bytes, { headers: { 'content-type': 'video/mp4' } }) : new Response('missing', { status: 404 })) };
+    const get = (range?: string, file = 'reel.mp4') => browser().call(`/media/data-call/${file}`, range ? { headers: { range } } : {});
+    const probe = await get('bytes=0-1'); // the first thing Safari asks
+    expect([probe.status, probe.headers.get('content-range'), probe.headers.get('content-length'), probe.headers.get('content-type')]).toEqual([206, 'bytes 0-1/1000', '2', 'video/mp4']);
+    const middle = await get('bytes=400-499');
+    expect(middle.status).toBe(206);
+    expect(new Uint8Array(await middle.arrayBuffer())).toEqual(bytes.slice(400, 500));
+    expect((await get('bytes=990-')).headers.get('content-range')).toBe('bytes 990-999/1000');
+    expect((await get('bytes=2000-')).status).toBe(416);
+    const whole = await get();
+    expect([whole.status, whole.headers.get('accept-ranges'), (await whole.arrayBuffer()).byteLength]).toEqual([200, 'bytes', 1000]);
+    expect((await get(undefined, 'other.mp4')).status).toBe(404);
   });
 });
 
