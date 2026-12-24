@@ -19,7 +19,7 @@ The reference frame and the boxes that hold the board's frame are arguments of `
 | | |
 |---|---|
 | `lift(im, guides)` | guides in pixels of the picture. `['dense', ...]` = the points are the line itself, for places where strokes run into each other |
-| `B.put(c, stroke, path, w=, p0=, p1=, a=, green=)` | p0..p1 draws a part of it, `green` turns blue ink into green ink by day and money green at night |
+| `B.put(c, stroke, path, w=, p0=, p1=, a=, green=, least=)` | p0..p1 draws a part of it, `least` = thinnest line on the finished 1080 picture (a real stroke is only 3 to 5 px wide there, Billy gets 7.5, the diagram 5.5: the ink is widened, its edge stays crisp), `green` turns blue ink into green ink by day and money green at night |
 | `B.fill(c, polygon)` | bare board inside a shape: what lies behind it is hidden, like paper |
 | `B.thing(c, 'eraser', x, y, angle)` | a real thing cut out with the shadow it throws |
 | `Man(ink)`, `man.draw(B, c, **pose)` | nine strokes. With no pose at all he stands exactly as he was drawn (every line within a quarter pixel of 4K, measured), so nobody sees the moment he is taken over |
@@ -39,6 +39,13 @@ The reference frame and the boxes that hold the board's frame are arguments of `
 - **React too late.** The pen has struck past his chin and is gone, then he ducks.
 - The smile goes slowly, over a second, while he reads his own name.
 - Short shutter: thin lines vanish in motion blur when he runs (0.23 of a frame here).
+
+## Traps, all of them met here
+- **The cut-out is wrong next to a hand that writes.** It takes the bare board between fresh lines and the fist for a part of him, and it has a hole where the blue cap of his pen is. So `Board.room` first closes the outline of what is really him (skin, dark hair, shirt). Inside nothing is ever touched, outside the cut-out goes to zero.
+- **Wipe a closed shape as a whole.** Between the lines of a head the soft edge of the ink stays, and he has two smiles.
+- **Look at a figure large and alone, on a bare board, pose by pose.** In the small strips nobody saw that his feet went up instead of down through three rounds.
+- Fast hands over a white board turn to fog on a dark set. Frame them out or leave him out of that scene.
+- Two caption heights, chosen per shot. A connecting line through a caption reads as a mistake.
 
 ## Taken from others (read from search extracts, most pages are closed to this machine)
 1. **A picture as ink along a backbone** (Hsu and Lee, *Drawing and Animation Using Skeletal Strokes*, SIGGRAPH 1994): https://history.siggraph.org/?p=119685

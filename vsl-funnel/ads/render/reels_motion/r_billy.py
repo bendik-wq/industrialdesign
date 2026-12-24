@@ -340,7 +340,7 @@ W_ = np.load(LF + '/room/writing.npz'); hm = np.zeros_like(W_['g']); hm[372 // 2
 RAIL = np.load(LF + '/room/rail.npy') if os.path.exists(LF + '/room/rail.npy') else np.zeros(3840); X10, YT0, YT1 = 2850., 1600., 150.; tR, tO = S(2472), at('owner')
 def lift(T): return ease((T - tR) / (S(2527) - tR))
 def ytop(T): return lerp(YT0, YT1, lift(T)) - 16 * ease((T - S(2432)) / .1)
-look(P12, 2556, YT0 - 170, 2.4); [look(tR + i * .15, 2556, lerp(YT0 - 170, YT1 + 60, lift(tR + i * .15 + .1)), 2.4 if i < 9 else 2.1, .22) for i in range(1, 15)]; look(P13, 2462, 470, S0); look(tO - .12, 2492, -150, 2.55, .55); MUTE.append((P13 - .01, tO - .02))
+look(P12, 2556, YT0 - 170, 2.4); [look(tR + i * .15, 2556, lerp(YT0 - 170, YT1 + 60, lift(tR + i * .15 + .1)), 2.4 if i < 9 else 2.1, .22) for i in range(1, 15)]; look(P13, 2462, 470, S0); look(tO - .12, 2492, -150, 2.55, .55); MUTE.append((P13 - .01, tO + .30))
 def hat(c, o, s, up_, low=0.):
     """a straw hat: a brim and a crown. low = pulled over his eyes"""
     m = o['head'].mean(0); ax, ay = BILLY.ax, BILLY.ay; t = m - ay * (46 - 34 * low) * s - A_((0., up_)); q = lambda *v: A_([t + ax * a_ * s + ay * b_ * s for a_, b_ in v]); cr = q((-98, 0), (-88, -54), (-42, -80), (42, -80), (88, -54), (98, 0)); br = q((-166, 12), (-90, -3), (0, 8), (90, -3), (166, 12)); f = lambda v: K.resample(K.smooth(K.resample(v, 3.), 3), 3.); cr, br = f(cr), f(br); B.fill(c, np.r_[cr, br[::-1]]); B.put(c, 'mouth', cr, least=7.5); B.put(c, 'mouth', br, least=7.5)
@@ -362,3 +362,8 @@ def owner(c, T):
         sit = dict(x=x1 - H0[0], y=yr - H0[1], s=s, ll=1.62, bl=.72, lean=-3, tilt=0, fx=0., fy=0., smile=.9, bend=0., kl=-1, kr=1, el=1, er=-1, **feet(s, (-34 * s, 40 * s), (34 * s, 40 * s)), **hands(-84, 98, 88, 98)); g.go(P13 + .28, .38, 'io', **sit); t = T - tO; g.go(tO + .10, .2, 'io', **hands(-84, 98, 62, -104)); g.go(tO + .42, .16, 'io', **hands(-84, 98, 74, -66)); g.go(tO + .80, .3, 'io', **hands(-84, 98, 88, 98)); pose = {**K.Man.REST, **g(T)}
         pose['y'] -= 90 * math.sin(pi * cl((T - P13 - .28) / .38)); dn = ease((T - P13 - .5) / .2); o = BILLY.draw(B, c, skip=(('legL', 'legR') if dn > .5 else ()) + (('hair',) if t > .17 else ()), **pose); dn > .5 and hang(c, o, s, T)
         if t > -.05: hat(c, o, s, 420 * (1 - out((t + .05) / .24, 2)), ease((t - .42) / .18))      # a hat, and down over his eyes. What he dreams is frame one
+def alone(bg, ctx):
+    """scene 9 belongs to Billy. Of the man only two hands would sweep through it, so fast that the white board smears along with them: fog on a dark set. He stays outside the light, nothing of him is altered"""
+    if P11 - 1e-3 <= ctx['T'] < P12 - 1e-3: ctx['matte'][:] = 0
+    return bg
+M.HOOKS['room'].append(alone)
