@@ -120,12 +120,12 @@ def skinned(name, p, only=None):
 # ---------------------------------------------------------------- the room, measured in the picture
 class Place:
     """two walls that meet in an upright corner, floor, ceiling. All numbers are read off one picture (the reference frame of platebuild.py), in pixels of the 3840 x 2160 source:
-    vl, vr = where the lines of the left / right wall meet on the horizon; corner = foot of the corner; top = where the corner meets the ceiling; lens = height of the lens in metres; skirt = (thickness, height) of the skirting board; ledge = height of the right wall if it stops below the ceiling"""
-    def __init__(s, vl, vr, corner, top, lens=1.05, skirt=(.015, .1), ledge=None, c=(1920., 1080.)):
+    vl, vr = where the lines of the left / right wall meet on the horizon; corner = foot of the corner; top = where the corner meets the ceiling; lens = height of the lens in metres; skirt = (thickness, height) of the skirting board; ledge = height of the right wall if it stops below the ceiling, recess = how far the left wall runs on above that ledge"""
+    def __init__(s, vl, vr, corner, top, lens=1.05, skirt=(.015, .1), ledge=None, recess=0., c=(1920., 1080.)):
         s.cx, s.cy = c; hy = (vl[1] + vr[1]) / 2 - s.cy; s.f = math.sqrt(-(vl[0] - s.cx) * (vr[0] - s.cx) - hy * hy); s.h = lens; pit = math.atan(hy / s.f); s.Rwc = Rx(pit) @ np.diag([1., -1., -1.]); s.C = np.array((0, lens, 0.)); s.Ki = np.array([[1 / s.f, 0, -s.cx / s.f], [0, 1 / s.f, -s.cy / s.f], [0, 0, 1.]]); s.A = s.Rwc @ s.Ki; s.Ai = np.linalg.inv(s.A)
         s.foot = s._to(corner, np.array((0, 1., 0)), 0.); r = s.ray(*top); s.tall = lens + r[1] * (s.foot[2] / r[2]); dl, dr = (nz(s.ray(*v) * (1, 0, 1)) for v in (vl, vr)); s.nl, s.nr = np.cross(dl, (0, 1., 0)), np.cross((0, 1., 0), dr); s.dl, s.dr = -dl, -dr; g, hs = skirt; Y = np.array((0, 1., 0)); s.ledge = ledge or s.tall
         W = lambda q, u, y, o=0.: (s.foot + (s.dl if q == 'l' else s.dr) * u + (s.nl if q == 'l' else s.nr) * o) * (1, 0, 1) + (0, y, 0); far = 2.9; R = lambda *p: s.px(np.array(p)).tolist()
-        s.pl = [('left', s.nl, s.nl @ s.foot, R(W('l', 0, hs), W('l', 0, s.tall), W('l', far, s.tall), W('l', far, hs))), ('right', s.nr, s.nr @ s.foot, R(W('r', 0, hs), W('r', 0, s.ledge), W('r', far, s.ledge), W('r', far, hs))), ('skirtl', s.nl, s.nl @ s.foot + g, R(W('l', g, 0, g), W('l', g, hs, g), W('l', far, hs, g), W('l', far, 0, g))), ('skirtr', s.nr, s.nr @ s.foot + g, R(W('r', g, 0, g), W('r', g, hs, g), W('r', far, hs, g), W('r', far, 0, g))), ('floor', Y, 0., R(W('l', g, 0, g), W('l', far, 0, g), (-.6, 0, -1.2), (.9, 0, -1.2), W('r', far, 0, g))), ('ceiling', Y, s.tall, R(W('l', 0, s.tall), W('l', far, s.tall), (0., s.tall, -1.4), W('r', far, s.tall)))]; s.ix = {k: i for i, (k, *_) in enumerate(s.pl)}
+        s.pl = [('left', s.nl, s.nl @ s.foot, R(W('l', 0, hs), W('l', 0, s.ledge), W('l', -recess, s.ledge), W('l', -recess, s.tall), W('l', far, s.tall), W('l', far, hs))), ('right', s.nr, s.nr @ s.foot, R(W('r', 0, hs), W('r', 0, s.ledge), W('r', far, s.ledge), W('r', far, hs))), ('skirtl', s.nl, s.nl @ s.foot + g, R(W('l', g, 0, g), W('l', g, hs, g), W('l', far, hs, g), W('l', far, 0, g))), ('skirtr', s.nr, s.nr @ s.foot + g, R(W('r', g, 0, g), W('r', g, hs, g), W('r', far, hs, g), W('r', far, 0, g))), ('floor', Y, 0., R(W('l', g, 0, g), W('l', far, 0, g), (-.6, 0, -1.2), (.9, 0, -1.2), W('r', far, 0, g))), ('ceiling', Y, s.tall, R(W('l', 0, s.tall), W('l', far, s.tall), (0., s.tall, -1.4), W('r', far, s.tall)))]; s.ix = {k: i for i, (k, *_) in enumerate(s.pl)}
     def _to(s, p, n, d): r = s.ray(*p); return s.C + r * (d - n @ s.C) / (n @ r)
     def wall(s, side, u, off=0., y=0.): """a point u metres from the corner along the 'l'eft or 'r'ight wall, off metres in front of it, y above the floor"""; return s.foot * (1, 0, 1) + (s.dl if side == 'l' else s.dr) * u + (s.nl if side == 'l' else s.nr) * off + (0, y, 0)
     def px(s, X): """room points -> source pixels (3840 x 2160)"""; q = (np.asarray(X, float).reshape(-1, 3) - s.C) @ s.Ai.T; return q[:, :2] / q[:, 2:]
@@ -207,7 +207,7 @@ def tall_room(ceil_l, head, glass, seen_l, seen_r, objects, bench):
     top = p[oy + 6:oy + 90].astype(np.float32).mean(0); top = cv2.GaussianBlur(np.pad(top[None], ((0, 0), (400, 400), (0, 0)), 'edge'), (0, 0), 70)[0, 400:-400]; up = np.clip(-Y / 1500., 0, 1)[..., None]; wall = top[None] * (1 - .10 * up)
     c0 = p[oy + 4:oy + 26, ox + 2440:ox + 2560].reshape(-1, 3).mean(0); d = np.hypot(X - cx, (Y - 60) * .9); ceil = c0[None, None] * (1.0 - .16 * np.clip(d / 2200, 0, 1) ** .8)[..., None]
     xr = 2620; yr = vr[1] + (Y - vr[1]) * (xr - vr[0]) / np.maximum(1, X - vr[0]); strip = p[:, ox + xr - 2:ox + xr + 3].astype(np.float32).mean(1); g = np.clip(yr + oy, oy + 3, h - 1); prof = np.stack([np.interp(g, np.arange(h), strip[:, c]) for c in range(3)], -1); pane = p[oy + 3:oy + 9].astype(np.float32).mean(0)[None].repeat(H + 40, 0); gl = glass[0][1] + (X - glass[0][0]) * (glass[1][1] - glass[0][1]) / (glass[1][0] - glass[0][0]); win = np.where((Y > gl)[..., None], pane, prof)
-    e = np.where(X < cx, wall, win); a = np.clip(np.where(X < cx, y1 - Y, y2 - Y) / 3. + .5, 0, 1)[..., None]; o = e * (1 - a) + ceil * a; ao = np.exp(-(np.where(X < cx, y1 - Y, 1e4) / 26.) ** 2); o *= (1 - .055 * ao)[..., None]; o += cv2.GaussianBlur(np.random.default_rng(3).normal(0, 2.2, (H + 40, w, 1)).astype(np.float32), (0, 0), .8)[..., None]
+    e = np.where((X < cx)[..., None], wall, win); a = np.clip(np.where(X < cx, y1 - Y, y2 - Y) / 3. + .5, 0, 1)[..., None]; o = e * (1 - a) + ceil * a; ao = np.exp(-(np.where(X < cx, y1 - Y, 1e4) / 26.) ** 2); o *= (1 - .055 * ao)[..., None]; o += cv2.GaussianBlur(np.random.default_rng(3).normal(0, 2.2, (H + 40, w, 1)).astype(np.float32), (0, 0), .8)[..., None]
     f = np.clip((Y + 2) / 38., 0, 1)[..., None]; T[:H + 40] = np.where(Y[..., None] < -2, o, T[:H + 40] * f + o * (1 - f)); T = T.clip(0, 255).astype(np.uint8); cv2.imwrite(LF + '/room/sp_tall.png', T)
     # in front of the walls: whatever differs from the smooth paint
     m = np.ones(T.shape[:2], np.float32); q = T[EXT:].astype(np.float32); poly = lambda z: cv2.fillPoly(np.zeros(q.shape[:2], np.uint8), [np.int32([(x + ox, y) for x, y in k]) for k in z], 1) > 0; fl, fr = _wallfit(q, poly(seen_l)), _wallfit(q, poly(seen_r)); Yb, Xb = np.mgrid[0:q.shape[0]:4, 0:w:4]; side = Xb - ox < P.pl[0][3][0][0]; A_ = np.where(side[..., None], fl(Xb - 0., Yb + 0.), fr(Xb - 0., Yb + 0.)); fit = cv2.resize(A_.astype(np.float32), (w, q.shape[0]), interpolation=cv2.INTER_LINEAR); df = np.abs(q - fit).max(2); ob = np.clip((df - 14) / 26., 0, 1)
@@ -262,6 +262,52 @@ def stroll(t, t0, path, to, v=1.25, stride=.68, frm=None, arms=1.):
     e = ease((t - (t0 + T - .55)) / .75); w['yaw'] = near(yaw, to['yaw']); w['at'] = to['at'] if e >= 1 else tuple(lerp(at[k], to['at'][k], e) for k in (0, 1)); o = blend(walking, w, e)
     if frm is not None: e = ease((t - t0 + .15) / .5); o = blend(but(frm, at=at, yaw=near(yaw, frm['yaw'])), o, e)
     return o
+def cast_px(X, lp):
+    """where the shadow of a room point falls: reference pixel"""
+    P = place(); X, L = np.asarray(X, float), np.asarray(lp, float); d = X - L; t = min((t for t in ((q - n @ L) / (n @ d) if abs(n @ d) > 1e-9 else 1e9 for _, n, q, _ in P.pl[:2]) if t > 0), default=1.); return P.px(L + d * t)[0]
+def aim(x, y, lp, Z):
+    """the room point, Z metres in front of the lens, whose shadow falls on reference pixel (x, y): put a hand there and its shadow touches that spot of the wall"""
+    L = np.asarray(lp, float); X = place().hit(x, y); k = (L[2] - Z) / (L[2] - X[2]); return tuple(float(v) for v in L + (X - L) * k)
+def _cast(V_, lp):
+    """many room points at once -> reference pixels of their shadows on the two walls"""
+    P = place(); L = np.asarray(lp, float); d = V_ - L; t = np.full(len(d), 1e9)
+    for _, n, q, _ in P.pl[:2]: a = d @ n; k = np.where(np.abs(a) > 1e-9, (q - n @ L) / np.where(np.abs(a) > 1e-9, a, 1), 1e9); t = np.where((k > 0) & (k < t), k, t)
+    return P.px(L + d * t[:, None])
+_OUT = {}
+def outlines(who, lp, front=()):
+    """dashed pen lines where somebody is missing: who = [(key, name, pose), ...] nearest first -> {key: [dash, ...]} in reference pixels. front = [(name, pose)] real shadows that stand before them"""
+    k = (tuple(w[0] for w in who), tuple(lp)); global _L
+    if k in _OUT: return _OUT[k]
+    if _L is None: _L = _lib()
+    q = 4.; oy = 1000.; W, H = 960, 790; PM = np.float32([[1 / q, 0, 0, 0], [0, 1 / q, 0, oy / q], [0, 0, 0, 1]])
+    def mask(name, p):
+        o, f, _ = skinned(name, p); xy = _cast(o.astype(float), lp); v = np.ascontiguousarray(np.c_[xy, np.ones(len(xy))], np.float32); Z = np.zeros((H, W), np.float32); _L.raster(len(v), _p(v), len(f), _p(f), _p(PM), W, H, _p(Z), _p(np.empty_like(v))); return cv2.morphologyEx(np.uint8(Z > 0), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    cov = np.zeros((H, W), np.uint8); out = {}
+    for n, p in front: cov |= cv2.dilate(mask(n, p), np.ones((9, 9), np.uint8))
+    for key, n, p in who:
+        m = mask(n, p); c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float); g = np.exp(-(np.arange(-9, 10) / 3.4) ** 2); g /= g.sum(); c = np.stack([np.convolve(np.r_[c[-9:, i], c[:, i], c[:9, i]], g, 'valid') for i in (0, 1)], 1); i0 = int(np.argmax(c[:, 1] * 1. - c[:, 0] * .2)); c = np.roll(c, -i0, 0); L_ = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; D_ = []; a = 0.; dash, gap = 17., 9.5
+        while a < L_[-1] - 4:
+            u = np.linspace(a, min(a + dash, L_[-1]), 6); d = np.stack([np.interp(u, L_, c[:, j]) for j in (0, 1)], 1); x, y = d[:, 0].astype(int).clip(0, W - 1), d[:, 1].astype(int).clip(0, H - 1)
+            if cov[y, x].mean() < .34 and d[:, 1].max() < H - 4: D_.append(d * q - (0, oy))
+            a += dash + gap
+        out[key] = D_; cov |= m
+    _OUT[k] = out; return out
+def dashes(c, D_, p, w=9., col=None):
+    """the dashes of one outline, drawn up to p"""
+    n = p * len(D_); V = view(c.T); th = w * M.VIEW(c.T)[0, 0] * c.K; col = INK if col is None else col
+    if n <= 0: return
+    Q = [((np.c_[d, np.ones(len(d))] @ V.T)[:, :2] if i < int(n) else (np.c_[d, np.ones(len(d))] @ V.T)[:max(2, int(np.ceil((n - int(n)) * len(d)))), :2]) for i, d in enumerate(D_[:int(np.ceil(n))])]
+    c._do(lambda im: cv2.polylines(im, [np.round(q * c.K * 16).astype(np.int32) for q in Q], False, col, max(1, int(round(th))), cv2.LINE_AA, 4))
+INK = (46, 40, 36)
+def on_wall(c, side, u, y, w, h):
+    """four canvas corners (tl tr br bl) of an upright patch on the left / right wall: centre u metres from the corner, y above the floor"""
+    P = place(); g = 1 if side == 'l' else -1; q = P.px([P.wall(side, u + g * w / 2, 0, y + h / 2), P.wall(side, u - g * w / 2, 0, y + h / 2), P.wall(side, u - g * w / 2, 0, y - h / 2), P.wall(side, u + g * w / 2, 0, y - h / 2)]); return (np.c_[q, np.ones(4)] @ view(c.T).T)[:, :2]
+def label(c, text, side, u, y, cap=.15, p=1., e=0., col=INK):
+    """a word written on the real wall with a dark marker, cap = height of the capitals in metres"""
+    a, _ = M.lettering(text.upper(), 150); h = cap * a.shape[0] / (150 * 1.36); c.words(text, on_wall(c, side, u, y, h * a.shape[1] / a.shape[0], h), p, col, e=e)
+def ink(c, side, P_, p=1., w=11, col=INK, seed=3):
+    """a pen line on the wall through (u, y) points in metres"""
+    P = place(); q = P.px([P.wall(side, u, 0, y) for u, y in P_]); q = (np.c_[q, np.ones(len(q))] @ view(c.T).T)[:, :2]; c.pen(q, col, w * M.VIEW(c.T)[0, 0], p, seed)
 # things in their hands: each gives (points, triangles) from the solved body
 _BX = np.array([(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)]); _BF = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)])
 def boxes(*b): """boxes (centre, size, R) as one thing"""; return np.concatenate([(_BX * np.array(s)) @ np.asarray(R).T + np.array(c) for c, s, R in b]), np.concatenate([_BF + 8 * i for i in range(len(b))])

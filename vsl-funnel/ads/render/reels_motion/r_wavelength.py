@@ -28,7 +28,7 @@ ARM = [(gLand + .75, 0), (gGo - .72, -11), (gGo + .28, 50), (gGo + 1.36, -50), (
        (at('ambitions') + .36, 46), (at('desires', 1) + .22, -52), (tR1 + .30, 58), (end('taking') + .02, 58), (tAsk + .55, 40), (at('care as') + .1, 44), (at('as you', 1) + .16, 44), (tF3 + .1, 0), (tF3 + .7, -30), (tUp - .6, 34), (tUp + .75, -44),
        (at('upside') + .06, 56), (at('upside') + .30, 50), (at('upside') + .5, 53), (tR2 + .10, -58), (tF4 + .1, -56), (tF4 + 1.2, 30), (tFire - .1, -32), (at('comfortable') + .1, 6), (gStop - .32, 6), (gStop - .02, 40), (gStop + .62, 40), (gStop + 1.28, -3), (gStop + 1.52, 0),
        (at('comfortable', 1) - .1, 0), (at('comfortable', 1) + .42, 14), (gHappy - .25, -26), (gHappy + .1, 30), (gHappy + .46, -32), (gHappy + .82, 26), (gHappy + 1.16, 24), (gHappy + 2.0, -2), (gHappy + 2.4, 0),
-       (tLast - .9, 0), (tLast - .5, -9), (tLast + .12, 30), (tLast + .95, -40), (uL + .10, 44), (uL + W1, -42), (uL + W1 + 1.06, 42), (uL + W1 + 2.12, -42), (uL + W2, 42),
+       (tLast - .9, 0), (tLast - .5, -9), (tLast + .12, 30), (tLast + .95, -40), (uL + .10, 44), (uL + W1, -42), (uL + W1 + 1.02, 42), (uL + W1 + 1.98, -44), (uL + W1 + 2.42, -41), (uL + W2, 46),
        (uL + at('dreams') + .16, -48), (uL + at('visions') + .18, 58), (uL + at('desires') + .06, -68), (uL + tF1 + .7, 44)] + [(uL + tW + .05 + 1.1 * i, (-38, 38)[i % 2]) for i in range(6)]
 ARM = [(t, deg(a)) for t, a in ARM]; assert all(a[0] < b[0] for a, b in zip(ARM, ARM[1:])), [(round(a[0], 2), round(b[0], 2)) for a, b in zip(ARM, ARM[1:]) if a[0] >= b[0]]
 HOP, TF = .42, .245

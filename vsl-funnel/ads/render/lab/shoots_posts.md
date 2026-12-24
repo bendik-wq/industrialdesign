@@ -174,9 +174,11 @@ Cover: **700 books or seven deals?**
 ## too_small
 Cover: **Too small for private equity**
 
-> Private equity looks at 5 mil, 10 mil plus. The ones doing one to five mil with 10 to 25% margins? Nobody turns the light on them.
+> Private equity looks at 5 mil, 10 mil plus. Everyone below that line stands under the "you must be this tall" sign.
 >
-> That's where a lot of the low-key wealth has been made. Buy and build.
+> They're still profitable. They've just hit their ceiling. A lot of the low-key wealth has been made right there. Buy and build.
+>
+> Send this to someone who owns one of those businesses.
 
 ## two_sec
 Cover: **1.5x or no deal**

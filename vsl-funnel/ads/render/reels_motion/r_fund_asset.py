@@ -16,13 +16,13 @@ NOT1, YOU1 = at('not', after=17.) - .11, at('you.', after=17.); LEND = [at('bank
 SHARK, FUND, GONE, COMP = at('shark', after=28.), at('funding'), at('not', after=32.), at('company.', after=33.)
 SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]; TOKS = (at('getting') + .02, at('getting') + .42, at('getting', after=44.5) + .1); GIVEUP = at('from', after=46.) - .02; DIP = at('bankable?') + .02; KNOW = at('because', after=46.) - .03
 PAID3, PAID = at('paid,', after=53.), at('paid.', after=54.); WORDS = (('REVENUE',), at('revenue')), (('HISTORY',), at('trading')), (('SUPER', 'PAID'), at('super')), (('TAX', 'PAID'), at('tax')); YEAH, HOWM = at('yeah,'), at('how', after=58.)
-NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.); SALUTE = [at('that', after=15.5) + .02 + .30 * i for i in range(4)]
+NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.); fr_ = lambda t: round(t * F) / F - .0205; F1, F2, F3, F4 = map(fr_, (at('the', after=14.3) - .04, at('that', after=15.3) - .06, at('That', after=55.) - .12, at('for', after=57.) + .02)); SALUTE = [at('that', after=15.5) + .02 + .30 * i for i in range(4)]
 # ================================================================ framings: (second, size, source pixel at the left edge of the frame). The frame belongs to the place, only he moves in it
 FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall
 _f = lambda n, t: [(t, *FR[n])]
-PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(8.98, S0, 1690.), (9.75, S0, 1440.), (C2, 1.82, 1425.)]), (C2, _f('B', C2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1900.)]), (C4, [(C4, S0, 1655.), (C5, 1.83, 1685.)]), (C5, _f('A', C5)), (C6, _f('E', C6)),
-        (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (C13, _f('C', C13))]
-FACE = [(C1, C2), (FACE2, C4), (C4, C5), (C8, C9), (KNOW, C11)]                         # his face alone, in daylight
+PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(8.98, S0, 1690.), (9.75, S0, 1440.), (C2, 1.82, 1425.)]), (C2, _f('B', C2)), (F1, [(F1, S0, 1030.), (F2, 1.81, 1045.)]), (F2, _f('B', F2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1900.)]), (C4, [(C4, S0, 1655.), (C5, 1.83, 1685.)]), (C5, _f('A', C5)), (C6, _f('E', C6)),
+        (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (F3, [(F3, S0, 1800.), (F4, 1.82, 1760.)]), (F4, _f('E', F4)), (C13, _f('C', C13))]
+FACE = [(C1, C2), (F1, F2), (FACE2, C4), (C4, C5), (C8, C9), (KNOW, C11), (F3, F4)]                         # his face alone, in daylight
 def framing(T):
     T = round(T * F) / F + 1e-6; K_ = next(k for t, k in PLAN[::-1] if T >= t)
     if T <= K_[0][0] or len(K_) == 1: return K_[0][1:]
@@ -161,8 +161,10 @@ def no_obstacle(c, T):
     else: fl = keys(T, (CASH - .15, 0.), (CASH - .14, 3.2)) + (FLOW.L - 3.2) * cl((T - CASH + .1) / 1.55) ** 1.15; look_in(c, T, flow=min(FLOW.L, fl) if T > CASH - .14 else 0., k=1 + .28 * ease((T - MULTI) / .7), cup=cl((T - CASH - 1.35) / .25), fall=cl((T - CASH - 1.6) / .2), tank=cl((T - CASH - 1.7) / .8))
     lampset(c, T)
 # ================================================================ 2  a bank lends against the business, the asset that is in question, not you
-@scene(C2, NOT1)
+@scene(C2, F1)
 def against(c, T): look_in(c, T); lampset(c, T)
+@scene(F2, NOT1)
+def question(c, T): look_in(c, T); lampset(c, T)
 @scene(NOT1, C3)
 def not_you(c, T): lampset(c, T)
 # ================================================================ 3  the bank, an investor, a capital provider, a financier, and you're not asking them to fund you
@@ -213,7 +215,7 @@ def only_a_wall(c, T):
 ROOMS = tuple((a, b) for a, b in ((FL4[3], ROOF), (FL4[2], FL4[3] - H_), (FL4[1], FL4[2] - H_), (FL4[0], FL4[1] - H_)))
 def rooms(T): return [] if not C11 <= T < C13 else [(SEC(T, PL).px([(-.02, a - .36), (6, a - .36), (6, b + .02), (-.02, b + .02)]), ease((T - t + .05) / .20)) for (a, b), (_, t) in zip(ROOMS, WORDS)]
 X.SELF = rooms
-@scene(C11, C13)
+@scene(C11, F3)
 def present(c, T):
     tr = [w[1] for w in WORDS]; fl = keys(T, (tr[0] - .25, 3.), (tr[0] + .6, TURN1), (tr[1], IN2 - .4), (tr[1] + .7, TURN2), (tr[2], IN3 - .3), (tr[2] + .6, TURN3), (tr[3], IN4 - .2), (tr[3] + .7, SPOUT), (tr[3] + 1.2, FLOW.L))
     def inside(c, T):
@@ -227,6 +229,7 @@ def present(c, T):
         t1 = t + .42 if len(s) == 1 else (PAID3, PAID)[i - 2] + .24
         if T > t1: q = SEC(T, 0.).px([(-.44, (a + b) / 2)])[0]; c.pen([q + (-66, 6), q + (-20, 60), q + (84, -76)], GRN, 27, cl((T - t1) / .2), seed=400 + i)
     lampset(c, T); notes(c, T)
+scene(F4, C13)(present)
 def notes(c, T):
     """yeah, how much money you want? The light turns into money: an even fan of notes, every one readable"""
     t0 = HOWM - .16
