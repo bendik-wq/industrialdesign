@@ -86,8 +86,8 @@ def inside(c, q):
 # ================================================================ writing on the beams
 def stamp(T, t): return cl((T - t) / .13)
 def words(c, T, H, said=1., imp=1., scam=1.):
-    y, x, z, u, lock, roll = H; d = 0. if lock else -.85 * ease((y - 12) / 20); a = (y, x, z, u, lock, roll); n = DOOR.n
-    c.words('100% VENDOR FINANCE', DOOR.quad('sign', -.5 * n + 1.12 + d, .5 * n + .58 + d, *a, lo=.15, hi=.90), said, WH)
+    y, x, z, u, lock, roll = H; d = 0. if lock else -.76 * ease((y - 12) / 20); a = (y, x, z, u, lock, roll); n = DOOR.n
+    c.words('100% VENDOR FINANCE', DOOR.quad('sign', -.5 * n + 1.10 + d, .5 * n + .42 + d, *a, lo=.15, hi=.90), said, WH)
     if y < TH - 3:
         if imp > 0: g = .22 * (1 - imp); c.words('IMPOSSIBLE', DOOR.quad('left', 1.9 - g, n - .3 + g, *a, lo=.15 - g, hi=.88 + g), 1, RED)
         if scam > 0: g = .3 * (1 - scam); c.words('SCAM', DOOR.quad('right', 1.7 - g, 4.4 + g, *a, lo=.12 - g, hi=.85 + g), 1, RED)
@@ -122,7 +122,7 @@ def heads(c, T):
         curl = [oval(.52 * math.cos(a_), .10 + .58 * math.sin(a_), .24) for a_ in np.linspace(-.45, pi + .45, 9)] if kind == 3 else []; bob = [flow.smooth([(0, .74), (-.52, .56), (-.70, .02), (-.76, -.62), (-.80, -1.02), (-.30, -1.12), (.30, -1.12), (.80, -1.02), (.76, -.62), (.70, .02), (.52, .56), (0, .74)], 2)]
         body(c, h, bob if kind == 2 else ([oval(0, .86, .30, .27)] if kind == 1 else []) + curl + [oval(0, 0, .60, .70), oval(-.62, -.08, .13, .19), oval(.62, -.08, .13, .19)])
         nape = [(-.50, -.16), (-.40, -.42), (0, -.54), (.40, -.42), (.50, -.16)]
-        if kind == 0: q = pxy(h(np.r_[oval(0, 0, .60, .70, a0=196, a1=344), oval(0, .30, .56, .62, a0=318, a1=222)])); c.fill(q, WH)
+        if kind == 0: ink(c, h, [[(-.58, -.02), (-.36, -.20), (0, -.26), (.36, -.20), (.58, -.02)]] + [[(x_, -.26 + .30 * x_ * x_ * 1.6), (x_ * .92, -.56 + .55 * x_ * x_)] for x_ in (-.40, -.24, -.08, .08, .24, .40)], 9, seed=j * 7)
         elif kind == 1: ink(c, h, [nape, [(-.36, -.40), (-.28, .2), (-.08, .62)], [(0, -.50), (0, .60)], [(.36, -.40), (.28, .2), (.08, .62)]], 9, seed=j * 7)
         elif kind == 2: ink(c, h, [[(.10, .70), (.13, .1), (.05, -1.05)], [(-.30, .10), (-.40, -.5), (-.44, -1.0)], [(.44, .10), (.47, -.5), (.50, -1.0)]], 9, seed=j * 7)
 # ---- the mentor: a pair of glasses and two eyebrows
@@ -151,16 +151,16 @@ def figures(T):
     t0 = at('six figures') - .08
     def d(c, f, s):
         for j in range(3):
-            i = j + (3 if s > 0 else 0); t = t0 + .115 * i; u = flow.land(T - t, .16, .12)
-            if u <= 0: continue
-            c.words('$', pxy(f(tr(s * 2.15 + (j - 1) * .88, 0., .30 + .70 * u)(np.array([(-.62, .80), (.62, .80), (.62, -.80), (-.62, -.80)])))), 1, GRN, fit=True)
+            i = j + (3 if s > 0 else 0); t = t0 + .115 * i; u = flow.land(T - t, .16, .12); g = into((T - (at('and he goes') - .62 + .03 * i)) / .26, 2)
+            if u <= 0 or g >= 1: continue
+            c.words('$', pxy(f(tr(s * 2.15 + (j - 1) * .88, -1.1 * g, (.30 + .70 * u) * (1 - .75 * g))(np.array([(-.62, .80), (.62, .80), (.62, -.80), (-.62, -.80)])))), 1, GRN, fit=True)
     return d
 # ---- the owner: straw hat, suitcase, on his way out. x, z = between his feet, k = size (he is 4.3 tall at k = 1), facing right
 def two(a, b, l0, l1, side):
     """elbow or knee between a and b"""
     d = b - a; L = min(max(np.hypot(*d), .05), (l0 + l1) * .999); u = d / max(np.hypot(*d), 1e-6); x = (l0 * l0 - l1 * l1 + L * L) / (2 * L); y = math.sqrt(max(0, l0 * l0 - x * x)); return a + u * x + A(-u[1], u[0]) * y * side, a + u * L
-def owner(c, x, z, k=1., lean=0., bob=0., nod=0., handr=(1.0, 1.7), handl=(-.95, 1.35), footr=(.40, .14), footl=(-.34, .14), hat=(0., 0., 0.), case=True, smile=0., arm_only=False, tip=0.):
-    """hat = (x, z, turn) from its place on his head; arm_only draws just the arm he reaches out with"""
+def owner(c, x, z, k=1., lean=0., bob=0., nod=0., handr=(1.0, 1.7), handl=(-.95, 1.35), footr=(.40, .14), footl=(-.34, .14), hat=True, case=True, smile=0., arm_only=False):
+    """hat = None: he holds it himself; arm_only draws just the arm he reaches out with. returns his hand (and where the hat belongs)"""
     f = tr(x, z + bob, k, lean); sr, sl = A(.52, 2.42), A(-.52, 2.42); er, hr = two(sr, A(handr), .78, .74, 1); el, hl = two(sl, A(handl), .74, .70, -1); w = 12.
     if arm_only: body(c, f, [limb(sr, er, .17, .15), limb(er, hr, .15, .12), oval(*hr, .185)], w); return f(hr)
     kr, fr_ = two(A(.30, 1.15), A(footr) + (0, .06), .56, .54, 1); kl, fl = two(A(-.28, 1.15), A(footl) + (0, .06), .56, .54, 1); H = tr(*(f(A(.10, 3.12))), k, lean + nod)
@@ -172,8 +172,8 @@ def owner(c, x, z, k=1., lean=0., bob=0., nod=0., handr=(1.0, 1.7), handl=(-.95,
     [dot(c, H, ex, .10, .060) for ex in (.10, .37)]; q = np.array([(.24, -.10), (.04, -.13), (-.16, -.24 + .06 * smile), (.02, -.27), (.24, -.21), (.46, -.27), (.62, -.24 + .06 * smile), (.46, -.13)]); c.fill(pxy(H(flow.smooth(np.r_[q, q[:1]], 1))), WH); body(c, H, [oval(.33, -.02, .10, .09)], 8)
     ink(c, H, [[(-.02, .27 + .05 * smile), (.17, .31 + .05 * smile)], [(.30, .31 + .05 * smile), (.46, .27 + .05 * smile)]], 10)
     if smile > .2: ink(c, H, [[(.08, -.32), (.25, -.32 - .10 * smile), (.44, -.32)]], 9)
-    if hat is not None: straw(c, tr(*(H(A(hat[0], .36 + hat[1]))), k, lean + nod + hat[2] - tip))
-    body(c, f, [limb(sr, er, .17, .15), limb(er, hr, .15, .12), oval(*hr, .185)], w); return f(hr)
+    home = H(A(0, .36)); hat is None or straw(c, tr(*home, k, lean + nod))
+    body(c, f, [limb(sr, er, .17, .15), limb(er, hr, .15, .12), oval(*hr, .185)], w); return f(hr), home, lean + nod
 def straw(c, f): body(c, f, [np.r_[oval(0, .02, .54, .52, a0=0, a1=180), [(-.54, .02)]], oval(0, 0, 1.02, .155)], 12); ink(c, f, [[(-.52, .15), (0, .08), (.52, .15)]], 12); ink(c, f, [oval(0, 0, 1.02, .155, a0=180, a1=360)], 12, seed=4)
 def key(c, f, a=1., col=GRN):
     """hangs from its ring at the origin"""
@@ -186,7 +186,7 @@ CLOSE = 2750.                                                               # ca
 CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('in corporate') - .06, 590), (at('in corporate') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, end('finance') + .3), (IMP - .5, CB), (at('in corporate') - .2, at('in corporate') + .22)]
 def act(t0, t1, **k):
     """a scene that begins and ends exactly on a cut"""
-    def d(f): h = lambda c, t: (stand(c, c.T), f(c, c.T)) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, **k)(h); return f
+    def d(f): h = lambda c, t: (stand(c, c.T), f(c, c.T)) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, **k)(flow.shutter(3)(h)); return f
     return d
 @act(0, CB)
 def everybody(c, T):
@@ -229,20 +229,20 @@ def opened(c, T):
     if there:
         inn = seg_(T, CF - .25, CF + .75); out_ = into((T - tG0 + .25) / 1.0, 2); x = lerp(-5.9, -3.0, inn) - 4.6 * out_; walk = (x + 5.9) * 2.1; going = (1 if T < CF + .75 or T > tG0 - .2 else 0); st = lambda ph: (.42 * math.cos(ph), .14 + .30 * max(0., math.sin(ph)))
         k0 = seg_(T, tBag - .34, tBag - .12); k1 = seg_(T, tBag - .12, tBag); k2 = seg_(T, tBag + .16, tBag + .5); kick = -.55 * k0 * (1 - k1) + 1.0 * k1 * (1 - k2); footr = (.40 + kick * .95, .14 + abs(kick) * .42) if not going else A(st(walk)); footl = (-.34, .14) if not going else A(st(walk + pi))
-        r1 = seg_(T, tKey - .25, tKey + .15); r2 = seg_(T, tDrop + .12, tDrop + .5); hr = keys(T, (tKey - .3, (.95, 1.55)), (tKey - .05, (.70, 1.75)), (tKey + .28, (1.95, 2.62)), (tDrop + .10, (1.95, 2.62)), (tDrop + .45, (1.1, 1.7)), (tCoins - .55, (1.0, 1.7)), (tCoins - .25, (.62, 3.35)), (tCoins + .05, (1.42, 1.62)), (tG0 - .30, (1.42, 1.62)), (tG0 - .02, (.62, 3.35)), (tG0 + .3, (1.0, 1.6)))
-        off = tCoins - .25 < T < tG0 - .02; land_ = [tCoins + .60 + .40 * i for i in range(5)]; dip = sum(.10 * math.exp(-(T - t) * 9) * math.sin(min(1, (T - t) * 14) * pi / 2) for t in land_ if T > t); hr = A(hr) - (0, dip); smile = seg_(T, tCoins - .1, tCoins + .3); nod = -.05 - .10 * seg_(T, tBag - .7, tBag - .3) * (1 - seg_(T, tBag + .3, tBag + .7)) - .09 * r1 * (1 - r2) + .5 * dip
+        r1 = seg_(T, tKey - .25, tKey + .15); r2 = seg_(T, tDrop + .12, tDrop + .5); hr = keys(T, (tKey - .3, (.95, 1.55)), (tKey - .05, (.70, 1.75)), (tKey + .28, (1.95, 2.62)), (tDrop + .10, (1.95, 2.62)), (tDrop + .45, (1.1, 1.7)), (tCoins - .72, (1.0, 1.7)), (tCoins - .34, (.78, 3.30)), (tCoins + .06, (1.42, 1.62)), (tG0 - .46, (1.42, 1.62)), (tG0 - .06, (.78, 3.30)), (tG0 + .3, (1.0, 1.6)))
+        off = tCoins - .34 < T < tG0 - .06; he = seg_(T, tCoins - .34, tCoins + .02) * (1 - seg_(T, tG0 - .42, tG0 - .06)); land_ = [tCoins + .62 + .385 * i for i in range(5)]; dip = sum(.10 * math.exp(-(T - t) * 9) * math.sin(min(1, (T - t) * 14) * pi / 2) for t in land_ if T > t); hr = A(hr) - (0, dip); smile = seg_(T, tCoins - .1, tCoins + .3); nod = -.05 - .10 * seg_(T, tBag - .7, tBag - .3) * (1 - seg_(T, tBag + .3, tBag + .7)) - .09 * r1 * (1 - r2) + .5 * dip
         kw = dict(lean=.05 * kick - .03 * r1 * (1 - r2), bob=.07 * abs(math.sin(walk)) * going, nod=nod, handr=hr, footr=footr, footl=footl, smile=smile); px_, pz_ = P(x, FLOOR)
-        with inside(c, DOOR.hole(*H[:4], wide=1.) if T > tG0 - .1 else None): owner(c, px_, pz_, OK_ * s_, hat=None if off else (0, 0, 0), **kw)
+        with inside(c, DOOR.hole(*H[:4], wide=1.) if T > tG0 - .1 else None): hp, home, ha = owner(c, px_, pz_, OK_ * s_, hat=None if off else True, **kw)
     thing(c, T, imp=0., scam=0.); c.glow((H[1], 1., 0), 3.5, WH, .5 * day(T))
     if there:
-        if T > tKey - .2: hp = owner(c, px_, pz_, OK_ * s_, arm_only=True, **kw)
+        if tKey - .2 < T < tG0 - .3: hp = owner(c, px_, pz_, OK_ * s_, arm_only=True, **kw)
         if tKey - .1 < T < tDrop: sw = .30 * math.exp(-(T - tKey) * 1.3) * math.sin((T - tKey) * 7.5) if T > tKey else 0.; key(c, tr(hp[0], hp[1] - .10, 1.15 * ease((T - tKey + .1) / .2), sw))
         elif tDrop <= T < tDrop + .6: t = T - tDrop; h0 = owner(c, px_, pz_, OK_ * s_, arm_only=True, **{**kw, 'handr': (1.95, 2.62)}) if False else hp; key(c, tr(h0[0] + .25 * t, hp[1] - .10 - 11. * t * t, 1.15, .5 * t))
-        if off: fh = tr(hp[0] + .32, hp[1] + .02, OK_ * s_, pi + .0); straw(c, fh)
         bx, bz = P(-.75, FLOOR); u = T - tBag
         if u < 0: bag(c, tr(bx, bz, 1.05))
         elif u < 1.1: bag(c, tr(bx + 9.5 * u, bz + 5.8 * u - 7.5 * u * u, 1.05, -4.6 * u))
         for i, t in enumerate(land_):
             q = (T - (t - .95)) / .95
             if 0 < q < 1:
-                X0, X1 = 1.9, hp[0] + .32; n = 3; g = q * n; j = int(g); v = g - j; xa, xb = [X0, .55, -.45, X1][j:j + 2]; zf = FLOOR + .45; za, zb = [zf + .2, zf, zf, hp[1] + .25][j:j + 2]; c.coin((lerp(xa, xb, v), 0, lerp(za, zb, v) + (.62 if j < 2 else .93) * 4 * v * (1 - v)), .44, .12, rot(yaw=.5 * math.sin(g * 2.2), roll=-g * .9), GRN, 12)
+                X0, X1 = 1.9, hp[0] + .32; n = 3; g = q * n; j = int(g); v = g - j; xa, xb = [X0, .55, -.45, X1][j:j + 2]; zf = FLOOR + .45; za, zb = [zf + .2, zf, zf, hp[1] - .12][j:j + 2]; c.coin((lerp(xa, xb, v), 0, lerp(za, zb, v) + (.62 if j < 2 else .93) * 4 * v * (1 - v)), .44, .12, rot(yaw=.5 * math.sin(g * 2.2), roll=-g * .9), GRN, 12)
+        if off: g = A(hp) + (.32 * he, .02); g = home * (1 - he) + g * he; straw(c, tr(g[0], g[1], OK_ * s_, ha * (1 - he) - pi * he))
