@@ -22,8 +22,9 @@ def sign(im, m):
     if not j: return (np.nan,) * 3
     i = max(j, key=lambda i: st[i, 4]); return ce[i][0] * 4, ce[i][1] * 4, st[i, 2] * 4.
 LAST = {1609: (-300, 640, 420), 1630: (298, 640, 398), 1637: (298, 693, 398), 1644: (298, 483, 420), 1651: (298, 372, 510), 1656: (298, 315, 494), 1661: (298, 348, 568), 1668: (298, 336, 672), 1678: (298, 305, 766), 1690: (298, 320, 800)}      # the pipe he walks home on, read off the pictures: source frame -> (x, y there, y 1250 px further right)
-def last_pipe(k, f):
-    fk = sorted(LAST); y0, y1 = (float(np.interp(f, fk, [LAST[q][j] for q in fk])) / 4 for j in (1, 2)); x = np.arange(75, 380, 3); best = (0., y0, y1)
+THIN = {1478: (0, 575, 775), 1484: (298, 587, 784), 1505: (298, 588, 788), 1520: (298, 595, 764), 1535: (298, 650, 821), 1550: (298, 705, 868), 1562: (298, 754, 920), 1574: (298, 838, 966), 1586: (298, 870, 959), 1598: (298, 921, 971)}      # the thin pipe while he lands on it, read off the pictures in the same way
+def last_pipe(k, f, KEY):
+    fk = sorted(KEY); y0, y1 = (float(np.interp(f, fk, [KEY[q][j] for q in fk])) / 4 for j in (1, 2)); x = np.arange(75, 380, 3); best = (0., y0, y1)
     for st, rg in ((6, 24), (2, 8), (1, 3)):
         _, a0, b0 = best
         for a in np.arange(a0 - rg, a0 + rg + .1, st):
@@ -34,7 +35,7 @@ def steady(v, sg=1.1):
     if ok.sum() < 4: return v
     v = np.interp(x, x[ok], v[ok]); m = np.array([np.median(v[max(0, i - 3):i + 4]) for i in x]); v = np.where(np.abs(v - m) > 30, m, v); k = np.exp(-.5 * (np.arange(-5, 6) / sg) ** 2); return np.convolve(np.pad(v, 5, 'edge'), k / k.sum(), 'valid')
 if __name__ == '__main__':
-    n = A1 - A0; S = np.full((n, 3), np.nan); L = np.full((n, 3), np.nan); D = np.full((n, 4), np.nan); E = np.full((n, 2), np.nan); I = []; vis = {}
+    n = A1 - A0; S = np.full((n, 3), np.nan); L = np.full((n, 3), np.nan); D = np.full((n, 4), np.nan); E = np.full((n, 2), np.nan); G = np.full((n, 2), np.nan); I = []; vis = {}
     for f, im, m in pv.frames(A0 / pv.F, n):
         q = f - A0; S[q] = sign(im, m); k = red(im) * (cv2.dilate(m, np.ones((9, 9))) < .05); k[420:] = 0
         if np.isfinite(S[q, 0]) and f < 1590:                                # the thin pipe runs a good arm above the sign
@@ -42,8 +43,9 @@ if __name__ == '__main__':
             for a in np.linspace(.06, .26, 41): b = y - a * (x - sx); far = 236 if f < 960 else 170; i = (b > sy - far) & (b < sy - 84); h = np.convolve(np.bincount(np.round((b[i] - sy + far) / 2).astype(int), minlength=80), (1, 1, 1), 'same') if i.any() else np.zeros(80); j = int(h.argmax()); best = max(best, (int(h[j]), a, sy - far + 2 * j))
             if best[0] > 60: _, a, b0 = best; i = np.abs(y - a * (x - sx) - b0) < 6; a, b0 = np.polyfit(x[i] - sx, y[i], 1); L[q] = (b0 * 4, a, best[0])
         s, a, b = lines(k, -.62, -.10, 960); D[q] = (a, b * 4, s, 0)
-        if f >= 1625: x_ = im.astype(np.float32); E[q] = last_pipe(np.clip((x_[..., 2] - np.maximum(x_[..., 0], x_[..., 1]) - 8) / 14, 0, 1) * (m < .1), f)
+        if f >= 1625 or 1478 <= f <= 1600: x_ = im.astype(np.float32); e_ = last_pipe(np.clip((x_[..., 2] - np.maximum(x_[..., 0], x_[..., 1]) - 8) / 14, 0, 1) * (m < .1), f, LAST if f >= 1625 else THIN); (E if f >= 1625 else G)[q] = e_
         if q % 17 == 0 and f > 985: vis[f] = im.copy()
+    i = np.arange(1478 - A0, 1601 - A0); g0, g1 = steady(G[i, 0], 1.4), steady(G[i, 1], 1.4); sx = steady(S[:, 0])[i]; sl = (g1 - g0) / 1250; w = np.clip((np.arange(len(i)) - 0) / 8, 0, 1); L0, L1 = steady(L[:, 0]), steady(L[:, 1], 2.); L[i, 0] = (1 - w) * L0[i] + w * (g0 + sl * (sx - 298)); L[i, 1] = (1 - w) * L1[i] + w * sl; print('landing pipe seen in', int(np.isfinite(G[i, 0]).sum()), 'of', len(i))
     fk, xk = zip(*PILLAR.items()); C = np.full(n, np.nan)                     # the left edge of the white pillar: dark to bright, looked for next to the marks
     for f, im, m in pv.frames(896 / pv.F, 60):
         g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); g[cv2.dilate(m, np.ones((9, 9))) > .05] = np.nan; x0 = float(np.interp(f, fk, xk)) / 4

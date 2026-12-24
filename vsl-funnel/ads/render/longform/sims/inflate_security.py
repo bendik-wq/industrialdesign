@@ -65,18 +65,18 @@ class Big:
             a.skin('collar', oval(0, -.06, 1.36, 1.44, 64) + s.c0, mass=1.2, soft=4e-4, give=3e-4, bend=.05, calm=9., g=.2, keep=.02); a.apart('collar', 'head', 'helmet'); s.ring = True
             s.pins = [(n('helmet', (0, .84 * K)), (0, .84 * K)), (n('head', (0, -.66 * K)), (0, -.66 * K)), (n('helmet', (-.66 * K, .16 * K)), (-.66 * K, .16 * K)), (n('helmet', (.66 * K, .16 * K)), (.66 * K, .16 * K))]
         for k, (x, z, p, q, tn) in s.PART.items():
-            n_ = 80; P = even(tilt(oval(0, 0, p, q, 400, 2.3), tn), n_); b = a.skin(k, P + s.c0 + (x, z), mass=mass, soft=6e-4, give=4e-4, bend=.09, calm=9., g=.35); s.off[k] = A(x, z); s.sz[k] = g0; i = slice(b['a'], b['b']); a.X[i] = s.c0 + s.off[k] / math.hypot(x, z) * ((.95 + (math.hypot(x, z) - s.half[k] - .95) * g0) + s.half[k] * g0) + P * g0
+            n_ = 80; P = even(tilt(oval(0, 0, p, q, 400, 2.3), tn), n_); b = a.skin(k, P + s.c0 + (x, z), mass=mass, soft=6e-4, limp=0., give=4e-4, bend=.09, calm=9., g=.35); s.off[k] = A(x, z); s.sz[k] = g0; i = slice(b['a'], b['b']); a.X[i] = s.c0 + s.off[k] / math.hypot(x, z) * ((.60 + (math.hypot(x, z) - s.half[k] - .60) * g0) + s.half[k] * g0) + P * g0
         if man: s.through(*man.mine); [a.through('collar', q) for q in man.mine]
     def near(s, b, q): B = s.a.B[b]; return B['a'] + int(np.argmin(np.hypot(*(s.a.X[B['a']:B['b']] - s.c0 - A(q)).T)))
     def through(s, *names): [s.a.through(k, n) for k in s.PART for n in names]
     def size(s, k, g, full=1.12):
         """0 nothing .. 1 as designed; full = air in it, 1 = just round, more = tight"""
-        s.sz[k] = g; b = s.a.B[k]; s.a.blow(k, max(.04, g), full * 4 * pi * b['area0'] / b['L'].sum() ** 2)
+        s.sz[k] = g; b = s.a.B[k]; b['give'] = 4e-4 * max(.03, min(1., g)) ** 2.5; b['soft'] = 6e-4 * max(.10, min(1., g)); s.a.blow(k, max(.04, g), full * 4 * pi * b['area0'] / b['L'].sum() ** 2)
     def hold(s, c, turn=0., cc=1.5e-3, k_=None, spread=1.):
         """where the ball is and how it is turned; the cushions are only drawn towards their place"""
         co, si = math.cos(turn), math.sin(turn); s.c, s.turn = A(c), turn
         if 'collar' in s.a.B: s.a.guide('collar', s.c + A(co * 0 + si * .06, -co * .06), 4e-4)
-        for k, o in s.off.items(): g = s.sz[k]; l = math.hypot(*o); hf = s.half[k]; o = o / l * ((.95 + (l - hf - .95) * g) + hf * g) * spread; s.a.guide(k, s.c + A(co * o[0] - si * o[1], si * o[0] + co * o[1] + getattr(s, 'sag', {}).get(k, 0.)), (k_ or {}).get(k, cc) / max(.15, g))
+        for k, o in s.off.items(): g = s.sz[k]; l = math.hypot(*o); hf = s.half[k]; o = o / l * ((.60 + (l - hf - .60) * g) + hf * g) * spread; s.a.guide(k, s.c + A(co * o[0] - si * o[1], si * o[0] + co * o[1] + getattr(s, 'sag', {}).get(k, 0.)), (k_ or {}).get(k, cc) / max(.15, g))
     def face(s, d=(0, 0), tilt=0., c=2e-4):
         """his head stays in the middle of it, moved by d and tilted"""
         co, si = math.cos(s.turn + tilt), math.sin(s.turn + tilt)
@@ -106,8 +106,9 @@ def bake_s4():
         for g, k in ((-1, 'L'), (1, 'R')):
             m.blow('vest' + k, 1 + .42 * v + br * .5, .95 + .20 * v, 1 + .30 * v + br); p = pop(T, b['band' + k], .12, .25); m.blow('band' + k, 1 + .85 * p, .93 + .10 * p); p = pop(T, b['knee'] + (.10 if g > 0 else 0), .12, .25); m.blow('knee' + k, 1 + .60 * p, .90 + .12 * p)
         m.blow('ring', 1 + .46 * r, .90 + .30 * r, 1 + 1.05 * r); lift = .16 * K * ease((T - b['ring']) / .22) + .10 * K * ease((T - b['knee']) / .2); go = ease((T - b['blow1']) / 1.5) * L; nod = .05 * K * sum(math.sin(pi * seg(T, x, .30)) for x in (b['yes'], b['do']))
-        c = hc * (1 - go) + C1 * go + A(-.42 * (5.32 - xw), lift * (1 - go) + .10 * (5.32 - xw)); full = 1.10 + .10 * ease((T - b['tight']) / .3) + .30 * (1 - ease((T - b['blow3'] - .2) / .5))
-        for k in B.PART: B.size(k, .05 + .95 * L, full)
+        c = hc * (1 - go) + C1 * go + A(-.42 * (5.32 - xw), lift * (1 - go) + .10 * (5.32 - xw)); full = 1.10 + .10 * ease((T - b['tight']) / .3) + .50 * (1 - ease((L - .45) / .5))
+        sq = (5.32 - xw) / 2.7
+        for k in B.PART: B.size(k, (.05 + .95 * L) * (1 - .15 * sq), full - .22 * sq)
         a.B['collar']['grow'] = .80 + .20 * ease((T - b['blow1']) / .3); a.B['collar']['air'] = a.B['collar']['grow'] ** 2 * (1 + .12 * L); B.hold(c, 0., 1.5e-3 if L > .02 else 2e-5); d = c - hc; m.stand(d, 3e-4 if L < .02 else 1e-4)
         if L > .02: B.face((0, -nod), 0., 2e-4)
         else: [a.pull(i, (0, 0), None) for i, _ in B.pins]; a.pull(m.top, hc + A(0, .84 * K) + d + A(0, -nod - .02), 1.5e-3)
@@ -116,7 +117,7 @@ def bake_s4():
         L_, R_ = keys(T, (h + .05, up(-1)), (h + .40, (-1.02, 1.02))), keys(T, (h + .05, up(1)), (h + .38, (1.0, 1.1)), (b['vest'] - .32, (.95, 1.35)), (b['vest'] - .12, (.30, 1.62)), (b['vest'] - .02, (.62, 1.18)), (b['vest'] + .12, (1.15, 1.15)))
         m.hand('L', L_, 2e-4 if T < b['vest'] - .02 else 4e-3 if L < .02 else None); lend = seg(T, b['lend'] - .35, .4) * (1 - seg(T, b['money'] + .55, .4))
         m.hand('R', R_ if T < b['lend'] - .4 else (1.45 + .25 * ease(lend), 1.35 + .35 * ease(lend)), 2e-4 if T < b['vest'] + .02 else 6e-4 if lend > 0 else 4e-3 if L < .02 else None)
-    a.run(b['s5'] - T0 + 2.2, each, 'if_s4', pre=.8)
+    a.run(b['s5'] - T0 + 2.2, each, 'if_s4', pre=.8, rate=3)
 def hand_moves(T, gain=.45):
     """what his real hand does to the air: how fast the picture swings, as a push on everything soft (units a second squared)"""
     global _HM
@@ -175,7 +176,7 @@ def bake_s6():
         for k in B.PART: e = u[k]; g = (s0 - .12 * push) * (1 - .97 * ease(e) ** .9); B.size(k, max(.05, g), 1.12 - .26 * math.sin(pi * min(1, e * 1.15)) ** .8); a.B[k]['g'] = .35 + 1.6 * math.sin(pi * e)
         down = .35 * seg(T, gas + .2, BREATH - .2) + .65 * ease((T - gas - .2) / (BREATH - .2)); at0 = HOME + (FACE6 - HOME) * push; c = at0 * (1 - down) + hc * down + A(0, .035 * math.sin(T * 1.9) * (1 - down)); B.hold(c, 0., 1.5e-3); cg = 1. - .30 * ease((T - gas - 1.1) / 2.1); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2 * (1.1 - .3 * down)
         d = c - hc; m.stand(d, 1e-4); land = T > gas + BREATH; land and [a.pull(i, (0, 0), None) for i, _ in B.pins[1:]]; B.face((0, 0), .05 * math.sin(3.1 * (T - gas)) * (seg(T, gas, .3) - seg(T, gas + 2.6, .9)), 2e-4) if not land else a.pull(m.top, hc + A(0, .84 * K - .02), 1.5e-3)
-        for g_, k in ((-1, 'L'), (1, 'R')): a.pull(m.ft[k], m.P((g_ * .29, .14)), 1e-5 if T > gas + BREATH - .15 else None); hh = ease((T - gas - 1.5) / 1.3); m.hand(k, (g_ * .78 + d[0] / K, 1.30 + d[1] / K), 6e-4) if hh > .02 else m.hand(k, None)
+        for g_, k in ((-1, 'L'), (1, 'R')): a.pull(m.ft[k], m.P((g_ * .29, .14)), 1e-5 if T > gas + BREATH - .15 else None); hh = ease((T - gas - 1.5) / 1.3); m.hand(k, (g_ * .98 + d[0] / K, 1.02 + d[1] / K), 6e-4) if hh > .02 else m.hand(k, None)
         t > -.3 and shaken(a, B, T, .25)
     a.run(b['job'] - T0 + .6, each, 'if_s6', pre=2.8, rate=3)
 ORDER = dict(crown=.16, hoodR=0., hoodL=.10, sleeveR=.22, sleeveL=.28, bellyR=.36, bellyL=.42, bellyC=.50)          # one long breath: they all let go together, a little one after the other
@@ -185,7 +186,7 @@ def bake_s8():
     """the vest he left on the pipe blows itself up again, until it is wedged into the picture as in the very first frame"""
     b = beats(); import r_security as Rz; T0 = b['they'] - .5; end_ = words().R['len']; a = I.Air(g=10, sub=30, mu=.4); B = Big(a, Rz.hook(T0) + A(0, -1.2), .05); a.wall((1, 0), -5.32, 1.1); a.wall((-1, 0), -5.32, 1.1); a.wall((0, -1), -6.45, .5); C1 = A(0, 1.30)
     def each(a, t):
-        T = t + T0; u = seg(T, b['they'] - .05, end_ - b['they'] - .02); g = .05 + .92 * (.20 * ease(u / .30) + .28 * ease((u - .24) / .34) + .52 * ease((u - .50) / .48)); [B.size(k, g, 1.30 - .18 * u) for k in B.PART]; e = ease((u - .10) / .82); B.hold((Rz.hook(T) + A(0, -1.2)) * (1 - e) + C1 * e, .22 * (1 - e)); B.face(); cg = .55 + .45 * ease(u / .35); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2; a.drag = 1.5
-    a.run(end_ - T0 + .3, each, 'if_s8', pre=.8)
+        T = t + T0; u = seg(T, b['they'] - .05, end_ - b['they'] - .02); g = .05 + .92 * (.20 * ease(u / .30) + .28 * ease((u - .24) / .34) + .52 * ease((u - .50) / .48)); [B.size(k, g, 1.12 + .48 * (1 - ease((g - .45) / .5))) for k in B.PART]; e = ease((u - .10) / .82); B.hold((Rz.hook(T) + A(0, -1.2)) * (1 - e) + C1 * e, .22 * (1 - e)); B.face(); cg = .55 + .45 * ease(u / .35); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2; a.drag = 1.5
+    a.run(end_ - T0 + .3, each, 'if_s8', pre=.8, rate=3)
 if __name__ == '__main__':
     for n in sys.argv[1:] or [k[5:] for k in list(globals()) if k.startswith('bake_')]: globals()['bake_' + n](); print(n, flush=True)

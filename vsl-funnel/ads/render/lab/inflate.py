@@ -31,7 +31,7 @@ def _again(X, a, b, e0, px, py):
         if d < best: best = d; e = j; al = u; bx, by = qx, qy; ins = (px - qx) * dy - (py - qy) * dx < 0
     return ins, e, al, math.sqrt(best), bx, by
 @njit(cache=True, fastmath=True)
-def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Bk, Dm, Sm, Q0, tie, tl, tc, tm, co, cc, gt, gc, pi_, pt, pc, wl, hit, press, h, S, mu, nxt, drag):
+def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Lp, Bk, Dm, Sm, Q0, tie, tl, tc, tm, co, cc, gt, gc, pi_, pt, pc, wl, hit, press, h, S, mu, nxt, drag):
     n = len(X); P = X.copy(); K = len(la); Ca = np.full((n, K), -1, np.int32); bb = np.zeros((K, 4)); lim = 26. * h
     for s in range(S):
         for i in range(n):
@@ -46,7 +46,7 @@ def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Bk, Dm, Sm, Q0, tie, tl, tc, tm
                     if j < 0: continue
                     dx, dy = X[j, 0] - X[i, 0], X[j, 1] - X[i, 1]; l = math.sqrt(dx * dx + dy * dy) + 1e-9; w = W[i] + W[j]
                     if w <= 0: continue
-                    c = (l - Er[i]) / (w + Ec[k] / (h * h)) / l; X[i, 0] += W[i] * c * dx; X[i, 1] += W[i] * c * dy; X[j, 0] -= W[j] * c * dx; X[j, 1] -= W[j] * c * dy
+                    c = (l - Er[i]) / (w + Ec[k] / (h * h)) / l; c = c * Lp[k] if c < 0 else c; X[i, 0] += W[i] * c * dx; X[i, 1] += W[i] * c * dy; X[j, 0] -= W[j] * c * dx; X[j, 1] -= W[j] * c * dy
             if Bk[k] > 0:
                 for i in range(a, b):
                     j = nxt[i]
@@ -131,9 +131,9 @@ def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Bk, Dm, Sm, Q0, tie, tl, tc, tm
 class Air:
     def __init__(s, g=12., sub=30, mu=.5, drag=.25): s.g, s.sub, s.mu, s.drag = g, sub, mu, drag; s.B, s.T, s.Pn, s.Wl, s.Co = {}, [], {}, [], []; s.X = np.zeros((0, 2)); s.m = np.zeros(0); s.R = np.zeros(0); s.no = set(); s.t = 0.; s.only = None
     def _add(s, name, P, mass, r, closed, **k):
-        P = np.array(P, float); a = len(s.X); n = len(P); s.X = np.r_[s.X, P]; s.m = np.r_[s.m, np.full(n, mass / n)]; s.R = np.r_[s.R, np.full(n, float(r))]; j = np.arange(a, a + n); nx = np.r_[j[1:], a if closed else -1]; L = np.hypot(*(P[(np.arange(n) + 1) % n] - P).T); b = dict(a=a, b=a + n, name=name, closed=closed, nxt=nx, L=L, rest=P.copy(), area0=area(P) if closed else 0., soft=2e-4, give=2e-3, bend=.02, calm=6., keep=0., grow=1., air=1., g=1., k=len(s.B)); b.update(k); s.B[name] = b; return b
+        P = np.array(P, float); a = len(s.X); n = len(P); s.X = np.r_[s.X, P]; s.m = np.r_[s.m, np.full(n, mass / n)]; s.R = np.r_[s.R, np.full(n, float(r))]; j = np.arange(a, a + n); nx = np.r_[j[1:], a if closed else -1]; L = np.hypot(*(P[(np.arange(n) + 1) % n] - P).T); b = dict(a=a, b=a + n, name=name, closed=closed, nxt=nx, L=L, rest=P.copy(), area0=area(P) if closed else 0., soft=2e-4, limp=1., give=2e-3, bend=.02, calm=6., keep=0., grow=1., air=1., g=1., k=len(s.B)); b.update(k); s.B[name] = b; return b
     def skin(s, name, P, mass=1., r=0., **k):
-        """a closed rubber skin (points anticlockwise). soft = how far the skin stretches, give = how far the air gives, bend 0..1 = no sharp creases, keep 0..1 = keeps its own form"""
+        """a closed rubber skin (points anticlockwise). soft = how far the skin stretches, give = how far the air gives, limp = how much it resists being pushed together (1 like cloth, it wrinkles; .05 like a balloon, it stays round while it grows), bend 0..1 = no sharp creases, keep 0..1 = keeps its own form"""
         P = np.array(P, float); P = P if area(P) > 0 else P[::-1]; return s._add(name, P, mass, r, True, **k)
     def cord(s, name, P, r=.1, mass=.3, **k): """an open chain with thickness r: an arm, a leg, a strap"""; return s._add(name, P, mass, r, False, **{'soft': 1e-6, 'bend': .1, **k})
     def pt(s, name, i): b = s.B[name]; return b['a'] + (i % (b['b'] - b['a']))
@@ -164,7 +164,7 @@ class Air:
         for b in B:                                                          # threads and form grow with the skin
             for i, L in b.get('baf', ()): s.T[i][2] = L * b.get('thick', b['grow'])
         T = s.T or [[0, 0, 0., -1., 0]]; tie = np.array([t[:2] for t in T], np.int64); tl, tc, tm = (np.array([float(t[k]) for t in T]) for k in (2, 3, 4)); P = s.Pn or {0: (0., 0., -1.)}; pi_ = np.array(list(P), np.int64); pv = np.array(list(P.values()), float); wl = np.array(s.Wl or [[0, 1, -1e6, 0, 0, 0]], float); s.press[:] = 0; h = (dt or 1 / F) / s.sub
-        _step(s.X, s.V, s.W * s.free, s.R, G, np.array([b['a'] for b in B]), np.array([b['b'] for b in B]), At, q('give'), er, q('soft'), q('bend'), q('calm'), q('keep'), s.Q0 * np.concatenate([np.full(b['b'] - b['a'], float(b.get('size', b['grow']))) for b in B])[:, None], tie, tl, tc, tm, np.array([q[:2] for q in s.Co] or [[0, 0]], np.int64), np.array([float(q[2]) for q in s.Co] or [-1.]), np.array([b.get('to', (0., 0., -1.))[:2] for b in B], float), np.array([float(b.get('to', (0., 0., -1.))[2]) for b in B]), pi_, pv[:, :2], pv[:, 2], wl, s.hit, s.press, h, s.sub, s.mu, s.nxt, s.drag); s.t += dt or 1 / F
+        _step(s.X, s.V, s.W * s.free, s.R, G, np.array([b['a'] for b in B]), np.array([b['b'] for b in B]), At, q('give'), er, q('soft'), q('limp'), q('bend'), q('calm'), q('keep'), s.Q0 * np.concatenate([np.full(b['b'] - b['a'], float(b.get('size', b['grow']))) for b in B])[:, None], tie, tl, tc, tm, np.array([q[:2] for q in s.Co] or [[0, 0]], np.int64), np.array([float(q[2]) for q in s.Co] or [-1.]), np.array([b.get('to', (0., 0., -1.))[:2] for b in B], float), np.array([float(b.get('to', (0., 0., -1.))[2]) for b in B]), pi_, pv[:, :2], pv[:, 2], wl, s.hit, s.press, h, s.sub, s.mu, s.nxt, s.drag); s.t += dt or 1 / F
     def run(s, T, each=None, save=None, pre=0., extra=None, rate=1):
         """T seconds of film. pre = seconds that run before the first kept frame (t is negative there). rate = how often each() is asked inside one frame (3 when solid things are moved by hand)"""
         s.start(); n0 = round(pre * F); n = round(T * F) + 1; ex = []
