@@ -105,13 +105,13 @@ def fit_titles():
         rd.wait(); on = np.nonzero(S)[0]; print('title', j, [(a + int(i), int(Y[i]), round(float(S[i]), 3)) for i in on[:16]]); S[on[Y[on] == 0]] = 1.; o[f's{j}'], o[f'y{j}'] = S.clip(0, 1), Y
     np.savez_compressed(V.LF + '/sims/ci_titles.npz', **o)
 def corner(bg, ctx):
-    """room only, never him: the lower left falls into the dark while a title is there, and in the last garage shot so does the ceiling right above his head while his hair leaves the top of the source picture (black hair into black, no line)"""
+    """room only, never him: the lower left falls into the dark while a title is there, and so does the ceiling right above his head where his hair leaves the top of the source picture (black hair into black, no line)"""
     T = ctx['T']; e = ease((T - DARK[0]) / .5) * (T < DARK[1]); h, w = bg.shape[:2]
-    if 'cut' not in _ti: n = np.arange(V.R['n']); g = np.hanning(21); _ti['cut'] = np.convolve(np.clip((34 - V.R['top']) / 16, 0, 1) * (n / F >= tTeam) * (n / F < tOwn), g / g.sum(), 'same')
-    u = float(_ti['cut'][V._i(T)]) if tTeam <= T < tOwn else 0.
+    if 'cut' not in _ti: n = np.arange(V.R['n']); t = n / F; g = np.hanning(21); _ti['cut'] = np.where(t >= tTeam, np.convolve(np.clip((34 - V.R['top']) / 16, 0, 1) * (t >= tTeam) * (t < tOwn), g / g.sum(), 'same'), np.where(t < tB, .85 * (1 - np.cos(math.pi * np.clip((t - 1.9) / .9, 0, 1))) / 2, np.where(t < tFace[0], .85, 0.)))      # (in the first two clips it comes once and stays: light that breathes would be worse than the line)
+    u = float(_ti['cut'][V._i(T)]) if T < tFace[0] or tTeam <= T < tOwn else 0.; wd = (760, 980) if T >= tTeam else (400, 640)
     if e <= 0 and u < .01: return bg
     x, y = np.linspace(0, 2160, w, dtype=np.float32)[None], np.linspace(0, 3840, h, dtype=np.float32)[:, None]; k = 1 - e * .90 * np.clip((y - 3072) / 346, 0, 1) ** 1.2 * np.clip((1555 - x) / 648, 0, 1)
-    if u >= .01: H_ = M.head(T); S_ = lambda v: (v := np.clip(v, 0, 1)) * v * (3 - 2 * v); k = k * (1 - .90 * u * S_((x - H_['left'] + 760) / 980) * (1 - S_((y - 1930) / 760)))          # one wide soft fall of light from the upper right, never a patch
+    if u >= .01: H_ = M.head(T); S_ = lambda v: (v := np.clip(v, 0, 1)) * v * (3 - 2 * v); k = k * (1 - .90 * u * S_((x - H_['left'] + wd[0]) / wd[1]) * (1 - S_((y - 1930) / 760)))          # one wide soft fall of light from the upper right, never a patch
     return (bg * k[..., None]).astype(np.uint8)
 M.HOOKS['room'].append(corner)
 _frame = V.frame
@@ -196,6 +196,7 @@ def cut(a, b):
     return d
 def boss_ink(c, name, **k): q = C.take(name); q.rod = PR; return q.draw(c, w=16, real=pipe_mask(c.T), **k)
 @cut(0, tB)
+@flow.shutter(3)
 def boss(c, T):
     with W.on(c): boss_ink(c, 'ci_boss_a', over=('r',) if T < 1.2 or at("he'd") - .1 < T < at('for', after=7.) + .1 else ())      # the cuff comes down in front of his hair
 def crown(c, k, col=GRN, w=16):
@@ -218,12 +219,14 @@ def target(c, T, k, S):
 unit3 = lambda v: v / np.linalg.norm(v)
 rotv_z = lambda a: C.rotv((0, 0, 1), a)
 @cut(tB, tFace[0])
+@flow.shutter(3)
 def boss_of_boss(c, T):
     with W.on(c):
         k = C.take('ci_boss_b'); S = k.S; hold = tBoard <= T
         if CEO[0] - .1 < T < CEO[1] + .5: q = boss_ink(c, 'ci_ceo', tie=GRN, tag=None, wire=False, buttons=False, dress=suit, move=(0, 1.2, 0)); q and crown(c, q)
         q = boss_ink(c, 'ci_boss_b'); hold and q and target(c, T, q, S)
 @cut(tFace[1], tS)
+@flow.shutter(3)
 def no_answer(c, T):
     with W.on(c): boss_ink(c, 'ci_boss_b')
 
@@ -353,6 +356,7 @@ def with_picture(c, T, tref):
 @flow.shutter(3)
 def leap(c, T): T < tLeap + 2.4 and with_picture(c, T, tLeap + 2.4); chute(c, T)
 @cut(tTeam, tEnd)
+@flow.shutter(3)
 def team(c, T): d = shake(T); c.pp = (float(d[0]), float(d[1])); chute(c, T); c.pp = (0., 0.)
 
 # ---------------------------------------------------------------- the last picture answers the first: the same shirt, in the same place, as big as then. Now there is a head in it, and it holds up his two clinics
@@ -378,6 +382,7 @@ def giant(c, T):
     for g, x, yw, sd in ((0, x1, .38, -1), (1, x2, -.38, 1)):
         if x > .01: house(c, wr[g] + A(0, -.05, .16 * S), .50 * (.6 + .4 * x), yw, p=x)
 @cut(tOwn, tSmile[0])
+@flow.shutter(3)
 def two_clinics(c, T): giant(c, T)
 @cut(tSmile[1], V.R['len'] + .1)
 def on_the_boil(c, T): giant(c, T)
