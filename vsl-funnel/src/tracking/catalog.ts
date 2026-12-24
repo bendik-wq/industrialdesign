@@ -38,6 +38,14 @@ export const CLIENT_EVENTS = new Set([
   'page_exit', // { section, scroll, s, interacted }
   'first_interaction', // { type, ms }
   'exit_intent',
+  // The Data Value Score quiz (public/data-quiz.html): the ringing video message, then the questions
+  'data_call_ring', // the ring screen was shown
+  'data_call_answer',
+  'data_call_exit', // { how: skip_ring | hang_up | cta_during | cta_end | video_error | video_missing, watched: seconds }
+  'data_call_complete', // watched to the end
+  'data_quiz_start', // { from: intro | how the call ended }
+  'data_quiz_answer', // { question, step } (never the answer itself)
+  'data_quiz_result', // { score, tier }
 ]);
 
 export type ServerEvent =

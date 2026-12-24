@@ -105,8 +105,21 @@ describe('data-quiz: scoring', () => {
     const html = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
     expect(html).toContain('id="answer"');
     expect(html).toContain('/assets/data-call/reel.mp4');
-    expect(html).toContain('not a live call');
+    expect(html).toContain('Recorded video, not a live call.');
     expect(html).toContain('playsinline');
+    // The animated preview and the one screen readers get are the same words, and neither gives the point away.
+    const say = (JSON.parse(html.match(/const SAY = (\[.*\]), HID = /)![1]) as [string, number][][]).map((l) => l.map(([w]) => w).join(' '));
+    const spoken = html.match(/Preview of the video: “(.*?)”/)![1].replace(/[.,…]/g, '');
+    expect(spoken).toBe(say.join(' ').replace(/[.,…]/g, ''));
+    expect(spoken).not.toContain('structure of the money');
+  });
+
+  it('only sends events the funnel records', async () => {
+    const { CLIENT_EVENTS } = await import('../src/tracking/catalog');
+    const html = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
+    const sent = [...new Set([...html.matchAll(/track\('([a-z_]+)'/g)].map((m) => m[1]))].sort();
+    expect(sent).toEqual(['data_call_answer', 'data_call_complete', 'data_call_exit', 'data_call_ring', 'data_quiz_answer', 'data_quiz_result', 'data_quiz_start']);
+    expect(sent.filter((n) => !CLIENT_EVENTS.has(n))).toEqual([]);
   });
 
   it('score email passes the copy rules', async () => {
@@ -120,6 +133,20 @@ describe('data-quiz: scoring', () => {
 describe('data-quiz: gate', () => {
   it('serves the page', async () => {
     expect((await browser().call('/data-quiz')).status).toBe(200);
+  });
+
+  it('stores what people do on the call, in the shape the page sends it', async () => {
+    const b = browser();
+    await b.call('/data-quiz');
+    const beacon = (n: string, p: Record<string, unknown>) => b.call('/api/e', { method: 'POST', headers: { origin: ORIGIN, 'sec-fetch-site': 'same-origin', 'content-type': 'text/plain' }, body: JSON.stringify({ path: '/data-quiz', url: `${ORIGIN}/data-quiz`, events: [{ n, p }] }) });
+    await beacon('data_call_ring', {});
+    await beacon('data_call_answer', {});
+    await beacon('data_call_exit', { how: 'cta_end', watched: 71 });
+    await beacon('not_on_the_list', {});
+    await settle();
+    const rows = q("SELECT name, path, props FROM events WHERE name LIKE 'data_call_%' OR name = 'not_on_the_list' ORDER BY rowid");
+    expect(rows.map((r) => [r.name, r.path])).toEqual([['data_call_ring', '/data-quiz'], ['data_call_answer', '/data-quiz'], ['data_call_exit', '/data-quiz']]);
+    expect(JSON.parse(String(rows[2].props))).toMatchObject({ how: 'cta_end', watched: 71 });
   });
 
   it('returns the score, tags the lead, adds it to the training list and emails once', async () => {
