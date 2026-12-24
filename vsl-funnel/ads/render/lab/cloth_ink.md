@@ -29,7 +29,7 @@ def boss(c, t): C.take('ci_mine').draw(c, w=16, tie=RED, tag='MANAGER')
 
 **Why it lives.** The skeleton is a few points and ends a hand's breadth before the cuff. That last piece is only cloth, so it arrives late, every time. The collar leads, then body, elbow, cuff.
 
-**Cost.** One shirt is about 70 ms of one core a frame, two of them 135 (measured in the reel, preview size). Only fast frames cost more: with `@flow.shutter(3)` they are drawn 24 times, and they need it (thin white lines on a fast sleeve show as a comb otherwise). A bake of 12 seconds took 13 s of one core (60 s on the full machine). The solver always works at the same size, so a giant behaves like a shirt, not like a tent.
+**Cost.** One shirt is about 70 ms of one core per draw (preview size), two of them 135. The engine draws a calm frame 4 times and a fast one 27 times (with `@flow.shutter(3)`, which it needs: thin white lines on a fast sleeve show as a comb otherwise). A whole preview frame of the reel, with him and the room, came to 0.5 to 0.9 s of one core when calm, 2.6 to 3.5 s when fast, 1.1 s on average. A bake of 12 seconds took 13 s of one core (60 s on the full machine). The solver always works at the same size, so a giant behaves like a shirt, not like a tent.
 
 ## Learned while directing it
 - It has to work as a **black shape alone**: shoulders, elbow, cuff. One change after the other. When everything collapses at once it is a potato; collar falls, arm swings out and down, air goes, then it drops: that is a shirt giving up.
