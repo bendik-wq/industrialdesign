@@ -113,6 +113,10 @@ def dot(c, f, x, z, r, col=WH):
     q = pxy(f(oval(x, z, r, n=28))); c._do(lambda im: cv2.fillPoly(im, [np.ascontiguousarray(np.round(q * c.K * 16).astype(np.int32))], col, cv2.LINE_AA, 4))
 # ---- the ones who teach it: seen from behind, all on the same spot, all looking up
 CROWD = [(-4.35, -2.55, 1.02, 0, 0), (-2.80, -3.05, .90, 1, 1), (3.0, -3.0, .92, 2, 2), (4.55, -2.45, 1.05, 3, 3)]      # x, z of the head, size, kind, order
+def card(c, foot, top, lean, turn, j, r=.60):
+    """a round card on a stick: blank, and a red no on its back"""
+    top = A(top); g = tr(*top, 1., lean); sx = r * max(.1, abs(math.cos(turn))); body(c, tr(0, 0), [limb(foot, top - (0, r - .1), .045)], 8); body(c, g, [oval(0, 0, sx, r)], 13)
+    if turn > pi / 2: ink(c, g, [[(-.5 * sx, .5 * r), (.5 * sx, -.5 * r)], [(.5 * sx, .5 * r), (-.5 * sx, -.5 * r)]], 42 * r, RED, seed=j * 5 + 1)
 CARDS = [(-4.40, .30), (-2.62, -.55), (2.66, -.50), (4.46, .36)]
 def heads(c, T):
     y = hero(T)[0]; t0 = at('people who teach') - .15; tP = at('they will say') + .25
@@ -123,9 +127,7 @@ def heads(c, T):
         # a jury: they hold up a card, and on the second "impossible" it is a no
         px, pz = CARDS[j]; r = flow.land(T - tP - .11 * j, .34, .06); a_ = pi * flow.glide(T, (IMP2 + .05 * j, 0.), (IMP2 + .05 * j + .26, 1.))
         if r > .01:
-            wag = .06 * math.sin((T - IMP2) * 2 * pi * 3) * math.exp(-max(0., T - IMP2) * 3) if T > IMP2 else 0.; foot = A(px - .035 * y, z - 1.9 * k); top = A(px - .035 * y, lerp(z - 1.6 * k, pz, r)); g = tr(*top, 1., lean + wag); sx = max(.06, abs(math.cos(a_)))
-            body(c, tr(0, 0), [limb(foot, top - (0, .5), .045)], 8); body(c, g, [oval(0, 0, .60 * sx, .60)], 13)
-            if a_ > pi / 2: ink(c, g, [[(-.30 * sx, .30), (.30 * sx, -.30)], [(.30 * sx, .30), (-.30 * sx, -.30)]], 25, RED, seed=j * 5 + 1)
+            wag = .06 * math.sin((T - IMP2) * 2 * pi * 3) * math.exp(-max(0., T - IMP2) * 3) if T > IMP2 else 0.; card(c, (px - .035 * y, z - 1.9 * k), (px - .035 * y, lerp(z - 1.6 * k, pz, r)), lean + wag, a_, j)
         coat = [np.array([(-1.75, -8), (-1.55, -2.1), (-1.38, -1.55), (-1.0, -1.16), (-.35, -.92), (.35, -.92), (1.0, -1.16), (1.38, -1.55), (1.55, -2.1), (1.75, -8)]), limb((0, -.9), (0, -.4), .30)]
         body(c, f, coat); ink(c, f, [[(-.50, -.98), (-.2, -1.16), (0, -1.20), (.2, -1.16), (.50, -.98)]], 10)
         curl = [oval(.52 * math.cos(a_), .10 + .58 * math.sin(a_), .24) for a_ in np.linspace(-.45, pi + .45, 9)] if kind == 3 else [oval(-.56, .10, .16, .24), oval(.56, .10, .16, .24)] if kind == 0 else []; bob = [flow.smooth([(0, .74), (-.52, .56), (-.70, .02), (-.76, -.62), (-.80, -1.02), (-.30, -1.12), (.30, -1.12), (.80, -1.02), (.76, -.62), (.70, .02), (.52, .56), (0, .74)], 2)]
@@ -200,6 +202,12 @@ def act(t0, t1, **k):
 def everybody(c, T):
     """1. the same spot"""
     heads(c, T); thing(c, T, said=1., imp=stamp(T, IMP), scam=stamp(T, SCAM))
+@act(CB2, CC)
+def behind_him(c, T):
+    """his face, daylight; on "impossible" they are there again, behind his real shoulders"""
+    t0 = at('impossible', after=18) - .20
+    for j, (x, z) in enumerate(((-4.72, 3.1), (4.74, 3.2), (-4.02, 1.25), (4.08, 1.30))):
+        r = flow.land(T - t0 - .07 * j, .30, .08); r > .01 and card(c, (x, -2.7), (x, lerp(-2.4, z, r)), .05 * math.sin(T * 7 + j) * (1 if x < 0 else -1), pi, j, .70)
 @act(CC, tUp + .95)
 def shown(c, T):
     """2. he shows it to one old man"""
