@@ -165,7 +165,9 @@ class Photo:
     def warp(s, E, lean, size, K, near=.35, **k):
         """-> picture and alpha of the wall seen by E (nothing behind the lens)"""
         o, rt, up = s.frame(lean, **k); H = np.diag([K, K, 1.]) @ E.H(o, rt, up); g = E.mag(s.pt((.5, .6), lean, **k)) * s.size * M.Z * K; j = int(np.clip(math.floor(math.log2(max(1., s.h / max(1., g))) + .25), 0, len(s.mip) - 1)); t = s.mip[j]; th, tw = t.shape[:2]
-        X = H @ np.array([[s.size * s.ar / tw, 0, 0], [0, -s.size / th, s.size], [0, 0, 1.]]); im = cv2.warpPerspective(t, X, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); yy, xx = np.mgrid[0:size[1], 0:size[0]].astype(np.float32); Hi = np.linalg.inv(X); w = Hi[2, 0] * xx + Hi[2, 1] * yy + Hi[2, 2]; w = np.where(np.abs(w) < 1e-9, 1e-9, w); z = X[2, 0] * (Hi[0, 0] * xx + Hi[0, 1] * yy + Hi[0, 2]) / w + X[2, 1] * (Hi[1, 0] * xx + Hi[1, 1] * yy + Hi[1, 2]) / w + X[2, 2]; al = im[..., 3].astype(np.float32) / 255 * np.clip((z - near) / (near * .6), 0, 1); return im[..., :3], al
+        X = H @ np.array([[s.size * s.ar / tw, 0, 0], [0, -s.size / th, s.size], [0, 0, 1.]]); im = cv2.warpPerspective(t, X, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); Hi = np.linalg.inv(X)[2]; w = (Hi[0] * np.arange(size[0], dtype=np.float32))[None] + (Hi[1] * np.arange(size[1], dtype=np.float32) + Hi[2])[:, None]; al = im[..., 3].astype(np.float32) / 255      # w = 1 / distance
+        if w.max() > 1 / (near * 1.6) or w.min() <= 0: al *= np.where(w > 1e-6, np.clip((1 / np.maximum(w, 1e-6) - near) / (near * .6), 0, 1), 0)
+        return im[..., :3], al
 # ================================================================ ready things (all standing on their edge)
 def envelope(size, x=0., y=0., **k): return Thing('envelope', rr(1.5, 1., .05), size, x, y, .10, [([(-.70, .93), (0, .40), (.70, .93)], .95), ([(-.70, .07), (-.22, .55)], .7), ([(.70, .07), (.22, .55)], .7)], False, **k)
 _HS = [(-.17, .13), (-.20, .06), (-.12, -.01), (-.055, .035), (.035, -.055), (-.01, -.12), (.06, -.20), (.13, -.17), (.155, -.10), (.09, .03), (.03, .09), (-.10, .155), (-.17, .13)]

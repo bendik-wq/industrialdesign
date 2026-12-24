@@ -11,19 +11,19 @@ R = V.R; END = R['len']; pi = math.pi
 sm = lambda T, a, b: ease((T - a) / (b - a)) if b > a else float(T >= a)
 def CUT(phrase, after=0., nth=0): """start of the clip in which he says this: the only places where the picture may jump"""; t = at(phrase, nth, after); return max(n0 / F for n0, *_ in R['seg'] if n0 / F <= t + .1)
 # ---------------------------------------------------------------- times, all from his words
-K1 = CUT('this was off'); K2 = CUT('Literally gave me a call, said'); K2 = at('Literally', 1) - .06; K3 = CUT('I gave him a quick'); K4 = CUT('The conversation'); K5 = CUT('It took several'); K6 = CUT("Didn't know"); K7 = CUT("It's not that"); K8 = at('to help') - .07; K9 = CUT('my role'); K10 = at("who's willing") - .10
+K1 = CUT('this was off'); K2 = CUT('Literally gave me a call, said'); K2 = at('Literally', 1) - .06; K3 = CUT('I gave him a quick'); K4 = CUT('The conversation'); K5 = CUT('It took several'); K6 = CUT("Didn't know"); K7 = CUT('I recruited'); K6b = CUT("It's not that"); K8 = at('to help') - .07; K9 = CUT('my role'); K10 = at("who's willing") - .10
 WIDES = [(-9., K2), (K3, K4), (K5, K7), (K8, K9), (K10, 999.)]              # the dark stage; in between he is close, in daylight
 M.lit = lambda T: 1. if any(a <= T < b for a, b in WIDES) else 0.
 M.wake = lambda T, n=9: []                                                  # his hand may not bend a real wall
-def scene(a, b, open_=1.):
-    """a shot that starts and ends on a cut: full from its first frame, gone on its last"""
+def scene(a, b, open_=1., fine=0):
+    """a shot that starts and ends on a cut: full from its first frame, gone on its last. fine = more moments in between for fast ink"""
     def d(f):
         def g(c, t):
             T0 = round(c.T * F) / F
             if a <= T0 + 1e-4 < b: flow.still(c); f(c, T0 + (c.T - T0) * open_)
-        g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
+        g.__name__ = f.__name__; g = flow.shutter(fine)(g) if fine else g; g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
-for t_, s_, x_ in ((0., 1., .5), (K1, 1., .46), (at('And he literally') - .13, 1.08, .315), (K2, V.S0, .5), (K3, 1.08, .32), (K4, V.S0, .5), (K5, 1., .40), (K6, 1., .5), (K7, V.S0, .5), (K8, .85, .47), (K9, V.S0, .5), (K10, .85, .43)): cam(t_, s_, x_, d=0)
+for t_, s_, x_ in ((0., 1., .5), (K1, 1., .46), (at('And he literally') - .13, 1.08, .315), (K2, V.S0, .5), (K3, 1.08, .32), (K4, V.S0, .5), (K5, 1., .40), (K6, 1., .5), (K6b, .85, .43), (K7, V.S0, .5), (K8, .85, .47), (K9, V.S0, .5), (K10, .85, .43)): cam(t_, s_, x_, d=0)
 cam(K3 + .22, .78, .44, d=.75)                                               # he leans in, the camera gives way: his head keeps its size
 _view = getattr(V, '_view0', V.view); V._view0 = _view; tTilt = (K1 + .62, K1 + 1.42)
 def view_(T):
@@ -63,12 +63,12 @@ def stage_(bg, ctx):
     T, K = ctx['T'], ctx['K']; T0 = round(T * F) / F
     for a, b, E_, ln, li in LEAN:
         if a <= T0 + 1e-4 < b:
-            h, w = bg.shape[:2]; v = abs(ln(T0 + .02) - ln(T0 - .02)) / .04; n = 1 if v < .25 else 3 if v < .9 else 7 if v < 2. else 16; acc = 0.
+            h, w = bg.shape[:2]; v = abs(ln(T0 + .02) - ln(T0 - .02)) / .04; n = 1 if v < .25 else 3 if v < .9 else 7 if v < 2. else 16; acc = 0.; aa = 0.
             base = np.empty_like(bg); base[:] = BLACK
             if K5 - 1 < a < K6 and T0 > tBut - .25: clinic_(M.Canvas(base, T0, K), T0, lit=lit_(T0))
             base = base.astype(np.float32)
-            for j in range(n): t = T0 + ((j + .5) / n - .5) * .5 / F; E = E_(t); im, al = wall_().warp(E, ln(t), (w, h), K); al = al[..., None] * 1.; sh = li(t) * (1 - .30 * min(1, abs(ln(t)) * 1.4)); acc = acc + (base * (1 - al) + im * al * sh)
-            return (acc / n).clip(0, 255).astype(np.uint8)
+            for j in range(n): t = T0 + ((j + .5) / n - .5) * .5 / F; E = E_(t); im, al = wall_().warp(E, ln(t), (w, h), K); al = al[..., None]; acc = acc + im * (al * (li(t) * (1 - .30 * min(1, abs(ln(t)) * 1.4)))); aa = aa + al
+            return (base * (1 - aa / n) + acc / n).clip(0, 255).astype(np.uint8)
     if any(a <= T0 + 1e-4 < b for a, b in WIDES): q = np.empty_like(bg); q[:] = BLACK; return cv2.addWeighted(bg, .35, q, .65, 0)
     return bg
 BLACK = (15, 12, 10); M.HOOKS['room'].append(stage_)
@@ -112,7 +112,7 @@ def hero(T):
 def flight(T):
     """flicked: from in front of the bell in one long arc on to the screen of the phone"""
     u = cl((T - tFlick) / (tOwn - tFlick)); e = u ** .86; x = lerp(.93, XP - .09 * SP - .06, e); z = lerp(.4, SP * .70, e) + 1.5 * 4 * e * (1 - e); return dict(x=x, z=z, lean=lerp(1.45, 0., ease(u * 1.02)) + 4 * pi * 0, spin=-4 * pi * e, u=u)
-@scene(K1, at('And he literally') - .13)
+@scene(K1, at('And he literally') - .13, fine=3)
 def cold_email(c, T):
     E = E1(T); q = T - tDesk; pr = cl(q / .05) * (1 - cl((q - .32) / .12)); jx = .05 * math.exp(-q * 7) * math.sin(q * 70) if q > 0 else 0.
     if T > tFlick: phone_(c, E, T)
@@ -186,7 +186,7 @@ def swept(ln):
 M1 = dict(focus=(.62, .2), k=3.7, yaw=.87, dist=16., eye=4.8, at=(-1.4, -.7))
 def E4(T): return C.glide(T, (K5 + .2, M1), (tKnock - .2, FAR))
 LEAN.append((K5, K6, E4, topple_wall, lambda T: .30 + .70 * sm(T, tKnock - .02, tBut)))
-@scene(K5, K6)
+@scene(K5, K6, fine=4)
 def months(c, T):
     E = E4(T); ln = topple_wall(T); a = fall4(T); wall_ink(c, E, ln, a=.45 + .55 * sm(T, tKnock, tBut))
     if ln >= pi / 2 - .01: clinic_(c, T, lit=lit_(T), open_=ease((T - tVen + .04) / .42), drop=.16 * math.exp(-(T - tLand) * 9) * abs(math.sin((T - tLand) * 22)))
@@ -238,13 +238,14 @@ def floor_wall(c, T, a=1.):
     """the fallen wall lies on the floor round him"""
     wall_ink(c, E_far(T), pi / 2, a=a, w=15.)
 HANDS = [(tRel + .14, -2.02, .62, 0, 1, 1.0), (tRel + .52, 2.02, .72, 180, -1, 1.0), (tBoard + .10, -1.36, 3.08, -30, 1, .92), (tDire + .08, 1.36, 3.08, 210, -1, .92)]        # when, where on the clinic, direction of the arm, which way round, how big
-@scene(K6, K7)
+@scene(K6, K7, fine=3)
 def the_board(c, T):
     r = wobble(T); fl_ = .5 * (1 - sm(T, K6 + .3, K6 + 1.3)); fl_ > .02 and floor_wall(c, T, fl_); m = comp(B.mat(pos=BASE, rot=(0, 0, -.26), scale=SC), B.mat(rot=(0, r, 0), piv=(2.1 if r > 0 else -2.1, 0, 0))); q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3])
     H = [(i, q([(x, 0, z)])[0], an, fl, k, 1 - out(cl((T - t0 + .22) / .22), 3)) for i, (t0, x, z, an, fl, k) in enumerate(HANDS) if T > t0 - .22]; go = lambda P, an, u: P - A(math.cos(math.radians(an)), -math.sin(math.radians(an))) * u * 1350
+    pat = max(0., math.sin((T - at('knew about')) * 15.)) * (0 <= T - at('knew about') < .62); H = [(i, P, an, fl, k, u + (.07 * pat if i == 3 else 0.)) for i, P, an, fl, k, u in H]                       # there, there
     for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, back=True, flip=fl, seed=700 + 30 * i)
     clinic_(c, T, roll=r, open_=1.)
-    for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, open_=u, flip=fl, seed=700 + 30 * i)
+    for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, open_=min(1., u), flip=fl, seed=700 + 30 * i)
 # ---------------------------------------------------------------- 6  they set the next row, stone by stone. The first and smallest one is his: "someone who's willing to do the sh*t that no one wants to do"
 RE = lambda T: Eye(focus=(0., 0.), k=1., yaw=.87, dist=9., eye=4.2, at=(-1.0, -1.75))
 RT = [bell, phone(1.10, -3.42, seed=500, col=GRN), note(1.25, -2.86, seed=520), tile(1.75, -2.18, pips=(1, 1), seed=540), tile(2.45, -1.32, pips=(2, 2), seed=560), month(3.5, 0., seed=100)]; BELL = (.62, -3.95)
@@ -260,7 +261,7 @@ def row(c, T):
         if i == 0: bell(c, E, x, 0., sz, z=up + bo, seed=5)
         else: thing(c, E, RT[i], z=up + bo, extra=[([(-.42, .60), (.42, .60)], 1.1)] if i == 2 else ())
         hold and grip(c, P, -90, k, open_=op, seed=700 + 20 * i, w=14.)
-@scene(K8, K9)
+@scene(K8, K9, fine=3)
 def set_again(c, T): row(c, T)
 tTip = at('to', after=57.) - .06
 tIn, tWill, tDo, tNo = K10 + .08, at('willing'), at('do', after=55.), at('no one')

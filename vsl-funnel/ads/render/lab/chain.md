@@ -25,7 +25,27 @@ Knocks land on his words: run the train once, then map reel seconds to train sec
 **A real wall as a prop** (`../longform/sims/chain_wall.py`): about 27 frames far apart, each put on one reference by the wall itself (homography, he is masked), middle value per pixel, perspective taken out with two directions read from the picture. Then `dress`: what he always hides is filled from next door, a frame round it made of his own door frame, and the door he sits in front of is cut out (that is also the part nobody ever saw). 3 minutes on a quiet machine, needs no `platebuild`. `shoulder` in the same file follows a spot on his shirt by the folds of the cloth, so something can stand on his real shoulder.
 
 ## Cost
-At 1080x1920, one core: a row of six things 6 to 12 ms, the wall 35 ms standing, 16 pictures of it (0.5 s) only in the eight fastest frames of the fall.
+At 1080x1920, processor time: a row of six things 10 to 40 ms, the wall 110 ms while it stands, 0.5 to 1.3 s in the dozen fastest frames of the fall (16 pictures of it for a clean blur). A whole frame of the reel 0.4 to 0.6 s, those few up to 1.7 s.
+
+## The reel, shot by shot (`one_email`, 57.6 s)
+| s | he says | picture | real thing it touches |
+|---|---|---|---|
+| 0 | my first deal was actually a call back | the glass wall behind him leans over him like a domino, slips twice; his own hand makes the phone | the wall he sits in front of |
+| 3.6 | this was off of one cold email | cut: nothing but one small envelope in the dark, then the camera comes down to him; it shivers | |
+| 7.9 | sent it to the head office, the front desk | three hops, it jumps on the bell | |
+| 11.8 | reception got it, flicked it over to the owner | one finger, as big as the bell, pulls it near, cocks, flicks; it lands on a phone | |
+| 15.9 | he literally gave me a call | the phone hops and rings green | |
+| 17.7 | what's the go? | his face | |
+| 22.4 | quick one liner and boom, boom | phone falls on the message, one line is written, message on domino, domino on domino, each knock on its word | |
+| 26.7 | happy with my process and approach | his face | |
+| 31.0 | it took several months to close the deal | three months, each slower than the last; behind them, dim, the real wall | |
+| 34.6 | (silence) | the last one hits the wall. A shudder. Nothing. The daylight comes back on it | the wall |
+| 35.7 | but that was 100% vendor finance | **the picture of the reel**: it comes over, he sits in the open door, behind it his clinic goes on, OPEN, the door slides open on "vendor" | the wall, his place in the door |
+| 38.7 | didn't know what I was doing, relied on my board | the clinic wobbles on its corners, four hands take hold of it, one on each word; a pat on the roof | |
+| 43.4 | recruited people who knew more than me | his face, he looks at us | |
+| 46.4 | help advise and govern the direction | the hands set up the next row, the biggest first, down to the bell | |
+| 49.7 | my role: the energy, the passion | his face | |
+| 54.0 | willing to do the sh*t that no one wants to do | the whole row in one picture, and on his real shoulder the envelope: looks up at it, takes a breath, goes. Which is second 0 | his shoulder |
 
 ## Rules that came out of it
 - **Seen from the front left, a little from above, falling away from us** (`yaw=.87`): every fall turns a page. The face of the next thing is uncovered by the fall of the one before, and the fallen ones stay readable.
