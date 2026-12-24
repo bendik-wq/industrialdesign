@@ -220,9 +220,10 @@ def slap(t, d=.30, back=.085):
 # ---------------------------------------------------------------- paper cut from the real board, drawn with his real pen
 class Kit:
     """bare = picture of the empty board to cut paper from (BGR), pool = his real strokes (marker.Stroke)"""
-    def __init__(s, bare, pool): s.bare, s.pool = bare, sorted(pool, key=lambda k: k.L); import marker; s.K = marker
-    def card(s, w, h, seed=0, dark=False, q=2., clear=False):
-        r = np.random.default_rng(seed); m = Card.M; W, H = int(round((w + 2 * m) * q)), int(round((h + 2 * m) * q)); bh, bw = s.bare.shape[:2]; x, y = int(r.integers(0, max(1, bw - w - 8))), int(r.integers(0, max(1, bh - h - 8))); f = cv2.resize(s.bare[y:y + int(h) + 6, x:x + int(w) + 6], (W, H), interpolation=cv2.INTER_CUBIC)
+    def __init__(s, bare, pool): s.bare, s.pool = bare, sorted(pool, key=lambda k: k.L); import marker; s.K = marker; s.q = 2.
+    def card(s, w, h, seed=0, dark=False, q=None, clear=False):
+        """q = picture pixels per unit (Kit.q); raise it for a close-up"""
+        q = q or s.q; r = np.random.default_rng(seed); m = Card.M; W, H = int(round((w + 2 * m) * q)), int(round((h + 2 * m) * q)); bh, bw = s.bare.shape[:2]; x, y = int(r.integers(0, max(1, bw - w - 8))), int(r.integers(0, max(1, bh - h - 8))); f = cv2.resize(s.bare[y:y + int(h) + 6, x:x + int(w) + 6], (W, H), interpolation=cv2.INTER_CUBIC)
         n = cv2.resize(cv2.GaussianBlur(r.normal(0, 1, (H // 2 + 1, W // 2 + 1)), (0, 0), .8), (W, H)); b = (np.float32(DARK) + n[..., None] * 2.2).clip(0, 255).astype(np.uint8); c = Card(w, h, q, front=b if dark else f.copy(), back=b.copy())
         if clear: c.al[:] = 0
         return c
