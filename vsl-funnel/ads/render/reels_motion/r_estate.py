@@ -45,6 +45,11 @@ for k in [k for k in _w.files if '_' not in k]: B.foreign(_w[k], *_w[k + '_f'])
 CLEAN = cv2.imread(LF + '/room/board_clean.png'); CLEAN8 = cv2.resize(CLEAN, None, fx=.125, fy=.125, interpolation=cv2.INTER_AREA).astype(np.float32); CTX = {}
 def _keep(bg, ctx): CTX.update(m=ctx['matte'], L=ctx['L']); return bg
 M.HOOKS['room'].append(_keep)
+def _seam(bg, ctx):
+    T, K_ = ctx['T'], ctx['K']; y0 = int(round(view(T)[1, 2] * K_))
+    if y0 < 12 or ctx['L'] > .5: return bg
+    a, b = bg[y0 + 3:y0 + 9].astype(np.float32).mean(0), bg[y0 - 10:y0 - 3].astype(np.float32).mean(0); r = (a + 1) / (b + 1); ok = ((np.abs(r - 1).max(1) < .16) & (ctx['matte'][y0:y0 + 12].max(0) < .02) & (np.abs(a - cv2.GaussianBlur(a[None], (0, 0), 6 * K_ * 4)[0]).max(1) < 7)).astype(np.float32); s_ = 60 * K_; g = lambda v: cv2.GaussianBlur(v[None], (0, 0), s_)[0]; w_ = g(ok); q = np.stack([g(r[:, k] * ok) for k in range(3)], 1); q = (q + .02 * np.median(r[ok > 0], 0) if ok.any() else q + .02) / (w_[:, None] + .02); bg = bg.copy(); bg[:y0] = (bg[:y0] * q[None]).clip(0, 255).astype(np.uint8); return bg
+M.HOOKS['room'].append(_seam)
 HANDS = np.concatenate([np.load(f'{LF}/hands_{i}.npz')['p'] for i in range(4)])
 def hand(f, h=0):
     """where he pinches, in pixels of the picture, holes closed"""
@@ -101,45 +106,219 @@ C = [dict(house=var(c_house, i % 5) if i != 5 else c_house(5, True), tL=var(c_ti
 
 
 # ================================================================ time: what every module does when
-PEN0 = ar((2119., 1042.)); def_open = [.52 - .00062 * math.hypot(spot(i)[0] - PEN0[0], (spot(i)[1] + 150 - PEN0[1]) * 1.15) for i in range(10)]
+PEN0 = ar((2119., 1042.)); def_open = [.70 - .00062 * math.hypot(spot(i)[0] - PEN0[0], (spot(i)[1] + 150 - PEN0[1]) * 1.15) for i in range(10)]
 T_OPEN = [-v for v in def_open]                                              # the wave starts at his pen and is already half way through the street in frame one
-T_TURN = [S({4: 411., 3: 413.5, 2: 418., 1: 422.6, 0: 428.}[i % 5]) + .05 + (.10 if i < 5 else 0.) for i in range(10)]                       # each house goes when his hand has passed it
+T_TURN = [S({4: 416.5, 3: 420., 2: 423.5, 1: 427., 0: 430.5}[i % 5]) + (.09 if i < 5 else 0.) for i in range(10)]                       # each house goes when his hand has passed it
 def bend(f, T, i): """how far the free end lags behind"""; return float(np.clip((f(T, i) - f(T - .045, i)) * .55, -.5, .5))
 def p_open(T, i): return R_(90) * fold(T - T_OPEN[i], .42)
 def p_turn(T, i): return R_(90) * slap(T - T_TURN[i], .40)
 def awn(T, i): return R_(62) * fold(T - T_TURN[i] - .52, .30)
 def lamp(T, i): return 0. if T < T_TURN[i] + .60 else 1.12
-def lean(T, i): return 0.
-def shoot(T, i): return 1.
+# ================================================================ the cast: paper things that live in the street
+def stand(S_, c, foot, ang=0., yaw=0., roll=0., k=1., **q):
+    """a card that stands on its lower edge. ang + = its top comes towards us, yaw turns it round the upright, k = size"""
+    u = ar((math.cos(yaw), 0, math.sin(yaw))); v = tip(UY, ang); cr, sr = math.cos(roll), math.sin(roll); u, v = u * cr + v * sr, v * cr - u * sr; return S_.put(c, ar(foot, float) - u * c.w / 2 * k - v * c.h * k, u * k, v * k, **q)
+def bar(c, a, b, t=5.): a, b = ar(a, float), ar(b, float); n = ar((-(b - a)[1], (b - a)[0])) / (np.hypot(*(b - a)) + 1e-6) * t / 2; c.poly([a + n, b + n, b - n, a - n])
+def leaf_(x, y, a, L=17., B=6.): ca, sa = math.cos(a), math.sin(a); return [(x + u * ca - v * sa, y + u * sa + v * ca) for u, v in ((0, 0), (.3 * L, -B), (.68 * L, -.82 * B), (L, 0), (.68 * L, .82 * B), (.3 * L, B))]
+def c_leaves(s, iw, ih, B_, L=34.):
+    """branches B_ = [(points, how many leaves, when it starts)], big leaves cut out and folded over: they show the dark back of the paper. birth = when each one comes"""
+    c = card(iw, ih, s, dark=True, clear=True); r = np.random.default_rng(s); c.birth = np.full((c.H, c.W), 255, np.uint8); Q = []
+    for pts, n, b0 in B_:
+        q = K.smooth(K.resample(ar(pts, float), 2.), 6); m = len(q)
+        for j in range(12): a, e = q[m * j // 12], q[min(m - 1, m * (j + 1) // 12)]; t = c.al; c.al = np.zeros_like(t); bar(c, a, e, 5.4); k = c.al > 60; c.al = np.maximum(t, c.al); c.birth[k] = np.minimum(c.birth[k], int((b0 + (1 - b0) * j / 12) * 225))
+        for j in range(n): u = (j + .8) / (n + .2); i = min(m - 3, int(u * (m - 1))); d_ = q[i + 2] - q[max(0, i - 2)]; Q.append((b0 + (1 - b0) * u, *q[i], math.atan2(d_[1], d_[0]) + (.95 if j % 2 else -.95) * (.35 if j == n - 1 else 1.), r.uniform(.82, 1.12)))
+    for b, x, y, a, z in sorted(Q, key=lambda q: -q[0]): p_ = leaf_(x, y, a, L * z, L * .33 * z); c.poly(p_); c.poly(p_, int(b * 230) + 4, c.birth); fill(c, p_, P.DARK); line(c, [p_[0], ar(p_[0]) * .15 + ar(p_[3]) * .85], .5, int(x), chalk=True, a=.55)
+    o = cv2.GaussianBlur(np.roll(c.al, (8, 5), (0, 1)), (0, 0), 5) * .40; n = c.al < 20; c.birth[n] = cv2.erode(c.birth, np.ones((21, 21), np.uint8))[n]; c.al = np.maximum(c.al, o.astype(np.uint8)); return c
+IW, IH = bw + 60, g + h + 34
+IVB = [[([(44, 218), (40, 170), (58, 128), (46, 92), (74, 62)], 7, 0.), ([(212, 218), (206, 176), (192, 150), (204, 118)], 4, .25)], [([(206, 218), (212, 172), (190, 132), (206, 98), (172, 66)], 7, .05), ([(40, 218), (48, 186), (40, 156)], 3, .4)], [([(120, 218), (96, 186), (62, 176), (48, 140), (62, 104)], 7, 0.), ([(120, 218), (156, 192), (200, 184), (212, 150)], 5, .2)]]
+IVY = [c_leaves(300 + i, IW, IH, IVB[i]) for i in range(3)]
+# ---- the snail: the only one who has the time
+def c_snail():
+    b = card(204, 78, 400, dark=True, clear=True); o = [(3, 74), (18, 64), (58, 56), (118, 54), (148, 48), (160, 28), (172, 15), (187, 15), (197, 27), (195, 46), (181, 64), (162, 74)]; b.poly(K.smooth(K.resample(ar(o + o[:1], float), 2.), 3)); line(b, K.smooth(K.resample(ar(o + o[:1], float), 2.), 3) * (.965, .93) + (3.4, 3), .55, 1, chalk=True); line(b, [(180, 47), (188, 45), (193, 39)], .55, 2, chalk=True)
+    s = card(112, 112, 401, dark=True, clear=True); s.disc(56, 56, 55); t = np.linspace(0, 1, 90); ro = 50 * (1 - t) ** .8 + 3; line(s, np.stack([56 + ro * np.cos(t * 17 + 1.2), 56 + ro * np.sin(t * 17 + 1.2)], 1), .8, 3, chalk=True); line(s, ring(56, 56, 51), .7, 4, chalk=True)
+    e = card(20, 48, 402, dark=True, clear=True); e.disc(10, 10, 9.5); bar(e, (10, 12), (10, 48), 6.5); fill(e, ring(10, 10, 7.4), (236, 242, 242)); fill(e, ring(11.6, 10, 3.6), (30, 22, 18)); return b, s, e
+SNB, SNS, SNE = c_snail()
+def snail(S_, x, y, z, T, o, look_=0., pull=0., k=1.):
+    """x = its middle. look_ = eyes up (radians back), pull 0..1 = eyes drawn in"""
+    st = 1 + .045 * math.sin(T * 5.2); wd = SNB.w * k * st; S_.put(SNB, (x - wd / 2, y - SNB.h * k, z), UX * k * st, UY * k, order=o + 1)
+    S_.put(SNS, (x - wd / 2 + 38 * k * st, y - 146 * k, z - 7), UX * k, UY * k, order=o)
+    for j, dx in enumerate((168, 184)): a = .16 + .12 * j - look_ + .06 * math.sin(T * 3.1 + j * 2); L_ = 1 - .82 * pull; v = ar((-math.sin(a), math.cos(a), 0)); u = ar((math.cos(a), math.sin(a), 0)); f = ar((x - wd / 2 + dx * k * st, y - 60 * k, z - 2 - j * 2)); S_.put(SNE, f - u * 10 * k - v * 48 * k * L_, u * k, v * k * max(.1, L_), order=o + .5 - j)
+# ---- roofs of the 1990s and of the 2000s
+def c_antenna():
+    c = card(92, 96, 410, dark=True, clear=True); E_ = [((46, 95), (46, 6), 8), ((3, 24), (89, 18), 7)] + [((x, 21.5 - l), (x, 21.5 + l), 6.4) for x, l in ((8, 19), (26, 17), (42, 15), (58, 13), (72, 11), (85, 9))]
+    for a, b, t in E_: bar(c, a, b, t)
+    for a, b, t in E_: line(c, [a, b], .42, 1, chalk=True, both=True)
+    return c
+def c_dish(): c = card(74, 70, 411, dark=True, clear=True); q = ring(34, 34, 33, ry=27); q = (q - 34) @ ar([[.86, .5], [-.5, .86]]) + 34; c.poly(q); bar(c, (34, 44), (34, 70), 7); bar(c, (34, 34), (68, 12), 4); c.disc(69, 11, 5.5); line(c, np.r_[q, q[:1]] * .93 + 2.4, .6, 2, chalk=True); line(c, [(34, 34), (66, 13)], .5, 3, chalk=True); return c
+ANT, DISH = c_antenna(), c_dish()
+# ---- one coin, one door
+def c_coin():
+    c = card(56, 56, 412, dark=True, clear=True); c.disc(28, 28, 27); line(c, ring(28, 28, 23.5), .85, 1, chalk=True, col=GRN, both=True); line(c, [(37, 19), (30, 15), (21, 17), (20, 24), (28, 28), (36, 32), (35, 39), (27, 42), (18, 38)], .75, 2, chalk=True, col=GRN, both=True); line(c, [(28, 10), (28, 46)], .55, 3, chalk=True, col=GRN, both=True); return c
+COIN = c_coin(); DOOR = card(32, 64, 413); line(DOOR, box(3, 3, 29, 62) + [(3, 3)], .7, 1); line(DOOR, [(24, 34), (25, 36)], .8, 1); INSIDE = card(46, 78, 414, dark=True)
+def c_drop(): c = P.Card(26, 36, 3.); c.al[:] = 0; q = np.r_[[(13, 1)], ring(13, 23, 11.5, -35, 215, 22)]; c.poly(q); c.front[:] = c.back[:] = (96, 196, 66); fill(c, ring(9.5, 24, 3.2), (190, 236, 178), both=True); c.em = np.full((c.H, c.W), 120, np.uint8); return c
+DROP = c_drop(); PUDDLE = P.Card(60, 40, 2.); PUDDLE.al[:] = 0; PUDDLE.disc(30, 20, 29, ry=19); PUDDLE.front[:] = PUDDLE.back[:] = (96, 196, 66)
+# ---- the pull strip
+def c_strip(L=1420.):
+    c = card(L, 40, 415); c.front[:] = cv2.resize(CLEAN[1700:1740, 1760:3020], (c.W, c.H)); c.birth = np.tile(np.linspace(0, 250, c.W)[None], (c.H, 1)).astype(np.uint8); line(c, [(6, 6), (L - 6, 7)], .7, 1); line(c, [(6, 34), (L - 6, 33)], .7, 2); line(c, [(6, 6), (6, 34)], .7, 3)
+    for x in np.arange(34, L, 92): line(c, [(x + 16, 12), (x, 20), (x + 16, 28)], .75, int(x))
+    return c
+STRIP = c_strip()
 
 
-def leafs(S_, c, o, p, k, order, **q):
-    """a leaf hinged at o. k = how much it bends while it moves"""
-    if abs(k) < .012: S_.put(c, o, UX, A(p), order=order, **q); return
+# ================================================================ acting: when every thing does what (reel seconds, from his words and his hands)
+W10, JIT = S(2004), [.00, .03, -.02, .05, .01, .04, -.01, .02, .06, .0]
+def tapturn(T, i): return 2 * pi * 1.5 * out((T - W10 - .05 * i) / .75, 3) + (2 * pi * .5 * out((T - S(2060)) / .35, 3) if i == 9 else 0.)                 # all ten are turned on, one after the other. Nothing. One of them tries again
+def ivy(T, i): return 0. if T >= S(232) else .92 * ease((T - S(2116) - .10 * ((i * 7) % 10) / 3) / (S(2218) - S(2116))) * (.72 + .28 * ((i * 3) % 4) / 3) if T > S(2116) else 0.
+def fold1(T, t0, i=0, dt=.035): return fold(T - t0 - dt * (i % 5 + (i // 5) * 1.6), .30)
+def antenna(T, i): return fold1(T, S(36), i) if T < S(232) else 0.
+def dish(T, i): return fold1(T, S(74), i) if T < S(232) and i in (1, 3, 5, 7, 8, 4) else 0.
+def lean(T, i):
+    """they bend over the edge to read what he is writing; when the line under it is finished they jump back"""
+    t0 = S(262) + .10 * (4 - i % 5) + (.15 if i < 5 else 0); up = S(405) + .02 * (i % 5); q = R_(15) * fold(T - t0, .5) * (1 - ease((T - up) / .09)); return q + R_(1.6) * math.sin(T * 5.3 + i * 1.7) * float(t0 < T < up) - R_(5) * math.exp(-max(0, T - up) * 6) * math.sin(min(1, max(0, (T - up) / .1)) * pi / 2) * float(T > up)
+def ledge(i, x, z, y=0.): """a point on the ground of house i: x from its middle, z from the board, y up"""; cx, yg = spot(i); return ar((cx + x, yg - y, z))
+HERO, SHOP = 9, dict(health=5, truck=6, hedge=7, crane=8); SN = 6                       # the first deal; the four trades; the one that is snatched up
+def wait_(T, i):
+    """at the end all of them stretch towards his hand: (lean, roll, hop)"""
+    if T < CUT[1755] or T > END + 1: return 0., 0., 0.
+    k = ease((T - CUT[1755] - .25 - .05 * i) / .4); hx = hand(srcf(T))[0]; r = np.clip((hx - spot(i)[0]) / 900., -1, 1) * R_(9); hop = abs(math.sin((T - CUT[1755]) * 7.5 + i * 1.9)) ** 1.5 * 13 * k * (1 if T < S(1857) else math.exp(-(T - S(1857)) * 6)); return R_(9) * k, r * k, hop
+
+
+def leafs(S_, c, o, p, k, order, off=0., **q):
+    """a leaf hinged at o. k = how much it bends while it moves, off = in front of (+) or behind (-) its middle"""
+    if abs(k) < .012: S_.put(c, o + off * np.cross(UX, A(p)), UX, A(p), order=order, **q); return
     y = [0, 90, 180, D]; x = ar(o, float)
-    for j in range(3): v = A(p - k * j); S_.put(c.part(y[j], y[j + 1]), x, UX, v, order=order + .01 * j, **q); x = x + v * (y[j + 1] - y[j])
+    for j in range(3): v = A(p - k * j); S_.put(c.part(y[j], y[j + 1]), x + off * np.cross(UX, v), UX, v, order=order + .01 * j, **q); x = x + v * (y[j + 1] - y[j])
 def module(S_, T, i, o):
-    c = C[i]; cx, yg = spot(i); p2 = p_open(T, i); tn = p_turn(T, i); p1 = p2 + tn; a, b = A(p1), A(p2); H_ = ar((0, yg, 0.)); x0 = cx - W / 2 + 1.5; k1 = bend(lambda t, i: p_open(t, i) + p_turn(t, i), T, i); k2 = bend(p_open, T, i); X = lambda v: ar((v, 0, 0.)); gone = tn >= R_(89.9) and T > T_TURN[i] + .9
+    c = C[i]; cx, yg = spot(i); p2 = p_open(T, i); tn = p_turn(T, i); p1 = p2 + tn; a, b = A(p1), A(p2); H_ = ar((0, yg, 0.)); x0 = cx - W / 2 + 1.5; k1 = bend(lambda t, i: p_open(t, i) + p_turn(t, i), T, i); k2 = bend(p_open, T, i); X = lambda v: ar((v, 0, 0.)); gone = T > T_TURN[i] + .85; S_.gone = gone
     if not gone:                                                            # ---- the house: its wall stays upright, the roof is hinged on the slopes of the gable and folds back while the wall comes out
-        ft = H_ + d * a; ln = lean(T, i); loc = lambda v: ft + X(cx) + tip(v, ln); q = loc((-bw / 2, -h - g, 0)); S_.put(c['house'], q, UX, tip((0, 1, 0), ln), order=o + 5)
-        for s, k in ((-1, 'tL'), (1, 'tR')): sl = ar((s * math.cos(AL), math.sin(AL), 0)); nr = ar((s * math.sin(AL), -math.cos(AL), 0)); v = tip(nr * math.cos(p1) - UZ * math.sin(p1), ln); ap = ar((0, -h - g, 0.)); S_.put(c[k], loc(ap if s > 0 else ap + sl * SL), tip(sl if s > 0 else -sl, ln), v, order=o + 4)
-        if math.sin(p1) > .3: cs = 1 if i % 2 else -1; S_.put(c['chim'], loc((cs * 46 - 12, -h - g - 14, -d * .5 * math.sin(p1))), UX, tip(UY, ln), order=o + 4.5)
-        S_.put(c['tap'], loc((bw / 2 - ov - 1, -h + 14, -3)), UX, tip(UY, ln), order=o + 5.2); ha = tapturn(T, i); S_.put(c['handle'], loc((bw / 2 - ov + 21 - 23 * math.cos(ha), -h + 14, -3 + 23 * math.sin(ha))), tip((math.cos(ha), 0, -math.sin(ha)), ln), tip(UY, ln), order=o + 5.4, edge=None); leafs(S_, c['leaf'], H_ + X(x0), p1, k1, o + 3)
+        ft = H_ + d * a; ln = lean(T, i); loc = lambda v: ft + X(cx) + tip(v, ln); q = loc((-bw / 2, -h - g, 0)); up = tip(UY, ln); S_.put(c['house'], q, UX, up, order=o + 5); cs = 1 if i % 2 else -1
+        for s, k in ((-1, 'tL'), (1, 'tR')): sl = ar((s * math.cos(AL), math.sin(AL), 0)); nr = ar((s * math.sin(AL), -math.cos(AL), 0)); v = tip(nr * -abs(math.cos(p1)) - UZ * math.sin(p1), ln); ap = ar((0, -h - g, 0.)); S_.put(c[k], loc(ap if s > 0 else ap + sl * SL), tip(sl if s > 0 else -sl, ln), v, order=o + 4)
+        op = max(0., math.sin(p1)); op > .3 and S_.put(c['chim'], loc((cs * 46 - 12, -h - g - 2 - 10 * op, -d * .5 * op)), UX, up, order=o + 4.5)
+        an, di, iv = antenna(T, i), dish(T, i), ivy(T, i)
+        if an > .02: stand(S_, ANT, loc((-cs * 30, -h - g + 22, -d * .45)), ln - R_(90) * (1 - an), order=o + 4.4)
+        if di > .02: stand(S_, DISH, loc((cs * 72, -h - g + 58, -d * .25)), ln - R_(90) * (1 - di), order=o + 4.6)
+        if i == 5: do = door(T); S_.put(INSIDE, loc((-23, -74, -5)), UX, up, order=o + 4.8, edge=None, cast=False); S_.put(DOOR, loc((-16, -66, .8)), tip((math.cos(do), 0, math.sin(do)), ln), up, order=o + 5.1)
+        S_.put(c['tap'], loc((bw / 2 - ov - 1, -h + 2, -3)), UX, up, order=o + 5.2); ha = tapturn(T, i); S_.put(c['handle'], loc((bw / 2 - ov + 21 - 23 * math.cos(ha), -h + 2, -3 + 23 * math.sin(ha))), tip((math.cos(ha), 0, -math.sin(ha)), ln), up, order=o + 5.4, edge=None)
+        if iv > .02: S_.put(IVY[i % 3], loc((-IW / 2, -h - g - 34, 6)), UX, up, order=o + 5.6, edge=None, grow=iv)
+        leafs(S_, c['leaf'], H_ + X(x0), p1, k1, o + 3)
     if tn > .02:                                                            # ---- the shop: stands between the back of the first leaf and the second leaf, all of it dark paper
-        over = np.cross(UX, a) @ (eye(T) - H_) < 0; so = o if over else o - 9; leafs(S_, c['dark'], H_ + X(x0) - 1.6 * np.cross(UX, a), p1, k1, o + 3.2 if over else o + 2.9); f2 = H_ + d * b; S_.put(ROOF, H_ + X(cx - sw / 2) + (sh - 52) * a, UX, b, order=so + 6, edge=None)
-        lp = lamp(T, i); S_.put(c['shop'], f2 + X(cx - sw / 2) + sh * a, UX, -a, order=so + 7, glow=max(lp, .30)); aw = awn(T, i); S_.put(c['aw'], f2 + X(cx - sw / 2 + 3) + (sh - 53) * a + 2.5 * b, UX, -math.cos(aw) * a + math.sin(aw) * b, order=so + 8)
-        if tn > .5: S_.put(c['tap2'], f2 + X(cx + sw / 2 - 2) + 92 * a - 2 * b, UX, -a, order=so + 7.2); S_.put(c['handle2'], f2 + X(cx + sw / 2 - 3) + 92 * a, UX, -a, order=so + 7.3, edge=None)
-        if lp and tn > 1.2: S_.put(POOLC, f2 + X(cx - sw / 2 - 30) - UY * 1.4, UX, b, order=o - 11, glow=.92, edge=None, cast=False)
-        leafs(S_, c['ground'], H_ + X(x0) + (0, 1.2, 0), p2, k2, o - 12)
-def tapturn(T, i): return 0.
+        over = np.cross(UX, a) @ (eye(T) - H_) < 0; so = o if over else o - 9; leafs(S_, c['dark'], H_ + X(x0), p1, k1, o + 3.2 if over else o + 2.9, off=-2.2); leafs(S_, c['ground'], H_ + X(x0) + (0, 1.2, 0), p2, k2, o - 12); lp = lamp(T, i); gr = ground(T, i)
+        if gr > .01: S_.put(GREEN, H_ + X(x0) - UY * 1.0, UX, b, order=o - 11.5, edge=None, cast=False, grow=gr, glow=.9)
+        if T >= S(1857) and i == SN: return
+        wl, wr, hop = wait_(T, i); tl = pi - p1 + wl; f2 = H_ + d * b + X(cx) - UY * hop; cr, sr = math.cos(wr), math.sin(wr); rt = lambda v: tip((v[0] * cr - v[1] * sr, v[0] * sr + v[1] * cr, v[2]), tl); loc = lambda x, y, z=0.: f2 + rt((x, -y, z)); u, v = rt(UX), rt(UY); shop(S_, T, i, so, loc, u, v, tn, lp, b)
+        if lp and tn > 1.2: S_.put(POOLC, H_ + d * b + X(cx - sw / 2 - 30) - UY * 1.4, UX, b, order=o - 11, glow=.92, edge=None, cast=False)
+def shop(S_, T, i, so, loc, u, v, tn, lp, b=UZ):
+    c = C[i]; S_.put(c['shop'], loc(-sw / 2, sh), u, v, order=so + 7, glow=max(lp, .30)); aw = awn(T, i); wide = i in (SHOP['health'], SHOP['truck']); tn < 1.5 and S_.put(ROOF, loc(-sw / 2, sh - 52), u, -b, order=so + 6, edge=None)
+    S_.put(c['aw'], loc(-sw / 2 + 3, sh - 53, 2.5), u, v * math.cos(aw) + np.cross(u, v) * math.sin(aw), order=so + 8)
+    if tn > .5: m = -1 if i == HERO else 1; tc = TAPL if m < 0 else c['tap2']; S_.put(tc, loc(sw / 2 - 2 if m > 0 else -sw / 2 - 60, 100, -2), u, v, order=so + 7.2); ha = tap2(T, i); hx = m * (sw / 2 + 20); S_.put(c['handle2'], loc(hx - 23 * math.cos(ha), 100, 23 * math.sin(ha)), u * math.cos(ha) - np.cross(u, v) * math.sin(ha), v, order=so + 7.3, edge=None)
+    if tn > 1.2: trades(S_, T, i, so, loc, u, v)
+def door(T): return R_(112) * fold(T - S(138), .35) if T < S(232) else 0.
 
 
+# ---- the four trades, one fold for every word
+TH, TT, TL, TC = S(571), S(587), S(628), S(656)
+def c_door2(m): c = card(60, 100, 500 + m, dark=True); line(c, box(4, 4, 56, 96) + [(4, 4)], .7, 1, chalk=True); fill(c, box(12, 12, 48, 66), (70, 66, 62)); line(c, box(12, 12, 48, 66) + [(12, 12)], .5, 2, chalk=True); line(c, [((50 if m == 0 else 10), 40), ((50 if m == 0 else 10), 62)], .7, 3, chalk=True); return c
+DR = [c_door2(0), c_door2(1)]
+def c_cross(): c = card(58, 58, 510, clear=True); q = ar([(-1, -3), (1, -3), (1, -1), (3, -1), (3, 1), (1, 1), (1, 3), (-1, 3), (-1, 1), (-3, 1), (-3, -1), (-1, -1)]) * 9 + 29; c.poly(q); c.front[:] = c.back[:] = PALE; c.shine(q); return c
+CROSS = c_cross()
+def c_roller(): c = card(sw - 46, 100, 511, dark=True); [line(c, [(3, y), (sw - 49, y)], .5, int(y), chalk=True, a=.8) for y in np.arange(9, 98, 12)]; c.birth = np.tile(np.linspace(0, 250, c.H)[:, None], (1, c.W)).astype(np.uint8); return c
+ROLL = c_roller()
+def c_truck():
+    L, B_, H1 = 156., 64., 84.; s = card(L, H1, 520, dark=True, clear=True); s.poly([(0, 4), (106, 4), (106, 24), (134, 24), (153, 48), (153, 72), (0, 72)]); [s.disc(x, 72, 11.5) for x in (26, 124)]; l = lambda p, w_=.75, k=0: line(s, p, w_, 30 + k, chalk=True, both=True); l([(3, 7), (103, 7), (103, 69), (3, 69), (3, 7)], .8, 1); l([(106, 27), (133, 27), (150, 49), (150, 69), (106, 69)], .8, 2)
+    q = [(113, 33), (130, 33), (142, 49), (113, 49)]; fill(s, q, PALE, both=True); [l(ring(x, 72, 8.5), .8, int(x)) for x in (26, 124)]; [fill(s, ring(x, 72, 3), PALE, both=True) for x in (26, 124)]; l([(18, 38), (62, 38)], .9, 5); l([(50, 27), (62, 38), (50, 49)], .9, 6)
+    f = card(B_, H1, 521, dark=True, clear=True); f.poly([(0, 24), (B_, 24), (B_, 72), (0, 72)]); f.poly([(0, 4), (B_, 4), (B_, 26), (0, 26)]); [f.rect(x, 70, x + 11, 83) for x in (4, B_ - 15)]; line(f, box(3, 7, B_ - 3, 70) + [(3, 7)], .75, 1, chalk=True); line(f, [(3, 25), (B_ - 3, 25)], .6, 2, chalk=True); q = box(9, 31, B_ - 9, 49); fill(f, q, PALE); [fill(f, ring(x, 60, 4.6), (235, 250, 250)) for x in (13, B_ - 13)]; [f.shine(ring(x, 60, 5)) for x in (13, B_ - 13)]
+    t = card(106, B_, 522, dark=True); line(t, box(3, 3, 103, B_ - 3) + [(3, 3)], .7, 1, chalk=True); t2 = card(48, B_, 523, dark=True); r = card(B_, 72, 524, dark=True); line(r, box(3, 3, B_ - 3, 69) + [(3, 3)], .7, 1, chalk=True); return s, f, t, t2, r
+TRUCK = c_truck()
+def truck(S_, x, y, z, th, o):
+    """a box on wheels: th = 0 comes towards us, 90 degrees drives to the right"""
+    s, f, t, t2, r = TRUCK; fw = ar((math.sin(th), 0, math.cos(th))); rt = ar((math.cos(th), 0, -math.sin(th))); L, B_, H1 = s.w, f.w, s.h; m = ar((x, y - H1, z)) - fw * L / 2
+    P_ = [(r, m + fw * 1 - rt * B_ / 2 + rt * B_, -rt, UY), (s, m + rt * B_ / 2 + fw * L, -fw, UY), (s, m - rt * B_ / 2, fw, UY), (t, m + rt * B_ / 2 + UY * 4, fw, -rt), (t2, m + rt * B_ / 2 + UY * 24 + fw * 106, fw, -rt), (f, m - rt * B_ / 2 + fw * (L - 3), rt, UY)]
+    for k, (c, o_, u, v) in enumerate(P_): S_.put(c, o_, u, v, order=o + .1 * k, glow=1.2)
+def c_clump(s): return c_leaves(s, 62, 58, [([(31, 56), (28 + s % 4 * 3, 30), (32, 12)], 4, 0.)], 28.)
+CL = [c_clump(530 + i) for i in range(4)]
+def c_shag():
+    r = np.random.default_rng(4); c = c_leaves(540, 230, 158, [([(x, 156), (x + r.uniform(-16, 16), 112), (x + r.uniform(-26, 26), 156 - t)], 5, 0.) for x, t in zip(np.linspace(26, 204, 11), (74, 104, 122, 108, 132, 118, 136, 112, 126, 98, 70))], 33.); c.birth = np.tile(np.linspace(250, 0, c.W)[None], (c.H, 1)).astype(np.uint8); return c
+def c_neat(w_, h_, s): c = card(w_, h_, s, dark=True); r = np.random.default_rng(s); [line(c, [(x, y), (x + 7 * math.cos(a), y + 7 * math.sin(a))], .34, int(x), chalk=True, a=.7) for x, y, a in zip(r.uniform(6, w_ - 10, 70), r.uniform(6, h_ - 8, 70), r.uniform(0, 6, 70))]; line(c, box(3, 3, w_ - 3, h_ - 3) + [(3, 3)], .75, 2, chalk=True); return c
+SHAG, NEAT, NEATT = c_shag(), c_neat(168, 62, 541), c_neat(168, 44, 542)
+def lattice(L, w_, s, n):
+    c = card(w_, L, s, dark=True, clear=True); bar(c, (4, 0), (4, L), 7); bar(c, (w_ - 4, 0), (w_ - 4, L), 7); y = np.linspace(3, L - 3, n + 1)
+    for j in range(n): a, b = ((4, y[j]), (w_ - 4, y[j + 1])) if j % 2 else ((w_ - 4, y[j]), (4, y[j + 1])); bar(c, a, b, 4.5); line(c, [a, b], .35, j, chalk=True, both=True)
+    [line(c, [(x, 3), (x, L - 3)], .5, int(x), chalk=True, both=True) for x in (4, w_ - 4)]; bar(c, (0, 3), (w_, 3), 6); bar(c, (0, L - 3), (w_, L - 3), 6); return c
+MAST, JIB = lattice(330., 30., 550, 11), lattice(250., 24., 551, 9); WALL = card(118, 66, 552, dark=True); line(WALL, box(4, 4, 114, 62) + [(4, 4)], .8, 1, chalk=True); [(fill(WALL, q, PALE), WALL.shine(q), line(WALL, q + q[:1], .6, 3, chalk=True)) for q in (box(16, 18, 48, 46), box(70, 18, 102, 46))]
+def trades(S_, T, i, so, loc, u, v):
+    n = np.cross(u, v)
+    if i == SHOP['health']:
+        k = fold(T - TH, .4) * 52
+        for m in (0, 1): S_.put(DR[m], loc((-60 if m == 0 else 0) + (-k if m == 0 else k), 104, 1.5), u, v, order=so + 7.1)
+        q = fold(T - TH - .10, .32); q > .02 and stand(S_, CROSS, loc(0, sh - 2, -8), -R_(90) * (1 - q), order=so + 6.5, glow=1.15)
+    if i == SHOP['truck']: S_.put(ROLL, loc(-(sw - 46) / 2, 104, 1.5), u, v, order=so + 7.1, grow=1 - .9 * ease((T - TT) / .22), edge=None)
+    if i == SHOP['hedge']:
+        k = ease((T - TL - .06) / .30); cx, yg = spot(i); S_.put(NEATT, loc(-84, 62, 78), u, n, order=so + 8.4); S_.put(NEAT, loc(-84, 62, 122), u, v, order=so + 8.5); S_.put(SHAG, loc(-115, 154, 128), u, v, order=so + 8.6, edge=None, grow=1 - k)
+        for j in range(12):
+            t = T - TL - .06 - .30 * j / 12
+            if 0 < t < 1.1: r = np.random.default_rng(j); x = -95 + 190 * j / 11; y0 = 74 + r.uniform(0, 56); y = y0 + r.uniform(60, 190) * t - 900 * t * t; z = 134 + r.uniform(30, 150) * t; y > -260 and stand(S_, CL[j % 4], (cx + x + r.uniform(-50, 80) * t, yg - y, z), 0, 0, r.uniform(-5, 5) * t, k=r.uniform(.6, 1.), order=so + 9.5, edge=None)
+    if i == SHOP['crane']:
+        q = fold(T - TC, .46); j = fold(T - TC - .30, .5)
+        if q > .02:
+            b = loc(-126, 0, -52); a = -R_(88) * (1 - q); stand(S_, MAST, b, a, order=so + 5); top = b + tip((0, -322, 0), a); r = R_(90) * (1 - j)
+            if q > .6: ju = ar((math.cos(r), -math.sin(r) * .98, .05)); S_.put(JIB, top + (0, 12, 3) - ju * 46, ar((-ju[1], ju[0], 0)) * 1., ju, order=so + 5.2); hk = top + ju * 176 + (0, 16, 4); dr = 60 + 96 * ease((T - TC - .55) / .4) - 84 * ease((T - TC - 1.15) / 1.1); S_.hook = (hk, hk + (0, dr, 0)); sw_ = .10 * math.sin((T - TC) * 4.) * math.exp(-max(0, T - TC - 1.2) * .5); j > .6 and T > TC + .55 and S_.put(WALL, hk + ar((-59 + 30 * sw_, dr, 8)), ar((math.cos(sw_), math.sin(sw_), 0)), ar((-math.sin(sw_), math.cos(sw_), 0)), order=so + 9, glow=1.1)
+    if i == HERO: hero(S_, T, so, loc, u, v)
+
+
+# ---- the first deal
+CF, EQ, NI, DAY, BOOM = S(809), S(876), S(1049), S(1081), S(1248)
+def mirror(c): m = P.Card(c.w, c.h, c.q, c.front[:, ::-1].copy(), c.back[:, ::-1].copy()); m.al = c.al[:, ::-1].copy(); return m
+TAPL = mirror(c_tap(31, True))
+def tap2(T, i): return 2 * pi * 1.25 * out((T - CF + .12) / .5, 3) if i == HERO else 0.
+def c_green():
+    c = P.Card(W - 3, D, 1.5); x, y = np.meshgrid(np.linspace(0, W - 3, c.W), np.linspace(0, D, c.H)); c.front[:] = c.back[:] = (86, 176, 58); r = np.random.default_rng(3); c.front[:] = (c.front + cv2.resize(cv2.GaussianBlur(r.normal(0, 1, (c.H // 2, c.W // 2)), (0, 0), 1.), (c.W, c.H))[..., None] * 6).clip(0, 255); q = np.hypot((x - W / 2 + 40) / 1.0, (y - d) / 1.25); c.birth = (q / q.max() * 240).astype(np.uint8); c.em = np.full((c.H, c.W), 90, np.uint8); [line(c, [(2, y_), (W - 5, y_)], .75, int(y_), chalk=True) for y_ in (d + 70, D - 7)]; [line(c, [(x_, D - 62), (x_ + 78, D - 62)], .7, int(x_), chalk=True) for x_ in (28, 164)]; return c
+GREEN = c_green(); MORE = S(1326)
+def ground(T, i): return ease((T - EQ) / .55) if i == HERO else ease((T - MORE - .16 * (9 - i)) / .42) if 5 <= i < 9 else 0.
+FL = card(sw, 132, 560, dark=True); line(FL, [(5, 130), (5, 5), (sw - 5, 5), (sw - 5, 130)], .9, 1, chalk=True); [(fill(FL, q, PALE), FL.shine(q), line(FL, q + q[:1], .7, 5 + k, chalk=True), line(FL, [((q[0][0] + q[1][0]) / 2, q[0][1]), ((q[0][0] + q[1][0]) / 2, q[2][1])], .45, k, chalk=True)) for k, q in enumerate((box(22, 34, 82, 100), box(sw - 82, 34, sw - 22, 100)))]
+def c_solar(): c = card(92, 52, 561, dark=True); c.front[:] = (74, 52, 40); line(c, box(3, 3, 89, 49) + [(3, 3)], .7, 1, chalk=True); [line(c, [(x, 3), (x, 49)], .4, int(x), chalk=True) for x in (25, 46, 67)]; line(c, [(3, 26), (89, 26)], .4, 5, chalk=True); return c
+def c_cog():
+    c = card(80, 80, 562, dark=True, clear=True); q = []
+    for k in range(10): a = 2 * pi * k / 10; q += [(40 + r * math.cos(a + e), 40 + r * math.sin(a + e)) for r, e in ((29, -.2), (38, -.13), (38, .13), (29, .2))]
+    c.poly(q); c.disc(40, 40, 9, 0); line(c, q + q[:1], .7, 1, chalk=True); line(c, ring(40, 40, 13), .6, 2, chalk=True); return c
+SOLAR, COG = c_solar(), c_cog(); INNO, OPTI = S(1163), S(1201)
+def hero(S_, T, so, loc, u, v):
+    b = fold(T - BOOM, .40); up = 0.
+    if b > .01: up = 126 * b; S_.put(FL, loc(-sw / 2, sh - 4 + up, -1), u, v, order=so + 6.8, glow=1.12)          # the second floor slides up from behind the front
+    p, q = fold(T - INNO, .34), fold(T - OPTI, .34); top = sh - 6 + up
+    if p > .02: stand(S_, SOLAR, loc(-46, top, -14), -R_(90) * (1 - p) - R_(24) * p, order=so + 6.5)
+    if q > .02: a = 2.4 * max(0., T - OPTI) + .0; r = 40 * q; o = loc(58, top + 26 * q, -10); cu, cv_ = ar((math.cos(a), math.sin(a), 0)), ar((-math.sin(a), math.cos(a), 0)); S_.put(COG, o - (cu + cv_) * r, cu * q, cv_ * q, order=so + 6.4)
+
+
+# ================================================================ the whole picture
 def eye(T): return ar((XC + 170 * math.sin(T * .42 + .4), -1070 + 60 * math.sin(T * .31), 2500.))
+def drop(S_, T):
+    """one drop, from one tap"""
+    a, b, f = S(2062), S(2086), .27; x = spot(9)[0] + bw / 2 - ov - 1 + 41; yg = spot(9)[1]; y = yg - h + 2 + 55
+    if a < T < b + f: k = .95 * ease((T - a) / (b - a)); z = d - 3; dy = 0 if T < b else (yg - 34 * k - y) * ((T - b) / f) ** 2; S_.put(DROP, (x - 13 * k, y - 4 * k + dy, z + 1), UX * k, UY * k * (1 + .25 * float(T > b)), order=106, glow=1., edge=None)
+    if b + f <= T < S(2261) + 1: k = 1.15 * fold(T - b - f, .25) * 1.; S_.put(PUDDLE, (x - 30 * k, yg - 1.4, d + 14 - 20 * k), UX * k, UZ * k, order=103.5, glow=.8, edge=None, cast=False)
+def coin(S_, T):
+    """fair is fair: one coin rolls out of one door"""
+    t = T - S(143); cx, yg = spot(5)
+    if not 0 < t < 5.5: return
+    p = min(1., t / .34); z = lerp(d - 4, 196, ease(p)); hop_ = 30 * math.sin(pi * min(1, t / .30)) + 9 * abs(math.sin(pi * min(1, max(0, (t - .30) / .2)))); x = 34 + 118 * out((t - .22) / 1.05, 2) if t > .22 else 34 * ease(t / .22); a = (x - 0) / 27.; k = 1.; cu, cv_ = ar((math.cos(a), math.sin(a), 0)), ar((-math.sin(a), math.cos(a), 0)); S_.put(COIN, ar((cx + x, yg - 27 - hop_, z)) - (cu + cv_) * 28, cu, cv_, order=107, glow=1.)
+def strip(S_, T):
+    if not CUT[315] <= T < S(480): return
+    sl = ar((2966., 1330.)); f = srcf(T) + (T * F - round(T * F)); L = 74.; e = sl - (L, 0)
+    if S(411) <= T < S(445): e = hand(int(f)) + (0, 26); L = np.hypot(*(sl - e))
+    elif T >= S(445): m = hand(445) + (0, 26); q = fold(T - S(445), .16); e = m + (sl - (74, 0) - m) * min(1.06, q); L = np.hypot(*(sl - e))
+    u = (sl - e) / L; v = ar((-u[1], u[0])); S_.hole(sl[0] - 5, sl[1] - 27, sl[0] + 7, sl[1] + 27); S_.put(STRIP, (*(e - v * 20), 7), (*u, 0), (*v, 0), order=90, grow=min(1., (L + 3) / STRIP.w), edge=None)
+def snatch(S_, T):
+    """his real hand takes one of them"""
+    if not S(1857) <= T <= END + 1: return
+    f = min(srcf(T), 1873); p0, p1 = hand(1857), hand(f); t = T - S(1857); cx, yg = spot(SN); m = p1 - p0; ln = R_(18) * math.sin(min(1, t / .1) * pi / 2); r = R_(-10) * out(t / .2); f2 = ar((cx + m[0], yg + m[1], d + 120 * out(t / .15))); cr, sr = math.cos(r), math.sin(r); rt = lambda v: tip((v[0] * cr - v[1] * sr, v[0] * sr + v[1] * cr, v[2]), ln); shop(S_, T, SN, 300., lambda x, y, z=0.: f2 + rt((x, -y, z)), rt(UX), rt(UY), pi / 2, 1.12)
 def world(T):
     """everything that stands out of the board at this moment"""
-    S_ = P.Scene()
-    for i in range(10): cx, yg = spot(i); p_open(T, i) > .01 and S_.hole(cx - W / 2, yg, cx + W / 2, yg + D); p_open(T, i) > .01 and S_.hole(cx - w / 2, yg - h, cx + w / 2, yg + 1)
+    S_ = P.Scene(); S_.hook = None
+    for i in range(10): cx, yg = spot(i); p_open(T, i) > .01 and S_.hole(cx - W / 2, yg, cx + W / 2, yg + D); p_open(T, i) > .01 and T < T_TURN[i] + .1 and S_.hole(cx - w / 2, yg - h, cx + w / 2, yg + 1)
     for i in range(10): p_open(T, i) > .002 and module(S_, T, i, 100. * (i // 5) - abs(i % 5 - 2) * .1)
+    drop(S_, T); coin(S_, T); strip(S_, T); snatch(S_, T)
+    if S(2110) < T < S(112): t0, t1 = S(2110), S(2226); u = (T - t0) / (t1 - t0); x = lerp(1640, 2700, min(1, u)) if u < 1 else 2700; pl = ease((T - S(2259) - .10) / .10); snail(S_, x, YG[0], 214, T if u < 1 else t1 + (T - t1) * .5, 60, look_=-.55 * ease((T - S(2232)) / .25) * (1 - pl), pull=pl, k=1.)
+    if S(588) < T < S(588) + 3: t = T - TT - .16; cx, yg = spot(6); p = ease(t / .34); q = ease((t - .24) / .34); go = max(0., t - .42); t > 0 and truck(S_, cx + 26 * q + 120 * go + 820 * go * go, yg, lerp(d - 60, 196, p) + 6 * q, R_(90) * q, 140 if t > .1 else 105)
     return S_
 def ratio(im, M_, K_):
     """live board / clean board, small and soft: his real shadow for the paper that stands there"""
@@ -148,15 +327,87 @@ def ratio(im, M_, K_):
 def paint(im, T, K_):
     M_ = np.diag([K_, K_, 1.]) @ B.mat(T); L = lit(T); S_ = world(T); e = eye(T); S_.dim = 1 - .80 * L; I = np.linalg.inv(M_); x0, y0 = I[:2, 2]; x1, y1 = (I @ (im.shape[1], im.shape[0], 1))[:2]
     if L < .5: S_.live = ratio(im, M_, K_)
-    fast = 1; S_.light(e, step=11. if K_ < .3 else 8., board=(max(1560., x0 - 60), max(-60., y0 - 60), min(3200., x1 + 60), min(2230., y1 + 60))); f = im.astype(np.float32); S_.draw(f, M_, e); im[:] = f.clip(0, 255).astype(np.uint8); return S_, M_, e
-SCREEN = []                                                                  # f(c, T, see) for ink that is laid over the paper: see(points in space) -> canvas pixels
+    S_.light(e, step=11. if K_ < .3 else 8., board=(max(1560., x0 - 60), max(-60., y0 - 60), min(3200., x1 + 60), min(2230., y1 + 60))); f = im.astype(np.float32); S_.draw(f, M_, e); im[:] = f.clip(0, 255).astype(np.uint8)
+AWAY = []                                                                    # (from, to): the street is not in the picture
+def see(T, X): e = eye(T); X = ar(X, float).reshape(-1, 3); p = X[:, :2] + (X[:, :2] - e[:2]) * (X[:, 2:] / (e[2] - X[:, 2:])); return B.px(T, p)
+def pen(c, q, k, col=WH, w_=9., p0=0., p1=1., day=None, tint=None):
+    """one of his strokes over the paper, q in canvas pixels"""
+    z = B.size(c.T) * c.K * w_ / 9.; d_ = (1 - lit(c.T)) if day is None else day; c._do(lambda im: K.coat(im, ar(q) * c.K, INK[k], z, 1., p0, p1, d_, col, 1., tint))
 def everything(c, t):
     T = c.T
-    if c.K < .2: return
-    if any(a <= T < b for a, b in AWAY): return
-    c._do(lambda im: paint(im, T, c.K))
-AWAY = []
+    if PULL <= T < CUT[1755]: c.void(ease((T - PULL) / .5) * .92)
+    if c.K < .2 or any(a <= T < b for a, b in AWAY): return
+    if PULL <= T < CUT[1755]: c._do(lambda im: globe(im, T, c.K)); tags(c, T); return
+    for a, b in ((CUT[698], CUT[1371]),):
+        if a <= T < b: [B.put(c, n, green=(T >= {'cf': CF + .62, 'e': EQ + .30}.get(n, 1e9))) for n in ('word', 'under', 'cf', 'plus', 'e')]
+    c._do(lambda im: paint(im, T, c.K)); after(c, T)
+def after(c, T):
+    if T >= TC + .3 and T < CUT[948]:                                        # the rope of the crane
+        S_ = P.Scene(); S_.hook = None; trades(S_, T, 8, 0., lambda x, y, z=0.: ledge(8, x, d + z, y), UX, UY); S_.hook and c.pen(see(T, S_.hook), WH, 5 * B.size(T))
+    ts = S(2256)
+    if ts <= T < ts + .62:                                                   # the spark
+        u = (T - ts) / .42; p = see(T, ledge(4, -46, d * .5, h + g + 30))[0]; z = B.size(T); r = np.random.default_rng(int((T - ts) * F) // 2)
+        for j in range(9): a = 2 * pi * j / 9 + r.uniform(-.2, .2); l = r.uniform(26, 58) * (1 - u) * z; u < 1 and c.pen([p + ar((math.cos(a), math.sin(a))) * 9 * z, p + ar((math.cos(a), math.sin(a))) * (9 * z + l)], (70, 190, 50), 6.5 * z * (1 - .5 * u))
+    flow(c, T)
+def _path():
+    """out of the tap, over the ground, over the edge of the paper, down the real board to the letters he wrote"""
+    x = spot(9)[0] - sw / 2 - 39; yg = YG[1]; a = [(x, yg - 44, d), (x, yg - 3, d)]; b = [(x, yg - 2, d), (x + 2, yg - 2, 150), (x + 40, yg - 2, 226), (x + 110, yg - 2, 246), (x + 190, yg - 2, 250), (x + 214, yg - 2, D)]; return a, K.smooth(K.resample(ar(b), 6.), 5) if False else b
+def flow(c, T):
+    t = T - CF
+    if t < 0 or T >= CUT[1371]: return
+    a, b = _path(); z = B.size(T); n2 = ease((T - S(1276)) / .4); A_ = see(T, a); g = see(T, np.concatenate([np.linspace(b[j], b[j + 1], 8)[:-1] for j in range(len(b) - 1)] + [ar(b[-1:])])); g = K.smooth(K.resample(g, 8.), 6); e = g[-1]; q = B.px(T, [(2990, 1150), (2986, 1230), (2950, 1300), (2850, 1322), (2700, 1330)]); r_ = K.smooth(K.resample(np.r_[[e], [e + (0, 26 * z)], q], 8.), 9); wd = (15 + 7 * n2)
+    p1, p2, p3 = ease(t / .10), out((t - .08) / .34, 2), out((t - .36) / .42, 2); pen(c, A_, 'down', GRN, wd * 1.05, 0, max(.02, p1), 0.); p2 > 0 and pen(c, g, 'under', GRN, wd, 0, p2, 0.); p3 > 0 and pen(c, r_, 'under', (96, 196, 66), wd, 0, p3, 0.)
+    for G_, w0 in ((g, 0.), (r_, .5)):                                         # it runs: light pieces travel along it
+        L_ = np.r_[0, np.cumsum(np.hypot(*np.diff(G_, axis=0).T))]; k = 90 * z; o = (T * 430 * z + w0 * k) % k
+        for s0 in np.arange(o - k, L_[-1], k):
+            if (p2 if G_ is g else p3) > .98 and s0 > 0 and s0 + 30 * z < L_[-1]: u = np.linspace(s0, s0 + 30 * z, 6); c.pen(np.stack([np.interp(u, L_, G_[:, 0]), np.interp(u, L_, G_[:, 1])], 1), (196, 246, 176), 4.5 * z)
 shot(-1., END + 1., dim=0.)(everything)
 
+# ================================================================ "all around the world": the street is one page of a paper globe
+PULL, PEND = S(1396), S(1396) + 1.5; LAND = [int(x, 16) for x in '000000000000 001ffc000000 11de78107ff8 3ff2607fffff 03fb007fffe4 01ff00ffffe0 01fc013fffc0 00fc01cfff00 006003ffff00 003003ff2e00 000203fe2400 0007807c0500 0007e0780020 0003e0380000 0003e03a00f0 0003c03801f0 0003801000b0 000300000000 000200000000 000000000000 000000000000 000301fffffc 0ffe1ffffffc ffffffffffff'.split()]
+land = lambda la, lo: bool(LAND[int(np.clip((90 - la) / 7.5, 0, 23))] >> (47 - int((lo + 180) / 7.5) % 48) & 1)
+RG, PW, PH, CW_, CH_ = 880., 152., 104., 1560., 1062.; HLA, HLO = 41., 8.
+def pages():
+    o = [(HLA, HLO, True, 0.)]
+    for la in np.arange(-56, 80, 7.6):
+        n = max(3, int(2 * pi * RG * math.cos(math.radians(la)) / (PW * 1.07)))
+        for k in range(n):
+            lo = (HLO + 360. * k / n + 180) % 360 - 180
+            if abs(la - HLA) < 6 and abs(lo - HLO) < 8: continue
+            dd = math.degrees(math.acos(np.clip(math.sin(math.radians(la)) * math.sin(math.radians(HLA)) + math.cos(math.radians(la)) * math.cos(math.radians(HLA)) * math.cos(math.radians(lo - HLO)), -1, 1))); o.append((la, lo, land(la, lo), dd))
+    return o
+PAGES = pages(); _j = np.random.default_rng(9).uniform(0, 1, len(PAGES)); _st = {}
+def street_card():
+    """the street as it stands on his board, photographed once at night"""
+    if 'c' not in _st:
+        t = PULL; M_ = ar([[1., 0, -1580], [0, 1., -56], [0, 0, 1.]]); o = []; S_ = world(t); S_.dim = .30; S_.light(eye(t), step=14.)
+        for v in (0., 255.): f = np.full((int(CH_), int(CW_), 3), v, np.float32); S_.draw(f, M_, eye(t)); o.append(f)
+        c = P.Card(CW_, CH_, 1.); m = P.Card.M; al = np.clip(255 - (o[1] - o[0]).mean(2), 0, 255).astype(np.uint8); c.al[:] = 0; h_, w_ = al.shape; c.al[m:m + h_, m:m + w_] = al; c.front[m:m + h_, m:m + w_] = o[0].clip(0, 255).astype(np.uint8); c.em = np.full((c.H, c.W), 255, np.uint8); _st['c'] = c; _st['o'] = card(300, 206, 600, dark=True); line(_st['o'], box(5, 5, 295, 201) + [(5, 5)], 1.5, 1, chalk=True, a=.5)
+    return _st['c'], _st['o']
+def globe(im, T, K_):
+    c, oc = street_card(); u = ease((T - PULL) / (PEND - PULL)); spin = math.radians(6. * max(0, T - PEND) + 3 * u + 34 * ease((T - S(1698)) / 1.2)); q = math.exp(math.log(framing(T)[2] * CW_ / PW) * (1 - u)); tl = math.radians(HLA) * (1 - u) + math.radians(17.) * u; cl_, sl_ = math.cos(tl), math.sin(tl); e = ar((0, 0, 5200.)); S_ = P.Scene()
+    def at_(la, lo): a, b = math.radians(la), math.radians(lo - HLO) - spin; n = ar((math.cos(a) * math.sin(b), -math.sin(a), math.cos(a) * math.cos(b))); ea = ar((math.cos(b), 0, -math.sin(b))); so_ = np.cross(n, ea); r = lambda v: ar((v[0], v[1] * cl_ + v[2] * sl_, -v[1] * sl_ + v[2] * cl_)); return r(n), r(ea), r(so_)
+    n0 = at_(HLA, HLO)[0]; f0 = e[2] / (e[2] - RG * n0[2]); p0 = B.px(T, [(1580 + CW_ / 2, 56 + CH_ / 2)])[0]; C1 = ar((1080., 1090.)); C_ = p0 * (1 - u) + (C1 + n0[:2] * RG * f0) * u - n0[:2] * RG * f0 * q; M_ = np.diag([K_, K_, 1.]) @ ar([[q, 0, C_[0]], [0, q, C_[1]], [0, 0, 1.]])
+    for j, (la, lo, ld, dd) in enumerate(PAGES):
+        n, ea, so_ = at_(la, lo)
+        if n[2] < .07: continue
+        on = 1. if j == 0 else ease((T - PULL - .75 - dd / 62. - .5 * _j[j]) / .22) if ld else 0.; cd = c if ld else oc; sh_ = .35 + .65 * max(0., n @ ar((-.45, -.62, .64))); z = 1.05 if j == 0 else 1.; pw, ph = PW * z, PH * z; X = n * (RG + (4 if j == 0 else 0)); pc = S_.put(cd, X - ea * pw / 2 - so_ * ph / 2, ea * pw / cd.w, so_ * ph / cd.h, order=n[2] + (2 if j == 0 else 0), edge=None, glow=(.10 + 1.15 * on) * (.45 + .55 * min(1, n[2] * 1.6))); pc.lm = np.full((2, 2, 3), (.75 if ld else 1.05) * sh_, np.float32)
+    f = im.astype(np.float32); S_.draw(f, M_, e); im[:] = f.clip(0, 255).astype(np.uint8)
+def tags(c, T):
+    """two numbers, his"""
+    for t0, tx, x, y, r, col, w_ in ((S(1478), '$1M - $10M', 560., 470., -.07, WH, 760.), (S(1612), '10 - 30%', 1600., 640., .06, GRN, 640.)):
+        q = fold(T - t0, .45)
+        if q < .02: continue
+        a = r + .5 * (1 - q) * math.cos((T - t0) * 9) + .012 * math.sin(T * 1.7 + x); piv = ar((x, y - 210.)); R2 = ar([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]); g_ = lambda P_: ar(P_, float) @ R2.T + piv; h_ = 210.; y0 = 150.; s_ = lerp(.55, 1., min(1.05, q)); B_ = [(X * s_, Y * s_) for X, Y in ((-w_ / 2, y0 + 50), (-w_ / 2 + 60, y0), (w_ / 2 - 60, y0), (w_ / 2, y0 + 50), (w_ / 2, y0 + h_), (-w_ / 2, y0 + h_))]; c.fill(g_(B_)); c.outline(g_(B_), WH, 9); c.pen(g_([(0, y0 * s_ + 26), (3, -40), (0, -260)]), WH, 5); i_ = 34; c.words(tx, g_([(X * s_, Y * s_) for X, Y in ((-w_ / 2 + i_, y0 + 40), (w_ / 2 - i_, y0 + 40), (w_ / 2 - i_, y0 + h_ - 18), (-w_ / 2 + i_, y0 + h_ - 18))]), seg(T, t0 + .10, .55), col, fit=True)
+
+
 # ================================================================ shots
-look(0., 2330, 1080, 1.42); look(CUT[16], 2330, 1080, 1.42); look(CUT[315], 2310, 1080, 1.35)
+WIDE_ = 1.46
+look(0., 2415, 1080, 1.6); look(S(2032), 1450, 1080, S0); look(S(2058), 2950, 830, 3.3); look(S(2110), 2446, 1080, S0); look(S(2219), 2790, 560, 2.3)
+look(CUT[16], 1520, 1080, S0); look(S(34), 2342, 1080, WIDE_); look(S(113), 1410, 1080, S0); look(S(234), 2500, 1080, 1.62)
+look(CUT[315], 2342, 1080, WIDE_); look(S(513), 1400, 1080, S0); look(S(563), 2224, 880, 1.9)
+look(S(724), 2780, 1000, 2.1, 1.0); look(CUT[803], 2740, 1000, 2.1); look(S(833), 1450, 1080, S0); look(S(856), 2790, 1000, 2.2)
+look(CUT[948], 2700, 1000, 1.95); look(S(1036), 2342, 1080, WIDE_); look(CUT[1127], 1380, 1080, S0); look(S(1162), 2830, 820, 2.3); look(S(1270), 2620, 1000, S0, .9)
+look(CUT[1371], 1700, 1080, S0); look(PULL, 1900, 1080, 1.04); look(CUT[1755], 2342, 1080, WIDE_)
+MUTE.append((S(411), S(470)))                                                # he has just written the word on the real board
+NIGHT.append((NI, DAY)); NIGHT.append((PULL - .10, CUT[1755])); CAPY.append((-1., END + 1., 2880.)); MUTE.append((S(1478), S(1522))); MUTE.append((S(1612), S(1652)))

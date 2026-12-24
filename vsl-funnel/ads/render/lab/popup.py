@@ -227,7 +227,7 @@ class Kit:
         if clear: c.al[:] = 0
         return c
     def line(s, c, pts, w=.95, seed=0, chalk=False, col=WH, a=1., back=False, tint=None, both=False):
-        q = np.asarray(pts, float); L = np.hypot(*np.diff(q, axis=0).T).sum(); k = [z for z in s.pool if z.L > L * .55] or s.pool[-1:]; k = k[seed % min(3, len(k))]; q = s.K.resample(q, 3.); u = np.linspace(0, 1, len(q)); r = np.random.default_rng(seed + 5)
+        q = np.asarray(pts, float); L = np.hypot(*np.diff(q, axis=0).T).sum(); k = [z for z in s.pool if z.L > L * .55] or s.pool[-1:]; k = k[abs(int(seed)) % min(3, len(k))]; q = s.K.resample(q, 3.); u = np.linspace(0, 1, len(q)); r = np.random.default_rng(abs(int(seed)) + 5)
         if len(q) > 4: q = q + s.K.normals(q) * (r.uniform(.6, 1.5) * np.sin(u * r.uniform(3, 6) + r.uniform(0, 6)) * min(1, L / 60))[:, None]
         for t in ((c.front, c.back) if both else (c.back,) if back else (c.front,)): s.K.coat(t, c.p(q), k, c.q, w, day=0. if chalk or back else 1., col=col, a=a, tint=tint)
         return c
