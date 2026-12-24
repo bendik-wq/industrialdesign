@@ -33,17 +33,20 @@ def solve(c, items, w=12., solid=(), wmin=3.4, wmax=60., tol=.03):
         X = np.empty((ni * len(V), 3)); B._xf(np.ascontiguousarray(V), m.vp, PM, IM, A, b, X); N = np.empty((ni * m.nf, 3)); fc = np.zeros(ni * m.nf); hf = hide[m.PP]
         if hf.any(): fc.reshape(ni, m.nf)[:, hf] = 9.
         dim = np.broadcast_to(np.asarray(it['dim'], float), ni).copy(); pi = np.broadcast_to(np.asarray(it['p'], float), ni); dim[pi <= 0] = 0; B._face(X, m.T, m.TP, len(V), m.nf, ni, N, fc); B._raster(X, m.T, m.TP, len(V), m.nf, ni, base, cx, cy, F, RS, zb, ib, fc, dim > .01); J.append((it, m, V, PM, IM, ni, hide, X, N, fc, dim, pi, base)); base += ni * m.nf
-    cap = np.empty((60000, 8), np.float64); cc = np.empty(60000, np.int32); nc = 0; tab = []; pa = np.zeros((base + 1, 4)); fog = np.array((1e6, 2e6, 1.)); W_, H_ = float(M.W), float(M.H)
+    cap = np.empty((60000, 8), np.float64); cc = np.empty(60000, np.int32); nc = 0; tab = []; top = []; pa = np.zeros((base + 1, 4)); fog = np.array((1e6, 2e6, 1.)); W_, H_ = float(M.W), float(M.H)
     for it, m, V, PM, IM, ni, hide, X, N, fc, dim, pi, ba in J:
-        c0 = len(tab); own = [it['pc'].get(n, it['col'] if it['col'] is not None else (M.WH, M.GRN, M.RED, M.WH)[m.pcol[i]]) for i, n in enumerate(m.names)]; tab += own; pcol = c0 + np.arange(m.np, dtype=np.int32); ppr = np.array([it['pp'].get(n, 1.) for n in m.names], float); S = it['wave']; nch = len(m.cpart); o = m.cord; q = (pi[:, None] * (1 + S) - o[None] * S * (1 if nch > 1 else 0)) if nch else np.zeros((ni, 0)); cp = np.clip(q, 0, 1)
+        n0 = nc; c0 = len(tab); own = [it['pc'].get(n, it['col'] if it['col'] is not None else (M.WH, M.GRN, M.RED, M.WH)[m.pcol[i]]) for i, n in enumerate(m.names)]; tab += own; pcol = c0 + np.arange(m.np, dtype=np.int32); ppr = np.array([it['pp'].get(n, 1.) for n in m.names], float); S = it['wave']; nch = len(m.cpart); o = m.cord; q = (pi[:, None] * (1 + S) - o[None] * S * (1 if nch > 1 else 0)) if nch else np.zeros((ni, 0)); cp = np.clip(q, 0, 1)
         if nch: k = ppr[m.cpart]; cp = np.minimum(cp, np.clip(k * (1 + S) - o * S, 0, 1)[None]) if (k < 1).any() else cp; cp = 1 - (1 - cp) ** 2
         pp = np.minimum(pi[:, None], ppr[None]); iseed = float(it['seed'] or 0) + np.arange(ni) * 7.3; lw = w * it['w']; pk = m.pk * 1.
         if nch: nc = B._chain_strokes(X, len(V), m.nf, ni, ba, m.C, m.Cp, m.Ca, m.cpart, m.clen, m.clod, m.nb, m.ip, m.up, cp, pk[m.cpart], hide, m.pclosed, fc, pcol[m.cpart], dim, iseed, F, cx, cy, lw, c.v, fog, zb, ib, RS, W_, H_, tol, wmin, wmax, True, cap, cc, nc)
         if len(m.ST): CN = m.CN[m.ST] if it['verts'] is None else B._vnormals(np.ascontiguousarray(V), m.T, m.vp, m.CN, m.ST); O = np.empty((ni * len(m.ST), 3, 3)); B._turn(np.ascontiguousarray(CN), m.vp[m.T[m.ST, 0]], PM, IM, A, O); nc = B._outline_strokes(X, O, len(V), m.nf, ni, ba, m.T, m.TP, m.ST, m.SE, m.ne, m.PP, pp, pk * 1.05, hide, pcol, dim, iseed, F, cx, cy, lw, c.v, fog, zb, ib, RS, W_, H_, tol * 1.8, wmin, wmax, cap, cc, nc)
-        L = np.tile(np.r_[np.array(M.CARD if it['paper'] is None or it['paper'] is False else it['paper'], float), 1.], (m.nf, 1)); L[m.pfill[m.PP] <= 0, 3] = 0
+        if it.get('case'): top.append((n0, nc, it['case']))
+        L = np.tile(np.r_[np.array(M.CARD if it['paper'] is None or it['paper'] is False else it['paper'], float), 1.], (m.nf, 1))
+        if it.get('shade') is not None: L[:, :3] += np.round(np.clip(m.fn @ np.asarray(it['shade'], float), 0, 1) * 2)[:, None] / 2 * np.array((34., 30., 27.)); L[m.pfill[m.PP] <= 0, 3] = 0
         if it['paper'] is False: L[:, 3] = 0
+        L[:, 3] *= it.get('pa', 1.)
         Y = np.repeat(L[None], ni, 0); Y[..., 3] *= np.clip(pp[:, m.PP] * 3 - .6, 0, 1) * np.clip(dim[:, None], 0, 1); pa[ba:ba + ni * m.nf] = Y.reshape(-1, 4)
-    return dict(zb=zb, ib=ib, z0=z0, cap=cap[:nc], cc=cc[:nc], tab=np.array(tab, float) if tab else np.zeros((1, 3)), pa=pa)
+    return dict(zb=zb, ib=ib, z0=z0, cap=cap[:nc], cc=cc[:nc], tab=np.array(tab, float) if tab else np.zeros((1, 3)), pa=pa, top=top)
 def ink(c, items, w=12., solid=(), fill=True, lines=True, a=1., **kw):
     """blend_ink things in one shared depth, on flat paper, behind the real things in `solid`. a = how much of it is there (it fades as a whole)"""
     items = [i for i in items if i is not None]
@@ -60,7 +63,12 @@ def ink(c, items, w=12., solid=(), fill=True, lines=True, a=1., **kw):
                 X0, Y0 = max(0, int(x0 * z) - 2), max(0, int(y0 * z) - 2); X1, Y1 = min(wd, int(math.ceil((x0 + m.shape[1]) * z)) + 2), min(h, int(math.ceil((y0 + m.shape[0]) * z)) + 2); m = cv2.warpAffine(m, np.float32([[z, 0, x0 * z - X0 + (z - 1) / 2], [0, z, y0 * z - Y0 + (z - 1) / 2]]), (X1 - X0, Y1 - Y0), flags=cv2.INTER_AREA if z < 1 else cv2.INTER_LINEAR)
             else: X0 = Y0 = 0; X1, Y1 = wd, h
             m = cv2.GaussianBlur(m, (0, 0), .7); _flat(im[Y0:Y1, X0:X1], m, *(float(min(255., v)) for v in col), float(k))
-        lines and B._ink(im, S['cap'], S['cc'], len(S['cap']), S['tab'], np.array(CARD, float), c.K)
+        k = np.ones(len(S['cap']), bool); card = np.array(CARD, float)
+        for i, j, _ in S['top']: k[i:j] = False
+        lines and B._ink(im, S['cap'][k], S['cc'][k], int(k.sum()), S['tab'], card, c.K)
+        for i, j, w_ in S['top']:                                          # a rope: first its dark edge, then the white line
+            q = S['cap'][i:j].copy()
+            if lines and len(q): q[:, [2, 5]] = q[:, [2, 5]] * w_ + 1.; B._ink(im, q, np.zeros(len(q), np.int32), len(q), card[None], card, c.K); B._ink(im, S['cap'][i:j], S['cc'][i:j], j - i, S['tab'], card, c.K)
         if a < 1: cv2.addWeighted(im, a, keep, 1 - a, 0, im)
     c._do(f); log = getattr(type(c), 'LOG', None)
     if log is not None and len(S['cap'][S['cap'][:, 7] >= 0]):              # flow_meter.py is watching: tell it about every stroke
@@ -83,9 +91,13 @@ def body(R, pos=(0, 0, 0), rot=None, scale=1., seed=3, dim=1., p=1., hide=(), sk
     I.append(B.item('cl_white', verts=verts('cl_white', R['white']), hide=hide, paper=skin, col=DARK, **kw))
     I.append(B.item('cl_line', verts=verts('cl_line', R['line']), hide=hide, col=DARK, pc={k: WHITE for k in ('strand', 'belt')}, **kw)); return I
 # ---------------------------------------------------------------- real surfaces: walls, floors, tops (flat) and pipes (round). They catch his shadow, stop his hands and hide him
+def plane(o, n):
+    """a real flat surface through o, n out of it: x level to the right as we look at it, up upward (world.Plane alone comes out upside down); its origin at height 0"""
+    import world; n = unit(n); x = np.cross(-n, (0, 0, 1.)) if abs(n[2]) < .9 else V3(1, 0, 0); p = world.Plane(o, n, x=x); return p if abs(p.up[2]) < .5 else world.Plane(p.o - p.up * (p.o[2] / p.up[2]), n, x=x)
+def meet(a, b, z): """where two walls meet at height z"""; return np.linalg.solve(np.array((a.n, b.n, (0, 0, 1.))), np.array((a.d, b.d, z)))
 class Face:
-    """a real flat surface: pl = world.Plane, poly = its outline in the plane's own (u, v)"""
-    def __init__(s, pl, poly): s.pl, s.poly = pl, np.asarray(poly, float); s.o, s.n, s.x, s.up = pl.o, pl.n, pl.x, pl.up; s.c = np.float32(s.poly * 64)
+    """a real flat surface with an outline: pts = its corners in the world"""
+    def __init__(s, pl, pts): s.pl, s.o, s.n, s.x, s.up = pl, pl.o, pl.n, pl.x, pl.up; s.poly = np.array([s.uv(q)[:2] for q in pts], float); s.c = np.float32(s.poly * 64)
     def at(s, u, v, off=0.): return s.pl.at(u, v, off)
     def uv(s, X): d = np.asarray(X, float) - s.o; return d @ s.x, d @ s.up, d @ s.n
     def inside(s, u, v): return np.array([cv2.pointPolygonTest(s.c, (float(a * 64), float(b * 64)), False) >= 0 for a, b in zip(np.atleast_1d(u), np.atleast_1d(v))])
@@ -93,47 +105,96 @@ class Face:
 class Pipe:
     """a real round pipe from a to b, radius r"""
     def __init__(s, a, b, r): s.a, s.b, s.r = np.asarray(a, float), np.asarray(b, float), float(r); s.d = unit(s.b - s.a)
+    def at(s, z): return s.a + s.d * ((z - s.a[2]) / s.d[2])
     def solid(s, m=18):
         x = unit(np.cross(s.d, (0.3, 1, .2))); y = np.cross(s.d, x); t = np.arange(m) * 2 * math.pi / m; R = s.r * (np.cos(t)[:, None] * x + np.sin(t)[:, None] * y); V = np.concatenate([s.a + R, s.b + R]); return V, np.array([(i, (i + 1) % m, m + i) for i in range(m)] + [((i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)], np.int32)
-def box_solid(P8):
-    """8 corners in the order x, y, z of (0, 1)^3 -> an occluder"""
+def boxed(P8):
+    """8 corners in the order x, y, z of (0, 1)^3 -> something solid that hides ink"""
     F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]; return np.asarray(P8, float), np.array([t for a, b, c, d in F for t in ((a, b, c), (a, c, d))], np.int32)
 # ---------------------------------------------------------------- the shadow that glues him on
 BONES = [('hip_l', 'kne_l', .046, .036), ('kne_l', 'ank_l', .036, .028), ('hip_r', 'kne_r', .046, .036), ('kne_r', 'ank_r', .036, .028), ('sho_l', 'elb_l', .034, .027), ('elb_l', 'wri_l', .026, .020), ('sho_r', 'elb_r', .034, .027), ('elb_r', 'wri_r', .026, .020), ('pel', 'neck', .066, .076), ('neck', 'head', .030, .105)]
-def shape(J, scale=1.):
-    """his body as fat sticks (points, radii) for shadows, world units if J is"""
-    X, R = [], []
-    for a, b, r0, r1 in BONES: n = 7; u = np.linspace(0, 1, n)[:, None]; X.append(J[a] * (1 - u) + J[b] * u); R.append((r0 + (r1 - r0) * u[:, 0]) * scale)
-    for n in 'lr': H = J['H' + n]; X.append(J['wri_' + n] + np.outer((.3, .8), H[:, 2]) * P.HAND * scale); R.append(np.array((.034, .030)) * scale); Fo = J['F' + n]; X.append(J['ank_' + n] + (np.array([(0, .02, -.03), (0, -.03, -.035), (0, -.08, -.04)]) @ Fo.T) * scale); R.append(np.array((.030, .034, .030)) * scale)
-    return np.concatenate(X), np.concatenate(R)
-def cast(X, R, face, L):
-    """shadow of fat points on a face from a lamp at L -> (points on the face, radii, height above it)"""
-    d = (X - face.o) @ face.n; l = float((np.asarray(L, float) - face.o) @ face.n); ok = (d > -R * 1.2) & (d < l * .97); d = np.maximum(d, 0); t = l / np.maximum(l - d, 1e-3); S = L + (X - L) * t[:, None]; u, v, _ = face.uv(S); ok &= face.inside(u, v); return S[ok], (R * t)[ok], d[ok]
+def sticks(J, S=1.):
+    """his body as fat sticks [(points, radii)] in world units, J = joints in body heights"""
+    o = []
+    for a, b, r0, r1 in BONES: u = np.linspace(0, 1, 6)[:, None]; o.append(((J[a] * (1 - u) + J[b] * u) * S, (r0 + (r1 - r0) * u[:, 0]) * S))
+    for n in 'lr': H = J['H' + n]; o.append(((J['wri_' + n] + np.outer((.1, .5, .95), H[:, 2]) * P.HAND) * S, np.array((.020, .036, .030)) * S)); o.append(((J['ank_' + n] + np.array([(0, .035, -.03), (0, -.02, -.035), (0, -.09, -.04)]) @ J['F' + n].T * P.SHOE) * S, np.array((.028, .032, .030)) * S))
+    return o
 Q_ = 4                                                                      # shadows are soft: worked out at a quarter of the frame
-def shadow(c, things, faces, L, a=.55, lamp=.6, solid=(), ao=.5, tint=(1., .97, .94)):
-    """things = [(points, radii)] in world units, faces = the real surfaces they fall on, L = the real lamp (world point), lamp = its size (soft edges), a = how dark. ao = the tight dark line where skin touches brick.
-    Real things in `solid` that stand in front of the wall stay clean"""
-    lev = {}
+def shadow(c, things, faces, lamps, a=.5, size=1.2, solid=(), ao=.5):
+    """things = [(points, radii)] in world units, faces = the real surfaces they fall on, lamps = [(world point, share)] the real lamps, size = how big they are (soft edges), a = how dark. ao = the tight dark line where skin touches brick.
+    Real things in `solid` that stand in front stay clean"""
+    lev = {}; F = M.Z * M.D * c.cf
+    def put(key, S, r, on):
+        q, y = c._p(S); k = F / y
+        for i in range(len(S) - 1):
+            if on[i] and on[i + 1]: lev.setdefault(key, []).append((q[i], q[i + 1], r[i] * k[i] + r[i + 1] * k[i + 1]))
     for X, R in things:
+        X, R = np.asarray(X, float), np.asarray(R, float)
         for f in faces:
-            S, r, d = cast(np.asarray(X, float), np.asarray(R, float), f, np.asarray(L, float))
-            if len(S): q, y = c._p(S); k = M.Z * M.D * c.cf / y; ld = np.linalg.norm(S - L, axis=1); soft = np.clip(lamp * d / np.maximum(ld - d, .5), .02, 3.) * k; [lev.setdefault(int(np.clip(round(math.log2(max(1., s_ / 6.))), 0, 5)), []).append((*p, max(2., rr))) for p, rr, s_ in zip(q, r * k * .92, soft)]
-            u, v, h = f.uv(X); near = (h < R * 1.9) & (h > -R * 2) & f.inside(u, v)
-            if ao and near.any(): Y = f.at(u[near], v[near]); q, y = c._p(Y); k = M.Z * M.D * c.cf / y; g = 1 - np.clip(h[near] / (R[near] * 1.9), 0, 1); lev.setdefault('ao', []).extend((*p, max(2., rr * 1.10 * e)) for p, rr, e in zip(q, R[near] * k, .55 + .45 * g))
+            u, v, h = f.uv(X); on = (h > -R * 2) & f.inside(u, v)
+            if ao and (on & (h < R * 1.8)).any(): put('ao', f.at(u, v), R * np.clip(1.25 - .55 * np.clip(h / R, 0, 2), .1, 1.25), on & (h < R * 1.8))
+            for j, (L, g) in enumerate(lamps):
+                L = np.asarray(L, float); l = float((L - f.o) @ f.n); d = np.clip(h, 0, l * .97); t = l / np.maximum(l - d, 1e-3); S = L + (X - L) * t[:, None]; u, v, _ = f.uv(S); on = (h > -R * 1.5) & (h < l * .95) & f.inside(u, v)
+                if on.any(): s_ = float(np.median(np.clip(size * d[on] / np.maximum(np.linalg.norm(S - L, axis=1)[on] - d[on], .5), .02, 3.))) * F / float(c._p(S.mean(0))[1][0]); put((j, int(np.clip(round(math.log2(max(1., s_ / 6.))), 0, 5))), S, R * t * .92, on)
     if not lev: return
     zs = None
     if solid:
-        A, b, F, cx, cy = view(c); h, w = M.H // 8, M.W // 8; zs = np.zeros((h, w)); ib = np.full((h, w), -1, np.int32)
-        for V, T in solid: X = np.ascontiguousarray(np.asarray(V, float) @ A.T + b); B._raster(X, np.ascontiguousarray(T, np.int32), np.zeros(len(T), np.int32), len(X), 1, 1, 7, cx, cy, F, 1 / 8, zs, ib, np.zeros(1), np.ones(1, np.bool_))
+        A, b, F_, cx, cy = view(c); h, w = M.H // 8, M.W // 8; zs = np.zeros((h, w)); ib = np.full((h, w), -1, np.int32)
+        for V, T in solid: X = np.ascontiguousarray(np.asarray(V, float) @ A.T + b); B._raster(X, np.ascontiguousarray(T, np.int32), np.zeros(len(T), np.int32), len(X), 1, 1, 7, cx, cy, F_, 1 / 8, zs, ib, np.zeros(1), np.ones(1, np.bool_))
         zs = np.float32(ib < 0)
     def f_(im):
         h, w = im.shape[:2]; hh, ww = M.H // Q_, M.W // Q_; m = np.ones((hh, ww), np.float32)
-        for l, P_ in lev.items():
-            q = np.zeros((hh, ww), np.uint8); s = (6. * 2 ** l if l != 'ao' else 9.) / Q_
-            for x, y, r in P_:
-                if -r < x < M.W + r and -r < y < M.H + r: cv2.circle(q, (int(x / Q_ * 16), int(y / Q_ * 16)), max(1, int(r / Q_ * 16)), 255, -1, cv2.LINE_AA, 4)
-            q = cv2.GaussianBlur(q, (0, 0), max(1.2, s * .8)).astype(np.float32) / 255; m *= 1 - q * (a * (1 - .09 * l) if l != 'ao' else ao)
-        if zs is not None: g = cv2.GaussianBlur(cv2.resize(zs, (ww, hh), interpolation=cv2.INTER_LINEAR), (0, 0), 1.); m = 1 - (1 - m) * g
-        m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)[..., None]; y = np.nonzero(m.min((1, 2)) < .995)[0]
-        if len(y): y0, y1 = y[0], y[-1] + 1; r = im[y0:y1]; k = m[y0:y1]; r[:] = (r * (k ** np.float32((1 / tint[2], 1 / tint[1], 1 / tint[0]))) + .5).astype(np.uint8)
+        for k, P_ in lev.items():
+            q = np.zeros((hh, ww), np.uint8); s = 9. if k == 'ao' else 6. * 2 ** k[1]
+            for p0, p1, w_ in P_:
+                if max(abs(p0[0]), abs(p1[0]), abs(p0[1]), abs(p1[1])) < 9000: cv2.line(q, tuple(int(e / Q_ * 16) for e in p0), tuple(int(e / Q_ * 16) for e in p1), 255, max(1, int(w_ / Q_)), cv2.LINE_AA, 4)
+            q = cv2.GaussianBlur(q, (0, 0), max(1.1, s / Q_ * .8)).astype(np.float32) / 255; m *= 1 - q * (ao if k == 'ao' else a * lamps[k[0]][1] * (1 - .08 * k[1]))
+        if zs is not None: m = 1 - (1 - m) * cv2.GaussianBlur(cv2.resize(zs, (ww, hh), interpolation=cv2.INTER_LINEAR), (0, 0), 1.)
+        m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR); y = np.nonzero(m.min(1) < .995)[0]
+        if len(y): y0, y1 = y[0], y[-1] + 1; r = im[y0:y1]; k = m[y0:y1, :, None]; r[:] = (r * np.concatenate([k ** .96, k, k ** 1.03], 2) + .5).astype(np.uint8)
     c._do(f_)
+# ---------------------------------------------------------------- him and what he holds
+LOOK = dict(me=dict(hair='drop'), mate=dict(hair='crew', shirt=WHITE), new=dict(hair='crew', cap=True))
+def body(R, S=1., pos=(0, 0, 0), seed=3, look='me', dim=1., p=1., hide=(), cap=None):
+    """his layers for one ink() call. R = what climber_parts.man() returned (body heights), S = his height in the world. look: me = the black drop, mate = white shirt, short hair, new = a cap. cap = (turn, place) in the world when it is not on his head, False = put away"""
+    q = R['q']; hide = set(hide); lk = LOOK[look]; lid = q['lid'] > .85
+    for n in 'rl': hide |= {f'eye_{n}'} if lid else {f'shut_{n}'}
+    hide |= {'ohh'} if q['mouth'] < .12 else {'mouth'}; hide |= {'teeth'} if q['grit'] < .5 else {'mouth', 'ohh'}
+    if lk['hair'] != 'drop': hide |= {'lock', 'strand'}
+    kw = dict(pos=pos, scale=S, dim=dim, p=p, seed=seed); I = []; V = verts('cl_dark', R['dark']); eyes = {k: DARK for k in ('eye_l', 'eye_r', 'ohh')}; tops = {'shirt', 'sleeve_l', 'sleeve_r'}
+    if lk.get('shirt'): I += [B.item('cl_dark', verts=V, hide=hide | tops, paper=DARK, col=WHITE, pc=eyes, **kw), B.item('cl_dark', verts=V, hide={n for n in B.model('cl_dark').names if n not in tops}, paper=lk['shirt'], col=DARK, **kw)]
+    else: I.append(B.item('cl_dark', verts=V, hide=hide, paper=DARK, col=WHITE, pc=eyes, **kw))
+    I.append(B.item('cl_white', verts=verts('cl_white', R['white']), hide=hide, paper=WHITE, col=DARK, **kw)); I.append(B.item('cl_line', verts=verts('cl_line', R['line']), hide=hide, col=DARK, pc={k: WHITE for k in ('strand', 'belt')}, **kw))
+    if lk.get('cap') and cap is not False: Rc, pc = (R['J']['Rh'], R['J']['head'] * S + np.asarray(pos, float)) if cap is None else cap; I.append(B.item('cl_cap', pos=pc, rot=Rc, scale=S, paper=DARK, col=WHITE, dim=dim, p=p, seed=seed + 5))
+    return I
+ROPE_N = 90
+def rope(pts, w=1.1, case=1.75, seed=60, col=WHITE):
+    """a rope through these world points: one white line with a dark edge, hidden by whatever is in front of it"""
+    X = np.asarray(pts, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = np.linspace(0, L[-1], ROPE_N); i = B.item('cl_rope', verts=np.stack([np.interp(u, L, X[:, k]) for k in range(3)], 1), w=w, col=col, seed=seed); i['case'] = case; return i
+def washer(X, seed=20, paper=DARK, p=1., dim=1.): """the washing machine; X = 3x4: its own width is 1, it stands on z = 0, its door looks along -y"""; i = B.item('cl_wash', paper=paper, seed=seed, p=p, dim=dim); X = np.asarray(X, float); i['M'] = X[None]; i['shade'] = X[:, :3].T @ V3(.25, 0, .95) / np.linalg.norm(X[:, 0]); return i
+def boxsticks(X):
+    """a box-like load as fat sticks for its shadow"""
+    X = np.asarray(X, float); o = []
+    for x in (-.32, 0, .32): P_ = np.array([(x, y, z) for y in (-.2, .2) for z in (.18, .7, 1.24)]) @ X[:, :3].T + X[:, 3]; r = .20 * np.linalg.norm(X[:, 0]); o += [(P_[:3], np.full(3, r)), (P_[3:], np.full(3, r))]
+    return o
+# ---------------------------------------------------------------- reading a bake
+_T = {}
+VEC = ('pel', 'hl', 'hr', 'fl', 'fr', 'el', 'er', 'kl', 'kr', 'gaze', 'hair', 'cl', 'cr', 'lid', 'brow', 'angry', 'mouth', 'smile', 'grit', 'sl', 'sr'); MAT = ('Rp', 'Rc', 'Rh', 'Hl', 'Hr', 'Fl', 'Fr')
+class Take:
+    """one baked act: pose(t) -> what climber_parts.man() wants, get(name, t) -> anything else that was saved with it"""
+    def __init__(s, name): d = np.load(f'{M.LF}/sims/cl_{name}.npz'); s.d = {k: d[k] for k in d.files}; s.S, s.fps = float(d['S']), float(d['fps']); s.n = len(s.d['pel'] if 'pel' in s.d else s.d['M']); s.len = (s.n - 1) / s.fps
+    def get(s, k, t, mat=None):
+        x = s.d[k]; f = min(len(x) - 1.001, max(0., t * s.fps)); a = int(f); u = f - a; q = x[a] * (1 - u) + x[a + 1] * u
+        if k in MAT or mat: U, _, W = np.linalg.svd(q.astype(float)); q = U @ W
+        return q.astype(float) if np.ndim(q) else float(q)
+    def pose(s, t, pre=''): return {k: s.get(pre + k, t, k in MAT) / (s.S if k in ('pel', 'hl', 'hr', 'fl', 'fr') else 1.) for k in VEC + MAT if pre + k in s.d}
+    def man(s, t, cut='drop', **kw): return P.man(cut=cut, **{**s.pose(t), **kw})
+def has(name): return os.path.exists(f'{M.LF}/sims/cl_{name}.npz')
+def take(name):
+    if name not in _T: _T[name] = Take(name)
+    return _T[name]
+def scene(c, men, items=(), faces=(), lamps=(), solid=(), w=13., at=None, a=.5, ao=.5, more=(), size=1.2):
+    """everything of one moment in one depth: men = [(what man() returned, his height, look)] , items = ropes and loads, more = extra shadow sticks"""
+    st = [q for R, S, lk in men for q in sticks(R['J'], S)] + list(more); I = [i for k, (R, S, lk) in enumerate(men) for i in body(R, S, seed=3 + 40 * k, look=lk)] + list(items); at = at if at is not None else men[0][0]['J']['pel'] * men[0][1]
+    if faces: shadow(c, st, faces, lamps, a, size, solid, ao)
+    return ink(c, I, px(c, at, w), solid=list(solid) + [f.solid() for f in faces])

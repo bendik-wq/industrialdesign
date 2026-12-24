@@ -46,7 +46,7 @@ def aside(R):
     k = int(np.argmax(np.diag(R))); e = R[:, k] + np.eye(3)[k]; return e / np.linalg.norm(e) * pi
 def bent(a, b, u): """a turn between two turns"""; return a @ turn(aside(a.T @ b) * u)
 # ---------------------------------------------------------------- his measures
-UA, FA, TH, SH = .158, .152, .228, .220                                      # upper arm, forearm (to the wrist), thigh, shin (to the ankle)
+UA, FA, TH, SH = .186, .182, .228, .220                                      # upper arm, forearm (to the wrist), thigh, shin (to the ankle)
 HIP, SHO, SPINE, ANK = .046, .098, .142, .054                                # half the distance between the hips / the shoulders, half the spine, ankle above the sole
 HEAD = 1.34                                                                 # his head is a little too big, like every good small figure's
 HAND = .086                                                                 # one hand unit; wrist to finger tips is about 1.25 of them
@@ -82,7 +82,7 @@ def hairdrop(n=10, m=30):
     k = np.exp(-((f - .42) / .30) ** 2)[None] * u ** 2; Y = Y - .009 * k; Z = Z + .010 * np.exp(-((f - .45) / .30) ** 2)[None] * np.sin(u * pi) - .008 * np.exp(-(f / .16) ** 2)[None] * np.sin(u * pi) ** 2; return np.stack([X, Y, Z], -1).reshape(-1, 3)
 def lock(swing=0., lift=0.):
     """the tip of the drop: one strand that falls over his forehead and is always a little late"""
-    C = curve([(.006, -.066, .088), (.000 + .003 * swing, -.090, .080 + .003 * lift), (-.012 + .012 * swing, -.1035 - .006 * lift, .062 + .010 * lift), (-.024 + .026 * swing, -.1045 - .018 * lift, .040 + .026 * lift), (-.031 + .042 * swing, -.0990 - .028 * lift, .018 + .046 * lift)], 12); return tube(C, tip(12, .017, .006, 0, .35), 10, up=(1, 0, 0), flat=.6)
+    C = curve([(.006, -.070, .080), (.002 + .002 * swing, -.090, .072 + .002 * lift), (-.010 + .009 * swing, -.0985 - .003 * lift, .056 + .006 * lift), (-.021 + .018 * swing, -.0985 - .009 * lift, .037 + .016 * lift), (-.028 + .028 * swing, -.0940 - .014 * lift, .017 + .028 * lift)], 12); return tube(C, tip(12, .015, .006, 0, .35), 10, up=(1, 0, 0), flat=.6)
 def crew(n=10, m=30):
     """short hair, for the second man"""
     a = np.arange(m) * 2 * pi / m - pi / 2; f = np.abs(((a + pi / 2 + pi) % (2 * pi)) - pi); lo = np.interp(f, (0., .7, 1.0, 1.3, 1.6, 2.2, pi), (.044, .042, .020, -.004, -.010, -.036, -.046)); u = np.linspace(0, 1, n)[:, None]; th = u * np.arccos(np.clip(lo / .090, -1, 1))[None]; q = np.sin(th); return np.stack([np.sin(a + pi / 2)[None] * q * .0725, -np.cos(a + pi / 2)[None] * q * .083 + .006, np.cos(th) * .090 + .002], -1).reshape(-1, 3)
@@ -97,7 +97,7 @@ def spine(q):
     Rp = np.eye(3) if q['Rp'] is None else np.asarray(q['Rp'], float); Rc = Rp if q['Rc'] is None else np.asarray(q['Rc'], float); Rh = Rc if q['Rh'] is None else np.asarray(q['Rh'], float); P = np.asarray(q['pel'], float); A = P + Rp[:, 2] * SPINE; return P, A, A + Rc[:, 2] * SPINE, Rp, Rc, Rh
 def shoulder(q, s, up=0.): P, A, N, Rp, Rc, Rh = spine(q); return N + Rc @ V3(s * (SHO - .012 * up), .004, -.054 + .042 * up)
 def hipj(q, s): P, A, N, Rp, Rc, Rh = spine(q); return P + Rp @ V3(s * HIP, 0, -.018)
-def man(hair='drop', **kw):
+def man(cut='drop', **kw):
     """the points of every part for this pose, in the space the pose is given in (body heights) -> dict(dark=[(name, V)], white=[...], line=[...], J=joints)"""
     q = {**P0, **kw}; P, A, N, Rp, Rc, Rh = spine(q); D, W, L = [], [], []; J = dict(pel=P, neck=N)
     # shirt: one bag of rings from the hips to the neck
@@ -109,7 +109,7 @@ def man(hair='drop', **kw):
     HC = N + Rc @ V3(0, .004, .012) + Rh @ V3(0, -.006, .098 * HEAD); J['head'] = HC; J['Rh'] = Rh; hd = lambda V: np.asarray(V, float) * HEAD @ Rh.T + HC
     W.append(('neck', tube([N - Rc[:, 2] * .03, N + Rc[:, 2] * .012, HC - Rh[:, 2] * .055 * HEAD, HC - Rh[:, 2] * .02], (.030, .029, .028, .028), 14))); W.append(('head', hd(rings(HP, 26, 2.1))))
     for s_, n in ((-1, 'r'), (1, 'l')): W.append(('ear_' + n, hd(egg((.010, .014, .020), 9, 12) + V3(s_ * .068, .008, -.012))))
-    D.append(('hair', hd(hairdrop() if hair == 'drop' else crew()))); D.append(('lock', hd(lock(*np.broadcast_to(q['hair'], 2)))))
+    D.append(('hair', hd(hairdrop() if cut == 'drop' else crew()))); D.append(('lock', hd(lock(*np.broadcast_to(q['hair'], 2)))))
     gx, gy = q['gaze']; a = np.linspace(0, 2 * pi, 14, endpoint=False); lid = q['lid']
     for s_, n in ((-1, 'r'), (1, 'l')):
         ex, ez = s_ * .0285 + .010 * gx, -.004 - .009 * gy; D.append(('eye_' + n, hd(onhead(ex + .0072 * np.cos(a), ez + .0112 * np.sin(a) * max(.05, 1 - lid), .003)))); x = np.linspace(-1, 1, 7); L.append(('shut_' + n, hd(onhead(ex + x * .0125, ez - .003 * (1 - x * x) + .002, .004)))); L.append(('brow_' + n, hd(onhead(s_ * .029 + .006 * gx + x * .0145, .0225 + .010 * q['brow'] + .0022 * (1 - x * x) - .0062 * q['angry'] * (-x * s_) - .004 * gy, .004))))
@@ -160,6 +160,7 @@ if __name__ == '__main__':
         export('cl_wash')
     def props():
         new(); q = [(.030 * math.cos(a), .030 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]; lathe('mug', [(.026, 0), (.029, .002), (.030, .062), (.0265, .062), (.0255, .006), (.002, .006)], 20, (0, 0, 0), crease=50); wire('ear', [[(.029, 0, .050), (.045, 0, .048), (.050, 0, .033), (.043, 0, .017), (.028, 0, .012)]], k=1.1); export('cl_mug')
+        new(); wire('rope', [[(0, 0, .1 * i) for i in range(90)]]); export('cl_rope'); new()
         O = [mesh('crown', CAPS[0][1], grid(8, 26, True, False), crease=180), mesh('peak', CAPS[1][1], grid(4, 11, False), crease=180)]; export('cl_cap', O)
     want = sys.argv[1:]
     if not want or 'man' in want: build('cl_dark', REST['dark']); build('cl_white', REST['white']); build('cl_line', REST['line'])
