@@ -139,13 +139,34 @@ What it buys, and when to use it:
 
 The set no longer needs a locked camera. One reel = one folder `R/NAME/` made by `reels_motion/shoot.py` (recipes in `shoots.json`), `. env.sh NAME`, then design in `r_NAME.py` as before. The brief for each designer is `lab/BRIEF2.md`; the research behind it `lab/FRONTIER.md` and `lab/FRONTIER2.md`.
 
-1. **Cut from the original, whole, once.** Shared Drive files count every partial read against a daily limit: download the file completely, cut the used moments (plus 16 frames each side) into `clean.mp4`, delete the source. `shoot.py cut`, `px` (small copy + cut-out), `words` (his exact words with times).
+1. **Cut from the original once.** Take the used moments (plus 16 frames each side) into `clean.mp4`; nothing else is needed afterwards. `shoot.py cut`, `px` (small copy + cut-out), `words` (his exact words with times).
 2. **Know him in every frame:** `face.py` (478 points, works in any framing), hands. `only_him` keeps the shape that carries his face and hands, passers-by drop out.
 3. **Camera on a stand or gimbal** ("plate"): `platebuild.py track`, `plate`, `grid` rebuild the empty room; write 3 to 6 true planes into `stage.json`. **Camera in his hand** ("live"): `solve.py all` finds the real 3D camera path while ignoring him (half a pixel error on a 960 picture is normal), several scenes per take. Then ink is nailed to the world: `W.on(c)` on any wall or floor, `W.behind(c, mask)` behind a real pipe or roof.
 4. **Light:** daylight, dusk (`dim=.5`, best for handheld), dark set. Above the picture the room goes on and melts into dark; the room closes behind his head by itself.
 5. **Hair is where cut-outs die.** The engine splits every strand from the bright room behind it, lifts window glare off black hair and calms the rim as the set goes dark. The tracked face outline is never touched. Always look at one `hq` frame per place, at full size, against a black drawing.
 6. **Keep his pauses.** Only gaps over a second are trimmed. They are where the picture acts.
 7. **Sources that are already edited** may carry burned-in titles: look at the whole clip before choosing it.
+8. **Phone footage has 30 pictures a second:** give the shoot `fps='30000/1000'` in `shoots.json`; the whole engine follows (`F` from `motion.py`, never typed numbers).
+9. **Read only the seconds you need.** Drive refuses whole downloads of a big file after a few times a day. Byte ranges still work and are faster: a small local bridge that fetches 8 MB blocks lets ffmpeg seek in the original (`shoot.py` uses it when the source file is not on disk).
+
+**Which new tool for which idea** (all in `vsl-funnel/ads/render/lab/`, each with a how-to `.md` and one finished reel)
+| Idea in the sentence | Tool | Worked example |
+|---|---|---|
+| trying again and again, rejection, "one out of n" | `game_ink`: a platform game that plays itself, every failed try piles up until you can walk on it | `r_boss_level.py` |
+| a big institution that wants something from you | `giant_ink`: a drawn giant behind the real roofs, the street goes on above the picture | `r_more.py` |
+| maps, reach, growth, "it was there all along" | `living_wall`: the real lines of a real wall light up and become the drawing | `r_fish.py` |
+| a person who is only a role (boss, uniform) | `cloth_ink`: a piece of clothing that acts, nobody in it | `r_uniform.py` |
+| too much of something (requests, mails, tasks) | `paper_flood`: falling sheets, a wave, a hill you are buried in | `r_feedback.py` |
+| "impossible", two ways to see one thing | `impossible`: one object with two places to stand, no morph | `r_impossible.py` |
+| small cause, big effect, months that drag on | `chain`: dominoes across many sizes, the last one is the real wall | `r_one_email.py` |
+| physical work, madness, partners on one rope | `climber`: a drawn stuntman on the real walls | `r_spider.py` |
+| what is inside a business | `xray`: a real building becomes a cut-open model | `r_fund_asset.py` |
+| any real place | `place`: it traces itself in ink, ink can stand behind real things | |
+| one thing becomes another | `twoview`: one solid drawing, two pictures, exact at both ends | |
+
+**What the ten best shots have in common:** a real thing takes part (a pipe carries the coat hanger, a wall falls, a treadmill refuses to move); the drawn thing thinks before it moves; the joke is his own word taken literally ("cover the debt" is a blanket, "ruminate" is a cow); the numbers are true to scale; and frame 1 already shows it.
+
+**Order that worked for a batch of ten:** cut and check words against the sound (two speech models, listen again where they differ) → treatment on one page (idea, his words in order with one picture each, technique, what to be careful with) → builder makes it rough from end to end, commits, then polishes → lead looks at the whole strip and three full-size frames → render → frame check, loudness, captions against the sound of the finished file → upload. Fixing one caption costs one five-second piece, not a new render.
 
 ## Motion reels, 60 to 80 seconds (`vsl-funnel/ads/render/reels_motion/` and `lab/`)
 
