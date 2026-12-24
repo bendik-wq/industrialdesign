@@ -41,7 +41,7 @@ def ten(T):
     return o
 # ================================================================ the empty seat, and the first one who takes it
 STOOL0, STOOL1, SEATH = (.83, -2.76), (1.055, -2.62), .62                   # where the real stool stands, and where it is pulled to (room metres); height of its seat
-tPull = end('get creative') + .12; tSit = at('directors') + .34; tIn = at('I built') - .62
+tPull = end('get creative', 1) + .12; tSit = at('directors') + .34; tIn = at('I built') - .62
 def roll(T): """0..1: how far the stool has rolled: a tug, a glide, a small settle"""; u = cl((T - tPull - .10) / 1.0); return 1 - (1 - u) ** 2.6
 def sink(T): """metres the seat gives under a weight"""; u = T - tSit; return 0. if u <= 0 else .032 * (1 - math.exp(-u * 9) * math.cos(u * 17))
 def stool_at(T): r = roll(T); return (lerp(STOOL0[0], STOOL1[0], r), lerp(STOOL0[1], STOOL1[1], r))
