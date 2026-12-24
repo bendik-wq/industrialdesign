@@ -8,10 +8,11 @@ import contextlib, math
 import cv2, numpy as np
 import motion as M
 from motion import WH, GRN, RED, CARD, cl, ease, lerp, mix
-BEAMS = lambda T: []; GLASS = lambda T: None; SELF = lambda T: []; CLEAR = lambda T: 1.           # CLEAR: how much of a glass the lit wall is just now (0 = in the light it is only a wall). SELF: [(canvas polygon, 0..1)] rooms that shine by themselves
+BEAMS = lambda T: []; GLASS = lambda T: None; SELF = lambda T: []; OPEN = lambda T: None; CLEAR = lambda T: 1.           # CLEAR: how much of a glass the lit wall is just now (0 = in the light it is only a wall). SELF: [(canvas polygon, 0..1)] rooms that shine by themselves. OPEN: canvas polygon, how far the glass has opened (a circle that grows on the real wall), None = all of it
 PAPER = np.float32((40, 33, 29))                                             # the dark inside the wall, a little lighter than the pen's own paper: there is light in there
 class Beam:
     """a wedge of light on the canvas. a, b = the two ends of the lamp's rim, d = angle of its axis (radians, 0 = right, + = down), half = half opening angle, k = strength 0..1, col = tint of its edge and air, reach = canvas px"""
+    halo = None                                                              # (centre, radius, strength) when it looks at us
     def __init__(s, a, b, d, half=.42, k=1., col=WH, reach=7000.): s.a, s.b, s.d, s.half, s.k, s.col, s.reach = np.asarray(a, float), np.asarray(b, float), d, half, k, col, reach
     def poly(s): u = lambda g: np.array((math.cos(g), math.sin(g))) * s.reach; return np.stack([s.a, s.a + u(s.d - s.half), s.b + u(s.d + s.half), s.b])
 def _fill(poly, w, h, K, soft):
@@ -33,31 +34,56 @@ def lit_map(T, w, h, K):
     """the same through the open shutter: a lamp that swings leaves a soft edge"""
     s = max(1, w // 540); w2, h2 = w // s, h // s; TS = _shut(T) if _moves(T) else [T]; m = sum(light(t, w2, h2, K / s) for t in TS) / len(TS); return cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR) if s > 1 else m
 def glass_mask(T, w, h, K):
-    p = GLASS(T); return np.zeros((h, w), np.float32) if p is None else _fill(p, w, h, K, 2.)
+    p, o = GLASS(T), OPEN(T); m = np.zeros((h, w), np.float32) if p is None else _fill(p, w, h, K, 2.); return m if o is None else m * _fill(o, w, h, K, 10.)
 def day(T, w, h, V=None): return M.office().view(M.SRCF(T), buf=False, size=(w, h), V=M.VIEW(T) if V is None else V)[0]
+def ring(W, T, y, z, r, x=3., n=72):
+    """a true circle on the wall x = const round (y, z), radius r units -> canvas polygon"""
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False); return W.canvas(T, np.c_[np.full(n, x), np.maximum(.7, y + r * np.cos(a)), z + r * np.sin(a)])[0]
+def joints(c, W, y, z, r, band=1.1, a=1., x=3., course=.81, block=1.62, z0=3.45, y0=3.615, ylim=(1.0, 4.41), zlim=(-2., 13.), w=8., col=WH):
+    """the real mortar joints in chalk, only near the rim of that circle: the wall shows what it is made of before it clears"""
+    if a <= .02 or r <= .05: return
+    S = []; k0, k1 = math.floor((zlim[0] - z0) / course), math.ceil((zlim[1] - z0) / course)
+    for k in range(k0, k1 + 1):
+        zz = z0 + k * course; S += [((u, zz), (min(ylim[1], u + .27), zz), k * 31 + j) for j, u in enumerate(np.arange(ylim[0], ylim[1] - .05, .27))]
+        for j, u in enumerate(np.arange(y0 - 4 * block + (k % 2) * block / 2, ylim[1] + .01, block)):
+            if u > ylim[0]: S += [((u, zz + q * course / 3), (u, zz + (q + 1) * course / 3), k * 57 + j * 3 + q) for q in range(3)]
+    for (ya, za), (yb, zb), sd in S:
+        d = math.hypot((ya + yb) / 2 - y, (za + zb) / 2 - z) - r; q = a * max(0., 1 - abs(d + .25 * band) / band) ** .8
+        if q > .06: p, yy = W.canvas(c.T, np.array([(x, ya, za), (x, yb, zb)])); yy.min() > .5 and c.pen(p, mix((70, 66, 62), col, q), w * (.5 + .5 * q) * 14 / float(yy.mean()) * .6, seed=sd, wob=.3)
 def on_room(bg, ctx):
     T, K = ctx['T'], ctx['K']; w, h = ctx['size']
-    if ctx['L'] < .02 or not any(b.k > .004 for b in BEAMS(T)): return bg
+    if ctx['L'] < .02 or not any(b.k > .004 or b.halo for b in BEAMS(T)): return bg
     m = lit_map(T, w, h, K); g = glass_mask(T, w, h, K) * float(CLEAR(T)); D = day(T, w, h, ctx['view']); a = (m * (1 - g))[..., None]; X, Y = _grid(w, h, K); o = bg.astype(np.float32) * (1 - a) + D.astype(np.float32) * a; air = np.zeros((h, w, 3), np.float32)
     for b in BEAMS(T):
-        if b.k > .004: cx, cy = map(float, (b.a + b.b) / 2); d = np.hypot(X - cx, Y - cy); q = _fill(b.poly(), w // 2, h // 2, K / 2, 26.); q = cv2.resize(q, (w, h), interpolation=cv2.INTER_LINEAR); air = np.maximum(air, (q * float(b.k) * np.exp(-d / 1500.) * .26)[..., None] * np.float32(b.col))
+        if b.halo: (cx, cy), r_, k_ = b.halo; air = np.maximum(air, (float(k_) * .34 * np.exp(-(np.maximum(0, np.hypot(X - float(cx), Y - float(cy)) - .8 * float(r_)) / (.45 * float(r_))) ** 1.2))[..., None] * np.float32(mix(WH, b.col, .7)))
+        if b.k > .004: cx, cy = map(float, (b.a + b.b) / 2); d = np.hypot(X - cx, Y - cy); q = _fill(b.poly(), w // 2, h // 2, K / 2, 26.); q = cv2.resize(q, (w, h), interpolation=cv2.INTER_LINEAR); air = np.maximum(air, (q * float(b.k) * np.exp(-d / 1500.) * (.26 - .10 * (float(max(b.col)) - float(min(b.col))) / 200.))[..., None] * np.float32(b.col))
     return (o + air).clip(0, 255).astype(np.uint8)
 @contextlib.contextmanager
-def inside(c, tex=.13, paper=PAPER, soft=16.):
-    """ink that lives behind the wall: seen only where light falls on the glass. tex = how much of the real wall stays visible in the glass"""
+def inside(c, tex=.13, paper=PAPER, soft=16., over=False):
+    """ink that lives behind the wall: seen only where light falls on the glass. tex = how much of the real wall stays visible in the glass. over = a second layer on top of the first one"""
     keep, q = c.q, []; c.q = q; yield; c.q = keep; T = c.T
     def f(im):
         h, w = im.shape[:2]; K = c.K; m = light(T, w, h, K, soft) * float(CLEAR(T))
-        for p, k in SELF(T): m = np.maximum(m, _fill(p, w, h, K, 5.) * float(k)) if k > .004 else m
         m = m * glass_mask(T, w, h, K)
+        for p, k in SELF(T): m = np.maximum(m, _fill(p, w, h, K, 5.) * float(k)) if k > .004 else m
         if m.max() < .01: return
         o = np.empty_like(im)
-        if w <= M.LW: o[:] = 0
+        if over: o[:] = im
+        elif w <= M.LW: o[:] = 0
         else:
             D = day(T, w, h).astype(np.float32); D = D - cv2.GaussianBlur(D, (0, 0), 60 * K) * .55; X, Y = _grid(w, h, K); near = np.zeros((h, w), np.float32)
             for b in BEAMS(T): cx, cy = map(float, (b.a + b.b) / 2); near = np.maximum(near, float(b.k) * np.exp(-np.hypot(X - cx, Y - cy) / 900.))
             o[:] = (np.float32(paper) * (.86 + .9 * near[..., None]) + D * tex).clip(0, 255).astype(np.uint8)
         [g(o, *a) for g, a in q]; im[:] = cv2.blendLinear(o, im, m, 1 - m)
+    c._do(f)
+@contextlib.contextmanager
+def in_light(c, soft=16.):
+    """ink on the outside of the wall that only shows where light falls"""
+    keep, q = c.q, []; c.q = q; yield; c.q = keep; T = c.T
+    def f(im):
+        h, w = im.shape[:2]; m = light(T, w, h, c.K, soft)
+        if m.max() < .01 or not q: return
+        o = im.copy(); [g(o, *a) for g, a in q]; im[:] = cv2.blendLinear(o, im, m, 1 - m)
     c._do(f)
 def install():
     if on_room not in M.HOOKS['room']: M.HOOKS['room'].append(on_room)
@@ -86,10 +112,12 @@ class Track:
             w = 2 * math.pi * f; v += (w * w * (tg - x) - 2 * z * w * v) * dt; x += v * dt; X[j] = x
         s.X = X
     def __call__(s, T): u = min(max(T * s.HZ, 0.), len(s.X) - 1.001); i = int(u); r = s.X[i] * (1 - u + i) + s.X[i + 1] * (u - i); return dict(zip(s.ch, map(float, r)))
-def pendulum(P, L=1., damp=1.1, g=26., hz=Track.HZ, lim=1.1):
-    """P (n, 2) = path of the nail (x, z) at hz steps a second -> the angle of what hangs from it, L units below"""
-    a = np.gradient(np.gradient(P, axis=0), axis=0) * hz * hz; k = 9; a = np.stack([np.convolve(np.pad(a[:, i], k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid') for i in (0, 1)], 1); th = w = 0.; o = np.empty(len(P)); dt = 1. / hz
-    for i in range(len(P)): w += (-(g + a[i, 1]) / L * math.sin(th) - a[i, 0] / L * math.cos(th) - damp * w) * dt; th = min(lim, max(-lim, th + w * dt)); o[i] = th
+def pendulum(P, L=1., damp=1.1, g=26., hz=Track.HZ, lim=1.1, feel=1.):
+    """P (n, 2) = path of the nail (x, z) at hz steps a second -> the angle of what hangs from it, L units below. A jump in the path is a cut: it hangs still again"""
+    v = np.diff(P, axis=0, prepend=P[:1]); jump = np.hypot(*v.T) > .5; v[jump] = 0; a = np.gradient(v, axis=0) * hz * hz * feel; k = max(1, hz // 26); a = np.stack([np.convolve(np.pad(a[:, i], k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid') for i in (0, 1)], 1); th = w = 0.; o = np.empty(len(P)); dt = 1. / hz
+    for i in range(len(P)):
+        if jump[i]: th = w = 0.
+        w += (-(g + a[i, 1]) / L * math.sin(th) - a[i, 0] / L * math.cos(th) - damp * w) * dt; th = min(lim, max(-lim, th + w * dt)); o[i] = th
     return o
 # ---------------------------------------------------------------- the lamp
 def _unit(v): v = np.asarray(v, float); return v / (np.linalg.norm(v) + 1e-12)
@@ -98,7 +126,7 @@ def frame3(o, ez, k=1., side=None):
     ez = _unit(ez); s_ = np.array((0, 1., 0)) if side is None else np.asarray(side, float); ex = np.cross(s_, ez); ex = np.array((1., 0, 0)) if np.linalg.norm(ex) < 1e-3 else _unit(ex); ey = np.cross(ez, ex); return np.c_[np.stack([ex, ey, ez], 1) * (np.asarray(k, float) if np.ndim(k) else k), np.asarray(o, float)]
 class Lamp:
     """a lamp that looks at things. track gives x, y = its neck on the reference picture (canvas px of a camera `ref` = (size, left, top)), a = where it looks on the screen (radians, 0 right, + down), tip = towards us (-) or away (+), k = light 0..1, f = half opening of its light (optional)
-    base = where its foot is clamped in the real place (None: it hangs on a cord from above)"""
+    base = where its foot is clamped in the real place (None: it hangs on a cord from above, 'left': it reaches in from the edge of the frame)"""
     def __init__(s, W, track, depth=5.5, base=None, model='xr_lamp', size=1., arms=(4.6, 4.1), rim=1.12, neck=1.5, half=.42, ref=(.9, 1440., 1896.), sign=None, col=lambda T: WH, seed=0):
         s.W, s.t, s.depth, s.base, s.model, s.size, s.arms, s.rim, s.nk, s.half, s.ref, s.sign, s.col, s.seed = W, track, depth, base, model, size, arms, rim * size, neck * size, half, ref, sign, col, seed; s._sw = None; s._m = {}
     def world(s, x, y, depth=None):
@@ -108,7 +136,8 @@ class Lamp:
         """everything about it at second T: neck, axis, middle of the rim, elbow"""
         if T in s._m: return s._m[T]
         q = s.t(T); n = s.world(q['x'], q['y'], q.get('D')); Q = s.W.cam(0)[0]; ct, st = math.cos(q['tip']), math.sin(q['tip']); e = Q @ n; ax = _unit(np.array((math.cos(q['a']) * ct + e[0] / e[1] * st, st, -math.sin(q['a']) * ct + e[2] / e[1] * st))) @ Q; r = n + ax * s.nk; o = dict(q, neck=n, axis=ax, mid=r, elbow=None)      # (e: the way a point travels on the picture when it comes towards us is taken out, so `a` is the angle one sees)
-        if s.base is not None:
+        if isinstance(s.base, str): o['elbow'] = s.world(-900., q['y'] + 40., q.get('D'))
+        elif s.base is not None:
             b = np.asarray(s.base, float); d = n - b; L = np.linalg.norm(d); a, c = s.arms; m = min(L, (a + c) * .995); u = (a * a - c * c + m * m) / (2 * m); h = math.sqrt(max(0., a * a - u * u)); p = _unit(np.cross(d, (0, 1., 0))); p = p if p[0] < 0 else -p; o['elbow'] = b + _unit(d) * u + p * h
         if len(s._m) > 60: s._m.clear()
         s._m[T] = o; return o
@@ -117,10 +146,12 @@ class Lamp:
         """points of the rim on the canvas"""
         o = s.pose(T); m = s.matrix(o); a = np.linspace(0, 2 * math.pi, n, endpoint=False); R = s.rim / s.size * r; P = np.stack([np.cos(a) * R, np.sin(a) * R, np.full(n, up / s.size)], 1) @ m[:, :3].T + m[:, 3]; return s.W.canvas(T, P)[0]
     def beam(s, T):
-        o = s.pose(T); q, y = s.W.canvas(T, np.stack([o['mid'], o['mid'] + o['axis'] * .6])); d = q[1] - q[0]; g = math.atan2(d[1], d[0]); n = np.array((math.sin(g), -math.cos(g))); r = s.ring(T); u = (r - q[0]) @ n; return Beam(r[u.argmax()], r[u.argmin()], g, o.get('f', s.half), o['k'], s.col(T))
+        o = s.pose(T); q, y = s.W.canvas(T, np.stack([o['mid'], o['mid'] + o['axis'] * .6])); d = q[1] - q[0]; g = math.atan2(d[1], d[0]); n = np.array((math.sin(g), -math.cos(g))); r = s.ring(T); u = (r - q[0]) @ n; B_ = Beam(r[u.argmax()], r[u.argmin()], g, o.get('f', s.half), o['k'], s.col(T)); e = ease((abs(o['tip']) - .80) / .35)
+        if e > 0: B_.halo = (q[0], float(np.ptp(u)) / 2, e * o['k']); B_.k = o['k'] * (1 - e)
+        return B_
     def swing(s, T):
         if s._sw is None:
-            hz = 60; ts = np.arange(len(s.t.X) * hz // Track.HZ) / hz; N = np.array([s.nail(s.pose(t))[[0, 2]] for t in ts]); s._sw = pendulum(N, L=.9, damp=1.7, hz=hz)
+            hz = 60; ts = np.arange(len(s.t.X) * hz // Track.HZ) / hz; N = np.array([s.nail(s.pose(t))[[0, 2]] for t in ts]); s._sw = pendulum(N, L=.9, damp=2.4, hz=hz, lim=.5, feel=.55)
         u = min(max(T * 60, 0), len(s._sw) - 1.001); i = int(u); return s._sw[i] * (1 - u + i) + s._sw[i + 1] * (u - i)
     def nail(s, o): return o['neck'] if o['elbow'] is None else o['elbow'] + (o['neck'] - o['elbow']) * .74
     def draw(s, c, w=14, p=1.):
@@ -128,10 +159,14 @@ class Lamp:
         import blend_ink as B; T = c.T; o = s.pose(T); m = s.matrix(o)[None]; k = o['k']; col = np.array(s.col(T), float); I = []; lit = tuple(np.float32(CARD) * (1 - k) + np.float32(col) * k * 1.22)
         I += [B.item(s.model, at=m, p=p, hide=('bulb',), paper=(26, 21, 18), seed=3 + s.seed), B.item(s.model, at=m, p=p, hide=('shade', 'cap'), paper=lit, seed=5 + s.seed, col=tuple(col) if k > .3 else None)]
         rod = lambda a, b, r, sd: B.item('xr_rod', at=frame3(a, b - a, (r, r, np.linalg.norm(b - a)))[None], p=p, seed=sd + s.seed); J = lambda q, r, sd: B.item('xr_joint', at=np.c_[np.eye(3) * r, q][None], p=p, seed=sd + s.seed)
-        if s.base is not None: b = np.asarray(s.base, float); I += [rod(b, o['elbow'], 1.25, 11), rod(o['elbow'], o['neck'], 1.1, 13), J(o['elbow'], 1.25, 17), J(o['neck'], 1.15, 19), B.item('xr_clamp', at=np.c_[np.eye(3), b - (0, 0, .62)][None], p=p, seed=23)]
+        if isinstance(s.base, str): I += [rod(o['elbow'], o['neck'], 1.1, 13), J(o['neck'], 1.15, 19)]
+        elif s.base is not None: b = np.asarray(s.base, float); I += [rod(b, o['elbow'], 1.25, 11), rod(o['elbow'], o['neck'], 1.1, 13), J(o['elbow'], 1.25, 17), J(o['neck'], 1.15, 19), B.item('xr_clamp', at=np.c_[np.eye(3), b - (0, 0, .62)][None], p=p, seed=23)]
+        us = o['tip'] < -.95; s.sign and us and s.plate(c, T, o, w)              # when it looks at us its name hangs behind it
         S = B.draw(c, I, w=w, key=('lamp', s.seed, round(T * 960)), lamps=[(o['mid'] + o['axis'] * -.35 * s.size, 1.5 * s.size, tuple(col), 1.5 * k)] if k > .02 else (), tol=.05)
-        if s.base is None: u = np.linspace(0, 1, 24)[:, None]; top = s.world(o['x'] * .94 + 60, -900.); c.path(o['neck'] * (1 - u) + top * u + np.c_[np.sin(u[:, 0] * math.pi) * .25, 0 * u[:, 0], 0 * u[:, 0]], WH, w * .8, seed=31 + s.seed)
-        if s.sign: s.plate(c, T, o, w)
+        if s.base is None: 
+            a = c.px(o['neck'])[0]; top = np.array((a[0] * .94 + 60, 560.)); n = 14                 # a cord that comes out of the dark
+            if a[1] > 640: [c.pen([a + (top - a) * (j / n) + (16 * math.sin(math.pi * j / n), 0), a + (top - a) * ((j + 1.15) / n) + (16 * math.sin(math.pi * (j + 1) / n), 0)], mix((22, 20, 19), WH, p * (1 - j / n) ** .8), w * .75, seed=31 + s.seed + j, wob=.2) for j in range(n)]
+        if s.sign and not us: s.plate(c, T, o, w)
         return S
     def plate(s, c, T, o, w):
         """its name on a small board that hangs from the arm: always upright, always a beat behind"""
