@@ -140,16 +140,16 @@ def caption(im, T, K):
     return im
 def sound(a=0, b=None):
     """his voice for reel frames a..b, cut to the sample, 6 ms fades at the joins -> int16 (n, ch), rate"""
-    w = wave.open(LF + '/final.wav'); sr, ch = w.getframerate(), w.getnchannels(); assert w.getsampwidth() == 2; o = []; pos = lambda f: round((f + HEADF) * 1001 / 24000 * sr); t0 = 0
+    w = wave.open(LF + '/final.wav'); sr, ch = w.getframerate(), w.getnchannels(); assert w.getsampwidth() == 2; o = []; pos = lambda f: round((f + HEADF) / F * sr); t0 = 0
     for n0, fa, fb, _ in R['seg']:
-        n = round((n0 + fb - fa) * 1001 / 24000 * sr) - round(n0 * 1001 / 24000 * sr)
+        n = round((n0 + fb - fa) / F * sr) - round(n0 / F * sr)
         if OWN: k = int(.016 * sr); p0 = pos(fa); w.setpos(max(0, p0 - k)); q = np.frombuffer(w.readframes(n + 2 * k), np.int16).reshape(-1, ch).astype(np.float32); q = np.pad(q, ((max(0, k - p0), 0), (0, 0)))[:n + 2 * k]; q = np.pad(q, ((0, n + 2 * k - len(q)), (0, 0))); r = np.sin(np.linspace(0, np.pi / 2, 2 * k))[:, None]; q = q.copy(); q[:2 * k] *= r; q[-2 * k:] *= r[::-1]; o.append((q, k)); continue
         w.setpos(pos(fa)); q = np.frombuffer(w.readframes(n), np.int16).reshape(-1, ch).astype(np.float32); k = int(.006 * sr); r = np.linspace(0, 1, k)[:, None]; q = q.copy(); q[:k] *= r; q[-k:] *= r[::-1]; o.append(q)
     if OWN:
         z = np.zeros((sum(len(q) - 2 * k for q, k in o) + 2 * o[0][1], ch), np.float32); p = 0
         for q, k in o: z[p:p + len(q)] += q; p += len(q) - 2 * k
         o = [z[o[0][1]:-o[0][1]]]
-    o = np.concatenate(o); b = R['n'] if b is None else b; return o[round(a * 1001 / 24000 * sr):round(b * 1001 / 24000 * sr)].clip(-32768, 32767).astype(np.int16), sr
+    o = np.concatenate(o); b = R['n'] if b is None else b; return o[round(a / F * sr):round(b / F * sr)].clip(-32768, 32767).astype(np.int16), sr
 def wav(path, a=0, b=None): q, sr = sound(a, b); w = wave.open(path, 'wb'); w.setnchannels(q.shape[1]); w.setsampwidth(2); w.setframerate(sr); w.writeframes(q.tobytes()); w.close()
 def proxies(a, n):
     """small footage + cut-out for reel frames a..a+n, across cuts"""
@@ -158,7 +158,7 @@ def proxies(a, n):
         n0, fa, fb, _ = R['seg'][R['cl'][a]]; k = min(n, n0 + fb - fa - a)
         for j, (f, im, m) in enumerate(pv.frames(R['fr'][a] / F, k)): yield a + j, im, m
         a += k; n -= k
-ENC = lambda o, w, h, crf, au=None: ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-framerate', '24000/1001', '-i', '-'] + (['-i', au] if au else []) + ['-vf', 'scale=out_range=tv:out_color_matrix=bt709:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf), '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', '24000'] + (['-c:a', 'aac', '-b:a', '192k', '-shortest'] if au else []) + [o]
+ENC = lambda o, w, h, crf, au=None: ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-framerate', M.FPS, '-i', '-'] + (['-i', au] if au else []) + ['-vf', 'scale=out_range=tv:out_color_matrix=bt709:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf), '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', M.FPS.split('/')[0]] + (['-c:a', 'aac', '-b:a', '192k', '-shortest'] if au else []) + [o]
 def sheet(I, out, cols, w=360): I = [cv2.resize(i, (w, w * 16 // 9), interpolation=cv2.INTER_AREA) for i in I]; I += [I[0] * 0] * (-len(I) % cols); cv2.imwrite(out, np.vstack([np.hstack(I[k:k + cols]) for k in range(0, len(I), cols)]), [cv2.IMWRITE_JPEG_QUALITY, 88])
 if __name__ == '__main__':
     sys.modules['vert'] = sys.modules['__main__']; mode, name = sys.argv[1:3]; a = sys.argv[3:]; load(name)

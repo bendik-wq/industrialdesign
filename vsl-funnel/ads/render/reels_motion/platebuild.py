@@ -4,7 +4,7 @@
     python3 platebuild.py grid OUT.jpg  the plate with the 1740-wide coordinates that planes are written in"""
 import json, os, subprocess as sp, sys, warnings
 import cv2, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../longform']; LF, SRC = os.environ['LF'], os.environ['SRC']; F = 24000 / 1001; w, h = 960, 540; cv2.setNumThreads(1); st = json.load(open(LF + '/story.json')); N = st['total']; RUN = [(a + o, b + o) for a, b, o in st["src"]]; mode = sys.argv[1]; REF = int(os.environ.get('REF', max(RUN, key=lambda r: r[1] - r[0])[0] + (lambda r: (r[1] - r[0]) // 2)(max(RUN, key=lambda r: r[1] - r[0]))))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../longform']; LF, SRC = os.environ['LF'], os.environ['SRC']; F = (lambda a, b: int(a) / int(b))(*os.environ.get('FPS', '24000/1001').split('/')); w, h = 960, 540; cv2.setNumThreads(1); st = json.load(open(LF + '/story.json')); N = st['total']; RUN = [(a + o, b + o) for a, b, o in st["src"]]; mode = sys.argv[1]; REF = int(os.environ.get('REF', max(RUN, key=lambda r: r[1] - r[0])[0] + (lambda r: (r[1] - r[0]) // 2)(max(RUN, key=lambda r: r[1] - r[0]))))
 if mode == 'track':
     import pv; W, n = map(int, sys.argv[2].split('/')); sift = cv2.SIFT_create(3500, contrastThreshold=.008); bf = cv2.BFMatcher()
     def feat(im, a): g = cv2.createCLAHE(3., (8, 8)).apply(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)); return sift.detectAndCompute(g, np.uint8(cv2.dilate(np.uint8(a > .05), np.ones((13, 13), np.uint8)) == 0) * 255)

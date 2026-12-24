@@ -7,7 +7,7 @@ LAYERS        everything is drawn behind him, unless inside   with c.front(): ..
 import contextlib, hashlib, json, math, os, sys, zlib
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../depth']
-LF = os.environ.get('LF', '.'); F = 24000 / 1001; VERT = os.environ.get('VERT') == '1'; W, H, Z, D = (*((2160, 3840) if VERT else (3840, 2160)), 200., 14.); LW, LH = W // 8, H // 8
+LF = os.environ.get('LF', '.'); FPS = os.environ.get('FPS', '24000/1001'); F = int(FPS.split('/')[0]) / int(FPS.split('/')[1]); VERT = os.environ.get('VERT') == '1'; W, H, Z, D = (*((2160, 3840) if VERT else (3840, 2160)), 200., 14.); LW, LH = W // 8, H // 8
 # vertical reels (VERT=1, see ../reels_motion/vert.py): the canvas is 2160x3840, he stands at the bottom of a tall set. These hooks tell the engine where the footage comes from and where it sits
 SRCF = lambda T: round(T * F)                 # moment -> frame of the source footage
 CLIP0 = lambda T: 0                           # first source frame of the running clip (nothing may look back across a cut)

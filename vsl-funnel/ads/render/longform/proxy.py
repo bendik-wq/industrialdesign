@@ -1,6 +1,6 @@
 """Small copy of the footage with his cut-out, so scenes preview in a blink.  python3 proxy.py W/N  -> $LF/px/{rgb,a}_W.mp4 (960x540, every frame)   python3 proxy.py head -> $LF/head.npz (his head, every frame)"""
 import os, subprocess as sp, sys, numpy as np
-LF, SRC = os.environ['LF'], os.environ['SRC']; F = 24000 / 1001; TOT = int(os.environ['TOTAL']); K = [round(float(x) * F) for x in open(LF + '/keys.txt').read().split()] + [TOT]; w, h = 960, 540
+LF, SRC = os.environ['LF'], os.environ['SRC']; FPS = os.environ.get('FPS', '24000/1001'); F = int(FPS.split('/')[0]) / int(FPS.split('/')[1]); TOT = int(os.environ['TOTAL']); K = [round(float(x) * F) for x in open(LF + '/keys.txt').read().split()] + [TOT]; w, h = 960, 540
 if sys.argv[1] == 'head':
     out = []
     for i in range(int(sys.argv[2])):
@@ -20,7 +20,7 @@ if sys.argv[1] == 'head':
 import onnxruntime as ort
 i, n = map(int, sys.argv[1].split('/')); C = [K[round((len(K) - 1) * j / n)] for j in range(n + 1)]; a, b = C[i], C[i + 1]; so = ort.SessionOptions(); so.intra_op_num_threads = 1; s = ort.InferenceSession(os.environ['RVM'], so, providers=['CPUExecutionProvider'])
 rd = sp.Popen(['ffmpeg', '-v', 'error', '-ss', f'{max(0, a / F - .004):.4f}', '-threads', '1', '-i', SRC, '-frames:v', str(b - a), '-vf', f'scale={w}:{h}:flags=area,format=rgb24', '-f', 'rawvideo', '-'], stdout=sp.PIPE)
-enc = lambda f, pf, q: sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', pf, '-s', f'{w}x{h}', '-r', '24000/1001', '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', q, '-g', '48', '-pix_fmt', 'yuv420p', '-threads', '1', f], stdin=sp.PIPE); A, B = enc(f'{LF}/px/rgb_{i}.mp4', 'rgb24', '17'), enc(f'{LF}/px/a_{i}.mp4', 'gray', '14'); z = [np.zeros((1, 1, 1, 1), np.float32)] * 4; c = 0
+enc = lambda f, pf, q: sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', pf, '-s', f'{w}x{h}', '-r', FPS, '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', q, '-g', '48', '-pix_fmt', 'yuv420p', '-threads', '1', f], stdin=sp.PIPE); A, B = enc(f'{LF}/px/rgb_{i}.mp4', 'rgb24', '17'), enc(f'{LF}/px/a_{i}.mp4', 'gray', '14'); z = [np.zeros((1, 1, 1, 1), np.float32)] * 4; c = 0
 while len(q := rd.stdout.read(w * h * 3)) == w * h * 3:
     x = np.frombuffer(q, np.uint8).reshape(h, w, 3).astype(np.float32).transpose(2, 0, 1)[None] / 255; al, *z = s.run(['pha', 'r1o', 'r2o', 'r3o', 'r4o'], dict(src=x, r1i=z[0], r2i=z[1], r3i=z[2], r4i=z[3], downsample_ratio=np.array([.5], np.float32))); A.stdin.write(q); B.stdin.write((np.clip((al[0, 0] - .04) / .92, 0, 1) * 255).astype(np.uint8).tobytes()); c += 1
 for p in (A, B): p.stdin.close(); p.wait()

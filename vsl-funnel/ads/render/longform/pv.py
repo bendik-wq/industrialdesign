@@ -24,7 +24,7 @@ if __name__ == '__main__':
         else: T, o, c = list(np.linspace(float(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]))), sys.argv[6], sys.argv[7:]
         sheet([label(M.compose(im, m, f / F, K).copy(), f) for t in T for f, im, m in frames(t, 1)], o, int(c[0]) if c else 4)
     elif mode == 'clip':
-        a, b, o = float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]; e = sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '24000/1001', '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-threads', '2', o], stdin=sp.PIPE)
+        a, b, o = float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]; e = sp.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', M.FPS, '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-threads', '2', o], stdin=sp.PIPE)
         for f, im, m in frames(a, round((b - a) * F)): e.stdin.write(M.compose(im, m, f / F, K).tobytes())
         e.stdin.close(); e.wait()
     elif mode == 'check':

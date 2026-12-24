@@ -7,7 +7,7 @@
 shoots.json: {NAME: {"src": file name in $LFX/src without .mp4, "title": ..., "clips": [[from, to, "his exact words"], ...] in seconds of the ORIGINAL file}}"""
 import json, os, subprocess as sp, sys, wave
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); LFX = os.environ['LFX']; F = 24000 / 1001; HANDLE = 16; SR = 48000
+HERE = os.path.dirname(os.path.abspath(__file__)); LFX = os.environ['LFX']; FPS = os.environ.get('FPS', '24000/1001'); F = int(FPS.split('/')[0]) / int(FPS.split('/')[1]); HANDLE = 16; SR = 48000
 mode, name = sys.argv[1:3]; S = json.load(open(HERE + '/shoots.json'))[name]; LF = f'{LFX}/R/{name}'; os.makedirs(LF + '/px', exist_ok=True); os.makedirs(LF + '/room', exist_ok=True); SRC = f"{LFX}/src/{S['src']}.mp4"; run = lambda *a, **k: sp.run([str(x) for x in a], check=True, **k)
 for d in ('type', 'sims'):                                                  # lettering and bakes are shared by all reels
     if not os.path.exists(f'{LF}/{d}'): os.symlink(f'{LFX}/../lf/{d}', f'{LF}/{d}')
@@ -21,14 +21,14 @@ def ranges():
     return C, R
 if mode == 'cut':
     C, R = ranges(); P = []; n = 0; off = []
-    vf = 'scale=3840:2160:force_original_aspect_ratio=increase:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,crop=3840:2160,fps=24000/1001,format=yuv420p'
+    vf = f'scale=3840:2160:force_original_aspect_ratio=increase:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,crop=3840:2160,fps={FPS},format=yuv420p'
     for i, (a, b) in enumerate(R):
         o = f'{LF}/s{i}.mp4'; P.append(o); off.append(n - a); n += b - a
     J = [(f'{LF}/s{i}.mp4', a, b) for i, (a, b) in enumerate(R)]; Q = []
-    for o, a, b in J: Q.append(['ffmpeg', '-y', '-v', 'error', '-ss', f'{max(0, a / F - .004):.4f}', '-threads', '2', '-i', SRC, '-map', '0:v:0', '-frames:v', str(b - a), '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '15', '-bf', '0', '-g', '24', '-keyint_min', '24', '-sc_threshold', '0', '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', '24000', o])
+    for o, a, b in J: Q.append(['ffmpeg', '-y', '-v', 'error', '-ss', f'{max(0, a / F - .004):.4f}', '-threads', '2', '-i', SRC, '-map', '0:v:0', '-frames:v', str(b - a), '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '15', '-bf', '0', '-g', '24', '-keyint_min', '24', '-sc_threshold', '0', '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', FPS.split('/')[0], o])
     while Q:                                                                # two at a time
         k = [sp.Popen(q) for q in Q[:2]]; Q = Q[2:]; assert all(p.wait() == 0 for p in k)
-    open(LF + '/l.txt', 'w').write(''.join(f"file '{p}'\n" for p in P)); run('ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', LF + '/l.txt', '-c', 'copy', '-video_track_timescale', '24000', LF + '/clean.mp4')
+    open(LF + '/l.txt', 'w').write(''.join(f"file '{p}'\n" for p in P)); run('ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', LF + '/l.txt', '-c', 'copy', '-video_track_timescale', FPS.split('/')[0], LF + '/clean.mp4')
     for p in P: os.remove(p)
     pk = [l.split(',') for l in sp.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', LF + '/clean.mp4'], capture_output=True, text=True).stdout.split()]; assert len(pk) == n, (len(pk), n); open(LF + '/keys.txt', 'w').write('\n'.join(p[0] for p in pk if 'K' in p[1]))
     # voice: the same stretches of the original sound, one clean chain, loudness set on what is used

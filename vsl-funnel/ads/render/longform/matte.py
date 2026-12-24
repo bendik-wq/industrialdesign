@@ -1,7 +1,7 @@
 """Full-size reading and his cut-out for reels with their own folder (film_long.py keeps the first film's scenes and its skin rule, which only holds in that office)."""
 import os, subprocess as sp
 import cv2, numpy as np
-cv2.setNumThreads(1); LF, SRC = os.environ['LF'], os.environ['SRC']; F = 24000 / 1001; W, H = 3840, 2160; FL = 'accurate_rnd+full_chroma_int+full_chroma_inp'
+cv2.setNumThreads(1); LF, SRC = os.environ['LF'], os.environ['SRC']; F = (lambda a, b: int(a) / int(b))(*os.environ.get('FPS', '24000/1001').split('/')); W, H = 3840, 2160; FL = 'accurate_rnd+full_chroma_int+full_chroma_inp'
 class Matte:
     """RobustVideoMatting. RVMQ=r50 uses the larger model (finer hair, slower)"""
     def __init__(s):

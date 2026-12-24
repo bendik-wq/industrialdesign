@@ -9,7 +9,7 @@
 Works per continuous stretch of footage (story.json "src"), because a cut is a jump. Needs px/ from shoot.py px. Distances are only known up to a scale: world.py sets it."""
 import glob, json, os, shutil, subprocess as sp, sys
 import cv2, numpy as np
-LF = os.environ['LF']; S = LF + '/solve'; F = 24000 / 1001; w, h = 960, 540; os.makedirs(S, exist_ok=True); cv2.setNumThreads(1); ME = os.path.abspath(__file__)
+LF = os.environ['LF']; S = LF + '/solve'; F = (lambda a, b: int(a) / int(b))(*os.environ.get('FPS', '24000/1001').split('/')); w, h = 960, 540; os.makedirs(S, exist_ok=True); cv2.setNumThreads(1); ME = os.path.abspath(__file__)
 sys.path[:0] = [os.path.dirname(ME) + '/../longform']; st = json.load(open(LF + '/story.json')); RUN = [(a + o, b + o) for a, b, o in st['src']]; N = st['total']           # stretches of clean.mp4 without a cut
 mode = sys.argv[1]; subs = lambda: json.load(open(S + '/sub.json'))
 def frames(f0, n): import pv; yield from pv.frames(f0 / F, n)
