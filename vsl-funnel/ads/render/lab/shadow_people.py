@@ -47,7 +47,7 @@ def body(name):
 def pose(**k):
     """defaults = standing at ease. at (x, z) on the floor, yaw degrees, h = metres the hips are higher or lower, sit = height of the seat (None stands), lean forward, side, twist, head (yaw, pitch down +, roll) in degrees.
     L, R = (frame, x, y, z) where the left / right WRIST is (its own left); eL, eR = where the elbow points (body frame); dL, dR = (finger direction, palm direction) in the body frame or None; fL, fR = curl of thumb, index, middle, ring, little 0..1; footL, footR = (x, y, z) of the ankle from the spot he stands on; walk = phase in steps (None = feet stay), stride"""
-    p = dict(at=(0., -3.), yaw=0., h=0., sit=None, lean=0., side=0., twist=0., head=(0., 0., 0.), hipx=0., L=('b', .22, -.06, .05), R=('b', -.22, -.06, .05), eL=(.5, -.3, -.8), eR=(-.5, -.3, -.8), dL=None, dR=None, fL=(.25, .3, .35, .4, .45), fR=(.25, .3, .35, .4, .45), footL=(.10, 0., .0), footR=(-.10, 0., .0), toeL=8., toeR=-8., walk=None, stride=.62, a=1., k=1., shrug=0.); p.update(k); return p
+    p = dict(at=(0., -3.), yaw=0., h=0., sit=None, lean=0., side=0., twist=0., head=(0., 0., 0.), hipx=0., L=('b', .22, -.06, .05), R=('b', -.22, -.06, .05), eL=(.5, -.3, -.8), eR=(-.5, -.3, -.8), dL=None, dR=None, fL=(.25, .3, .35, .4, .45), fR=(.25, .3, .35, .4, .45), footL=(.10, 0., .0), footR=(-.10, 0., .0), toeL=8., toeR=-8., walk=None, stride=.62, gait=None, arms=0., a=1., k=1., shrug=0.); p.update(k); p['gait'] = (0. if p['walk'] is None else 1.) if p['gait'] is None else p['gait']; return p
 def _tg(v): return v if isinstance(v, list) else [(1., v[0], tuple(float(x) for x in v[1:]))]
 def blend(a, b, p):
     """between two poses; hand targets in different frames slide from one to the other"""
@@ -75,7 +75,7 @@ def solve(b, p):
     """pose -> one 3x4 matrix per bone (room metres)"""
     H, ix = b.H, b.b; n = len(H); R = [np.eye(3)] * n; P = [None] * n; k = p['k']; yaw = Ry(rad(p['yaw'])); at = np.array((p['at'][0], 0., p['at'][1])); st = p['sit']; bob = 0.; fl, fr = np.array(p['footL'], float), np.array(p['footR'], float); sw = 0.
     if p['walk'] is not None:
-        w = p['walk'] % 2.; s_ = p['stride']; g = p.get('gait', 1.)
+        w = p['walk'] % 2.; s_ = p['stride']; g = p['gait']
         def foot(u):                                                        # u 0..2: first half on the ground going back, second half swinging forward
             u %= 2.
             if u < 1.: return np.array((0, 0., s_ * (.5 - u))), 0.
@@ -90,7 +90,7 @@ def solve(b, p):
     child('neck', 'chest', up @ Ry(hd[0] * .4) @ Rx(hd[1] * .4) @ Rz(-hd[2] * .5)); child('head', 'neck', up @ Ry(hd[0]) @ Rx(hd[1]) @ Rz(-hd[2])); Y = np.array((0, 1., 0))
     fr_ = {'b': (yaw @ Ry(tw * .3), P[ix['hips']]), 'c': (C, P[ix['chest']]), 'h': (R[ix['head']], P[ix['head']]), 'w': (np.eye(3), np.zeros(3)), 'f': (yaw, at)}
     for s, sg in (('L', 1), ('R', -1)):
-        T = sum(w * (fr_[f][0] @ np.array(v) / 1. + fr_[f][1]) for w, f, v in _tg(p[s])); swing = np.array((0, .02 * abs(sw), -sg * sw * .20)) if p['walk'] is not None and p.get('arms', 1.) else 0.; T = T + (yaw @ swing * p.get('arms', 1.) if p['walk'] is not None else 0.)
+        T = sum(w * (fr_[f][0] @ np.array(v) / 1. + fr_[f][1]) for w, f, v in _tg(p[s])); swing = np.array((0, .02 * abs(sw), -sg * sw * .20)) if p['walk'] is not None else np.zeros(3); T = T + yaw @ swing * p['arms']
         ci, ui, fi, hi = (ix[q + s] for q in ('clav', 'uarm', 'farm', 'hand')); base = P[ix['chest']] + C @ (H[ci] - H[ix['chest']]); sh = base + C @ (H[ui] - H[ci]); lift = cl((T[1] - sh[1] + .12) / .5) * .42 + p['shrug'] * .35; Rc = C @ Rz(sg * lift); P[ci], R[ci] = base, Rc; sh = base + Rc @ (H[ui] - H[ci])
         l1, l2 = b.len['uarmL', 'farmL'], b.len['farmL', 'handL']; d = T - sh; L = float(np.linalg.norm(d)); L2 = min(L, (l1 + l2) * .998); L2 = max(L2, abs(l1 - l2) + .02); a = d / (L + 1e-9); pole = yaw @ Ry(tw * .7) @ np.array(p['e' + s], float); pole = pole - a * (pole @ a); pole = nz(pole); c = (l1 * l1 + L2 * L2 - l2 * l2) / (2 * l1 * L2); el = sh + a * l1 * c + pole * l1 * math.sqrt(max(0., 1 - c * c)); T = sh + a * L2
         ra, rf = H[fi] - H[ui], H[hi] - H[fi]; rn = np.cross(ra, rf) if np.linalg.norm(np.cross(nz(ra), nz(rf))) > .02 else np.cross(ra, (0, 0, 1.)); rest_n = np.cross(nz(ra), np.array((0., 0, 1.))) * 1.; pn = np.cross(el - sh, T - el); pn = pn if np.linalg.norm(pn) > 1e-5 else np.cross(a, pole); q0 = frame(ra, rest_n * sg * sg); q1 = frame(el - sh, pn); R[ui] = q1 @ q0.T; P[ui] = sh; q0 = frame(rf, np.cross(nz(rf), np.array((0., 0, 1.)))); q1 = frame(T - el, pn); R[fi] = q1 @ q0.T; P[fi] = el; P[hi] = T
@@ -107,11 +107,16 @@ def solve(b, p):
     m = np.zeros((n, 3, 4), np.float32)
     for i in range(n): m[i, :, :3] = R[i] * k; m[i, :, 3] = at + (P[i] - at - R[i] @ H[i]) * k
     return m, R, P
-def skinned(name, p):
+_ONLY = {}
+def _part(b, name, only):
+    """the triangles of one limb: 'armL', 'armR' (from the shoulder), 'handL', 'head' ..."""
+    if (name, only) not in _ONLY: s = only[-1]; want = [i for n, i in b.b.items() if (only[:3] == 'arm' and n[-1] == s and (n[:4] in ('uarm', 'farm', 'hand') or n[0] == 'f' and n[1].isdigit())) or (only[:4] == 'hand' and n[-1] == s and (n[:4] == 'hand' or n[0] == 'f' and n[1].isdigit())) or n == only]; top = b.i[np.arange(len(b.i)), b.w.argmax(1)]; _ONLY[name, only] = np.ascontiguousarray(b.f[np.isin(top, want)[b.f].all(1)])
+    return _ONLY[name, only]
+def skinned(name, p, only=None):
     """pose -> points in the room (float32 n x 3), triangles"""
     global _L
     if _L is None: _L = _lib()
-    b = body(name); m, R, P = solve(b, p); o = np.empty_like(b.v); _L.skin(len(b.v), _p(b.v), _p(b.i), _p(b.w), _p(m), _p(o)); return o, b.f, (b, R, P, p)
+    b = body(name); m, R, P = solve(b, p); o = np.empty_like(b.v); _L.skin(len(b.v), _p(b.v), _p(b.i), _p(b.w), _p(m), _p(o)); return o, (_part(b, name, only) if only else b.f), (b, R, P, p)
 # ---------------------------------------------------------------- the room, measured in the picture
 class Place:
     """two walls that meet in an upright corner, floor, ceiling. All numbers are read off one picture (the reference frame of platebuild.py), in pixels of the 3840 x 2160 source:
@@ -159,7 +164,7 @@ def shade(things, V, K, matte=None):
     soft = []
     for x in things:
         if x['kind'] == 'person':
-            o, f, st = skinned(x['name'], x['pose']); a = x['pose'].get('a', 1.); q = Z if a >= .999 else np.zeros_like(Z); paint(o, f, q)
+            o, f, st = skinned(x['name'], x['pose'], x.get('only')); a = x['pose'].get('a', 1.); q = Z if a >= .999 else np.zeros_like(Z); paint(o, f, q)
             for pr in x.get('props', ()): vv, ff = pr(st); paint(np.ascontiguousarray(vv, np.float32), np.ascontiguousarray(ff, np.int32), q)
             if a < .999: soft.append((q, a))
         elif x['kind'] == 'mesh': a = x.get('a', 1.); q = Z if a >= .999 else np.zeros_like(Z); paint(x['v'], x['f'], q); a < .999 and soft.append((q, a))
@@ -167,7 +172,7 @@ def shade(things, V, K, matte=None):
     for _, n, d, _ in P.pl: s_ = d - n @ L; iw = np.maximum(iw, (tx * float(n @ u) + ty * float(n @ v) + float(n @ w)) / float(s_)) if abs(s_) > 1e-6 else iw
     def finish(Z, m=None, z=None):
         m = (Z > 0).astype(np.float32) if m is None else m; ib = np.where(Z > 0, 1 / np.maximum(Z, .05), 0) if z is None else m / z
-        s0 = 26 * K / .25; mb = _blur(m, s0 / 2.5); ib = _blur(ib, s0 / 2.5) / np.maximum(mb, 1e-3); sg = np.clip(k * lm['r'] * .5 * (ib - iw), .6 * K / .25, 80 * K / .25); base = .7 * K / .25; l = np.log2(sg / base); o = np.zeros_like(m); top = int(math.ceil(float(l[mb > .004].max()))) if (mb > .004).any() else 0
+        s0 = 26 * K / .25; mb = _blur(m, s0 / 2.5); ib = _blur(ib, s0 / 2.5) / np.maximum(mb, 1e-3); sg = np.clip(k * lm['r'] * .5 * (ib - iw), .6 * K / .25, 80 * K / .25); base = .7 * K / .25; l = np.maximum(np.log2(sg / base), 0); o = np.zeros_like(m); top = int(math.ceil(float(l[mb > .004].max()))) if (mb > .004).any() else 0
         for j in range(0, top + 1): wt = np.clip(1 - np.abs(l - j), 0, 1); o += wt * _blur(m, base * 2 ** j)
         return o
     S = finish(Z)
@@ -242,3 +247,43 @@ def install():
     RAW['on'] = 1; comp = M.compose; M._R['r'] = _Stage()
     def compose(im, m, T, K, raw=None): RAW['im'] = im if raw is None else raw; return comp(im, m, T, K, raw)
     M.compose = compose; M.HOOKS['room'].append(_room)
+# ---------------------------------------------------------------- acting
+def alive(p, t, seed=0, a=1.):
+    """nobody stands still: breath, weight from one leg to the other, a head that looks about a little"""
+    s = lambda f, q: math.sin(t * f + seed * 1.7 + q); h = p['head']; return but(p, lean=p['lean'] + a * .7 * s(1.55, 0), twist=p['twist'] + a * 1.2 * s(.53, 1), side=p['side'] + a * .7 * s(.41, 2), hipx=p['hipx'] + (a * .010 * s(.47, 3) if p['sit'] is None else 0.), head=(h[0] + a * (2.6 * s(.61, 4) + 1.4 * s(1.37, 5)), h[1] + a * 1.3 * s(.83, 6), h[2] + a * 1.0 * s(.71, 7)))
+def stroll(t, t0, path, to, v=1.25, stride=.68, frm=None, arms=1.):
+    """walks along path [(x, z), ...] from second t0 at v m/s and ends in pose `to` (its own at and yaw count at the end). frm = pose he starts from when he was standing"""
+    P = np.array(path, float); d = np.hypot(*np.diff(P, axis=0).T); D_ = float(d.sum()); L = np.r_[0, np.cumsum(d)]; T = D_ / v + .5; u = cl((t - t0) / T); r = .5 / T                    # speeds up for a quarter second, slows down over the same
+    def dist(u): a = r / 2; vm = 1 / (1 - a); return D_ * (vm * u * u / (2 * a) if u < a else vm * (u - a / 2) if u < 1 - a else 1 - vm * (1 - u) ** 2 / (2 * a))
+    s = dist(u); at = (float(np.interp(s, L, P[:, 0])), float(np.interp(s, L, P[:, 1]))); q = np.array([np.interp(min(D_, s + .22), L, P[:, k]) - np.interp(max(0, s - .22), L, P[:, k]) for k in (0, 1)]); yaw = math.degrees(math.atan2(q[0], q[1])); w = dict(to); g = min(cl((t - t0) / .3), cl((t0 + T - t) / .3)); walking = pose(at=at, yaw=yaw, walk=s / stride, stride=stride, lean=3., head=(0., 2., 0.), gait=ease(g), arms=arms * ease(g), L=('b', .23, .02, .06), R=('b', -.23, .02, .06))
+    for k in ('L', 'R', 'dL', 'dR', 'fL', 'fR', 'eL', 'eR'):
+        if k in to.get('carry', ()): walking[k] = to[k]
+    near = lambda a, b: a + (b - a + 180) % 360 - 180
+    e = ease((t - (t0 + T - .55)) / .75); w['yaw'] = near(yaw, to['yaw']); w['at'] = to['at'] if e >= 1 else tuple(lerp(at[k], to['at'][k], e) for k in (0, 1)); o = blend(walking, w, e)
+    if frm is not None: e = ease((t - t0 + .15) / .5); o = blend(but(frm, at=at, yaw=near(yaw, frm['yaw'])), o, e)
+    return o
+# things in their hands: each gives (points, triangles) from the solved body
+_BX = np.array([(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)]); _BF = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)])
+def boxes(*b): """boxes (centre, size, R) as one thing"""; return np.concatenate([(_BX * np.array(s)) @ np.asarray(R).T + np.array(c) for c, s, R in b]), np.concatenate([_BF + 8 * i for i in range(len(b))])
+def rod(P, r, n=8):
+    """a round bar through room points"""
+    P = np.asarray(P, float); V = []
+    for i in range(len(P)): a = nz(P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]); u = nz(np.cross(a, (0, 1, .01) if abs(a[1]) < .9 else (1, 0, 0))); v = np.cross(a, u); V += [P[i] + (r[i] if np.ndim(r) else r) * (math.cos(k) * u + math.sin(k) * v) for k in np.arange(n) * 2 * math.pi / n]
+    return np.array(V), np.array([q for i in range(len(P) - 1) for k in range(n) for q in ((i * n + k, i * n + (k + 1) % n, (i + 1) * n + k), (i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k))] + [(0, k, k + 1) for k in range(1, n - 1)] + [((len(P) - 1) * n, (len(P) - 1) * n + k, (len(P) - 1) * n + k + 1) for k in range(1, n - 1)])
+def ball(c, r, n=14): t = np.linspace(-math.pi / 2, math.pi / 2, 9); return rod([np.array(c, float) + (0, math.sin(q) * r, 0) for q in t], [max(1e-3, math.cos(q) * r) for q in t], n)
+def palm(st, side):
+    """-> where a thing sits in the hand, and its axes (fingers, palm outward, thumb side)"""
+    b, R, P, p = st; i = b.b['hand' + side]; H = b.H; k = nz(R[i] @ (H[b.b['f31' + side]] - H[i])); w = nz(R[i] @ (H[b.b['f21' + side]] - H[b.b['f51' + side]])); n = nz(np.cross(k, w)) * (1 if side == 'L' else -1); return P[i] + k * .085 + n * .02, k, n, w
+def case(side='R', size=(.40, .29, .09), sway=0.):
+    def f(st): c, k, n, w = palm(st, side); p = st[3]; Y = Ry(rad(p['yaw'] + 90)) @ Rz(sway); q = c + (0, -.03, 0); return boxes((q + Y @ np.array((0, -.055 - size[1] / 2, 0)), size, Y), (q + Y @ np.array((-.07, -.03, 0)), (.015, .05, .03), Y), (q + Y @ np.array((.07, -.03, 0)), (.015, .05, .03), Y), (q, (.15, .018, .03), Y))
+    return f
+def card(side='R', size=(.075, .155, .012), out=.0, along=.03, tilt=0.):
+    """a flat thing held in the hand: phone, calculator, sheet of paper. size = across, along the fingers, thickness"""
+    def f(st): c, k, n, w = palm(st, side); a = axang(n, tilt); k, w = a @ k, a @ w; return boxes((c + k * along + n * out, size, np.stack([w, k, n], 1)))
+    return f
+def pen(side='R', l=.15): return lambda st: (lambda c, k, n, w: rod([c + k * .02 + w * .02 - (k * .2 - w * .8 + n * .2) * -.05, c + k * .07 - w * .02 + n * .02 + (k * .55 - w * .65) * (l - .05)], .006))(*palm(st, side))
+def stool(at, h=.56, legs=.0):
+    """a clinic stool: seat, column, five feet on castors"""
+    x, z = at; o = [rod([(x, h - .07, z), (x, h - .06, z), (x, h - .01, z), (x, h, z)], [.15, .175, .175, .16], 20), rod([(x, .08, z), (x, h - .06, z)], .022)]
+    for k in range(5): a = legs + k * 2 * math.pi / 5; e = np.array((x + .26 * math.sin(a), .055, z + .26 * math.cos(a))); o += [rod([(x, .10, z), e], .014, 6), ball(e - (0, .028, 0), .027, 8)]
+    n = np.cumsum([0] + [len(v) for v, _ in o]); return np.concatenate([v for v, _ in o]), np.concatenate([f + k for (_, f), k in zip(o, n)])
