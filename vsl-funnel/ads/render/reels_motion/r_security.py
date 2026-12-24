@@ -270,8 +270,8 @@ def above(bg, ctx):
         u = (np.arange(n, dtype=np.float32) / y0).clip(0, 1)[:, None, None]; f = .46 + .54 * u ** 1.2; up = (near[None] * u ** 4 + wide[None] * (1 - u ** 4)) * f; up += np.random.default_rng(int(T * 24)).normal(0, 1.3, (n, w, 1)).astype(np.float32); a = 1 - np.clip((np.arange(n) - (y0 - 20 * K_)) / (80 * K_), 0, 1)[:, None, None].astype(np.float32); bg = bg.copy(); bg[:n] = (up * a + bg[:n] * (1 - a) + .5).clip(0, 255).astype(np.uint8)
     if y0 > 40 * K_ and M.lit(T) > .1 and V._cut_hair()[V._i(T)]:                # his hair leaves the original picture: the light falls off right above his head, black hair on black
         hd = M.head(T); x = (np.arange(w, dtype=np.float32) / K_ - hd['x']) / 760; y = (np.arange(h, dtype=np.float32) - y0) / K_; y = np.where(y < 0, y / 560, y / 210); g = 1 - .96 * np.exp(-(np.abs(x) ** 2.6)[None] * 1.3 - (np.abs(y) ** 1.7)[:, None]); bg = (bg * g[..., None] + .5).astype(np.uint8)
-    if B_['s5'] <= T < 33.9: bg = pillar_up(bg, T, K_, y0)
-    if (B_['s5'] <= T < 33.9 or B_['w5'] <= T < JC) and M.lit(T) > .1:                                 # the real pipe keeps its daylight: it is part of the cast
+    if B_['s5'] <= T < B_['s5e']: bg = pillar_up(bg, T, K_, y0)
+    if (B_['s5'] <= T < B_['s5e'] or B_['w5'] <= T < JC) and M.lit(T) > .1:                                 # the real pipe keeps its daylight: it is part of the cast
         Y = pipe_y(T, [0, 2160]) * K_; q = np.zeros((h, w), np.uint8); cv2.line(q, (0, int(Y[0] * 16)), (w * 16, int(Y[1] * 16)), 255, max(2, int(62 * M.VIEW(T)[0, 0] / .8 * K_)), cv2.LINE_AA, 4); m = (cv2.GaussianBlur(red(ctx['him']) * q.astype(np.float32) / 255, (0, 0), 3 * K_ + .3) * .9)[..., None]; hr = ctx['him'].astype(np.float32); hr = hr * (1 + np.float32((.12, .14, .85)) * (1 - hr[..., 2:3] / 215.).clip(0, 1)); bg = (bg * (1 - m) + hr.clip(0, 255) * m + .5).astype(np.uint8)
     P = [f_ for f_ in ctx['fx'] if f_[0] == 'rubber']
     if P:
@@ -295,8 +295,9 @@ def R_TOP(T):
     return float(_rt['v'][V._i(T)])
 M.HOOKS['him'].append(crown_of_hair)
 # ---------------------------------------------------------------- the reel
-B_ = beats(); [V.CAPY.append((a, b, 385)) for a, b in ((B_['c2'] - .02, B_['s2'] - .02), (B_['butno'] - .02, B_['s4'] - .02), (33.9, B_['w5'] - .02), (B_['tell'] - .10, B_['sec'] + .04), (B_['job'] + .10, B_['nothing'] - .85))]; V.CAPY.append((0, 1e9, 500))
-cam(-9, .8, .36, d=0); cam(B_['c2'] - .02, 1.78, .5, d=0); cam(B_['s2'] - .02, .8, .44, d=0); cam(B_['butno'] - .02, 1.78, .5, d=0); cam(B_['s4'] - .02, .8, .33, d=0); cam(B_['blow1'], .8, .42, 1.6); cam(B_['s5'], .8, .5, d=0); cam(33.9, 1.78, .5, d=0); cam(B_['w5'] - .02, 1.12, .71, d=0); cam((V._i(B_['lookat'] - .25) - .5) / F, .8, .68, d=0); cam(B_['tell'] - .10, 1.78, .5, d=0); cam(B_['sec'] + .04, .8, .68, d=0); cam(B_['job'] + .10, 1.78, .5, d=0); cam(B_['nothing'] - .85, .8, .62, d=0)
+B_ = beats(); [V.CAPY.append((a, b, 385)) for a, b in ((B_['c2'] - .02, B_['s2'] - .02), (B_['butno'] - .02, B_['w4'] - .02), (B_['s5e'], B_['w5'] - .02), (B_['tell'] - .10, B_['sec'] + .04), (B_['job'] + .10, B_['nothing'] - .85))]; V.CAPY.append((0, 1e9, 500))
+V.CAPY[:0] = [(V.at('money from the banks') - .08, B_['s2'] - .02, 3390), (B_['s4'] - .02, B_['w4'] - .02, 3330)]; V.MUTE.append((B_['s5e'], V.at('How do we avoid giving') - .06))      # his forehead reaches the top there: the words stand on his jacket, never on his face
+cam(-9, .8, .36, d=0); cam(B_['c2'] - .02, 1.78, .5, d=0); cam(B_['s2'] - .02, .8, .44, d=0); cam(B_['butno'] - .02, 1.78, .5, d=0); cam(B_['w4'] - .02, .8, .33, d=0); cam(B_['blow1'], .8, .42, 1.6); cam(B_['s5'], .8, .5, d=0); cam(B_['s5e'], 1.78, .5, d=0); cam(B_['w5'] - .02, 1.12, .71, d=0); cam((V._i(B_['lookat'] - .25) - .5) / F, .8, .68, d=0); cam(B_['tell'] - .10, 1.78, .5, d=0); cam(B_['sec'] + .04, .8, .68, d=0); cam(B_['job'] + .10, 1.78, .5, d=0); cam(B_['nothing'] - .85, .8, .62, d=0)
 DIMS = .5
 def arm_out(c, S, k, t, wr, ang=.1, base=(1.55, -.55), fr=(.45, -.12), fa=-.04, turn=0., grip=.5, big=1., fk=1.):
     """his right arm squeezes out between the cushions and holds out the form. wr, base: from the middle of his face"""
@@ -339,7 +340,7 @@ def average_joe(c, t):
     T = c.T; b = B_
     if not b['s2'] - .02 <= T < b['butno']: return
     k = I.take('if_s2'); u = T - b['s2']; S = Stage(); q = k.at(u); go = b['look'] - .10; m = q['head'].mean(0); tk = b['avg'] - .05; line(c, S([(-5.6, GROUND), (-2.2, GROUND)]), 12, GREY, 380)
-    looks = keys(T, (b['s2'], (-1, -.55)), (go, (-1, -.55)), (go + .5, (-.6, -.7)), (b['house'], (-.6, -.7)), (b['house'] + .2, (-1, -.95)), (b['right'], (-1, -.95)), (b['right'] + .25, (-.75, -.85))); st = dict(visor=0., gaze=looks, smile=.7 + .5 * seg(T, go + .5, .3), brow=(.2, .1), lid=max(math.exp(-((T - x) / .05) ** 2) for x in (14.6, go + .75, b['right'] + .1)))
+    looks = keys(T, (b['s2'], (-1, -.55)), (go, (-1, -.55)), (go + .5, (-.6, -.7)), (b['house'], (-.6, -.7)), (b['house'] + .2, (-1, -.95)), (b['right'], (-1, -.95)), (b['right'] + .25, (-.75, -.85))); st = dict(visor=0., gaze=looks, smile=.7 + .5 * seg(T, go + .5, .3), brow=(.2, .1), lid=max(math.exp(-((T - x) / .05) ** 2) for x in (15.0, go + .75, b['right'] + .1)))
     in_ = T > go + .30; dg = b['house'] - .02; dogin = T > dg + .42
     in_ or T < go and None
     if in_: cottage(c, S, q['house'])
@@ -355,7 +356,7 @@ def average_joe(c, t):
 def face4(T):
     """what he feels while he puts it all on"""
     b = B_; s = dict(gaze=(-.75, -.75), smile=.45, lid=0., brow=(0., 0.), visor=None); K_ = lambda *k: keys(T, *k); v = b['vest']
-    s['gaze'] = K_((b['s4'] + .3, (0., .7)), (b['helm'] + .15, (0., .6)), (b['helm'] + .3, (-.8, -.7)), (v - .35, (-.8, -.7)), (v - .2, (0, -1.)), (v + .25, (0, -1.)), (v + .45, (-.7, -.5)), (b['bandL'] - .05, (-.7, -.4)), (b['bandL'] + .04, (-1, -.2)), (b['bandR'] + .02, (-1, -.2)), (b['bandR'] + .12, (1, -.2)), (b['bandR'] + .55, (1, -.2)), (b['bandR'] + .7, (-.8, -.8)), (b['ring'] - .02, (-.8, -.8)), (b['ring'] + .1, (0, -1.)), (b['ring'] + .5, (0, -1.)), (b['ring'] + .65, (-.8, -.8)), (b['lend'] - .3, (-.8, -.8)), (b['lend'], (1, -.3)), (b['money'] + .1, (1, -.3)), (b['money'] + .5, (.4, -1.)), (b['breath'] - .2, (.2, -1.)), (b['breath'], (0, .4)), (b['blow3'] + .5, (0, .4)), (b['blow3'] + .62, (-.5, -.9)))
+    s['gaze'] = K_((b['w4'], (0., .7)), (b['helm'] + .15, (0., .6)), (b['helm'] + .3, (-.8, -.7)), (v - .35, (-.8, -.7)), (v - .2, (0, -1.)), (v + .25, (0, -1.)), (v + .45, (-.7, -.5)), (b['bandL'] - .05, (-.7, -.4)), (b['bandL'] + .04, (-1, -.2)), (b['bandR'] + .02, (-1, -.2)), (b['bandR'] + .12, (1, -.2)), (b['bandR'] + .55, (1, -.2)), (b['bandR'] + .7, (-.8, -.8)), (b['ring'] - .02, (-.8, -.8)), (b['ring'] + .1, (0, -1.)), (b['ring'] + .5, (0, -1.)), (b['ring'] + .65, (-.8, -.8)), (b['lend'] - .3, (-.8, -.8)), (b['lend'], (1, -.3)), (b['money'] + .1, (1, -.3)), (b['money'] + .5, (.4, -1.)), (b['breath'] - .2, (.2, -1.)), (b['breath'], (0, .4)), (b['blow3'] + .5, (0, .4)), (b['blow3'] + .62, (-.5, -.9)))
     pops = [v, b['bandL'], b['bandR'], b['ring'], b['knee']]; h = max([0.] + [math.exp(-(T - x) / .22) for x in pops if T >= x]); s['brow'] = (1.3 * h + .3 * seg(T, b['money'] + .1, .15) * (1 - seg(T, b['breath'], .2)), .9 * seg(T, b['money'] + .1, .2) * (1 - seg(T, b['breath'], .2)))
     s['smile'] = .5 + .8 * seg(T, v + .5, .3) - 1.5 * seg(T, b['money'] + .1, .2) + 1.3 * seg(T, b['blow3'] + .55, .2); s['open'] = .45 * h; s['wide'] = 1. + .25 * seg(T, v + .5, .3)
     for x in (b['helm'] + .02, v + .42, b['yes'] + .15, b['do'] + .18, b['lend'] - .4, b['breath'] - .32): s['lid'] = max(s['lid'], math.exp(-((T - x) / .05) ** 2))
@@ -363,13 +364,13 @@ def face4(T):
     if p > .3: s['open'] = .16 + .1 * blow; s['wide'] = .25; s['lid'] = max(s['lid'], .62 * blow); s['brow'] = (.9 * p, .5 * blow)
     return s
 def note(c, S, p, a, k=1., seed=560): f = lambda X: S(A(p) + (A(X) * k) @ A([(cs(a), sn(a)), (-sn(a), cs(a))])); q = f([(-.46, -.23), (.46, -.23), (.46, .23), (-.46, .23)]); c.fill(q, (24, 44, 18)); line(c, closed(q), 13, GRN, seed); line(c, closed(f(ell(0, 0, .13, .13, 16))), 10, GRN, seed + 1)
-@shot(B_['s4'] - .5, B_['s5'] + 1.7, dim=.5)
+@shot(B_['w4'] - .5, B_['s5e'], dim=.5)
 @flow.shutter(3)
 def begin(c, t):
     b = B_; T = c.T; 
-    if not b['s4'] - .02 <= T < b['s5'] + 1.7: return
+    if not b['w4'] - .02 <= T < b['s5e']: return
     k = I.take('if_s4'); u = T - b['s4']; q0 = k.at(u); L = seg(T, b['blow1'], .1); hd = q0['head'].mean(0); z = 1 + .85 * ease((T - b['breath'] + .1) / .5) * (1 - ease((T - b['blow1'] - .05) / .80)); S = aim(hd, hd + (A(.35, 1.0) - hd) * min(1, (z - 1) / .85) * .8, z)
-    g = 1 - ease((T - b['blow2']) / .3); g > .01 and line(c, S([(-1.2, GROUND), (4.9, GROUND)]), 13 * g, GREY, 380, ease((T - b['s4'] + .3) / .4))
+    g = 1 - ease((T - b['blow2']) / .3); g > .01 and line(c, S([(-1.2, GROUND), (4.9, GROUND)]), 13 * g, GREY, 380, ease((T - b['w4'] + .3) / .4))
     st = face4(T); st.update({'tight_' + n: seg(T, b[e], .1) for n, e in (('vest', 'vest'), ('band', 'bandR'), ('ring', 'ring'), ('knee', 'knee'))}); hat = .95 * K * (1 - ease((T - (b['helm'] - .30)) / .30)); q = small(c, S, k, u, st)
     if T > b['blow1'] - .02:
         if T < b['s5']: [rubber(c, S, q[n], k.press(n, u), 100 + j * 70) for j, n in enumerate(PARTS)]
