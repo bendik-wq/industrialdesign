@@ -10,7 +10,7 @@ A = lambda *v: np.array(v[0] if len(v) == 1 else v, float); R_ = V.R; LEN = R_['
 CUT = lambda phrase, nth=0, after=0.: max(n0 / F for n0, *_ in R_['seg'] if n0 / F <= at(phrase, nth, after) + .1)
 # ---------------------------------------------------------------- times, all from his words
 tF1, tW = CUT('unlike the average'), CUT('So why would')                    # his face; two waves side by side
-tIn = CUT('Now unfortunately'); tBuild = round((at("you aren't") - .10) * F) / F; tSlide = end('culture') + .55; tTeam = CUT('You got a good')
+tIn = CUT('Now unfortunately'); tBuild = round((at("you aren't") - .10) * F) / F; T_ = lambda f: next((n0 + f - fa) / F for n0, fa, fb, _ in R_['seg'] if fa <= f < fb); tOut = T_(105) - .56; tSlide = tOut + .30; tTeam = CUT('You got a good')
 gGuy, gMan, gBoss, gLand = at('guy') - .14, at('new manager') + .02, at('new boss') - .04, at('in and') + .06
 gGo = at('by default') + .12                                                # its first ordinary swing goes over the neighbour's head on 'default'
 tF2, tGreen, tAsk, tF3 = CUT("they're not like you"), CUT("They don't have"), CUT('So why would they'), CUT('Why should they be')
@@ -29,7 +29,7 @@ ARM = [(gLand + .75, 0), (gGo - .72, -11), (gGo + .28, 50), (gGo + 1.36, -50), (
        (at('upside') + .06, 56), (at('upside') + .30, 50), (at('upside') + .5, 53), (tR2 + .10, -58), (tF4 + .1, -56), (tF4 + 1.2, 30), (tFire - .1, -32), (at('comfortable') + .1, 6), (gStop - .32, 6), (gStop - .02, 40), (gStop + .62, 40), (gStop + 1.28, -3), (gStop + 1.52, 0),
        (at('comfortable', 1) - .1, 0), (at('comfortable', 1) + .42, 14), (gHappy - .25, -26), (gHappy + .1, 30), (gHappy + .46, -32), (gHappy + .82, 26), (gHappy + 1.16, 24), (gHappy + 2.0, -2), (gHappy + 2.4, 0),
        (tLast - .9, 0), (tLast - .5, -9), (tLast + .12, 30), (tLast + .95, -40), (uL + .10, 44), (uL + W1, -42), (uL + W1 + 1.02, 42), (uL + W1 + 1.98, -44), (uL + W1 + 2.42, -41), (uL + W2, 46),
-       (uL + at('dreams') + .16, -48), (uL + at('visions') + .18, 58), (uL + at('desires') + .06, -68), (uL + tF1 + .7, 44)] + [(uL + tW + .05 + 1.1 * i, (-38, 38)[i % 2]) for i in range(6)]
+       (uL + at('dreams') + .16, -48), (uL + at('visions') + .18, 58), (uL + at('desires') + .06, -68), (uL + tF1 + .55, 20)] + [(uL + tW + .05 + 1.1 * i, (-20, 20)[i % 2]) for i in range(6)]
 ARM = [(t, deg(a)) for t, a in ARM]; assert all(a[0] < b[0] for a, b in zip(ARM, ARM[1:])), [(round(a[0], 2), round(b[0], 2)) for a, b in zip(ARM, ARM[1:]) if a[0] >= b[0]]
 HOP, TF = .42, .245
 RISE = [(gGuy - .24, -4.4), (gGuy + .08, -2.2), (gGuy + .26, -2.42), (gMan - .16, -2.42), (gMan + .10, -.95), (gMan + .28, -1.12), (gBoss - .14, -1.25), (gBoss + .16, HOP), (gLand - TF, HOP)]
@@ -38,7 +38,7 @@ LOOKS = [(gGuy + .22, 0), (gGuy + .42, deg(-13)), (gGuy + .52, deg(-13)), (gMan 
 BIG = [(uL + at('dreams') - .10, 1.), (uL + at('dreams') + .22, 1.10), (uL + at('visions') - .10, 1.10), (uL + at('visions') + .22, 1.21), (uL + at('desires') - .16, 1.21), (uL + at('desires') + .16, 1.34), (uL + tF1 + .2, 1.34), (uL + tF1 + .9, 1.)]       # dreams, visions, desires: it needs more room every time
 SHOVE = [(gGuy - .2, 0), (gGuy + .10, .14), (gMan - .12, .14), (gMan + .12, .60), (gBoss - .08, .60), (gBoss + .16, 1.16), (gLand + .2, 1.125)] + [(t, 1.125 + (k - 1) * .96) for t, k in BIG]
 TILT = [(tR1 + .02, 0), (tR1 + .42, .27), (tR1 + .62, .22), (tR1 + .84, .275), (gDown - .22, .245), (gDown - .001, .245), (gDown, 0), (tR2 - .14, 0), (tR2 + .20, -.27), (tR2 + .42, -.22), (tR2 + .66, -.27), (tF4 + .3, 0)]
-slide = lambda u: (lambda w: 16.5 * (1 + w + w * w / 2) * math.exp(-w))(8.6 * max(0, u - tSlide)) if u > tSlide - 2 else 0.                     # the bought team arrives on its board
+slide = lambda u: (lambda w: 10.4 * (1 + w + w * w / 2) * math.exp(-w))(5.2 * max(0, u - tSlide)) if u > tSlide - 2 else 0.                     # the bought team arrives on its board
 THUD = [(gLand, 1.), (gDown, .55)]            # it lands; it comes down from its one corner
 def give(x, u):
     """the board gives where the boss lands, and the bend runs outward"""
@@ -77,9 +77,15 @@ def places():
             h = R_['_h'][fa:fb, 0]; walk = tIn - .1 < n0 / F < tF2 - .1; q_ = sg * (.5 if walk and s == NEAR else 1.); g = np.exp(-np.arange(-40, 41) ** 2 / (2 * q_ ** 2)); g /= g.sum(); sm = lambda q: np.convolve(np.pad(q, 40, 'edge'), g, 'valid'); v[n0:n0 + fb - fa] = sm(np.clip(1080 - (sm(h) if walk or s == NEAR else np.full(len(h), np.median(h))) * s, 2166 - 3840 * s, -6))
         o[s] = v
     return o
-PL = places(); _cam = V.camera
+PL = places(); _cam = V.camera; _view = V.view; OUT, LOW = 1600., 3290.      # how far his picture sinks (canvas px), where the board stands then
+tBack = at('been working') - .62                                            # (tOut: his picture is gone before his hand comes up, source frame 107)
+def gone(T):
+    """0 = he is there, 1 = the frame has left him: up to the board when the talk is about them alone"""
+    T = max(-9., T); return 1. if tW - 1e-6 <= round(T * F) / F < tIn - 1e-6 else ease((T - tOut) / .56) - ease((T - tBack) / .62) if tOut <= T <= tBack + 1 else 0.
 def camera(T): s, _ = _cam(T); i = V._i(T); u = cl(math.log(s / WIDE) / math.log(NEAR / WIDE)); return s, (lerp(PL[WIDE][i], PL[NEAR][i], u) + R_['md'][i] * s) / 2160
 V.camera = camera
+def view(T): v = _view(T); v[1, 2] += OUT * gone(T); return v
+V.view = M.VIEW = view
 def dusk(bg, ctx):
     """room only, never him: when he fills the frame the place sinks into the same dark above his hair, no line where his picture ends"""
     T = ctx['T']; s, _ = camera(T); e = cl((s - WIDE) / (NEAR - WIDE))
@@ -90,7 +96,7 @@ def shade(bg, ctx):
     T = ctx['T']; s, _ = camera(T)
     if s > WIDE + .01 or not any(a <= T < b for a, b in BOARDS): return bg
     h, w = bg.shape[:2]; k = h / 1920; m = NAIL[V._i(T)]; y = (m[1, 0] * np.arange(w, dtype=np.float32) / w * 2160 + m[1, 1] * (V.view(T)[1, 2] + 10) + m[1, 2])[None] / 3840 * h; q = np.clip((np.arange(h, dtype=np.float32)[:, None] - y) / (150 * k), 0, 1); return (bg * (.42 + .58 * q ** .7)[..., None]).astype(np.uint8)
-M.HOOKS['room'] += [dusk, shade]; BOARDS = [(-9, tF1), (tW, tIn), (tSlide + .8, tF2), (tGreen, tF3), (tUp, tF4), (tFire, tF5), (tLast, 999)]
+M.HOOKS['room'] += [dusk, shade]; BOARDS = [(-9, tF1), (tW, tIn), (tBack + .3, tF2), (tGreen, tF3), (tUp, tF4), (tFire, tF5), (tLast, 999)]
 # ---------------------------------------------------------------- the board lies on the top edge of his picture, whatever the camera does
 WO = world.get() if os.path.exists(M.LF + '/world.json') else None
 def nails():
@@ -101,7 +107,7 @@ def nails():
     s = WIDE; J_ = {}
     for n0, fa, fb, _ in R_['seg']:
         sit = not (tIn - .1 < n0 / F < tF2 - .1); fs = np.arange(fa, fb); Q = np.stack([WO.cam(f)[0] for f in fs]); rv = np.stack([cv2.Rodrigues(q @ Q[len(Q) // 2].T)[0][:, 0] for q in Q]); g = np.exp(-np.arange(-60, 61) ** 2 / (2 * 11. ** 2)); g /= g.sum()
-        ref = np.median(rv, 0)[None].repeat(len(rv), 0) if sit else np.stack([np.convolve(np.pad(q, 60, 'edge'), g, 'valid') for q in rv.T], 1); g2 = A((.25, .5, .25)); K = WO.cam(fs[0])[2]; v = V.view(n0 / F); inv = lambda p: ((A(p) - v[:2, 2]) / s / 4 - K[1:3]) / K[0]
+        ref = np.median(rv, 0)[None].repeat(len(rv), 0) if sit else np.stack([np.convolve(np.pad(q, 60, 'edge'), g, 'valid') for q in rv.T], 1); g2 = A((.25, .5, .25)); K = WO.cam(fs[0])[2]; v = _view(n0 / F); inv = lambda p: ((A(p) - v[:2, 2]) / s / 4 - K[1:3]) / K[0]
         P0 = [(1080., 2270.), (2060., 2270.), (1080., 1290.)]; Y = [A((a, 1., -b)) for a, b in map(inv, P0)]
         for i, f in enumerate(fs):
             D_ = cv2.Rodrigues(rv[i])[0] @ cv2.Rodrigues(ref[i])[0].T; D_ = D_ if sit else cv2.Rodrigues(cv2.Rodrigues(D_)[0] * .10)[0]; q = [D_ @ y for y in Y]; q = [((A((y[0], -y[2])) / y[1]) * K[0] + K[1:3]) * 4 * s + v[:2, 2] for y in q]; a, b = q[1] - q[0], q[2] - q[0]; c_, s_ = (a[0] - b[1]) / 1960, (a[1] + b[0]) / 1960; m = A((c_, -s_), (s_, c_)); o[n0 + i, :, :2] = m; o[n0 + i, :, 2] = q[0] - m @ A(P0[0])
@@ -113,7 +119,7 @@ def nails():
     return o
 NAIL = nails()
 def stage(T, k=1., x=0.):
-    v = V.view(T); s = v[1, 1]; z = s / WIDE; y = v[1, 2] - 52 * z; i = min(R_['n'] - 1.001, max(0., T * F)); j = int(i); same = R_['cl'][j] == R_['cl'][j + 1]; return P.Stage((0, 0, (1920 - y) / 200), k * z, x, NAIL[j] + (NAIL[j + 1] - NAIL[j]) * (i - j) * same)
+    v = V.view(T); s = v[1, 1]; z = s / WIDE; e = gone(T); y = lerp(v[1, 2] - OUT * e - 52 * z, LOW, e); i = min(R_['n'] - 1.001, max(0., T * F)); j = int(i); same = R_['cl'][j] == R_['cl'][j + 1]; return P.Stage((0, 0, (1920 - y) / 200), k * z, x, NAIL[j] + (NAIL[j + 1] - NAIL[j]) * (i - j) * same)
 POST = {2: (625, 1768, 1962), 3: (944, 1652, 1948), 4: (1154, 2762, 3092), 5: (1605, 2764, 3096)}        # the real post that carries the board: solved scene -> source frame, its left and right edge at the top of the picture
 def screws(c, T, st):
     """the board is bolted to the real post under it: two angle irons, nailed to the solved place"""
@@ -136,10 +142,10 @@ def crowd(c, st, u, al=1., aw=None, w=11):
         p = 1. if i != ONE else 1 - ease((u - gStop - .75) / .95)
         if i == ONE and p < .7:                                             # it is simply not there any more, its place stays marked
             for sg in (-1, 1): c.pen(st.px(c, [(X[i] + sg * .47, -.31, .20), (X[i] + sg * .47, -.31, .05), (X[i] + sg * .28, -.31, .05)]), P.dim(WH, ease((.7 - p) / .7) * .5 * aw[i]), 10 * st.k, 1, 5)
-        if p * aw[i] * al > .02: P.metronome(c, st, X[i], float(th[i]), L=LW_, hp=HP, body=BODY, a=aw[i] * al * p, z=give(X[i], u), side=st.k > 1.2, w=w)
-def paper(c, st, u, v=1.5, al=1., aw=None, green=1., top=TOP, w=13, gw=22):
-    aw = np.ones(N) if aw is None else aw
-    P.lines(c, st, XT, ZT, u - S0U, v=v, top=top / st.k, w=w, a=aw * al * .95, on=ON); green > 0 and P.lines(c, st, GX[:, None], GZ[:, None], u - S0U, v=v, top=top / st.k, col=GRN, w=gw, a=green, on=GON, relax=.35, zt=KG * (LG + HP), rim=8)
+        if p * aw[i] * al > .02: P.metronome(c, st, X[i], float(th[i]), L=LW_, hp=HP, body=BODY, a=aw[i] * al * p, z=give(X[i], u), w=w)
+def paper(c, st, u, v=1.5, al=1., aw=None, green=1., top=None, w=13, gw=22, since=None):
+    aw = np.ones(N) if aw is None else aw; top = TOP + ((1920 - float(st.o[2]) * 200) - 2276) / 200 if top is None else top; gon = GON if since is None else GON * (uu > since)[:, None]
+    P.lines(c, st, XT, ZT, u - S0U, v=v, top=top / st.k, w=w, a=aw * al * .95, on=ON); green > 0 and P.lines(c, st, GX[:, None], GZ[:, None], u - S0U, v=v, top=top / st.k, col=GRN, w=gw, a=green, on=gon, relax=.35, zt=KG * (LG + HP), rim=8)
 def green(c, st, u, a=1.): u >= gGuy - .2 and P.metronome(c, st, 0, float(get(gth, u)), k=float(get(gk, u)), L=LG, hp=HP, col=GRN, w=11, marks=7, body=BG, tilt=float(get(gti, u)), z=float(get(gz, u)) + give(0., u), a=a)
 def plank(c, st, u, a=-9., b=9.): screws(c, c.T, st); P.board(c, st, a, b, give=(lambda x: give(x, u)) if any(g < u < g + 2.4 for g, _ in THUD) else None)
 def wedge(c, st, u):
@@ -150,31 +156,32 @@ def wedge(c, st, u):
 # ---------------------------------------------------------------- 1  the wild one among the calm ones
 @scene(-1, tF1)
 def wild(c, T): u = U(T); st = stage(T); paper(c, st, u, v=VL); crowd(c, st, u); green(c, st, u); plank(c, st, u)
-# ---------------------------------------------------------------- 2  two wavelengths
+# ---------------------------------------------------------------- 2  two wavelengths, very close: two arms, two curves, they never meet
 @scene(tW, tIn)
 def waves(c, T):
-    u = U(T); st = stage(T, 1., 1.95); f = 1 - .84 * ease((T - at('average human', 1) + .5) / .6); aw = np.full(N, f); aw[5] = 1.; v = 1.1
-    paper(c, st, u, v=v, aw=aw, w=lerp(13, 16, ease((T - at('average human', 1) + .5) / .6))); crowd(c, st, u, aw=aw); green(c, st, u); plank(c, st, u)
-    for tb, Pd, x, col, X_, z0 in ((at('average human', 1) + .1, 1.25, 5.05, WH, XT[:, 5], HP + LW_), (at('same wavelength') + .12, 2.2, 2.62, GRN, GX, KG * (LG + HP))):
-        e = ease((T - tb) / .45)
-        if e > 0:
+    u = U(T); st = stage(T); K2 = 2.; st = P.Stage((0, 0, (1920 - 3890) / 200), K2, 1.2); v = 1.; top = (3890 - 640) / 200; aw = np.zeros(N); aw[3] = 1.
+    paper(c, st, u, v=v, aw=aw, top=top, w=12, gw=18, since=uL + tF1 + .52); crowd(c, st, u, aw=aw, w=9); green(c, st, u); plank(c, st, u)
+    for tb, Pd, x, col, X_, z0 in ((at('average human', 1) + .1, 1.25, 3.74, WH, XT[:, 3], HP + LW_), (at('wavelength') + .02, 2.2, 1.52, GRN, GX, KG * (LG + HP))):
+        e = ease((T - tb) / .5)
+        if e > 0:                                                           # one wave, measured
             i1 = int(J(U(tb))); w_ = X_[i1 - int(Pd * HZ * 1.15):i1 + 1]; pk = [i for i in range(1, len(w_) - 1) if w_[i] >= w_[i - 1] and w_[i] > w_[i + 1]]; k1 = (i1 - len(w_) + 1 + pk[-1]) / HZ + S0U; z1 = z0 + v * (u - k1); z2 = z1 + v * Pd * e
-            q = st.px(c, [(x - .16, 0, z1), (x + .06, 0, z1), (x + .06, 0, z2), (x - .16, 0, z2)]); [c.pen(q[i:i + 2], col, 13, 1, 5 + i) for i in range(3)]
+            h = 1 - ease((z2 / (top / K2) - .86) / .2); q = st.px(c, [(x - .13, 0, z1), (x + .02, 0, z1), (x + .02, 0, z2), (x - .13, 0, z2)]); [c.pen(q[i:i + 2], P.dim(col, h), 17, 1, 5 + i) for i in range(3)]
 # ---------------------------------------------------------------- 3  you do not build it, it arrives
+FULL = 1.22                                                                # the size at which the team fills the whole picture
 YOUNG = [(1.05, .30, 0.), (1.42, .24, 2.), (.88, .34, 4.), (1.2, .2, 1.)]     # beat, swing, phase: three beginners, three beats
 def young(T, i): t = T - tBuild - .70 - .46 * i; b, s_, ph = YOUNG[i]; return s_ * sin(2 * pi * t / b + ph) * ease(t / .5) if t > 0 else 0.
 @scene(tBuild, tTeam)
 def inherit(c, T):
-    z = ease((T - tSlide - .32) / .75); u = U(T); st = stage(T, lerp(1.42, 1., z), lerp(-1.32, 0, z)); x = slide(T) if T > tSlide else 99.; sx = min(0., x - 7.6 - 1.75)
+    z = ease((T - tSlide - .32) / .75); u = U(T); st = stage(T, lerp(1.42, FULL, z), lerp(-1.32, 0, z)); x = slide(T) if T > tSlide else 99.; sx = min(0., x - 5.05 - 1.75)
     if sx > -9:
         s1 = P.Stage(st.o, st.k, st.x - sx); X_ = A([-3.6 + 1.4 * i for i in range(4)]); tt = np.arange(int((T - tBuild) * HZ) + 3) / HZ + tBuild; y_ = A([[young(t, i) for i in range(4)] for t in tt]); xt, zt = P.tip(X_, y_, 1., LW_, HP, BODY[0]); on = A([[t > tBuild + .75 + .46 * i for i in range(4)] for t in tt]) * 1.; on[:, 3] = 0
-        P.lines(c, s1, xt, zt, T - tBuild, v=1.5, top=TOP / st.k, w=13, on=on); P.board(c, s1, -4.35, 1.75)
+        P.lines(c, s1, xt, zt, T - tBuild, v=1.5, top=(TOP + 5. * gone(T)) / st.k, w=13, on=on); P.board(c, s1, -4.35, 1.75)
         for i in range(4): P.metronome(c, s1, X_[i], young(T, i), L=LW_, hp=HP, body=BODY, p=.999 * cl((min(T, tSlide + .42) - tBuild + .25 - .46 * i) / .85), side=False)
-    if x < 16: s2 = P.Stage(st.o, st.k, st.x - x); paper(c, s2, u); crowd(c, s2, u); plank(c, s2, u, -7.6, 7.6)
+    if x < 50: s2 = P.Stage(st.o, st.k, st.x - x); near = np.where(X0 < -4.5, 0., 1.); paper(c, s2, u, aw=near); crowd(c, s2, u, aw=near); plank(c, s2, u, -5.05, 9.)
 # ---------------------------------------------------------------- 4  a good team; a new boss comes in
 @scene(tTeam, tF2)
 def team(c, T):
-    u = U(T); z = ease((T - gGo - .5) / 3.2); st = stage(T, lerp(1, .77, z)); paper(c, st, u, v=lerp(1.5, 1.2, z), w=lerp(13, 15.5, z), gw=lerp(22, 26, z)); up = u < gLand - TF - .1
+    u = U(T); z = ease((T - gGo - .5) / 3.2); st = stage(T, lerp(1, .77, z) * lerp(1, FULL, gone(T))); paper(c, st, u, v=lerp(1.5, 1.2, z), w=lerp(13, 15.5, z), gw=lerp(22, 26, z)); up = u < gLand - TF - .1
     if up:
         with P.above(c, st): green(c, st, u)
     crowd(c, st, u); up or green(c, st, u); plank(c, st, u)
