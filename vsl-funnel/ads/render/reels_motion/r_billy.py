@@ -272,7 +272,7 @@ def capped(c, T):
 
 # ================================================================ 8  you stop, it stops
 P8, F8, P8b, P9, P10 = CUT[1577], S(1625), S(1683), CUT[1832], CUT[1924]; WC = np.load(LF + '/room/writing.npz')['c'].copy(); WC[640 // 2:850 // 2, 2330 // 2:2620 // 2] = 255; WC[650 // 2:830 // 2, 1930 // 2:2130 // 2] = 255; B.foreign(WC, 1570, 1816); B.foreign(np.load(LF + '/room/writing.npz')['d'], 1816, 2132)
-look(P8, 2600, 990, 2.1); look(F8, 1580, 1080, S0); look(P8b, 2600, 575, 3.05); look(P9, 2640, 1081, 2.3); look(S(1881), 1440, 1080, S0); look(P10, 2597, 682, 3.7); look(S(2017), 2480, 1064, 2.2, .3)
+look(P8, 2600, 990, 2.1); look(F8, 1580, 1080, S0); look(P8b, 2600, 632, 3.05); look(P9, 2640, 1081, 2.3); look(S(1881), 1440, 1080, S0); look(P10, 2597, 682, 3.7); look(S(2017), 2480, 1064, 2.2, .3)
 CAPY += [(P8b, P9, 560.), (P10, S(2022), 560.), (CUT[2148], S(2193), 560.)]      # close on the wheel the words stand above it, everywhere else below: two heights, no more
 W8 = dict(x=2590., y=640., r=235., s=.82); BX = (2590., 1330.); WV = (2932., 650.)
 tStop = S(1692); sp8 = Spin((P8 - 1, 195.), (tStop, 185.), (tStop + .9, 40.), (tStop + 1.4, 0.), (tStop + 1.75, -20.), (tStop + 2.2, 0.), (99., 0.))
