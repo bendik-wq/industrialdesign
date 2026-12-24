@@ -156,14 +156,18 @@ def casual(T):
 tYou = at('you should do') - .55; tIf = at('done acquisitions') - .5; YX, YK = 1160, 1090
 PHONE = dict(R=('c', -.05, .0, .32), dR=((.25, .75, .55), (.2, .55, -.75)), fR=(.1, .35, .4, .45, .5), L=('b', .2, -.05, .03))
 def you(T, **k):
-    s = seg_(T, at('no idea') - .15, at('no idea') + .35) * (1 - seg_(T, at('right?') - .1, at('right?') + .35)); q = but(P(at=stand(YX, YK, MID), yaw=52, h=TALL, head=(0, 27, 0), **PHONE), **k); q = blend(q, but(q, L=('h', .10, .12 + .012 * math.sin(T * 16), .02), dL=((-.7, .6, -.2), (-.3, 0, 1)), eL=(1, -.2, .3), head=(-6, 8, 7)), s); return look(q, -40 * seg_(T, at('right?') - .1, at('right?') + .3), -24 * seg_(T, at('right?') - .1, at('right?') + .3), 0)
+    """whoever is watching: phone in hand"""
+    s = seg_(T, at('no idea') - .15, at('no idea') + .35) * (1 - seg_(T, at('right?') - .1, at('right?') + .35)); q = but(P(at=stand(YX, YK, MID), yaw=52, h=TALL, head=(0, 27, 0), **PHONE), **k); q = blend(q, but(q, L=('h', .10, .12 + .012 * math.sin(T * 16), .02), dL=((-.7, .6, -.2), (-.3, 0, 1)), eL=(1, -.2, .3), head=(-6, 8, 7)), s); q = look(q, -40 * seg_(T, at('right?') - .1, at('right?') + .3), -24 * seg_(T, at('right?') - .1, at('right?') + .3), 0)
+    if T > MISS[0][2] - .2:                                                   # he looks at every gap as it opens; after the last one he has no answer left
+        a, b, c = (seg_(T, m[2] + .18, m[2] + .62) for m in MISS); q = but(q, yaw=lerp(lerp(q['yaw'], -34, b), 24, c), head=(lerp(lerp(lerp(q['head'][0], 34, a), -34, b), 20, c), lerp(q['head'][1], -8, a), q['head'][2])); d = bump(T, at('how to run') - .1, CD + .9, .4); q = blend(q, but(q, yaw=0, L=('c', .40, -.05, .20), R=('c', -.40, -.05, .20), dL=((.72, .42, .5), (0, 1, -.2)), dR=((-.72, .42, .5), (0, 1, -.2)), eL=(.5, -.8, -.3), eR=(-.5, -.8, -.3), shrug=1.1, head=(0, 6, 13)), d)
+    return q
 MISS = (('acq', 'leo', at('acquisitions'), 1545, 16, 1060), ('ind', 'ada', at('the industry'), 780, 24, 1080), ('buy', 'max', at('buy the company'), 1950, 0, 1060))
 WHO = [(k, n, P(at=stand(x, sc, MID), yaw=y, h=TALL, **(FOLD if n in ('ada', 'leo') else HIPS))) for k, n, _, x, y, sc in MISS]
 def gaps(c, t):
     """for every if there is somebody missing"""
     T = c.T
     if T >= CE: return
-    D = SP.outlines(WHO, MID, [('you', you(0.))], dash=21., gap=10.5, low=560.)
+    D = SP.outlines(WHO, MID, [('you', you(at('right?')))], dash=21., gap=10.5, low=560.)
     for k, n, t0, *_ in MISS: SP.dashes(c, D[k], cl((T - t0 + .1) / .75), 13.)
 @SP.scene(CC + 1.2, CD, ink=gaps)
 def yours(T): return [SP.lamp(MID, r=.045), per('you', SP.alive(SP.stroll(T, tYou - .5, [(-1.1, .55), spot(YX - 60, -.6), stand(YX, YK, MID)], you(T), v=1.75), T, 9), props=[SP.card('R')])]

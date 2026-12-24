@@ -29,9 +29,11 @@ Nobody is drawn. There are real bodies in the room (skinned, in suits, about 25,
 - Limbs only (`only='arms'`): when people stand in line behind him their heads must not show.
 
 ## Stolen, with thanks
-- Percentage-closer soft shadows, Fernando 2005 (search the blocker, then size the blur): developer.download.nvidia.com/shaderlibrary/docs/shadow_PCSS.pdf
-- Lotte Reiniger's rule that a cut-out acts with profile and hands: en.wikipedia.org/wiki/The_Adventures_of_Prince_Achmed
-- Pilobolus "Shadowland" (bodies in line become one creature): en.wikipedia.org/wiki/Pilobolus_(dance_company)
+(X) = only a search extract was read, (M) = from memory, page not reachable from here.
+- Bodies in line behind each other become one creature: the dance company Pilobolus, whose shadow work began with five or six bodies and a projector trying to be a car (X): tdf.org/on-stage/tdf-stages/pilobolus-turns-shadows-into-dance
+- Distance between lamp and screen is the whole trick, size and softness follow from it (X, said of another shadow group on the same search page).
+- A cut-out can only act with its contour, so the poses come first: Lotte Reiniger's cut-out films, "photographed movement by movement" (X): bfi.org.uk/sight-and-sound/features/scissors-make-films-lotte-reiniger-creating-her-magical-animations. The rule about contour is ours, from looking at our own frames.
+- Search the blocker, then size the blur: percentage-closer soft shadows, Fernando 2005 (M).
 
 ## Checks
 `python3 shadow_people.py check NAME [T0 T1]`: pops and flicker of the shadows, frame by frame (`flow_meter.py` sees only ink and will report a dead hold). Fast limbs show up too: read it for single frames far from any movement.
