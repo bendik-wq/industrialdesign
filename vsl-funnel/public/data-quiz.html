@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<title>Data Value Score · What would AI companies pay for your data? · G&amp;L M&amp;A Advisory</title>
-<meta name="description" content="A 60-second quiz for business owners: get your Data Value Score, the two gaps holding it back, and how to use your data to roll up competitors with no money down.">
+<title>Data Value Score · Would AI companies pay for your data? · G&amp;L M&amp;A Advisory</title>
+<meta name="description" content="A 60-second quiz for business owners: get your Data Value Score, your two biggest gaps, and how to use your data to roll up competitors with no money down.">
 <link rel="canonical" href="https://apply.grosfjeld-li.com/data-quiz">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
@@ -19,8 +19,16 @@ h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;letter-sp
 p{margin:0;color:var(--ink-2)} em{font-style:italic}
 .bar{border-bottom:1px solid var(--line)}
 .bar .in{max-width:1080px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;justify-content:space-between}
-.logo{font:500 20px Newsreader,serif;color:var(--ink);text-decoration:none}
-.count{font-size:13px;color:var(--ink-3)}
+.logo{font:500 20px Newsreader,serif;color:var(--ink);text-decoration:none;white-space:nowrap}
+.count{font-size:13px;color:var(--ink-3);white-space:nowrap}
+.hd{display:flex;align-items:center;gap:14px}
+.blur{display:inline-block;font-style:normal;filter:blur(5px);-webkit-user-select:none;user-select:none}
+/* the score, locked in the header from the first answer on */
+.pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.pill[hidden],.pill i[hidden]{display:none}
+.pill svg{width:12px;height:12px;fill:var(--ink-3)} .pill b{min-width:1.1em;text-align:center;font:500 19px/1 Newsreader,serif;color:var(--ink)}
+.pill i{font-style:normal;font-weight:600;color:#8a5200;padding-left:7px;border-left:1px solid var(--line)}
+.pill.pop{animation:pop .4s ease}
 .prog{height:3px;background:var(--line)} .prog i{display:block;height:100%;width:0;background:var(--navy);transition:width .35s ease}
 main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
 .screen{display:none;animation:in .35s ease both} .screen.on{display:block}
@@ -45,9 +53,14 @@ main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
 .proof p{font-size:14px} .proof b{color:var(--ink)}
 
 /* question */
-.qn{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
-.q h2{font-size:clamp(28px,4.2vw,38px);line-height:1.12;margin:8px 0 10px}
-.why{font-size:14.5px;margin-bottom:22px;padding-left:12px;border-left:2px solid var(--navy)}
+.q h2{font-size:clamp(28px,4.2vw,38px);line-height:1.12;margin:0 0 8px}
+.hook{font-size:16px;margin-bottom:22px}
+/* what the last answer means: it closes that question's loop */
+.pay{display:flex;gap:11px;padding:12px 14px;margin-bottom:22px;border-radius:8px;background:var(--band);font-size:14.5px;line-height:1.45;animation:pay .5s cubic-bezier(.2,.9,.3,1.25) both}
+.pay[hidden]{display:none} .pay p{color:var(--ink)} .pay p b{font-weight:600}
+.pay i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);font:700 12px/1 Inter,sans-serif;color:#fff}
+.pay.good{background:#e8f5ed} .pay.good i{background:var(--ok)} .pay.warn{background:#fdf1da} .pay.warn i{background:#c47600}
+@keyframes pay{from{opacity:0;transform:translateY(-14px) scale(.97)}}
 .opts{display:grid;gap:10px}
 .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;
  font:500 16px Inter,sans-serif;color:var(--ink);text-align:left;transition:border-color .12s,background .12s,transform .12s}
@@ -59,20 +72,28 @@ main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
 .back{margin-top:22px;background:none;border:0;padding:0;font:500 14px Inter,sans-serif;color:var(--ink-3);cursor:pointer}
 .back:hover{color:var(--ink)}
 
-/* scoring */
-.calc{text-align:center;padding-top:30px}
-.calc h2{font-size:32px;margin-bottom:24px}
-.steps{list-style:none;padding:0;margin:0 auto;max-width:340px;text-align:left;display:grid;gap:12px}
-.steps li{display:flex;gap:12px;align-items:center;color:var(--ink-3);transition:color .2s}
-.steps li b{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;color:#fff;transition:all .2s}
-.steps li.done{color:var(--ink)} .steps li.done b{background:var(--ok);border-color:var(--ok)}
+/* halfway */
+.half .navy{padding:24px 20px 20px;border-radius:12px;background:var(--navy-d);color:#fff;text-align:center}
+.half img{display:block;width:60px;height:60px;margin:0 auto 10px;border-radius:50%;object-fit:cover;object-position:top;background:#eceae6}
+.half .navy p{font-size:15px;color:rgba(255,255,255,.78)} .half .navy .lab{font-size:13px;font-weight:500}
+.half .big{display:block;margin:clamp(12px,1.7vw,20px) 0 8px;font:500 clamp(48px,15.6vw,88px)/1 Newsreader,serif;letter-spacing:-.035em}
+.half .navy p:not(.lab){max-width:25em;margin:0 auto;text-wrap:balance}
+.half h2{margin:18px 0 6px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16);font-size:clamp(27px,4.4vw,36px);line-height:1.12}
+.half .btn{width:100%;height:54px;margin-top:16px;font-size:17px;background:#fff;color:var(--navy-d);box-shadow:none}
+@media (max-height:600px){.half img{display:none}}
 
 /* gate */
 .gate{text-align:center}
-.lock{width:120px;height:120px;margin:0 auto 20px;border-radius:50%;border:10px solid var(--band);display:grid;place-items:center;font:500 40px Newsreader,serif;color:var(--line);position:relative}
-.lock::after{content:"🔒";position:absolute;right:-4px;bottom:-4px;font-size:26px}
 .gate h2{font-size:clamp(30px,4.4vw,40px);line-height:1.1}
-.gate .sub{margin:10px auto 24px;max-width:28em}
+.gate .sub{margin:0 auto}
+/* the result, locked: the same numbers the next screen shows */
+.locked{list-style:none;max-width:440px;margin:16px auto 16px;padding:0;border:1px solid var(--line);border-radius:10px;text-align:left}
+.locked li{display:grid;grid-template-columns:1fr auto 15px;align-items:center;gap:12px;height:42px;padding:0 14px;border-top:1px solid var(--line);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.locked li:first-child{border-top:0} .locked li.in{opacity:1;transform:none}
+.locked span{font-size:14px;color:var(--ink-2);white-space:nowrap} .locked b{font:500 19px/1 Newsreader,serif} .locked .blur{transition:filter .5s}
+.locked svg{width:15px;height:15px;fill:var(--ink-3);transition:opacity .3s} .locked .ok svg{fill:none;stroke:var(--ok);stroke-width:3.4}
+.gform{visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s} .ready .gform{visibility:visible;opacity:1;transform:none}
+.gate.open .blur{filter:none} .gate.open li:not(.ok) svg{opacity:0} .gate.open .gform{opacity:.35}
 .card{max-width:440px;margin:0 auto;text-align:left}
 .card label{display:block;font-size:13.5px;font-weight:500;margin:14px 0 6px}
 .card input{width:100%;height:52px;border:1px solid var(--line);border-radius:6px;padding:0 14px;font:inherit;color:var(--ink)}
@@ -93,8 +114,10 @@ main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
 .tier{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);background:#eef2f9;padding:6px 10px;border-radius:5px}
 .res h1{font-size:clamp(32px,5vw,46px);line-height:1.08;margin:12px 0 10px}
 .res .line{font-size:17px;max-width:32em;margin:0 auto}
+.res .askd{margin:14px 0 2px;font-size:14px;font-weight:600;color:var(--ink)}
+.res .pay{margin:26px 0 0;text-align:left;animation:none}
 .sec{margin-top:40px;text-align:left}
-.sec h3{font-size:26px;margin-bottom:14px}
+.sec h3{font-size:26px;line-height:1.15;margin-bottom:14px}
 .gap{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:10px}
 .gap b{display:block;font-size:15.5px;margin-bottom:2px}
 .gap p{font-size:14.5px}
@@ -104,10 +127,13 @@ main{flex:1;width:100%;max-width:680px;margin:0 auto;padding:44px 20px 64px}
 .play li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.14)}
 .play li > b{font:italic 500 19px Newsreader,serif;color:rgba(255,255,255,.55)}
 .play li strong{display:block;font-size:15.5px} .play li span{font-size:14px;color:rgba(255,255,255,.7)}
+.play li.key{margin:0 -12px;padding:14px 12px;border-radius:8px;border-bottom:0;background:rgba(255,255,255,.1)}
+.play .flag{display:none} .play .key .flag{display:inline-block;margin-bottom:7px;padding:4px 8px;border-radius:4px;background:#fff;font:600 11.5px/1 Inter,sans-serif;color:var(--navy-d)}
 .play .you{margin-top:14px;font-size:14.5px;color:rgba(255,255,255,.85)}
-.cta{margin-top:28px;text-align:center}
-.cta .btn{height:60px;font-size:18px}
-.cta p{font-size:13.5px;margin-top:12px}
+.cta{margin-top:44px;text-align:center}
+.cta h3{font-size:clamp(30px,4.8vw,42px);line-height:1.08} .cta h3 + p{margin:10px 0 20px;font-size:16px}
+.cta .btn{width:100%;max-width:420px;height:60px;padding:0 14px;font-size:18px;font-size:clamp(15px,4.4vw,18px);white-space:nowrap}
+.cta .btn + p{font-size:13.5px;margin-top:12px}
 .small{font-size:12px;color:var(--ink-3);margin-top:34px;line-height:1.6;text-align:left}
 footer{border-top:1px solid var(--line);background:var(--band);padding:24px 20px;font-size:12px;color:var(--ink-3);text-align:center}
 footer a{color:inherit}
@@ -136,13 +162,13 @@ footer a{color:inherit}
 .org{position:absolute;left:115px;top:217px;left:29.6cqw;top:55.5cqw;margin:0;font-size:12px;font-size:3.1cqw;font-weight:500;line-height:1.28;color:rgba(255,255,255,.82)}
 .nm{position:absolute;left:20px;top:104px;font-size:84px;line-height:.86;font-weight:500;letter-spacing:-.035em;color:#fff}
 .has-face .nm{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.foot{position:absolute;left:0;right:0;bottom:0;padding:0 22px calc(18px + env(safe-area-inset-bottom))}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:0 22px calc(24px + env(safe-area-inset-bottom))}
 .cue{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;font-weight:600;color:rgba(255,255,255,.72);transition:color .4s}
-.cue.hot{color:#4be277}
+.cue.hot{color:#4be277} .cue .swap{animation:lnin .4s cubic-bezier(.2,.8,.2,1)}
 .wv{display:flex;align-items:center;gap:2px;height:13px} .wv i{width:2.5px;height:100%;border-radius:2px;background:#30d158;transform:scaleY(.35);animation:wv .95s ease-in-out infinite}
 .wv i:nth-child(2){animation-delay:-.35s} .wv i:nth-child(3){animation-delay:-.6s} .wv i:nth-child(4){animation-delay:-.15s}
 @keyframes wv{50%{transform:scaleY(1)}}
-.say{position:relative;height:clamp(84px,calc(var(--h) - 580px),164px);margin:0 -12px;overflow:hidden}
+.say{position:relative;height:clamp(84px,calc(var(--h) - 555px),176px);margin:0 -12px;overflow:hidden}
 .say.more{-webkit-mask-image:linear-gradient(transparent,#000 26px);mask-image:linear-gradient(transparent,#000 26px)}
 .say div{padding:0 12px 10px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .ln{margin:5px 0 0;font-size:21px;font-size:clamp(16.5px,5.4cqw,22px);line-height:1.25;text-wrap:balance;font-weight:650;letter-spacing:-.018em;color:#fff;opacity:.36;transition:opacity .4s;animation:lnin .45s cubic-bezier(.2,.8,.2,1)} .ln.now{opacity:1}
@@ -163,8 +189,7 @@ footer a{color:inherit}
 .act.yes svg{animation:wig 2.2s ease-in-out infinite}
 @keyframes rip{from{transform:scale(1);opacity:1}to{transform:scale(1.72);opacity:0}}
 @keyframes wig{0%,46%,100%{transform:none}6%,18%,30%{transform:rotate(-13deg)}12%,24%,36%{transform:rotate(13deg)}}
-.honest{margin:14px 0 0;text-align:center;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.7)!important}
-@media (max-height:600px) and (max-width:559px){.act{gap:0;font-size:0} .act b{width:66px;height:66px} .acts{padding-top:10px} .honest{margin-top:9px} .ln{font-size:18px} .say{height:58px} .say.more{-webkit-mask-image:none;mask-image:none} .face{-webkit-mask-image:linear-gradient(#000 60%,transparent 86%);mask-image:linear-gradient(#000 60%,transparent 86%)}}
+@media (max-height:600px) and (max-width:559px){.act{gap:0;font-size:0} .act b{width:66px;height:66px} .acts{padding-top:10px} .ln{font-size:18px} .say{height:82px} .say.more{-webkit-mask-image:none;mask-image:none} .face{-webkit-mask-image:linear-gradient(#000 60%,transparent 86%);mask-image:linear-gradient(#000 60%,transparent 86%)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .vid-scr{position:absolute;inset:0;background:#000;visibility:hidden;clip-path:circle(0 at var(--cx,75%) var(--cy,85%))}
@@ -186,21 +211,19 @@ footer a{color:inherit}
 .endsheet .sh{background:#fff;color:var(--ink);border-radius:24px 24px 0 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom));text-align:center}
 .endsheet h3{font-size:28px;line-height:1.12} .endsheet p{margin:8px 0 18px;font-size:15px;color:var(--ink-2)}
 .endsheet .btn{width:100%;height:58px;font-size:17px}
-.endsheet .again{margin-top:12px;background:none;border:0;font:500 14px Inter,sans-serif;color:var(--ink-3);cursor:pointer}
+.endsheet .t{margin:10px 0 0;font-size:13px;color:var(--ink-3)}
+.endsheet .again{margin-top:8px;background:none;border:0;font:500 14px Inter,sans-serif;color:var(--ink-3);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.phone,.hero,.ln,.st i,.wv i,.act.yes b::before,.act.yes b::after,.act.yes svg,.ln .hid.on{animation:none} .ln .hid.on{opacity:.9} .vid-scr.on{transition:none}}
 
 /* ---------- quiz rewards ---------- */
-.react{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));z-index:40;transform:translate(-50%,-14px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;font:600 14px Inter,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);transition:opacity .2s,transform .25s;white-space:nowrap}
-.react.on{opacity:1;transform:translate(-50%,0)}
-.react.hot{background:#1f9d55}
-.meter{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:12.5px;color:var(--ink-3)}
-.meter .bars{display:flex;gap:3px} .meter .bars i{width:16px;height:6px;border-radius:2px;background:var(--line);transition:background .3s}
-.meter .bars i.lit{background:var(--ok)}
 .opt.pop{animation:pop .28s ease}
 @keyframes pop{40%{transform:scale(1.025)}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 
-@media (max-width:560px){ main{padding-top:30px} .opt{min-height:54px;font-size:15.5px} .proof{margin-top:30px} }
+@media (prefers-reduced-motion:reduce){.pay,.pill.pop,.opt.pop{animation:none}.locked li,.gform,.locked .blur{transition:none}}
+@media (max-width:480px){.bar:has(.pill:not([hidden])) .logo span{display:none} .hd{gap:11px}}
+@media (max-width:340px){.pill span:not(.sr){display:none}}
+@media (max-width:560px){ main{padding-top:26px} .opt{min-height:54px;font-size:15.5px} .proof{margin-top:30px} }
 </style>
 <noscript><style>.call{display:none}</style></noscript>
 </head>
@@ -216,15 +239,14 @@ footer a{color:inherit}
       </div>
       <div class="st"><i></i><span>Incoming video message</span><span id="dur"></span></div>
       <div class="foot">
-        <div class="cue" id="cue"><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="cue-t">Josh on sellers</span></div>
+        <div class="cue" id="cue"><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="cue-t">What makes Josh say yes</span></div>
         <!-- His own words from the reel, in order, cut off right before the point. If the reel changes, SAY below changes with it. -->
         <div class="say" aria-hidden="true"><div id="say"></div></div>
-        <p class="sr">Preview of the video: “They want $10 million for a $500,000 business. No one’s going to pay the price you’re after. But I’ll tell you what, I might buy it at a price close to it, but if we change…” Answer to hear the rest.</p>
+        <p class="sr">Preview of the video: “They want $10 million for a $500,000 business. No one’s going to pay the price you’re after. But I’ll tell you what, I might buy it at a price close to it, but if we change…” He finishes the sentence 21 seconds in. After the video, a 60-second quiz covers an asset he leaves out.</p>
         <div class="acts">
           <button class="act no" id="decline" type="button" aria-label="Skip to the quiz"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></b>Skip</button>
           <button class="act yes" id="answer" type="button" aria-label="Answer and play the video"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></b>Answer</button>
         </div>
-        <p class="honest">Recorded video, not a live call. Sound on.</p>
       </div>
     </div>
     <div class="vid-scr" id="vid">
@@ -233,62 +255,67 @@ footer a{color:inherit}
       <div class="vbar"><i id="vb"></i></div>
       <div class="vbot">
         <button class="rnd end" id="hang" type="button" aria-label="End and go to the quiz"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></button>
-        <button class="go-q" id="goq" type="button">Take the 60-second quiz →</button>
+        <button class="go-q" id="goq" type="button" aria-label="The asset he leaves out: end the video and start the quiz">The asset he leaves out →</button>
         <button class="rnd" id="mute" type="button" aria-label="Mute"></button>
       </div>
       <div class="endsheet" id="endsheet"><div class="sh">
-        <h3>Your turn. What's <em>your</em> data worth?</h3>
-        <p>7 taps, 60 seconds. Get your Data Value Score and the two gaps holding it back.</p>
-        <button class="btn" id="startq" type="button">Start the quiz →</button>
+        <h3>He left one asset <em>out.</em></h3>
+        <p>It's already sitting in your business, and AI companies pay for the right kind.</p>
+        <button class="btn" id="startq" type="button">Show me →</button>
+        <p class="t">7 questions, 60 seconds</p>
         <button class="again" id="replay" type="button">↺ Watch again</button>
       </div></div>
     </div>
   </div>
 </div>
-<div class="react" id="react" aria-live="polite"></div>
 <canvas id="confetti" hidden></canvas>
-<header class="bar"><div class="in"><a class="logo" href="/data-quiz">G&amp;L M&amp;A Advisory</a><span class="count" id="count" aria-live="polite"></span></div><div class="prog"><i id="prog"></i></div></header>
+<header class="bar"><div class="in"><a class="logo" href="/data-quiz" aria-label="G&amp;L M&amp;A Advisory">G&amp;L M&amp;A<span> Advisory</span></a><span class="hd"><span class="pill" id="pill" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9V7A5 5 0 0 0 7 7v2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v2H9z"/></svg><span>Score</span><b class="blur" id="pn" aria-hidden="true">0</b><i id="pg" hidden></i><span class="sr">locked until your last answer</span></span><span class="count" id="count" aria-live="polite"></span></span></div><div class="prog"><i id="prog"></i></div></header>
 
 <main>
   <section class="screen intro on" id="s-intro">
     <div class="kick"><i></i>60-second quiz for business owners</div>
-    <h1>What would AI companies pay for <em>your business's data?</em></h1>
-    <p class="sub">7 quick questions. Get your Data Value Score, the two gaps holding it back, and how to use your data to roll up competitors with no money down.</p>
+    <h1>Would AI companies pay for <em>your business's data?</em></h1>
+    <p class="sub">7 quick questions. Get your Data Value Score, your two biggest gaps, and how to use your data to roll up competitors with no money down.</p>
     <button class="btn" id="start" type="button">Get my score →</button>
     <div class="meta"><span>Takes 60 seconds</span><span>No phone number</span><span>Instant result</span></div>
     <div class="proof"><img src="/assets/data-recap/josh.jpg" alt="" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'"><p><b>Josh Li's clinic group was quoted US$500k+ for its data</b> by an AI data buyer. A quote, not a closed deal. This quiz checks what buyers like that look for.</p></div>
   </section>
 
   <section class="screen q" id="s-q">
-    <div class="meter"><span class="bars" id="bars"></span><span id="mt">Data signal</span></div>
-    <div class="qn" id="qn"></div>
+    <div class="pay" id="pay" aria-live="polite"></div>
     <h2 id="qt"></h2>
-    <p class="why" id="qw"></p>
-    <div class="opts" id="qo" role="radiogroup"></div>
+    <p class="hook" id="qh"></p>
+    <div class="opts" id="qo" role="radiogroup" aria-labelledby="qt"></div>
     <button class="back" id="back" type="button">← Back</button>
   </section>
 
-  <section class="screen calc" id="s-calc">
-    <h2>Scoring your answers…</h2>
-    <ul class="steps" id="steps">
-      <li><b>✓</b>Industry and volume</li>
-      <li><b>✓</b>History and structure</li>
-      <li><b>✓</b>Rights and consents</li>
-      <li><b>✓</b>Your roll-up potential</li>
-    </ul>
+  <section class="screen half" id="s-half">
+    <div class="pay" id="hpay"></div>
+    <div class="navy">
+      <img src="/assets/data-recap/josh.jpg" alt="Josh Li" onerror="this.onerror=null;this.src='/assets/media/josh-li.jpg'">
+      <p class="lab">Past halfway, 3 to go</p>
+      <b class="big">US$500k+</b>
+      <p>That's what an AI data buyer quoted Josh Li's clinic group for its data. A quote, not a closed deal.</p>
+      <h2>Two things can stop a deal like that.</h2>
+      <p>They're your next two questions.</p>
+      <button class="btn" id="hgo" type="button">Show me →</button>
+    </div>
+    <button class="back" id="hback" type="button">← Back</button>
   </section>
 
   <section class="screen gate" id="s-gate">
-    <div class="lock">?</div>
-    <h2>Your Data Value Score is ready.</h2>
-    <p class="sub">Where should we send it? You'll see it on the next screen, with the two gaps holding it back.</p>
-    <form class="card" id="gate" novalidate>
-      <label for="fn">First name</label><input id="fn" name="first_name" autocomplete="given-name" required>
-      <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required>
-      <button class="btn full" id="go" type="submit">Show my score →</button>
-      <p class="err" id="err" role="alert" hidden></p>
-      <p class="note">We'll email your score and add you to the list for Josh's free training, The Data Dividend. Unsubscribe any time. <a href="/privacy">Privacy</a></p>
-    </form>
+    <h2 id="gh" aria-live="polite">Scoring your answers…</h2>
+    <ul class="locked" id="locked"></ul>
+    <div class="gform">
+      <p class="sub">Where should we send it? You'll see it next.</p>
+      <form class="card" id="gate" novalidate>
+        <label for="fn">First name</label><input id="fn" name="first_name" autocomplete="given-name" required>
+        <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required>
+        <button class="btn full" id="go" type="submit">Unlock my result →</button>
+        <p class="err" id="err" role="alert" hidden></p>
+        <p class="note">We'll email your score and add you to the list for Josh's free training, The Data Dividend. Unsubscribe any time. <a href="/privacy">Privacy</a></p>
+      </form>
+    </div>
   </section>
 
   <section class="screen res" id="s-res">
@@ -296,22 +323,26 @@ footer a{color:inherit}
       <div class="num"><b id="score">0</b><small>out of 100</small></div></div>
     <span class="tier" id="tier"></span>
     <h1 id="rh"></h1>
+    <p class="askd">Would AI companies pay for it?</p>
     <p class="line" id="rl"></p>
+    <div class="pay good" id="best"></div>
 
-    <div class="sec" id="gaps-sec"><h3>What's holding your score back</h3><div id="gaps"></div></div>
+    <div class="sec" id="gaps-sec"><h3 id="gt">Your two biggest gaps</h3><div id="gaps"></div></div>
 
-    <div class="sec play">
+    <div class="sec play" id="play">
       <h3>The play for a business like yours</h3>
       <ol>
-        <li><b>01</b><div><strong>License the data you already hold</strong><span>De-identified, within privacy law and your consents, to AI buyers who pay for records they can't scrape.</span></div></li>
-        <li><b>02</b><div><strong>Roll up competitors with no money down</strong><span>Debt, seller finance and seller rollover: the structures Josh used to buy two clinics without putting in his own money.</span></div></li>
-        <li><b>03</b><div><strong>Recapitalize each deal with its data</strong><span>Every business you buy adds records. Licensing them helps pay down the debt that bought it.</span></div></li>
+        <li><b>01</b><div><em class="flag">Your key step</em><strong>License the data you already hold</strong><span>De-identified, within privacy law and your consents, to AI buyers who pay for records they can't scrape.</span></div></li>
+        <li><b>02</b><div><em class="flag">Your key step</em><strong>Roll up competitors with no money down</strong><span>Debt, seller finance and seller rollover: the structures Josh used to buy two clinics without putting in his own money.</span></div></li>
+        <li><b>03</b><div><em class="flag">Your key step</em><strong>Recapitalize each deal with its data</strong><span>Every business you buy adds records. Licensing them helps pay down the debt that bought it.</span></div></li>
       </ol>
       <p class="you" id="you"></p>
     </div>
 
     <div class="cta">
-      <a class="btn" href="/apply">Talk to Josh's team about your numbers →</a>
+      <h3>A quiz can't tell you <em id="ask1"></em></h3>
+      <p id="ask2"></p>
+      <a class="btn" href="/apply">Talk it through with Josh's team →</a>
       <p>You're also on the list for The Data Dividend, Josh's free live training. We'll email the date.</p>
     </div>
 
@@ -321,32 +352,58 @@ footer a{color:inherit}
 
 <footer>© 2026 G&amp;L M&amp;A Advisory · <a href="/privacy">Privacy</a></footer>
 
-<!-- Questions: the ids must match src/data-recap/quiz.ts QUESTIONS (test/data-quiz.test.ts checks). -->
+<!-- Questions. "h" opens a loop; each option's third text closes it on the next screen. The ids must match src/data-recap/quiz.ts QUESTIONS (test/data-quiz.test.ts checks). -->
 <script type="application/json" id="qz-data">
 [
-  {"id":"industry","t":"What kind of business do you run?","w":"AI labs pay most for data they can't scrape off the internet: health records, appointments, outcomes, transactions.",
-   "o":[["health","Medical, allied health or physio clinics"],["dental_vet","Dental or veterinary"],["professional","Professional services (accounting, legal, finance)"],["trades","Trades or home services"],["retail","Retail, hospitality or fitness"],["other","Something else"]]},
-  {"id":"sites","t":"How many sites or locations do you run?","w":"Every site adds records. Buyers want volume, and multi-site owners have it.",
-   "o":[["1","1 site"],["2_3","2–3 sites"],["4_10","4–10 sites"],["11","11 or more"]]},
-  {"id":"years","t":"How many years of customer records do you have?","w":"History is what buyers pay a premium for: it shows how people change over time.",
-   "o":[["lt2","Under 2 years"],["2_5","2–5 years"],["5_10","5–10 years"],["10","More than 10 years"]]},
-  {"id":"volume","t":"How many customers or patients are on file, across every site?","w":"Licences are priced on volume. More records, bigger cheque.",
-   "o":[["lt5k","Under 5,000"],["5_25k","5,000–25,000"],["25_100k","25,000–100,000"],["100k","More than 100,000"]]},
-  {"id":"structure","t":"How are those records kept?","w":"Clean, structured data can be licensed. Scattered data needs work first.",
-   "o":[["paper","Mostly paper or spreadsheets"],["mixed","A mix of systems"],["one","One software system per site"],["unified","One system across every site"]]},
-  {"id":"rights","t":"Do your terms or consents allow de-identified data to be shared with third parties?","w":"This decides what you can legally license. Most owners have never checked.",
-   "o":[["unsure","I'm not sure"],["no","No"],["some","Partly, for some records"],["yes","Yes, and a lawyer has checked"]]},
-  {"id":"goal","t":"If your data paid you out tomorrow, what would you do first?","w":"Last one. It tells us which part of the play matters most to you.",
-   "o":[["buy","Buy competitors"],["open","Open new sites"],["debt","Pay down debt"],["cash","Take money off the table"]]}
+  {"id":"industry","t":"What kind of business do you run?","h":"AI companies can scrape the internet. They can't scrape every business.",
+   "o":[["health","Medical, allied health or physio clinics","Health records can't be scraped. AI companies have to ask you for them."],
+        ["dental_vet","Dental or veterinary","Clinical records can't be scraped. AI companies have to ask you for them."],
+        ["professional","Professional services (accounting, legal, finance)","Client files can't be scraped. What you're allowed to share decides the rest."],
+        ["trades","Trades or home services","Job records live in your own system, where AI companies can't scrape them."],
+        ["retail","Retail, hospitality or fitness","Purchase histories live in your own system, where AI companies can't scrape them."],
+        ["other","Something else","If it only lives in your system, AI companies can't scrape it."]]},
+  {"id":"sites","t":"How many sites or locations do you run?","h":"Is one enough? You'll see in a second.",
+   "o":[["1","1 site","One site is a gap. The fix isn't more marketing, and it's in your result."],
+        ["2_3","2–3 sites","Already past one. Every site you add brings its records with it."],
+        ["4_10","4–10 sites","Four or more sites, each with its own records. That adds up."],
+        ["11","11 or more","Eleven or more sites, all holding records. That's real scale."]]},
+  {"id":"years","t":"How many years of customer records do you have?","h":"Old files look like clutter. Here, they score.",
+   "o":[["lt2","Under 2 years","Short history is a gap. One deal can add years of it, and your result shows how."],
+        ["2_5","2–5 years","A few years in. That's long enough to show patterns."],
+        ["5_10","5–10 years","Five years and up shows how people change over time."],
+        ["10","More than 10 years","Ten years plus. Nobody can go back and recreate that."]]},
+  {"id":"volume","t":"How many customers or patients are on file, across every site?","h":"A rough guess is fine. This one moves your score the most.",
+   "o":[["lt5k","Under 5,000","Volume is a gap. There's a faster fix than waiting for new customers."],
+        ["5_25k","5,000–25,000","Thousands of records already. Licences are priced on volume, so this counts."],
+        ["25_100k","25,000–100,000","Tens of thousands on file. That's real volume."],
+        ["100k","More than 100,000","Six figures of records. That's the top of the scale."]]},
+  {"id":"structure","t":"How are those records kept?","h":"The first one. Two owners hold the same records, and only one can license them.",
+   "o":[["paper","Mostly paper or spreadsheets","Paper is a gap. Your result shows what to fix first."],
+        ["mixed","A mix of systems","Scattered systems are a gap. A buyer needs one clean set."],
+        ["one","One software system per site","One system per site is close to a set a buyer can use."],
+        ["unified","One system across every site","One system everywhere. That's a clean set a buyer can use."]]},
+  {"id":"rights","t":"Do your terms or consents allow de-identified data to be shared with third parties?","h":"The second one. This decides what you can legally license.",
+   "o":[["unsure","I'm not sure","Not knowing is a gap. A buyer's lawyer will ask."],
+        ["no","No","That's a gap. Nothing gets licensed until your terms allow it."],
+        ["some","Partly, for some records","Partly works. You can license the part that's covered."],
+        ["yes","Yes, and a lawyer has checked","Checked by a lawyer. That's the answer a buyer needs."]]},
+  {"id":"goal","t":"If your data paid you out tomorrow, what would you do first?","h":"Last one. It helps pick your key step.",
+   "o":[["buy","Buy competitors"],
+        ["open","Open new sites"],
+        ["debt","Pay down debt"],
+        ["cash","Take money off the table"]]}
 ]
 </script>
-<!-- Points per option: must match QUESTIONS in src/data-recap/quiz.ts (test checks). Used only for the in-quiz reactions. -->
+<!-- Points per option: must match QUESTIONS in src/data-recap/quiz.ts (test checks). Used for the locked score and the payoffs. -->
 <script type="application/json" id="qz-pts">{"industry":{"health":20,"dental_vet":18,"professional":13,"trades":10,"retail":9,"other":8},"sites":{"1":4,"11":15,"2_3":8,"4_10":12},"years":{"10":15,"lt2":2,"2_5":8,"5_10":13},"volume":{"lt5k":4,"5_25k":10,"25_100k":15,"100k":20},"structure":{"paper":2,"mixed":6,"one":11,"unified":15},"rights":{"unsure":5,"no":2,"some":9,"yes":15},"goal":{"buy":0,"open":0,"debt":0,"cash":0}}</script>
 <script>
 (function () {
   const Q = JSON.parse(document.getElementById('qz-data').textContent);
   const $ = (id) => document.getElementById(id);
-  const answers = {}; let i = 0;
+  const answers = {}; let i = 0, halfSeen = false, busy = false;
+  // The first line of the quiz: it names the asset for people who come from the video.
+  const OPEN = { asset: { label: 'The asset: your customer records.', text: 'Would AI companies pay for yours?' }, cold: { label: 'Would AI companies pay for your customer records?', text: 'Seven questions, 60 seconds.' } };
+  let opener = null;
   const show = (id) => { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); };
   const progress = (n) => { $('prog').style.width = `${Math.round((n / (Q.length + 1)) * 100)}%`; };
   // First-party events, straight to the funnel (names must be in CLIENT_EVENTS, src/tracking/catalog.ts; a test checks).
@@ -367,7 +424,7 @@ footer a{color:inherit}
     timers.forEach(clearTimeout); reel.pause(); face.pause();
     call.hidden = true; document.body.style.overflow = ''; behind.forEach((e) => { e.inert = false; });
   }
-  const toQuiz = (how) => { if (call.hidden) return; hangUp(how); track('data_quiz_start', { from: how }); i = 0; render(); };
+  const toQuiz = (how) => { if (call.hidden) return; hangUp(how); opener = how === 'skip_ring' || how === 'video_error' ? OPEN.cold : OPEN.asset; track('data_quiz_start', { from: how }); i = 0; render(); };
   document.body.style.overflow = 'hidden'; behind.forEach((e) => { e.inert = true; });
   track('data_call_ring', {});
 
@@ -379,7 +436,9 @@ footer a{color:inherit}
   addEventListener('load', () => { reel.preload = 'auto'; }); // so it starts the moment they answer
 
   // The preview: [word, ms] at the pace he says it. The last line stops where the reel makes its point.
-  const SAY = [[["They",0],["want",190],["$10",459],["million",750],["for",1042],["a",1512],["$500,000",1982],["business.",2453]],[["No",3153],["one’s",3360],["going",3696],["to",3830],["pay",3965],["the",4256],["price",4726],["you’re",5174],["after",5466]],[["But",6166],["I’ll",6233],["tell",6300],["you",6434],["what,",6546],["I",7017],["might",7084],["buy",7325],["it",7616],["at",7750],["a",8165],["price",8232],["close",8557],["to",8915],["it",9206]],[["but",9906],["if",10102],["we",10170],["change",10640]]], HID = 'the structure of the money';
+  const SAY = [[["They",0],["want",190],["$10",459],["million",750],["for",1042],["a",1512],["$500,000",1982],["business.",2453]],[["No",3153],["one’s",3360],["going",3696],["to",3830],["pay",3965],["the",4256],["price",4726],["you’re",5174],["after",5466]],[["But",6166],["I’ll",6233],["tell",6300],["you",6434],["what,",6546],["I",7017],["might",7084],["buy",7325],["it",7616],["at",7750],["a",8165],["price",8232],["close",8557],["to",8915],["it",9206]],[["but",9906],["if",10102],["we",10170],["change",10640]]], HID = 'the structure of the money', HID_AT = 21; // he says those words 21 seconds into the reel
+  const CUES = [`It’s in his next ${HID.split(' ').length} words`, `You’ll hear them ${HID_AT} seconds in`, 'Then: the asset he leaves out'];
+  const cue = (t) => { const e = $('cue-t'); e.textContent = t; e.classList.remove('swap'); void e.offsetWidth; e.classList.add('swap'); };
   function sayLine(k) {
     const box = $('say'), win = box.parentNode, p = document.createElement('p'); p.className = 'ln now';
     SAY[k].forEach(([w], j) => { const e = document.createElement('span'); e.textContent = (j ? ' ' : '') + w; p.appendChild(e); });
@@ -388,7 +447,7 @@ footer a{color:inherit}
     const over = Math.max(0, box.offsetHeight - win.clientHeight); box.style.transform = `translateY(${-over}px)`; win.classList.toggle('more', over > 0);
     return p;
   }
-  function cliff(p) { p.querySelector('.hid').classList.add('on'); $('cue-t').textContent = 'Answer to hear the rest'; $('cue').classList.add('hot'); }
+  function cliff(p) { p.querySelector('.hid').classList.add('on'); cue(CUES[0]); $('cue').classList.add('hot'); if (!still) [1, 2].forEach((k) => later(k * 5000, () => cue(CUES[k]))); }
   SAY.forEach((words, k) => {
     if (still) { const p = sayLine(k); p.querySelectorAll('span').forEach((e) => e.classList.add('on')); if (k === SAY.length - 1) cliff(p); return; }
     const T0 = 900; let p;
@@ -425,7 +484,7 @@ footer a{color:inherit}
   document.addEventListener('keydown', (e) => { if (!call.hidden && !answered && e.key === 'Escape') toQuiz('skip_ring'); });
   const PAYOFF = 24; // seconds: he has finished the thought the ring screen cut off
   reel.addEventListener('timeupdate', () => {
-    $('vt').textContent = fmt(reel.currentTime); if (!reel.duration) return;
+    $('vt').textContent = fmt(reel.currentTime) + (reel.currentTime < HID_AT ? ` · his ${HID.split(' ').length} words at ${fmt(HID_AT)}` : ''); if (!reel.duration) return;
     $('vb').style.width = `${(reel.currentTime / reel.duration) * 100}%`;
     $('goq').classList.toggle('on', !reel.ended && reel.currentTime > Math.min(PAYOFF, reel.duration * .6));
   });
@@ -435,12 +494,43 @@ footer a{color:inherit}
   reel.addEventListener('error', noVideo, true);
   if (reel.dataset.failed) noVideo(); // it failed before this script ran (networkState can't tell: Safari starts at "no source")
 
-  /* ---- rewards ---- */
+  /* ---- open loops: every answer pays off on the next screen; the score, the gaps and the key step stay locked until the end ---- */
   const PTS = JSON.parse(document.getElementById('qz-pts').textContent);
-  let signal = 0, reactT = 0;
-  function react(txt, hot) { const r = $('react'); r.textContent = txt; r.classList.toggle('hot', !!hot); r.classList.add('on'); clearTimeout(reactT); reactT = setTimeout(() => r.classList.remove('on'), 900); }
-  function meter() { const n = Math.round(signal * 10); $('bars').innerHTML = Array.from({ length: 10 }, (_, k) => `<i class="${k < n ? 'lit' : ''}"></i>`).join(''); }
-  function scoreSoFar() { let got = 0, max = 0; for (const q of Q) { const m = PTS[q.id]; if (!m || answers[q.id] === undefined) continue; const vals = Object.values(m); const mx = Math.max(...vals); if (!mx) continue; got += m[answers[q.id]] || 0; max += mx; } return max ? got / max : 0; }
+  // Same sums as the server (src/data-recap/quiz.ts), so what the gate hides is exactly what the result shows. A test runs every combination.
+  const makeLoops = (PTS) => {
+    const GAPS = ['sites', 'years', 'volume', 'structure', 'rights'], PICK = ['years', 'volume', 'rights', 'structure', 'sites', 'industry'];
+    const ratio = (a, id) => (PTS[id][a[id]] || 0) / Math.max(...Object.values(PTS[id]));
+    const total = (a) => Object.keys(a).reduce((n, id) => n + (PTS[id][a[id]] || 0), 0);
+    const isGap = (a, id) => GAPS.includes(id) && a[id] !== undefined && ratio(a, id) < .5;
+    return {
+      ratio, isGap,
+      total,
+      key: (a) => (a.goal === 'debt' ? 3 : a.goal === 'cash' && total(a) >= 40 ? 1 : 2), // under 40 their own data isn't licensable yet, so "license it" can't be the key step
+      found: (a) => GAPS.filter((id) => isGap(a, id)).length,
+      biggest: (a) => GAPS.filter((id) => ratio(a, id) < 1).sort((x, y) => ratio(a, x) - ratio(a, y)).slice(0, 2),
+      strongest: (a) => PICK.filter((id) => id === 'industry' || ratio(a, id) >= .5).sort((x, y) => ratio(a, y) - ratio(a, x))[0],
+    };
+  };
+  const L = makeLoops(PTS);
+  const GAP = { sites: 'Scale', years: 'History', volume: 'Volume', structure: 'Structure', rights: 'Rights' }; // the titles the server sends
+  const BEST = { industry: 'Your industry', sites: 'Your sites', years: 'Your history', volume: 'Your volume', structure: 'Clean records', rights: 'Your rights' };
+  const STEPS = ['', 'Licensing', 'Roll-ups', 'Recapitalizing'];
+  const payoff = (id) => { const o = Q.find((q) => q.id === id).o.find(([k]) => k === answers[id]); return o && o[2] ? { text: o[2], kind: L.isGap(answers, id) ? 'warn' : L.ratio(answers, id) >= .75 ? 'good' : '' } : null; };
+  function pay(el, p) {
+    el.hidden = !p; if (!p) return;
+    el.className = `pay ${p.kind || ''}`; el.innerHTML = '<i aria-hidden="true"></i><p></p>';
+    el.firstChild.textContent = p.kind === 'warn' ? '!' : p.label || !p.kind ? '→' : '✓';
+    if (p.label) { const b = document.createElement('b'); b.textContent = `${p.label} `; el.lastChild.appendChild(b); }
+    el.lastChild.append(p.text); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  }
+  // The score ticks behind the blur after every answer.
+  let shown = 0, tick = 0;
+  function pill() {
+    const n = L.total(answers), g = L.found(answers), e = $('pill'); e.hidden = false; $('pg').hidden = !g; $('pg').textContent = `${g} gap${g > 1 ? 's' : ''}`;
+    clearInterval(tick); if (still) { $('pn').textContent = shown = n; return; }
+    tick = setInterval(() => { shown += Math.sign(n - shown); $('pn').textContent = shown; if (shown === n) clearInterval(tick); }, 30);
+    e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
+  }
   function confetti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = $('confetti'); c.hidden = false; const x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
@@ -449,11 +539,11 @@ footer a{color:inherit}
     let f = 0; (function step() { x.clearRect(0, 0, c.width, c.height); P.forEach((p) => { p.vy += .38; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }); if (++f < 140) requestAnimationFrame(step); else c.hidden = true; })();
   }
 
-  function render() {
+  function render(paid) {
     const q = Q[i];
-    $('qn').textContent = `Question ${i + 1} of ${Q.length}`;
+    pay($('pay'), paid ? null : i ? payoff(Q[i - 1].id) : opener);
     $('count').textContent = `${i + 1} / ${Q.length}`;
-    $('qt').textContent = q.t; $('qw').textContent = q.w;
+    $('qt').textContent = q.t; $('qh').textContent = q.h;
     $('qo').innerHTML = '';
     q.o.forEach(([id, label], k) => {
       const b = document.createElement('button');
@@ -463,28 +553,42 @@ footer a{color:inherit}
       $('qo').appendChild(b);
     });
     $('back').style.visibility = 'visible';
-    progress(i); signal = scoreSoFar(); meter();
+    progress(i);
     show('s-q');
   }
   function pick(id, el) {
+    if (busy) return; busy = true; // a double tap must not skip the next question
     answers[Q[i].id] = id;
     document.querySelectorAll('#qo .opt').forEach((o) => { o.classList.remove('sel'); o.setAttribute('aria-checked', 'false'); });
     el.classList.add('sel'); el.setAttribute('aria-checked', 'true'); el.classList.add('pop');
-    const m = PTS[Q[i].id] || {}; const mx = Math.max(0, ...Object.values(m)); const ratio = mx ? (m[id] || 0) / mx : -1;
-    buzz(12); blip(ratio >= .8 ? 880 : 660, .12);
-    if (ratio >= .8) react('Buyers pay up for this', true); else if (ratio >= .5) react('Solid'); else if (ratio >= 0) react('Fixable. We’ll show you how'); else react('Got it');
-    signal = scoreSoFar(); meter();
+    const p = payoff(Q[i].id), good = p && p.kind === 'good', gap = p && p.kind === 'warn';
+    buzz(gap ? [12, 50, 12] : 12); blip(good ? 880 : gap ? 440 : 660, .12); pill();
     track('data_quiz_answer', { question: Q[i].id, step: i + 1 });
-    setTimeout(() => { if (i < Q.length - 1) { i++; render(); } else calc(); }, 520);
+    setTimeout(() => { busy = false; if (i === 3 && !halfSeen) half(); else if (i < Q.length - 1) { i++; render(); } else gate(); }, 520);
   }
-  function calc() {
-    $('count').textContent = ''; progress(Q.length); show('s-calc');
-    const li = document.querySelectorAll('#steps li');
-    li.forEach((l, k) => setTimeout(() => l.classList.add('done'), 350 + k * 350));
-    setTimeout(() => { show('s-gate'); $('fn').focus(); }, 350 + li.length * 350 + 300);
+  // Past halfway: the proof, and the loop that questions 5 and 6 close.
+  function half() { halfSeen = true; pay($('hpay'), payoff(Q[3].id)); progress(4); show('s-half'); $('hgo').focus({ preventScroll: true }); }
+  $('hgo').onclick = () => { i = 4; render(true); };
+  $('hback').onclick = () => { i = 3; render(); };
+  // The result, locked: one line in the clear, the rest blurred until the email is in.
+  function gate() {
+    $('count').textContent = ''; $('pill').hidden = true; progress(Q.length);
+    const g = L.biggest(answers), ul = $('locked'); ul.innerHTML = '';
+    const row = (label, value, open) => {
+      const li = document.createElement('li'); if (open) li.className = 'ok';
+      li.innerHTML = `<span></span><b>${open ? '' : '<i class="blur" aria-hidden="true"></i><span class="sr">locked</span>'}</b>${open ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.5"/></svg>' : $('pill').querySelector('svg').outerHTML}`;
+      li.firstChild.textContent = label; (li.querySelector('.blur') || li.querySelector('b')).textContent = value; ul.appendChild(li);
+    };
+    row('Your score', `${L.total(answers)} / 100`); row('Strongest', BEST[L.strongest(answers)], true);
+    g.forEach((id, k) => row(k ? 'Second gap' : 'Biggest gap', GAP[id])); if (!g.length) row('Gaps', 'None found', true);
+    row('Your key step', STEPS[L.key(answers)]);
+    show('s-gate');
+    const step = still ? 0 : 300, li = [...ul.children];
+    li.forEach((e, k) => setTimeout(() => { e.classList.add('in'); if (!still) buzz(8); }, 250 + k * step));
+    setTimeout(() => { $('gh').innerHTML = 'Your result is <em>in.</em>'; $('s-gate').classList.add('ready'); if (matchMedia('(hover:hover)').matches) $('fn').focus({ preventScroll: true }); }, 250 + li.length * step + 250);
   }
-  $('start').onclick = () => { track('data_quiz_start', { from: 'intro' }); i = 0; render(); };
-  $('back').onclick = () => { if (i > 0) { i--; render(); } else { show('s-intro'); $('count').textContent = ''; progress(0); } };
+  $('start').onclick = () => { opener = null; track('data_quiz_start', { from: 'intro' }); i = 0; render(); };
+  $('back').onclick = () => { if (busy) return; if (i > 0) { i--; render(); } else { show('s-intro'); $('count').textContent = ''; $('pill').hidden = true; progress(0); } };
   document.addEventListener('keydown', (e) => {
     if (!$('s-q').classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toUpperCase().charCodeAt(0) - 65; const opts = document.querySelectorAll('#qo .opt');
@@ -498,7 +602,8 @@ footer a{color:inherit}
       const r = await fetch('/api/data-quiz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ first_name: f.first_name.value, email: f.email.value, answers }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) { $('err').textContent = j.error || 'Something went wrong — please try again.'; $('err').hidden = false; $('go').disabled = false; return; }
-      result(j, f.first_name.value.trim());
+      $('s-gate').classList.add('open'); buzz([20, 40, 20]); // the blur lifts, then the full result
+      setTimeout(() => result(j, f.first_name.value.trim()), still ? 0 : 900);
     } catch (err) { $('err').textContent = 'Something went wrong — please check your connection and try again.'; $('err').hidden = false; $('go').disabled = false; }
   });
 
@@ -509,9 +614,15 @@ footer a{color:inherit}
     $('rl').textContent = r.tier.line;
     $('gaps').innerHTML = '';
     r.gaps.forEach((g) => { const d = document.createElement('div'); d.className = 'gap'; d.innerHTML = '<b></b><p></p>'; d.querySelector('b').textContent = g.title; d.querySelector('p').textContent = g.fix; $('gaps').appendChild(d); });
-    $('gaps-sec').hidden = !r.gaps.length;
-    const goal = { buy: 'You said you’d buy competitors first, so step 02 is where Josh will spend most of your time.', open: 'You said you’d open new sites. Buying a competitor gets you a site that’s already trading, with its data.', debt: 'You said you’d pay down debt. Step 03 is built for that: data income against deal debt.', cash: 'You said you’d take money off the table. Licensing first, then rolling up, keeps more of it in your pocket.' }[r.goal] || '';
-    $('you').textContent = (r.multiSite ? 'With more than one site you already have the volume buyers look for, and every acquisition multiplies it. ' : 'With one site, the fastest way to raise your score is to buy the competitors around you. ') + goal;
+    $('gaps-sec').hidden = !r.gaps.length; $('gt').textContent = r.gaps.length > 1 ? 'Your two biggest gaps' : 'Your biggest gap';
+    const top = L.strongest(answers); pay($('best'), { label: `Strongest: ${BEST[top].toLowerCase()}.`, text: payoff(top).text, kind: 'good' }); $('best').firstChild.textContent = '✓';
+    document.querySelectorAll('#play li').forEach((e, k) => e.classList.toggle('key', k + 1 === L.key(answers)));
+    const goal = { buy: 'You said you’d buy competitors first. That’s step 02.', open: 'You said you’d open new sites. Buying a competitor gets you one that’s already trading, with its records.', debt: 'You said you’d pay down debt. Step 03 is built for that: data income against deal debt.', cash: L.key(answers) === 1 ? 'You said you’d take money off the table. That starts with step 01, income from records you already hold.' : 'You said you’d take money off the table. Your own data isn’t there yet, so step 02 comes first.' }[r.goal] || '';
+    $('you').textContent = (r.multiSite ? 'You already run more than one site, and every business you buy adds its records to yours. ' : 'With one site, the fastest way to raise your score is to buy the competitors around you. ') + goal;
+    // The one loop the page can't close itself: the call does.
+    const price = r.tier.id === 'goldmine' || r.tier.id === 'hidden';
+    $('ask1').textContent = price ? 'how much.' : 'who to buy first.';
+    $('ask2').textContent = price ? 'That depends on your records, your consents and the buyer.' : 'That depends on your area, your industry and who’s ready to sell.';
     show('s-res');
     const n = Math.max(0, Math.min(100, r.score)); let c = 0; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     requestAnimationFrame(() => { $('arc').style.strokeDashoffset = String(326.7 * (1 - n / 100)); });

@@ -47,14 +47,14 @@ export const QUESTIONS: { id: FactorId; max: number; options: Opt[] }[] = [
 ];
 
 export const TIERS = [
-  { id: 'goldmine', min: 80, name: 'Data Goldmine', line: 'Your data has the volume, history and structure AI buyers look for. The open question is how much, and how to use it to grow.' },
-  { id: 'hidden', min: 60, name: 'Hidden Asset', line: "There's real value in what you hold. Close the two gaps below and it gets a lot easier to price and license." },
+  { id: 'goldmine', min: 80, name: 'Data Goldmine', line: 'Your data has most of what AI buyers look for. The open question is how much, and how to use it to grow.' },
+  { id: 'hidden', min: 60, name: 'Hidden Asset', line: "There's real value in what you hold. Close your gaps and it gets a lot easier to price and license." },
   { id: 'untapped', min: 40, name: 'Untapped', line: "You have the raw material, but it isn't packaged the way buyers want it yet. Every acquisition adds to it." },
   { id: 'early', min: 0, name: 'Early Stage', line: "Your own data probably isn't licensable yet. The bigger play is buying businesses that already have it." },
 ] as const;
 
 const GAP_COPY: Record<Exclude<FactorId, 'industry' | 'goal'>, { title: string; fix: string }> = {
-  sites: { title: 'Scale', fix: 'One site rarely has the volume buyers want. Buying nearby competitors with no money down multiplies the records you hold.' },
+  sites: { title: 'Scale', fix: 'Buyers want volume, and every site adds records. Buying nearby competitors with no money down multiplies what you hold.' },
   years: { title: 'History', fix: 'Buyers pay for years of records. An older competitor brings its whole history with it.' },
   volume: { title: 'Volume', fix: 'More records means a bigger licence. Roll-ups are the fastest way to add them.' },
   structure: { title: 'Structure', fix: "Messy or paper records can't be licensed easily. The first fix is moving every site onto one system." },

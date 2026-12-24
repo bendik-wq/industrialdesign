@@ -101,19 +101,24 @@ describe('data-quiz: scoring', () => {
     expect(pts).toEqual(Object.fromEntries(QUESTIONS.map((q) => [q.id, Object.fromEntries(q.options.map((o) => [o.id, o.pts]))])));
   });
 
-  it('opens with a recorded video message that says it is not a live call', () => {
+  it('opens with a video message and its length, and leaves his point for the video', () => {
     const html = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
     expect(html).toContain('id="answer"');
     expect(html).toContain('/media/data-call/reel.mp4');
     // Straight from /assets the server ignores Range requests, and iPhones then refuse to play the video.
     expect(html).not.toMatch(/\/assets\/[^"']+\.mp4/);
-    expect(html).toContain('Recorded video, not a live call.');
+    expect(html).toContain('<span>Incoming video message</span><span id="dur"></span>');
+    expect(html).not.toContain('not a live call'); // Bendik, 2026-12-24: no disclaimer line under the buttons
     expect(html).toContain('playsinline');
     // The animated preview and the one screen readers get are the same words, and neither gives the point away.
     const say = (JSON.parse(html.match(/const SAY = (\[.*\]), HID = /)![1]) as [string, number][][]).map((l) => l.map(([w]) => w).join(' '));
     const spoken = html.match(/Preview of the video: “(.*?)”/)![1].replace(/[.,…]/g, '');
     expect(spoken).toBe(say.join(' ').replace(/[.,…]/g, ''));
     expect(spoken).not.toContain('structure of the money');
+    // "His next 5 words" and "21 seconds in" are counted and timed from the reel; the screen-reader text says the same second.
+    const [, hidden, at] = html.match(/HID = '([^']+)', HID_AT = (\d+);/)!;
+    expect(hidden.split(' ')).toHaveLength(5);
+    expect(html).toContain(`He finishes the sentence ${at} seconds in.`);
   });
 
   it('only sends events the funnel records', async () => {
@@ -129,6 +134,56 @@ describe('data-quiz: scoring', () => {
     const { scoreDataQuiz, scoreEmail } = await import('../src/data-recap/quiz');
     const m = scoreEmail('Dana', scoreDataQuiz(ALL), 'https://apply.test/data-recap');
     expect(auditEmail({ subject: m.subject, preheader: m.preheader, body: m.paras })).toEqual([]);
+  });
+});
+
+describe('data-quiz: open loops', () => {
+  type A = Record<string, string>;
+  type Loops = { total(a: A): number; found(a: A): number; biggest(a: A): string[]; strongest(a: A): string; key(a: A): number; isGap(a: A, id: string): boolean };
+  const html = nfs.readFileSync(`${nodeP.cwd()}/public/data-quiz.html`, 'utf8');
+  const json = (id: string) => JSON.parse(html.split(`<script type="application/json" id="${id}">`)[1].split('</script>')[0]);
+  const qs = json('qz-data') as { id: string; t: string; h: string; o: [string, string, string?][] }[];
+  const pts = json('qz-pts') as Record<string, Record<string, number>>;
+  // The page's own code, run here: it decides what the gate blurs.
+  const loops = (new Function(`return ${html.split('const makeLoops = ')[1].split('\n  };\n')[0]}\n  }`)() as (p: unknown) => Loops)(pts);
+  const payoff = (a: A, id: string) => qs.find((x) => x.id === id)!.o.find(([o]) => o === a[id])![2]!;
+  const everyone = () => qs.reduce<A[]>((all, x) => all.flatMap((a) => x.o.map(([o]) => ({ ...a, [x.id]: o }))), [{}]);
+
+  it('locks exactly what the server then shows, and closes every loop, for all 24,576 sets of answers', async () => {
+    const { scoreDataQuiz } = await import('../src/data-recap/quiz');
+    const titles = Object.fromEntries([...html.match(/const GAP = \{(.*?)\};/)![1].matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
+    const wrong: string[] = [];
+    const sets = everyone();
+    for (const a of sets) {
+      const r = scoreDataQuiz(a), ids = r.gaps.map((g) => g.id as string), fix = (id: string) => r.gaps.find((g) => g.id === id)?.fix ?? '';
+      const check = (ok: boolean, what: string) => { if (!ok && wrong.length < 5) wrong.push(`${what}: ${JSON.stringify(a)}`); };
+      check(loops.total(a) === r.score, 'locked score');
+      check(loops.biggest(a).join() === ids.join() && r.gaps.every((g) => titles[g.id] === g.title), 'locked gaps');
+      check(!loops.found(a) || loops.isGap(a, ids[0]), 'a gap called out during the quiz, but the biggest gap is another one');
+      check(!/is a gap|a gap\./.test(payoff(a, loops.strongest(a))), 'the strongest point is a gap');
+      // Answers that say the fix is in the result.
+      if (a.sites === '1') check(!r.multiSite && html.includes('is to buy the competitors around you'), 'one site');
+      if (a.years === 'lt2') check(fix('years').includes('An older competitor brings its whole history'), 'short history');
+      if (a.structure === 'paper') check(fix('structure').includes('The first fix is'), 'paper');
+      // "License your data" is never the key step when the result says their data isn't licensable yet.
+      check([1, 2, 3].includes(loops.key(a)) && !(r.tier.id === 'early' && loops.key(a) === 1), 'key step');
+    }
+    expect(sets).toHaveLength(24576);
+    expect(wrong).toEqual([]);
+  });
+
+  it('asks before it explains: a hook under every question, a payoff for every answer, clean copy', async () => {
+    const { auditCopy } = await import('../src/content/copy-rules');
+    const lines = qs.flatMap((x) => [x.h, ...(x.id === 'goal' ? [] : x.o.map((o) => o[2] ?? `missing payoff: ${x.id} ${o[0]}`))]);
+    expect(lines.filter((l) => !l || l.startsWith('missing'))).toEqual([]);
+    expect(lines.flatMap((l) => auditCopy(l).map((i) => `${i.rule}: ${l}`))).toEqual([]);
+    expect(lines.filter((l) => l.length > 85)).toEqual([]); // two lines on a phone
+    // An answer is called a gap exactly when the page counts it as one.
+    for (const x of qs) for (const [id, , pay] of x.o) if (pay) expect([x.id, id, /is a gap|are a gap|a gap\./.test(pay)]).toEqual([x.id, id, loops.isGap({ [x.id]: id }, x.id)]);
+    // "This one moves your score the most."
+    const swing = Object.entries(pts).map(([id, o]) => [id, Math.max(...Object.values(o)) - Math.min(...Object.values(o))] as const).sort((x, y) => y[1] - x[1]);
+    expect(swing[0][0]).toBe('volume');
+    expect(swing[0][1]).toBeGreaterThan(swing[1][1]);
   });
 });
 
