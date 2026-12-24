@@ -2,7 +2,7 @@
 A lamp called BANK is clamped to the real fence post, and its light is the only daylight in the alley. On him it finds a man in an alley. On the real blocks of his clinic it finds a whole company at work, and one green stream that
 pays the staff, the tax and the bank and still leaves something: the tower in the wall reads like an income statement from top to bottom. Without a word of explanation the lamp sees only a wall.
 Technique: ../lab/xray.py (xray.md). The place: ../longform/sims/xray_alley.py. The models: ../longform/sims/xray_models.py"""
-import math
+import contextlib, math
 from vert import *
 from motion import *
 from vert import at, end                                                     # reel second he says something (motion has its own at)
@@ -18,9 +18,9 @@ SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]; TOKS = (a
 PAID3, PAID = at('paid,', after=53.), at('paid.', after=54.); WORDS = (('REVENUE',), at('revenue')), (('HISTORY',), at('trading')), (('SUPER', 'PAID'), at('super')), (('TAX', 'PAID'), at('tax')); YEAH, HOWM = at('yeah,'), at('how', after=58.)
 NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.); fr_ = lambda t: round(t * F) / F - .0205; F1, F2, F3, F4 = map(fr_, (at('the', after=14.3) - .04, at('that', after=15.3) - .06, at('That', after=55.) - .12, at('for', after=57.) + .02)); SALUTE = [at('that', after=15.5) + .02 + .30 * i for i in range(4)]
 # ================================================================ framings: (second, size, source pixel at the left edge of the frame). The frame belongs to the place, only he moves in it
-FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall
+FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.), G=(1.2, 1480.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall. G closer to him
 _f = lambda n, t: [(t, *FR[n])]
-PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(8.98, S0, 1690.), (9.75, S0, 1440.), (C2, 1.82, 1425.)]), (C2, _f('B', C2)), (F1, [(F1, S0, 1030.), (F2, 1.81, 1045.)]), (F2, _f('B', F2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1900.)]), (C4, [(C4, S0, 1655.), (C5, 1.83, 1685.)]), (C5, _f('A', C5)), (C6, _f('E', C6)),
+PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(8.98, S0, 1690.), (9.75, S0, 1440.), (C2, 1.82, 1425.)]), (C2, _f('B', C2)), (F1, [(F1, S0, 1030.), (F2, 1.81, 1045.)]), (F2, _f('B', F2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1900.)]), (C4, [(C4, S0, 1655.), (C5, 1.83, 1685.)]), (C5, _f('G', C5)), (C6, _f('E', C6)),
         (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (F3, [(F3, S0, 1800.), (F4, 1.82, 1760.)]), (F4, _f('E', F4)), (C13, _f('C', C13))]
 FACE = [(C1, C2), (F1, F2), (FACE2, C4), (C4, C5), (C8, C9), (KNOW, C11), (F3, F4)]                         # his face alone, in daylight
 def framing(T):
@@ -62,7 +62,7 @@ K = [(0., A1),
      (C3, dict(A1, k=0., a=1.8, y=1010, x=520), 'cut'), (18.66, dict(a=1.45)), (18.96, dict(A1)), (LEND[0], dict(k=1.)), (LEND[3] + .55, dict(x=530)), (at("you're", after=23.5) - .05, dict(a=1.25), QUICK), (at('asking') - .1, dict(a=.62)), (STARE, HIM, QUICK),
      (C5, dict(HIM, k=0., x=-900.), 'cut'), (C6, dict(LIMP, k=0., x=-500.), 'cut'), (GONE + .25, E1), (COMP - .16, dict(k=1.)),
      (C9, dict(CW, k=1.), 'cut'), (at('is', after=35.5) - .05, dict(a=.88)), (DIP, pose('C', 380, 640, .92, .64, -.30, 11.)), (DIP + .62, dict(a=.80), QUICK), (DIP + .78, dict(a=.94), QUICK), (at('AKA') + .18, dict(CW, a=.46)), (SPIT - .75, dict(a=.62), dict(a=(.8, .9))), (SPIT + .05, dict(a=.90)), *[(t_ + d_, dict(a=a_), QUICK) for t_ in SIPS for d_, a_ in ((0., .82), (.20, .92))],
-     (C10, dict(E1, a=.75), 'cut'), (C10 + .05, dict(a=.62)), (TOKS[0] - .50, pose('E', 470, 1090, .58, .60, -.28, 4.7)), (TOKS[0] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[0] + .10, dict(x=ref('E', 520, 0)['x']), dict(x=(2.6, .7))), (TOKS[1] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[1] + .10, dict(x=ref('E', 540, 0)['x'])),
+     (C10, dict(E1, a=.75), 'cut'), (C10 + .05, dict(a=.62)), (C10 + .24, pose('E', 500, 1020, .46, .42)), (C10 + .62, pose('E', 430, 1080, .82, .42)), (TOKS[0] - .50, pose('E', 470, 1090, .58, .60, -.28, 4.7)), (TOKS[0] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[0] + .10, dict(x=ref('E', 520, 0)['x']), dict(x=(2.6, .7))), (TOKS[1] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[1] + .10, dict(x=ref('E', 540, 0)['x'])),
      (at('why', after=44.) - .1, pose('E', 440, 960, 1.35, .45, -.40)), (TOKS[2] - .30, pose('E', 580, 1240, .75, .60, -.28, 4.7)), (TOKS[2] - .06, dict(x=ref('E', 740, 0)['x']), dict(x=(3.4, .6))), (TOKS[2] + .10, dict(x=ref('E', 560, 0)['x'])), (at('financing'), dict(a=.45)), (at('want', after=45.8), dict(a=.95)), (GIVEUP - .05, LIMP), (GIVEUP + .10, dict(k=0.)),
      (C11, dict(LIMP, k=0.), 'cut'), (WORDS[0][1] + .45, dict(a=1.7)), (WORDS[1][1] + .35, dict(a=1.2)), (WORDS[2][1] + .1, dict(a=.82)), (WORDS[2][1] + .4, dict(k=.35)), (PAID + .22, dict(E1, a=.46, k=1., y=E1['y'] + 50)), (at('That', after=55.) - .1, dict(a=.95), dict(a=(.6, .95))), (at('prime') + .1, pose('E', 450, 1060, .66, .62)),
      (at('lender') - .1, dict(a=1.30)), (at('be', after=58.) - .05, dict(a=.62)), *nod(YEAH - .06, .62, .15, 2, .26), (HOWM, dict(a=.58)),
@@ -80,13 +80,12 @@ LAMP = X.Lamp(W, X.Track(dict(A1, a=.80, x=440, k=1.), K, END, HOW), base=POST, 
 # three more who lend: they reach in past him, each on its word
 def neck(t, x, y, a, D, m, size, sd, turn, base='left', **k): return X.Lamp(W, X.Track(dict(x=-800 if base else x, y=y - 100 if base else -500, a=a - .5 if base else a, tip=-.28, D=D, f=.32, k=0.), [(t - .30, dict(x=x, y=y, a=a)), (t + .12, dict(k=1.)), (LEND[3] + .60 + .05 * sd, dict(x=x + 45) if base else dict(y=y + 40)), (STARE + .07 * sd, dict(a=turn, tip=-.5, f=.36), QUICK)], END, dict(HOW, x=(1.5, .62), y=(1.5, .55))), base=base, model=m, size=size, seed=100 * sd, **k)
 CROWD = (neck(LEND[1], 150, 1650, .36, 5.2, 'xr_lamp2', .66, 1, 1.15, rim=1.30, neck=1.0), neck(LEND[2], 540, 1880, .12, 4.9, 'xr_lamp3', .78, 2, 1.35, rim=.74, neck=1.48), neck(LEND[3], 1440, 740, 1.42, 5.6, 'xr_lamp4', .62, 3, 2.28, base=None, rim=1.02, neck=1.42))
-# and later the sharks: four fins circle over him in the dark, then they turn out to be stage lights
-STAGE = FUND - .50; FUN = [(300, 1130, .98), (820, 1010, 1.38), (1360, 1010, 1.76), (1880, 1130, 2.16)]
-def swim(i, T): """where fin i is while they circle over him"""; g = (T - C5) * 1.35 + i * pi / 2; return dict(x=1080 + 640 * math.cos(g), y=1400 + 250 * math.sin(g)), g
+# and later the sharks: four fins circle round him, behind his head and past his chest, as if he stood in dark water. They dive, and what comes down on him are stage lights
+STAGE = FUND - .42; FUN = [(300, 1130, .98), (820, 1010, 1.38), (1360, 1010, 1.76), (1880, 1130, 2.16)]
+def swim(i, T): """where fin i cuts the water (canvas), its angle on the ring, 0 = behind him .. 1 = right in front"""; g = 1.43 + 1.15 * (T - C5) + i * pi / 2; return np.array((1130 + 1150 * math.cos(g), 3330 + 520 * math.sin(g))), g, .5 + .5 * math.sin(g)
 def star(i):
-    x, y, a = FUN[i]; ks = [(C5 + j / 12., swim(i, C5 + j / 12. + .10)[0], dict(all=(3., 1.))) for j in range(1, int((STAGE - C5) * 12))]
-    return X.Lamp(W, X.Track(dict(swim(i, C5)[0], a=1.57, tip=-.35, D=6., f=.17, k=0.), ks + [(STAGE, dict(x=x, y=y, a=a), dict(all=(1.6, .8))), (STAGE + .38 + .09 * i, dict(k=1.)), (C6, ref('E', x, y), 'cut'), (GONE + .02 + .08 * i, dict(k=0.)), (GONE + .12 + .08 * i, dict(y=-900))], END, dict(HOW, y=(.9, .9))),
-                  model=('xr_lamp4', 'xr_lamp3', 'xr_lamp2', 'xr_lamp4')[i], size=.78, seed=300 + 20 * i, rim=(1.02, .74, 1.30, 1.02)[i], neck=(1.42, 1.48, 1.0, 1.42)[i], col=lambda T: mix(WH, GRN, ease((T - at('entrepreneur,')) / .3)))
+    x, y, a = FUN[i]; q = ref('G', x, y); return X.Lamp(W, X.Track(dict(x=q['x'], y=-900., a=a, tip=-.35, D=6., f=.17, k=0.), [(STAGE + .05 * i, dict(y=q['y']), dict(all=(1.5, .62))), (STAGE + .40 + .08 * i, dict(k=1.)), (C6, ref('E', x, y), 'cut'), (GONE + .02 + .08 * i, dict(k=0.)), (GONE + .12 + .08 * i, dict(y=-900))], END, dict(HOW, y=(.9, .9))),
+                  model=('xr_lamp4', 'xr_lamp3', 'xr_lamp2', 'xr_lamp4')[i], size=.60, seed=300 + 20 * i, rim=(1.02, .74, 1.30, 1.02)[i], neck=(1.42, 1.48, 1.0, 1.42)[i], col=lambda T: mix(WH, GRN, ease((T - at('entrepreneur,')) / .3)))
 STARS = [star(i) for i in range(4)]
 def beams(T): return [] if any(a <= T < b for a, b in FACE) else [LAMP.beam(T)] + [l.beam(T) for l in (CROWD if C3 <= T < C4 else STARS if C5 <= T < C8 else ())]
 # the wall opens as a true circle round the spot where the light lands (y, z on the real wall) and closes when the light leaves: (from, seconds, y, z, until)
@@ -130,7 +129,7 @@ def cellar(c, T, cup=0., tank=0., fall=0., labels=0.):
     for i, (p, r) in enumerate((((x0, z1 + .10), (x0, z0)), ((x0, z0), (x1, z0)), ((x1, z0), (x1, z1 + .10)))): L([p, r], 12, 151 + i)
     q = [(cx - a, zt), (cx - b, zb), (cx + b, zb), (cx + a, zt)]; c.fill(v.px(q), CARD); water(c, v, T, lambda k: cx - lerp(b, a, k) + .02, lambda k: cx + lerp(b, a, k) - .02, zb, zt, cl(cup), 9)
     for i, (p, r) in enumerate(zip(q, q[1:])): L([p, r], 12, 160 + i)
-    if labels > 0: say(c, T, 'LOAN', cx - .055, (zt + zb) / 2 - .03, .155, cl(labels * 2)); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .205, cl(labels * 2 - 1))
+    if labels > 0: say(c, T, 'LOAN', cx - .055, zb + .15, .145, cl(labels * 2)); say(c, T, 'PROFIT', (x0 + x1) / 2, (z0 + z1) / 2, .205, cl(labels * 2 - 1))
 def company(c, T, flow=None, k=1., cup=0., tank=0., fall=0., labels=0., stamp=None, people=True):
     """everything behind the wall, T moves it. flow = how far the stream has come (None = all the way, 0 = dry), k = its swell"""
     B.draw(c, [B.item('xr_house', pos=corner(T), w=.9, dim=.85, seed=3)], w=11, key='house'); line(c, T, [(.03, BOTTOM), (.03, 7.4)], 10, mix(CARD, WH, .85), sd=2); wet = FLOW.L if flow is None else flow; wet > .1 and FLOW.draw(c, SEC(T, PL, (1.5, 2.)), T, flow, k=k, w=8); cellar(c, T, cup, tank, fall, labels)
@@ -172,22 +171,25 @@ def not_you(c, T): lampset(c, T)
 def four(c, T): look_in(c, T); lampset(c, T, True)
 # ================================================================ 4  the shark tank: that's funding the entrepreneur, not the company
 def fin(c, T, i):
-    """all you see of a lamp that is not lit yet"""
-    p, g = swim(i, T); go = ease((T - STAGE - .3) / .3); a = W.canvas(T, STARS[i].pose(T)['neck'])[0][0]; d = -math.sin(g); near = .72 + .34 * (.5 + .5 * math.sin(g)); h = 260 * near; w = 240 * near * (.35 + .65 * abs(d)) * (1 if d >= 0 else -1)
-    if go >= 1: return
-    S = X._round(np.array([(a[0] + x * w, a[1] - z * h) for x, z in ((-.5, 0), (-.30, .42), (.02, .82), (.36, 1.0), (.30, .66), (.34, .30), (.50, 0))]), 60 * near, 5); dim = 1 - go; c.fill(np.r_[S, S[:1]], CARD); c.pen(S, mix((14, 14, 14), WH, dim), 15 * near, seed=300 + i)
-    for k_ in (1, 2): e = 1 + .5 * k_; y = a[1] + 14 * k_ * near; c.pen([(a[0] - abs(w) * .55 * e, y + 10 * math.sin(T * 5 + k_)), (a[0], y + 4 * k_), (a[0] + abs(w) * .55 * e, y + 10 * math.sin(T * 5 + 2 + k_))], tuple(v * .55 * dim for v in WH), 9 * near, seed=320 + 3 * i + k_)
+    """a fin and the water it pushes aside. It swims with its tip trailing, head-on it is thin"""
+    q, g, near = swim(i, T); up = ease((T - C5 - .08 * i) / .32) * (1 - ease((T - STAGE + .30 - .05 * (3 - i)) / .24)); s_ = math.sin(g)
+    if up <= .02: return
+    h = 360 + 130 * near; w = .95 * h * math.copysign(max(abs(s_), .16), s_); u = lambda x, z: (q[0] + x * w, q[1] - z * h)
+    S = X._round(np.array([u(x, max(0., z - 1 + up)) for x, z in ((-.5, 0), (-.30, .42), (.02, .82), (.36, 1.0), (.30, .66), (.34, .30), (.50, 0))]), 60 * h / 300, 5)
+    with c.front() if s_ > 0 else contextlib.nullcontext():
+        c.fill([(q[0] + .12 * w + (1.05 * abs(w) + 40) * up * math.cos(a), q[1] + 10 + .12 * h * up * math.sin(a)) for a in np.linspace(0, 2 * pi, 30)], CARD); c.fill(np.r_[S, S[:1]], CARD); c.pen(S, WH, 15, seed=300 + i)
+        for k_, (a, b, z) in enumerate(((-.62, .95, -.035), (-.10, 1.12, -.085))): c.pen([u(lerp(a, b, e), z - .012 * math.sin(e * 9 - T * 7 + k_)) for e in np.linspace(0, up, 9)], mix(CARD, WH, .9 - .25 * k_), 10, seed=320 + 3 * i + k_)
 @scene(C5, C8)
 def sharks(c, T):
-    look_in(c, T); p = ease((T - STAGE - .25) / .35)
-    if p < 1: [fin(c, T, i) for i in sorted(range(4), key=lambda i: math.sin(swim(i, T)[1]))]
+    look_in(c, T)
+    if T < STAGE + .2: [fin(c, T, i) for i in sorted(range(4), key=lambda i: swim(i, T)[2])]
     with W.on(c):
-        if p > 0 and T < GONE + 1.3: [l.draw(c, p=p) for l in STARS]
+        if STAGE - .02 < T < GONE + 1.3: [l.draw(c) for l in STARS]
         LAMP.draw(c)
 # ================================================================ 5  is this asset bankable? can it spit out enough cash to make these debt repayments?
 @scene(C9, C10)
 def bankable(c, T):
-    fl = keys(T, (C9, 0.), (SPIT - 1.25, 0.), (SPIT - 1.24, IN3 - .4)); fl = IN3 - .4 + (SPOUT + .1 - IN3 + .4) * cl((T - SPIT + 1.24) / 1.22) if T > SPIT - 1.24 else 0.; fl = min(FLOW.L, fl + max(0., (T - SPIT) * 5)); q = cl((T - SPIT - .14) / .62); cup = q - sum(.52 * ease((T - s) / .16) * (1 - ease((T - s - .16) / .28)) for s in SIPS)
+    fl = keys(T, (C9, 0.), (SPIT - 1.25, 0.), (SPIT - 1.24, IN3 - .4)); fl = IN3 - .4 + (SPOUT + .1 - IN3 + .4) * cl((T - SPIT + 1.24) / 1.22) if T > SPIT - 1.24 else 0.; fl = min(FLOW.L, fl + max(0., (T - SPIT) * 5)); q = cl((T - SPIT - .14) / .62); cup = q - sum(.42 * ease((T - s) / .16) * (1 - ease((T - s - .16) / .28)) for s in SIPS)
     def inside(c, T):
         company(c, T, flow=fl, cup=cup, tank=.92 * cl((T - SPIT - 1.0) / 1.9), fall=cl((T - SPIT - .76) / .3), labels=.5 * cl((T - C9 - .12) / .35) + .5 * cl((T - C9 - .62) / .42)); v = SEC(T, -.05)
         for i in range(9):                                                    # it spits: drops over the rim
