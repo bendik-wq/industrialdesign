@@ -108,7 +108,7 @@ def _step(X, V, W, R, G, la, lb, At, Ac, Er, Ec, Bk, Dm, Sm, Q0, tie, tl, tc, tm
                     if not ins and d >= r: continue
                     f = e + 1 if e + 1 < b else a; ex, ey = X[f, 0] - X[e, 0], X[f, 1] - X[e, 1]; l = math.sqrt(ex * ex + ey * ey) + 1e-9; nx, ny = ey / l, -ex / l; dep = d + r if ins else r - d      # outward side of an edge that runs anticlockwise
                     if dep <= 0: continue
-                    dep = min(dep, 7. * h)                                   # deep overlaps are pressed apart gently, never shot apart
+                    dep = min(dep, (7. if W[i] > 0 and W[e] > 0 else 34.) * h)     # deep overlaps are pressed apart gently, never shot apart; solid things (moved by hand) are not argued with
                     w0, w1 = W[e] * (1 - u) * (1 - u), W[f] * u * u; w = W[i] + w0 + w1
                     if w <= 0: continue
                     c = dep / w; tx, ty = (x - P[i, 0]) - ((1 - u) * (X[e, 0] - P[e, 0]) + u * (X[f, 0] - P[f, 0])), (y - P[i, 1]) - ((1 - u) * (X[e, 1] - P[e, 1]) + u * (X[f, 1] - P[f, 1])); tn = tx * nx + ty * ny; tx -= tn * nx; ty -= tn * ny; tt = math.sqrt(tx * tx + ty * ty) + 1e-12; g = min(tt, mu * dep) / tt / w; gx, gy = nx * c - tx * g, ny * c - ty * g
@@ -141,6 +141,7 @@ class Air:
     def baffles(s, name, pairs, c=1e-5, k=1.):
         """threads from one side to the other, like in an air bed: they hold it flat and make the bulges between them"""
         b = s.B[name]; b.setdefault('baf', []); o = []
+        b.setdefault('seams', []).extend([(int(i), int(j)) for i, j in pairs])
         for i, j in pairs: q = s.tie(b['a'] + i, b['a'] + j, None, c, 1); s.T[q][2] *= k; b['baf'].append((q, s.T[q][2])); o.append(q)
         return o
     def blow(s, name, size, full=1.):
@@ -152,6 +153,7 @@ class Air:
     def wall(s, n, d, mu=.6, deep=1.5): """a real flat thing: everything stays on the side where n.x >= d"""; n = np.array(n, float); n = n / np.hypot(*n); s.Wl.append([n[0], n[1], float(d), mu, deep, 1.]); return len(s.Wl) - 1
     def apart(s, *names): """these never touch each other"""; [s.no.add(frozenset((a, b))) for a in names for b in names if a != b]
     def through(s, a, b): s.no.add(frozenset((a, b)))
+    def solid(s, name, P): """moves a body by hand: nothing pushes it, it pushes everything"""; b = s.B[name]; i = slice(b['a'], b['b']); s.free[i] = False; s.X[i] = P; s.V[i] = 0.
     def kick(s, name, v, spin=0.):
         b = s.B[name]; i = slice(b['a'], b['b']); q = s.X[i] - s.X[i].mean(0); s.V[i] += np.array(v, float) + spin * np.c_[-q[:, 1], q[:, 0]]
     def start(s):
@@ -163,17 +165,20 @@ class Air:
             for i, L in b.get('baf', ()): s.T[i][2] = L * b.get('thick', b['grow'])
         T = s.T or [[0, 0, 0., -1., 0]]; tie = np.array([t[:2] for t in T], np.int64); tl, tc, tm = (np.array([float(t[k]) for t in T]) for k in (2, 3, 4)); P = s.Pn or {0: (0., 0., -1.)}; pi_ = np.array(list(P), np.int64); pv = np.array(list(P.values()), float); wl = np.array(s.Wl or [[0, 1, -1e6, 0, 0, 0]], float); s.press[:] = 0; h = (dt or 1 / F) / s.sub
         _step(s.X, s.V, s.W * s.free, s.R, G, np.array([b['a'] for b in B]), np.array([b['b'] for b in B]), At, q('give'), er, q('soft'), q('bend'), q('calm'), q('keep'), s.Q0 * np.concatenate([np.full(b['b'] - b['a'], float(b.get('size', b['grow']))) for b in B])[:, None], tie, tl, tc, tm, np.array([q[:2] for q in s.Co] or [[0, 0]], np.int64), np.array([float(q[2]) for q in s.Co] or [-1.]), np.array([b.get('to', (0., 0., -1.))[:2] for b in B], float), np.array([float(b.get('to', (0., 0., -1.))[2]) for b in B]), pi_, pv[:, :2], pv[:, 2], wl, s.hit, s.press, h, s.sub, s.mu, s.nxt, s.drag); s.t += dt or 1 / F
-    def run(s, T, each=None, save=None, pre=0., extra=None):
-        """T seconds of film. pre = seconds that run before the first kept frame (t is negative there)"""
+    def run(s, T, each=None, save=None, pre=0., extra=None, rate=1):
+        """T seconds of film. pre = seconds that run before the first kept frame (t is negative there). rate = how often each() is asked inside one frame (3 when solid things are moved by hand)"""
         s.start(); n0 = round(pre * F); n = round(T * F) + 1; ex = []
         for i in range(-n0, n):
             t = i / F
-            if each: each(s, t)
+            if each and rate == 1: each(s, t)
             if i >= 0: s.rec.append(s.X.copy()); s.prs.append(s.press.copy() / s.sub); extra and ex.append(extra(s, t))
-            s.frame()
+            if rate == 1: s.frame(); continue
+            sub = s.sub; s.sub = max(4, sub // rate)
+            for j in range(rate): each(s, t + j / rate / F); s.frame(1 / F / rate)
+            s.sub = sub
         s.rec = np.array(s.rec, np.float32); s.prs = np.array(s.prs, np.float32)
         if save:
-            os.makedirs(LF + '/sims', exist_ok=True); e = {k: np.array([x[k] for x in ex], np.float32) for k in (ex[0] if ex else {})}; np.savez_compressed(f'{LF}/sims/{save}.npz', X=s.rec, P=s.prs, names=json.dumps({k: (b['a'], b['b'], b['closed']) for k, b in s.B.items()}), **{'e_' + k: v for k, v in e.items()})
+            os.makedirs(LF + '/sims', exist_ok=True); e = {k: np.array([x[k] for x in ex], np.float32) for k in (ex[0] if ex else {})}; np.savez_compressed(f'{LF}/sims/{save}.npz', X=s.rec, P=s.prs, names=json.dumps({k: (b['a'], b['b'], b['closed'], b.get('seams', [])) for k, b in s.B.items()}), **{'e_' + k: v for k, v in e.items()})
         return s
 def area(P): P = np.asarray(P); return .5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
 def oval(x, z, a, b, n=40, p=2., t0=-90.):
@@ -187,8 +192,8 @@ _K = {}
 class Take:
     def __init__(s, name): d = np.load(f'{LF}/sims/{name}.npz'); s.X, s.P, s.n = d['X'], d['P'], json.loads(str(d['names'])); s.e = {k[2:]: d[k] for k in d.files if k.startswith('e_')}; s.len = (len(s.X) - 1) / F
     def _i(s, t): u = min(len(s.X) - 1.001, max(0., t * F)); a = int(u); return a, u - a
-    def at(s, t): a, u = s._i(t); X = s.X[a] * (1 - u) + s.X[a + 1] * u; return {k: X[i:j] for k, (i, j, _) in s.n.items()}
-    def press(s, name, t): a, u = s._i(t); i, j, _ = s.n[name]; return s.P[a, i:j] * (1 - u) + s.P[a + 1, i:j] * u
+    def at(s, t): a, u = s._i(t); X = s.X[a] * (1 - u) + s.X[a + 1] * u; return {k: X[v[0]:v[1]] for k, v in s.n.items()}
+    def press(s, name, t): a, u = s._i(t); i, j = s.n[name][:2]; return s.P[a, i:j] * (1 - u) + s.P[a + 1, i:j] * u
     def ex(s, name, t): a, u = s._i(t); q = s.e[name]; return q[a] * (1 - u) + q[a + 1] * u
 def take(name):
     if name not in _K: _K[name] = Take(name)

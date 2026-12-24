@@ -55,7 +55,7 @@ class Man:
     def hand(s, k, q=None, c=2e-4): """q in his own measure (feet = 0, 3.9 tall), None lets the arm hang"""; s.a.pull(s.wr[k], (0, 0) if q is None else s.P(q), None if q is None else c)
 class Big:
     """the second vest, over everything: six cushions round his face. Built at full size round c (the middle of his face), blown up from nothing with size()"""
-    PART = dict(crown=(0, 3.75, 2.05, 2.0, 0), hoodL=(-3.55, 2.25, 1.85, 1.95, -20), hoodR=(3.55, 2.25, 1.85, 1.95, 20), sleeveL=(-3.70, -1.65, 1.85, 2.45, 16), sleeveR=(3.70, -1.65, 1.85, 2.45, -16), bellyL=(-1.42, -3.75, 1.52, 2.45, 0), bellyR=(1.42, -3.75, 1.52, 2.45, 0))
+    PART = dict(crown=(0, 3.75, 2.05, 2.0, 0), hoodL=(-3.55, 2.25, 1.85, 1.95, -20), hoodR=(3.55, 2.25, 1.85, 1.95, 20), sleeveL=(-3.80, -1.35, 1.80, 2.35, 22), sleeveR=(3.80, -1.35, 1.80, 2.35, -22), bellyL=(-2.20, -4.05, 1.12, 2.00, 14), bellyC=(0, -4.15, 1.24, 2.35, 0), bellyR=(2.20, -4.05, 1.12, 2.00, -14))
     def __init__(s, a, c, g0=1., mass=1.6, own=True, man=None):
         s.a, s.c0 = a, A(c); s.sz = {}; s.off = {}; s.turn = 0.; s.c = A(c)
         if man: a.skin('collar', oval(0, -.06, 1.12, 1.24, 64) + s.c0, mass=1.2, soft=4e-4, give=3e-4, bend=.05, calm=9., g=.2, keep=.02); a.apart('collar', 'head', 'helmet'); n = s.near; s.pins = [(n('helmet', (0, .84 * K)), (0, .84 * K)), (n('head', (0, -.66 * K)), (0, -.66 * K)), (n('helmet', (-.66 * K, .16 * K)), (-.66 * K, .16 * K)), (n('helmet', (.66 * K, .16 * K)), (.66 * K, .16 * K))]
@@ -76,7 +76,7 @@ class Big:
         """where the ball is and how it is turned; the cushions are only drawn towards their place"""
         co, si = math.cos(turn), math.sin(turn); s.c, s.turn = A(c), turn
         if 'collar' in s.a.B: s.a.guide('collar', s.c + A(co * 0 + si * .06, -co * .06), 4e-4)
-        for k, o in s.off.items(): g = s.sz[k]; l = math.hypot(*o); o = o / l * (.85 + (l - .85) * g ** .85) * spread; s.a.guide(k, s.c + A(co * o[0] - si * o[1], si * o[0] + co * o[1]), (k_ or {}).get(k, cc) / max(.15, g))
+        for k, o in s.off.items(): g = s.sz[k]; l = math.hypot(*o); o = o / l * (.85 + (l - .85) * g ** .85) * spread; s.a.guide(k, s.c + A(co * o[0] - si * o[1], si * o[0] + co * o[1] + getattr(s, 'sag', {}).get(k, 0.)), (k_ or {}).get(k, cc) / max(.15, g))
     def face(s, d=(0, 0), tilt=0., c=2e-4):
         """his head stays in the middle of it, moved by d and tilted"""
         co, si = math.cos(s.turn + tilt), math.sin(s.turn + tilt)
@@ -131,22 +131,23 @@ def bake_s1():
     """wedged into the picture, one more squeak with every question"""
     b = beats(); a = I.Air(g=10, sub=30, mu=.5); B = Big(a, (0, 1.35), .45); a.wall((1, 0), -5.32, 1.1); a.wall((-1, 0), -5.32, 1.1); a.wall((0, -1), -6.45, .5)
     def each(a, t):
-        T = t; a.drag = 8. if t < -.5 else .6; g = settle(t, .90) + .07 * jerk(T, .06) + .02 * jerk(T, b['need1'] + .05) + .02 * jerk(T, b['need2'] + .05)
+        T = t; a.drag = 8. if t < -.5 else .6; g = settle(t, .97) + .06 * jerk(T, .06) + .03 * jerk(T, b['need1'] + .05) + .03 * jerk(T, b['need2'] + .05)
         for j, k in enumerate(B.PART): B.size(k, g, 1.12 + .05 * math.sin(T * 1.3 + j * 1.7))
         z = 1.30 - .22 * jerk(T, .06) - .20 * jerk(T, b['need1'] + .05) - .20 * jerk(T, b['need2'] + .05); bob = sum(.10 * math.exp(-(T - x) / .10) * math.sin(26 * (T - x)) for x in b['blah'] if T > x); B.hold((0, z), .05 * math.sin(T * .9)); B.face((0, bob), .06 * math.sin(T * 1.1 + 1)); t > -.3 and shaken(a, B, T)
     a.run(b['c2'] + .2, each, 'if_s1', pre=2.8)
+HS = 1.22                                                                   # his house
 def bake_s2():
     """he takes the house: it goes in between two cushions and is gone"""
-    b = beats(); T0 = b['s2']; a = I.Air(g=10, sub=30, mu=.35); C = A(2.35, 1.2); B = Big(a, C, .45); a.wall((-1, 0), -7.6, .8); a.wall((0, -1), -6.45, .5); h = A([(-.8, -.75), (.8, -.75), (.8, .25), (0, .95), (-.8, .25)]); a.skin('house', even(h, 40) + (-3.6, 2.2), mass=3., keep=.9, soft=1e-6, give=1e-5, g=0.); a.through('house', 'head'); a.through('house', 'helmet'); a.through('house', 'collar')
+    b = beats(); T0 = b['s2']; a = I.Air(g=10, sub=30, mu=.35); C = A(2.35, 1.2); B = Big(a, C, .45); a.wall((-1, 0), -7.6, .8); a.wall((0, -1), -6.45, .5); h = A([(-.8, -.75), (.8, -.75), (.8, .25), (0, .95), (-.8, .25)]) * HS; a.skin('house', even(h, 40) + (-3.6, 2.2), mass=3., keep=.9, soft=1e-6, give=1e-5, g=0.); a.through('house', 'head'); a.through('house', 'helmet'); a.through('house', 'collar')
     tk, go = b['avg'] - .05, b['look'] - .10; pts = [a.pt('house', i) for i in (0, 10, 20, 30)]; r0 = [a.X[i] - A(-3.6, 2.2) for i in pts]
     def each(a, t):
         T = t + T0; a.drag = 8. if t < -.5 else .7; g = settle(t, .96) + .05 * jerk(T, b['house'] + .10); [B.size(k, g, 1.12) for k in B.PART]; e = ease((T - go) / .55); lean = ease((T - T0 - .2) / .5) * (1 - e); B.hold(C + A(-.45 * lean + .25 * e, .0), .06 * lean - .04 * e); B.face((-.10 * lean, -.05 * lean), .10 * lean)
-        p = keys(T, (tk, (-3.75, 1.15)), (tk + .30, (-3.45, 1.75)), (go, (-2.35, 1.05)), (go + .30, (-.65, .55)), (go + .62, (1.2, .9))); an = keys(T, (tk, 0.), (tk + .3, -.12), (go, .20), (go + .3, .35)); co, si = math.cos(an), math.sin(an); [a.pull(i, p + A(co * q[0] - si * q[1], si * q[0] + co * q[1]), 1e-6) for i, q in zip(pts, r0)]
+        p = keys(T, (tk + .25, (-4.25, 4.62)), (tk + .60, (-3.75, 4.95)), (go, (-2.60, 2.70)), (go + .30, (-.70, 1.75)), (go + .62, (1.2, 1.3))); an = keys(T, (tk + .25, 0.), (tk + .6, -.10), (go, -.35), (go + .3, -.50)); co, si = math.cos(an), math.sin(an); [a.pull(i, p + A(co * q[0] - si * q[1], si * q[0] + co * q[1]), 1e-6) for i, q in zip(pts, r0)]
         if T > go + .34: a.hit[:, a.B['house']['k']] = 0; a.hit[a.B['house']['k'], :] = 0
         t > -.3 and shaken(a, B, T, .3)
     a.run(b['butno'] - T0 + .3, each, 'if_s2', pre=2.8)
 def plate(w, h, n=36, r=.3): return even(oval(0, 0, w / 2, h / 2, 200, 7.), n)
-HOME = A(-1.45, 1.0)                                                        # where the ball sits while he talks to him: on his left
+HOME = A(-1.30, 1.0)                                                        # where the ball sits while he talks to him: on his left
 def bake_s5():
     """NO makes a dent. The second one sends him rolling against the wall, and he rolls right back"""
     b = beats(); T0 = b['w5']; a = I.Air(g=12, sub=30, mu=.4); B = Big(a, HOME, .45); a.wall((1, 0), -5.32, .9); a.wall((0, -1), -6.45, .5); a.wall((-1, 0), -9., .5); O = A(1.75, -4.3); sz = ((2.5, 1.45), (3.3, 1.9)); hit = (b['no'] + .05, b['fk'] + .06)
@@ -161,20 +162,22 @@ def bake_s5():
             elif not done[i]: done[i] = True; a.kick(n, (aim_[i] - O) / fl + A(0, 12 * 1.7 * fl / 2), .3); a.V[bd['a']:bd['b']] = a.V[bd['a']:bd['b']]
         t > -.3 and shaken(a, B, T, .3)
     a.run(b['ask'] - T0 + .4, each, 'if_s5', pre=2.8)
-BRICK = (.5, .25); TOWER = (-1.60, .40)                                      # one brick = 100 000. Ten million = 100 of them, four across, twenty-five high, so 6.25 units
-FACE6 = A(-3.45, 1.15)
+BRICK = (.5, .25); TOWER = (-2.0, 0.)                                      # one brick = 100 000. Ten million = 100 of them, four across, twenty-five high, so 6.25 units
+FACE6 = A(-3.72, 1.15)
 def bake_s6():
     """the deal needs room: ten million in bricks slide in and press him to the side. Later the air goes out, and he comes down until his feet stand on the real pipe"""
-    b = beats(); T0 = b['lookat'] - .25; gas = b['gas'] = GAS(b); FT = A(-3.55, -3.55); a = I.Air(g=10, sub=30, mu=.35); hc = FT + A(0, 2.74 * K); m = Man(a, *FT); B = Big(a, hc, .05, own=False, man=m); a.wall((1, 0), -8.2, .6); a.wall((0, -1), -6.45, .5); box = lambda x: even([(x, -7.), (x + 2.6, -7.), (x + 2.6, GROUND + 6.25), (x, GROUND + 6.25)], 60); a.skin('tower', box(9.), mass=50.); [a.through('tower', n) for n in m.mine + ['head', 'helmet']]
-    order = dict(crown=0., hoodR=.35, hoodL=.55, sleeveR=.95, sleeveL=1.15, bellyR=1.55, bellyL=1.8)
+    b = beats(); T0 = b['lookat'] - .25; gas = b['gas'] = GAS(b); import r_security as Rz; FT = A(-3.65, Rz.pipe_stage(gas + 3.62, -3.65) - .01); a = I.Air(g=10, sub=30, mu=.35); hc = FT + A(0, 2.74 * K); m = Man(a, *FT); B = Big(a, hc, .05, own=False, man=m); a.wall((1, 0), -8.2, .6); a.wall((0, -1), -6.45, .5); box = lambda x: even([(x, -7.), (x + 2.6, -7.), (x + 2.6, GROUND + 6.25), (x, GROUND + 6.25)], 60); a.skin('tower', box(9.), mass=50.); [a.through('tower', n) for n in m.mine + ['head', 'helmet']]
+    order = ORDER
     def each(a, t):
-        T = t + T0; a.drag = 8. if t < -.5 else .6; s0 = settle(t, .98); push = ease((T - b['lookat'] - .05) / 1.15); x = 5.6 + (TOWER[0] - 5.6) * push; a.solid('tower', box(x)); u = {k: seg(T, gas + d, 1.9) for k, d in order.items()}
-        for k in B.PART: e = u[k]; g = (s0 - .10 * push) * (1 - .30 * ease(e / .45) - .70 * ease((e - .30) / .70)); B.size(k, max(.05, g), 1.12 - .50 * ease(e / .5))
-        down = ease((T - gas - .5) / 3.4); at0 = HOME + (FACE6 - HOME) * push; c = at0 * (1 - down) + hc * down + A(0, .035 * math.sin(T * 1.9) * (1 - down)); B.hold(c, 0., 1.5e-3); cg = 1. - .22 * ease((T - gas - 1.6) / 1.6); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2 * (1.1 - .3 * down)
+        T = t + T0; a.drag = 8. if t < -.5 else .6; s0 = settle(t, .98); push = ease((T - b['lookat'] - .05) / 1.35); x = 5.6 + (TOWER[0] - 5.6) * push; a.solid('tower', box(x)); u = {k: seg(T, gas + d, 1.9) for k, d in order.items()}
+        B.sag = {k: -1.1 * math.sin(pi * u[k]) for k in B.PART}
+        for k in B.PART: e = u[k]; g = (s0 - .12 * push) * (1 - .97 * ease(e) ** .9); B.size(k, max(.05, g), 1.12 - .26 * math.sin(pi * min(1, e * 1.15)) ** .8); a.B[k]['g'] = .35 + 1.6 * math.sin(pi * e)
+        down = ease((T - gas - .5) / 3.4); at0 = HOME + (FACE6 - HOME) * push; c = at0 * (1 - down) + hc * down + A(0, .035 * math.sin(T * 1.9) * (1 - down)); B.hold(c, 0., 1.5e-3); cg = 1. - .30 * ease((T - gas - .9) / 1.7); a.B['collar']['grow'] = cg; a.B['collar']['air'] = cg ** 2 * (1.1 - .3 * down)
         d = c - hc; m.stand(d, 1e-4); land = T > gas + 3.55; land and [a.pull(i, (0, 0), None) for i, _ in B.pins[1:]]; B.face((0, 0), .05 * math.sin(3.1 * (T - gas)) * (seg(T, gas, .3) - seg(T, gas + 3, .6)), 2e-4) if not land else a.pull(m.top, hc + A(0, .84 * K - .02), 1.5e-3)
         for g_, k in ((-1, 'L'), (1, 'R')): a.pull(m.ft[k], m.P((g_ * .29, .14)), 1e-5 if T > gas + 3.35 else None); m.hand(k, None)
         t > -.3 and shaken(a, B, T, .25)
     a.run(b['most'] - T0 + .3, each, 'if_s6', pre=2.8, rate=3)
+ORDER = dict(crown=.55, hoodR=0., hoodL=.30, sleeveR=.80, sleeveL=1.05, bellyR=1.25, bellyL=1.45, bellyC=1.65)          # which cushion lets go when
 def GAS(b): """the moment the valve opens"""; return b['btw'] + .10
 def bake_s8():
     """the vest he left on the pipe blows itself up again"""
