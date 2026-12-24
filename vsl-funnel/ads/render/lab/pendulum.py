@@ -66,7 +66,7 @@ class Stage:
     def g(s, c): return c.scale(s.o) * s.k * (1. if s.A is None else float(np.hypot(s.A[0, 0], s.A[1, 0])))
 def dim(col, a): return tuple(float(v * a + p * (1 - a)) for v, p in zip(col, (10, 8, 6)))
 # ------------------------------------------------------------------ drawing
-def metronome(c, st, x, th, k=1., col=WH, L=1.7, hp=.2, w=11, a=1., tilt=0., z=0., y=0., wcol=None, body=(.47, .21, 1.05), wt=(.66, .15, .11, .27), side=True, marks=0, p=1.):
+def metronome(c, st, x, th, k=1., col=WH, L=1.7, hp=.2, w=11, a=1., tilt=0., z=0., y=0., wcol=None, body=(.47, .21, 1.05), wt=(.66, .175, .10, .27), side=True, marks=0, p=1.):
     """one metronome standing at x on the board, arm at angle th (0 = upright, + = right). k = its size, tilt = the whole thing tips over its corner (rad, + = right), z = lifted, a = how bright, p = how much of it the pen has drawn. -> tip (board)"""
     b, t, h = (v * k for v in body); L, hp = L * k, hp * k; dp = .34 * k; C = dim(col, a); S = lambda P: st.px(c, P); g = st.g(c); pw = lambda v: v * max(.3, min(2.6, g * (.55 + .45 * k)))
     ct, sn_ = cs(-tilt), sn(-tilt); px = b * (1 if tilt > 0 else -1)
