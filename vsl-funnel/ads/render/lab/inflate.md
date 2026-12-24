@@ -25,6 +25,12 @@ k = I.take('if_bag'); q = k.at(t)['bag']; I.round_(q)             # play back: p
 - Start a figure as a whole in the place where the scene begins. A ring dragged through cushions during the pre-roll knots them for the whole scene.
 - Deep overlaps are pressed apart at a limited speed, never shot apart; only solid things act at once.
 
+## So that cushions are not petals
+All drawn on the finished bake (`r_security.py`: `laid`, `carried`, `square`, `stitched`), no new simulation:
+- **A person first:** shoulders, tie, and two arms that stick out between the bags. This does most of the work. One bag lies in front of his chest, the ring round his head is only grey.
+- **A word on three bags**, laid out once at a reference moment (`REF`) in the part of the skin that is inside the picture, then carried by it. It leans at most 17 degrees more than the whole figure, and leaves when the skin is squeezed or the picture goes close.
+- Dashed seam all round, corners that stand out where nothing presses (pressure averaged over 15 frames, or they twitch), valves with caps on free edges, a strap with a buckle ACROSS a bag: petals only have lines that run outwards.
+
 ## Contact with the real place
 - **Pillar:** its edge is measured in every frame and is the wall in the bake. He turns the phone, the pillar squeezes the bags.
 - **Pipe:** the bag is drawn behind the pipe's own red pixels, its outline gives way there and swells on both sides, two lines close over the edges.
@@ -38,4 +44,4 @@ k = I.take('if_bag'); q = k.at(t)['bag']; I.round_(q)             # play back: p
 Read from search extracts, not from the full pages.
 
 ## Tried and dropped
-Rolls on top of each other (a burger). Two cushions over his head (two eyes). Two at the bottom (a behind). One armband growing seven times its size (chaos). Ten ways to make a flower look less like one: gloves, a tie and a form did it.
+Rolls on top of each other (a burger). Two cushions over his head (two eyes). Two at the bottom (a behind). One armband growing seven times its size (chaos). Gloves, a tie and a form alone: seven cushions round a round face were still a flower.

@@ -132,14 +132,15 @@ def inside(q, d):
     t = np.roll(q, -2, 0) - np.roll(q, 2, 0); n = np.c_[t[:, 1], -t[:, 0]] / (np.hypot(*t.T)[:, None] + 1e-6); s = np.sign(((q.mean(0) - q) * n).sum(1).mean()); return q + n * s * np.asarray(d, float).reshape(-1, 1)
 # ---------------------------------------------------------------- rubber
 PARTS = ('crown', 'hoodL', 'hoodR', 'bellyL', 'bellyR', 'bellyC', 'sleeveL', 'sleeveR')
-def rubber(c, S, P, pr, seed, w=17., tight=1., col=WH, seams=(), dark=CARD, mod=None):
+def rubber(c, S, P, pr, seed, w=17., tight=1., col=WH, seams=(), dark=CARD, mod=None, bag=None):
     """one cushion: dark skin, a firm outline, the welded seam where nothing touches it, one glint if it is tight, creases if it is not. Details follow its size"""
-    P = I.round_(P); q = S(P); q = mod(q) if mod else q; n = len(q); pr = np.interp(np.arange(n) / 3, np.arange(len(pr) + 1), np.r_[pr, pr[:1]]); u_ = float(np.clip(math.sqrt(abs(I.area(q))) / 640, .16, 1.)); w = w * (.62 + .38 * u_) if u_ < 1 else w
-    u_ > .3 and c.fx.append(('rubber', q, 1.)); c.fill(q, dark); free = pr < 2e-4; j = int(np.argmax(np.convolve(np.r_[pr, pr, pr], np.ones(9), 'same')[n:2 * n])); m_ = q.mean(0)
+    P0 = P; P = I.round_(square(P, *bag) if bag else P); q = S(P); q = mod(q) if mod else q; n = len(q); pr = np.interp(np.arange(n) / 3, np.arange(len(pr) + 1), np.r_[pr, pr[:1]]); u_ = float(np.clip(math.sqrt(abs(I.area(q))) / 640, .16, 1.)); w = w * (.62 + .38 * u_) if u_ < 1 else w
+    u_ > .3 and c.fx.append(('rubber', q, 1.)); bag and bag[1] in VALVE and u_ > .44 and tight > .3 and valve(c, S, P, bag[0], bag[1], seed + 90, mod, min(1., .2 + 3 * (u_ - .44))); c.fill(q, dark); free = pr < 2e-4; j = int(np.argmax(np.convolve(np.r_[pr, pr, pr], np.ones(9), 'same')[n:2 * n])); m_ = q.mean(0)
     for k_, (a, b) in enumerate(seams):                                      # quilting: a seam runs over the round front
         a, b = q[a * 3 % n], q[b * 3 % n]; d = b - a; l = math.hypot(*d); sag = A(-d[1], d[0]) / (l + 1e-6) * l * .10 * (1 if d[0] > 0 or abs(d[0]) < abs(d[1]) else -1); u = np.linspace(.03, .97, 14)[:, None]; line(c, a + d * u + sag * 4 * u * (1 - u) * (1 if abs(d[0]) > abs(d[1]) else np.sign((a + b)[0] / 2 - m_[0]) * -1), 8 * (.55 + .45 * u_) + 2, DIM if u_ > .5 else GREY, seed + 20 + k_, boil=.5)
     q_ = np.roll(q, -j, 0); f_ = np.roll(free, -j); line(c, closed(q_), w, col, seed)
-    if tight > .3 and u_ > .45:                                              # the longest stretch that touches nothing
+    if bag: stitched(c, S, P0, P, q_, u_, tight, bag, seed, mod)
+    elif tight > .3 and u_ > .45:                                            # the longest stretch that touches nothing
         best = (0, 0); i = 0
         while i < n:
             if f_[i]:
@@ -154,6 +155,59 @@ def rubber(c, S, P, pr, seed, w=17., tight=1., col=WH, seams=(), dark=CARD, mod=
     if tight > .5:                                                           # the glint: always up on the left, it does not turn with the rubber
         t = (q - m_) @ A(-.55, -.84); i = int(np.argmax(t)); z = inside(q, (100 if u_ > .45 else 74) * u_); h_ = 9 if u_ > .45 else 7; idx = (i + np.arange(-h_, h_ + 1)) % n; dirc = 1 if z[idx[-1], 0] > z[idx[0], 0] else -1; z = z[idx[::dirc]]; l = float(np.hypot(*np.diff(z, axis=0).T).sum()); m = int(len(z) * .66); o_ = q[idx[::dirc]]; lo = float(np.hypot(*np.diff(o_, axis=0).T).sum()); t0 = z[2] - z[0]; t1 = z[-1] - z[-3]; turn_ = abs(math.atan2(t0[0] * t1[1] - t0[1] * t1[0], float(t0 @ t1)))
         if l > 24 and l > .55 * lo and turn_ < 1.25: u = np.linspace(0, 1, m); line(c, z[:m], max(6, 15 * u_) * np.sin(pi * np.clip(u * .94 + .03, .08, .94)) ** .5, WH, seed + 60, boil=.6); u_ > .3 and line(c, z[m + 2:m + 5], max(5, 13 * u_), WH, seed + 61, boil=.6)
+# what an air cushion has and a petal has not: welded corners, a stitched seam, a valve with its cap, a strap, a word printed on it. Everything is laid out once on the skin as it lies at REF, from there on the rubber carries it
+REF = dict(if_s1=0., if_s2=.6, if_s4=(lambda b: b['s5'] - b['s4'] - .05)(beats()), if_s5=.05, if_s6=.1, if_s8=99.)
+LEFT = dict(if_s2={'sleeveL': -2.62})                                       # what stands in front of a cushion there (the man and his dog): the word begins next to it
+PRINT = dict(crown=('SECURITY', 3.5, .10, 0., .05), sleeveL=('GUARANTEE', 3.3, .02, .05, .05), hoodR=('PROPERTY', 2.9, -.02, .10, .06))        # word, widest, how much above the middle (of the height), lean, bow
+VALVE = dict(hoodL=.42, hoodR=.60, bellyL=.40, bellyR=.60); STRAP = dict(hoodL=-.10, bellyC=.30)            # where on the outline, seen from the face (.5 = straight out); where along the way out
+_BR, _TX = {}, {}; INK = [1.]                                               # INK: the words leave when the picture goes close to his face
+def row(P, z, lo=-5.25, hi=5.25):
+    """from where to where a cushion reaches at height z, inside the picture"""
+    x0, z0 = P.T; x1, z1 = np.roll(P, -1, 0).T; j = (z0 > z) != (z1 > z)
+    if not j.any(): return 0., 0.
+    x = x0[j] + (z - z0[j]) / (z1[j] - z0[j]) * (x1[j] - x0[j]); return max(lo, x.min()), min(hi, x.max())
+def laid(k, n):
+    """a cushion at REF: outline, middle, the way out from his face, corners, and where the word goes"""
+    if (k.name, n) in _BR: return _BR[k.name, n]
+    t = min(REF[k.name], k.len); q = k.at(t); P = q[n]; m = P.mean(0); o = m - q['head'].mean(0); o = o / np.hypot(*o); s_ = A(-o[1], o[0]); L = (P - m) @ np.c_[o, s_]; L = L / np.abs(L).max(0); e = np.abs(np.sin(2 * np.arctan2(L[:, 1], L[:, 0]))) ** 4 * (L[:, 0] > 0); d = dict(P=P, m=m, o=o, s=s_, corner=e, L=L)
+    if n in PRINT:
+        tx, w, up, lean, bow = PRINT[n]; T_ = _TX.setdefault(tx, ti.Text(tx, 1., .05)); z = m[1] + up * np.ptp(P[:, 1]); h = .30; lo = LEFT.get(k.name, {}).get(n, -5.25); a = [row(P, z + v, lo) for v in (-h, 0, h)]; x0, x1 = max(v[0] for v in a), min(v[1] for v in a); w = min(w, x1 - x0 - .68); d.update(word=T_, w=w, at=A((x0 + x1) / 2, z), lean=lean, bow=bow)
+    _BR[k.name, n] = d; return d
+def carried(k, n, P, t):
+    """a place on the skin at REF -> where it is now. A cushion may roll between its neighbours; what is printed on it leans no more than a word can and still be read"""
+    d = laid(k, n); A_, b, a = I.rigid(d['P'], P); h = (lambda x: I.rigid(HEAD, x['head'])[2]); r = a - h(k.at(t)) + h(k.at(min(REF[k.name], k.len))); r = (r + pi) % (2 * pi) - pi; r = .30 * math.tanh(r / .30) - r; A_ = A([(cs(r), -sn(r)), (sn(r), cs(r))]) @ A_; t = P.mean(0) - A_ @ d['m']; return lambda X: np.asarray(X, float).reshape(-1, 2) @ A_.T + t
+def square(P, k, n, t):
+    """where nothing presses on it a cushion shows its welded corners. The bake stays as it is"""
+    i = t * F; a, b = int(max(0, i - 7)), int(min(len(k.P), i + 8)); u, v = k.n[n][:2]; fr = np.float64(k.P[a:b, u:v] < 2e-4).mean(0) if b > a else np.zeros(len(P)); h = np.hanning(15); h /= h.sum(); fr = np.convolve(np.r_[fr[-7:], fr, fr[:7]], h, 'valid'); d = laid(k, n); m = P.mean(0); Q = m + (P - m) * (1 + .17 * d['corner'] * fr)[:, None]; lim = lambda j, g, w: np.minimum(g * Q[:, j], np.maximum(g * P[:, j], w)) * g
+    Q[:, 1] = lim(1, 1, 6.45); Q[:, 0] = lim(0, -1, 5.33); return Q
+def printed(c, S, P, k, n, t, a_=1., mod=None):
+    """a word in the marker's hand, printed on the skin: it goes wherever the rubber goes, and is squeezed when the skin is"""
+    if INK[0] < .02: return
+    d = laid(k, n); T_ = d['word']; g = d['w'] / T_.w; f = carried(k, n, P, t); co, si = cs(d['lean']), sn(d['lean']); c0 = f(d['at'])[0]; dx = f(d['at'] + (.5, 0))[0] - f(d['at'] - (.5, 0))[0]; sz = math.sqrt(abs(np.linalg.det(np.stack([dx, f(d['at'] + (0, .5))[0] - f(d['at'] - (0, .5))[0]])))); a = row(P, c0[1], -5.4, 5.4); fit = 1.
+    if abs(dx[0]) > .8 * math.hypot(*dx) and a[1] > a[0]: r = d['w'] / 2 * abs(dx[0]); fit = min(1., max(.2, (min(a[1] - c0[0], c0[0] - a[0]) - .20) / r))
+    ink = a_ * INK[0] * float(np.clip((fit - .72) / .16, 0, 1)); col = tuple(int(v * ink + w * (1 - ink)) for v, w in zip(WH, CARD))
+    if d['w'] * sz * fit < .75 or ink < .02: return
+    for l in T_.L:
+        for j, (X, pw) in enumerate(l['S']): u = (X[:, 0] - T_.w / 2) * g; v = (X[:, 1] - .5) * g - d['bow'] * u * u; q = S(f(d['at'] + np.c_[(u * co - v * si) * fit, u * si + v * co])); q = mod(q) if mod else q; ti.stroke(c, q, pw * g * sz * (.45 + .55 * fit) * 200 * S.k, col, 1., 0., 5000 + 7 * l['i'] + j, .5)
+def valve(c, S, Q, k, n, seed, mod=None, big=1.):
+    """a rubber valve with its cap, standing on the outline"""
+    d = laid(k, n); a = np.arctan2(d['L'][:, 1], d['L'][:, 0]); i = int(np.argmin(np.abs(a - (.5 - VALVE[n]) * pi))) * len(Q) // len(d['P']); w = 6; big *= cl((5.33 - abs(Q[i, 0]) - .05) / .45)              # no room for it at the edge of the picture
+    if big < .1: return
+    p, r = Q[(i - w) % len(Q)], Q[(i + w) % len(Q)]; x = (r - p) / np.hypot(*(r - p)); y = A(x[1], -x[0]); o = Q[i]; y = y if (o - Q.mean(0)) @ y > 0 else -y; f = lambda X: (lambda z: mod(z) if mod else z)(S(o + A(X) * big @ np.stack([x, y])))
+    for j, e in enumerate(([(-.17, -.06), (-.15, .22), (.15, .22), (.17, -.06)], [(-.27, .22), (-.27, .46), (-.20, .52), (.20, .52), (.27, .46), (.27, .22), (-.27, .22)])): z = f(e); c.fill(z, CARD); line(c, z, 12 * S.k ** .5, WH, seed + j, boil=.5)
+def strap(c, S, Q, k, n, P, t, seed, mod=None):
+    """webbing with a buckle, right across a cushion: it holds the whole parcel together"""
+    d = laid(k, n); f = carried(k, n, P, t); h = STRAP[n] * np.abs((d['P'] - d['m']) @ d['o']).max(); g = np.linspace(-6, 6, 241); q_ = np.float32(Q); X = f(d['m'] + d['o'] * h + d['s'] * g[:, None]); in_ = np.array([cv2.pointPolygonTest(q_, (float(x), float(z)), True) > .02 for x, z in X]); j = np.nonzero(in_)[0]
+    if len(j) < 12: return
+    a, b = g[j[0]], g[j[-1]]; u = np.linspace(-1, 1, 24); m = (a + b) / 2; l = (b - a) / 2; F2 = lambda y, x: (lambda z: mod(z) if mod else z)(S(f(d['m'] + d['o'] * (h + np.asarray(y)[:, None] + .16 * (1 - (np.asarray(x) / l)[:, None] ** 2)) + d['s'] * (m + np.asarray(x))[:, None]))); e = [F2(np.full(24, v), u * l) for v in (-.15, .15)]; c.fill(np.r_[e[0], e[1][::-1]], CARD); [line(c, z, 9 * S.k ** .5, WH, seed + i, boil=.5) for i, z in enumerate(e)]
+    r = F2([-.28, .28, .28, -.28, -.28], [-.40, -.40, .40, .40, -.40]); c.fill(r, CARD); line(c, r, 12 * S.k ** .5, WH, seed + 3, boil=.5); [line(c, F2([v, v], [-.16, .40]), 8 * S.k ** .5, WH, seed + 5 + i, boil=.5) for i, v in enumerate((-.10, .10))]; line(c, F2([-.28, .28], [-.16, -.16]), 8 * S.k ** .5, WH, seed + 8, boil=.5)
+def stitched(c, S, P, Q, q, u_, tight, bag, seed, mod):
+    """P the skin in the bake, Q with its corners, q the same on the picture"""
+    k, n, t = bag
+    if u_ < .42 or tight < .3: return
+    z = closed(inside(q, 40 * u_)); L = np.r_[0, np.cumsum(np.hypot(*np.diff(z, axis=0).T))]; m = max(8, round(L[-1] / (62 * S.k ** .5)))
+    for i in range(m): a = np.linspace((i + .22) / m, (i + .78) / m, 4) * L[-1]; line(c, np.c_[np.interp(a, L, z[:, 0]), np.interp(a, L, z[:, 1])], 7, GREY, seed + 50, boil=0.)
+    INK[0] > .02 and u_ > .5 and n in STRAP and strap(c, S, Q, k, n, P, t, seed + 70, mod); n in PRINT and printed(c, S, P, k, n, t, cl((u_ - .44) / .12), mod)
 def affine(P, Q): A_, t, a = I.rigid(P, Q); return lambda X: np.asarray(X, float).reshape(-1, 2) @ A_.T + t
 def turned(P, Q):
     """only place and turn, no squash"""
@@ -194,8 +248,8 @@ def collar(c, S, q, seed=800):
     """the first ring round his neck, squeezed between him and the cushions: a tube with creases"""
     P = I.round_(q['collar']); H_ = np.r_[I.round_(q['head']), I.round_(q['helmet'])]; m = q['head'].mean(0) + A(0, .08); an = np.arctan2(*(P - m).T[::-1]); d = H_ - m; ah = np.arctan2(d[:, 1], d[:, 0]); r = np.hypot(*d.T); inn = []
     for a in an: w = np.abs((ah - a + pi) % (2 * pi) - pi) < .16; inn.append(r[w].max() if w.any() else .8)
-    inn = np.array(inn); k = np.hanning(25); inn = np.convolve(np.r_[inn[-12:], inn, inn[:12]], k / k.sum(), 'valid') + .05; Q_ = m + np.c_[np.cos(an), np.sin(an)] * inn[:, None]; o, i_ = S(P), S(Q_); c.fill(o, CARD); line(c, closed(o), 14, WH, seed); n = len(o)
-    for j in range(14): a = int((j + .5) * n / 14); u = .30 + .10 * ((j * 7) % 3); z = o[a] + (i_[a] - o[a]) * np.linspace(0, u, 6)[:, None]; line(c, z, np.linspace(9, 4, 6), GREY, seed + 2 + j)
+    inn = np.array(inn); k = np.hanning(25); inn = np.convolve(np.r_[inn[-12:], inn, inn[:12]], k / k.sum(), 'valid') + .05; Q_ = m + np.c_[np.cos(an), np.sin(an)] * inn[:, None]; o, i_ = S(P), S(Q_); c.fill(o, CARD); line(c, closed(o), 9, GREY, seed); n = len(o)
+    for j in range(14): a = int((j + .5) * n / 14); u = .30 + .10 * ((j * 7) % 3); z = o[a] + (i_[a] - o[a]) * np.linspace(0, u, 6)[:, None]; line(c, z, np.linspace(8, 4, 6), DIM, seed + 2 + j)
     return i_
 def mitten(c, S, wr, ang, k=1., seed=700, flip=1, cuff=True, col=WH, grip=0.):
     """a round safety glove. wr = wrist (stage units), ang = where the fingers point (radians), flip = which side the thumb is, grip 0..1 closes it"""
@@ -213,11 +267,19 @@ def form(c, S, p, ang, k=1., seed=600, sway=0., strike=0., tick=0., a=1.):
     return f
 def tie(c, S, p, sw=0., k=1., seed=650, turn=0.):
     f = lambda X: S(A(p) + (A([(x + sw * (z / 1.5) ** 2, z) for x, z in X]) * k) @ A([(cs(turn), sn(turn)), (-sn(turn), cs(turn))])); b = f([(-.10, -.20), (-.21, -1.12), (0, -1.42), (.21, -1.12), (.10, -.20)]); c.fill(b, CARD); line(c, closed(b), 12 * S.k, WH, seed); kn = f([(-.15, .02), (.15, .02), (.10, -.22), (-.10, -.22)]); c.fill(kn, CARD); line(c, closed(kn), 12 * S.k, WH, seed + 1); [line(c, f([(-.15 + .02 * j, -.62 - .22 * j), (.13 + .02 * j, -.46 - .22 * j)]), 8 * S.k, GREY, seed + 2 + j) for j in range(2)]
-def ball(c, S, k, t, st, order=PARTS, tight=None, mod=None):
+def chest(c, S, q, sw=.1, turn=0., front=None, suit=True):
+    """his shoulders in the suit and the tie, stuck between the cushions. front() = the cushion that lies in front of his chest"""
+    if not suit: return tie(c, S, q['head'].mean(0) + A(0, -1.02), sw)
+    f = turned(HEAD, q['head']); g = lambda X: S(f((A(X) - (0, 2.74)) * K)); z = S(f(I.round_(REST['body']) - A(0, 2.74) * K)); c.fill(z, CARD); line(c, closed(z), 14, WH, 440); c.fill(g([(-.20, 2.07), (.20, 2.07), (0, 1.45)]), (70, 74, 76)); [line(c, g(curve([(s_ * .20, 2.07), (s_ * .13, 1.78), (s_ * .02, 1.42)])), 11, WH, 445 + s_) for s_ in (-1, 1)]; tie(c, S, q['head'].mean(0) + A(1.02 * sn(turn), -1.02 * cs(turn)), sw, turn=turn); front and front()
+def arm_free(c, S, q, g=-1, wr=(2.75, .95), ang=.42, wag=0., turn=0., e=1.):
+    """an arm that sticks out between two cushions, the hand wide open. g = -1 his left on the picture, 1 his right; e = how far it is out"""
+    if e < .04: return
+    m = q['head'].mean(0); co, si = cs(turn), sn(turn); b = A(.62, -1.15); w = b + (A(wr) + (0, .22 * wag) - b) * e; mid = b * .52 + w * .48 + A(.10, -.12); R_ = lambda p: m + A(co * p[0] * g - si * p[1], si * p[0] * g + co * p[1]); an = ang + .30 * wag; tube(c, S, [R_(b), R_(mid), R_(w)], .16, 680 + 30 * g); mitten(c, S, R_(w), (an if g > 0 else pi - an) + turn, 1., 740 + 20 * g, flip=g, grip=.1)
+def ball(c, S, k, t, st, order=PARTS, tight=None, mod=None, sw=.1, suit=True):
     """the whole second vest with his face in it"""
     q = k.at(t); m = q['head'].mean(0); c.fill(S(ell(*m, 2.4, 2.6)), CARD)
-    for j, n in enumerate(order): rubber(c, S, q[n], k.press(n, t), 100 + j * 70, tight=1. if tight is None else tight.get(n, 1.), mod=mod)
-    collar(c, S, q); return q, head(c, S, q, st)
+    for j, n in enumerate(order): rubber(c, S, q[n], k.press(n, t), 100 + j * 70, tight=1. if tight is None else tight.get(n, 1.), mod=mod, bag=(k, n, t))
+    collar(c, S, q); chest(c, S, q, sw, suit=suit, front=lambda: rubber(c, S, q['bellyC'], k.press('bellyC', t), 100 + 70 * PARTS.index('bellyC'), mod=mod, bag=(k, 'bellyC', t)) if 'bellyC' in order else None); return q, head(c, S, q, st)
 def tube(c, S, P, r, seed, w=14., cap=False):
     """an arm or a leg: a sleeve round a bone"""
     z = S(curve(P, 6)); d = np.gradient(z, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / (np.hypot(*d.T)[:, None] + 1e-6) * r * 200 * S.k; a, b = z + n, z - n; c.fill(np.r_[a, b[::-1]], CARD); line(c, a, w, WH, seed); line(c, b, w, WH, seed + 1); cap and line(c, [a[-1], b[-1]], w, WH, seed + 2)
@@ -299,16 +361,16 @@ B_ = beats(); [V.CAPY.append((a, b, 385)) for a, b in ((B_['c2'] - .02, B_['s2']
 V.CAPY[:0] = [(V.at('money from the banks') - .08, B_['s2'] - .02, 3390), (B_['s4'] - .02, B_['w4'] - .02, 3330)]; V.MUTE.append((B_['s5e'], V.at('How do we avoid giving') - .06))      # his forehead reaches the top there: the words stand on his jacket, never on his face
 cam(-9, .8, .36, d=0); cam(B_['c2'] - .02, 1.78, .5, d=0); cam(B_['s2'] - .02, .8, .44, d=0); cam(B_['butno'] - .02, 1.78, .5, d=0); cam(B_['s4'] - .02, 1.78, .3, d=0); cam(B_['w4'] - .75, 1.78, .2, .4); cam(B_['w4'] - .02, .8, .33, d=0); cam(B_['blow1'], .8, .42, 1.6); cam(B_['s5'], .8, .5, d=0); cam(B_['s5e'], 1.78, .5, d=0); cam(B_['w5'] - .02, 1.12, .71, d=0); cam((V._i(B_['lookat'] - .25) - .5) / F, .8, .68, d=0); cam(B_['tell'] - .10, 1.78, .5, d=0); cam(B_['sec'] + .04, .8, .68, d=0); cam(B_['job'] + .10, 1.78, .5, d=0); cam(B_['nothing'] - .85, .8, .62, d=0)
 DIMS = .5
-def arm_out(c, S, k, t, wr, ang=.1, base=(1.55, -.55), fr=(.45, -.12), fa=-.04, turn=0., grip=.5, big=1., fk=1.):
+def arm_out(c, S, k, t, wr, ang=.1, base=(.62, -1.15), fr=(.45, -.12), fa=-.04, turn=0., grip=.5, big=1., fk=1.):
     """his right arm squeezes out between the cushions and holds out the form. wr, base: from the middle of his face"""
-    q = k.at(t); m = q['head'].mean(0); co, si = cs(turn), sn(turn); R_ = lambda p: m + A(co * p[0] - si * p[1], si * p[0] + co * p[1]); w = R_(wr); b = R_(base); mid = R_((base[0] * .45 + wr[0] * .55, min(base[1], wr[1]) - .22)); tube(c, S, [b, mid, w], .16, 690); f = form(c, S, R_((wr[0] + fr[0], wr[1] + fr[1])), fa + turn, fk); mitten(c, S, w, ang + turn, big, flip=1, grip=grip); return f
+    q = k.at(t); m = q['head'].mean(0); co, si = cs(turn), sn(turn); R_ = lambda p: m + A(co * p[0] - si * p[1], si * p[0] + co * p[1]); w = R_(wr); b = R_(base); mid = R_((base[0] * .45 + wr[0] * .55, .7 * min(base[1], wr[1]) + .3 * max(base[1], wr[1]) - .10)); tube(c, S, [b, mid, w], .16, 690); f = form(c, S, R_((wr[0] + fr[0], wr[1] + fr[1])), fa + turn, fk); mitten(c, S, w, ang + turn, big, flip=1, grip=grip); return f
 def closer(T, foc, *k):
     """the drawn stage comes closer to `foc`: keys (T, how much, screen x, screen z)"""
     v = keys(T, *[(a, (math.log(b), x, z)) for a, b, x, z in k]); return aim(foc, (v[1], v[2]), math.exp(v[0]))
 def face1(T):
-    b = B_; g = keys(T, (0., (.45, -.95)), (3.0, (.45, -.95)), (3.2, (0, -.2)), (4.2, (0, -.2)), (4.4, (.5, -.95)), (7.4, (.5, -.95)), (7.7, (-.1, -.9))); s = dict(gaze=g, smile=.75, visor=0., fog=0., brow=(.25, .25))
+    b = B_; g = keys(T, (0., (.45, -.95)), (3.0, (.45, -.95)), (3.2, (0, -.2)), (4.2, (0, -.2)), (4.4, (.5, -.95)), (7.4, (.5, -.95)), (7.7, (-.1, -.9))); s = dict(gaze=g, smile=-.55, visor=0., fog=0., brow=(.45, 1.))
     for x in (.9, 2.6, 4.32, 6.9): s['lid'] = max(s.get('lid', 0), math.exp(-((T - x) / .05) ** 2))
-    q = max([0.] + [math.exp(-(T - x - .1) / .16) for x in (0., b['need1'], b['need1'] + .26, b['need2'], b['need2'] + .26) if T > x + .1]); s['brow'] = (.25 + .7 * q, .25); s['open'] = .30 * q if q > .3 else 0.
+    q = max([0.] + [math.exp(-(T - x - .1) / .16) for x in (0., b['need1'], b['need1'] + .26, b['need2'], b['need2'] + .26) if T > x + .1]); s['brow'] = (.45 + .5 * q, 1.); s['open'] = .30 * q if q > .3 else 0.
     if T > b['blah'][0]: s['open'] = max(.18 + .45 * abs(sn(15.7 * (T - b['blah'][0]))) * (T < b['blah'][3] + .3), .45 * abs(sn(12. * (T - b['allthis']))) * (T > b['allthis'])); s['fog'] = min(1., .22 * sum(T > x for x in b['blah']) * 1. + .5 * seg(T, b['allthis'], .6)) - .10 * abs(sn(8 * T)) * (T < b['blah'][3] + .3); s['brow'] = (.2, .5)
     return s
 @shot(-.5, B_['c2'], dim=DIMS)
@@ -316,7 +378,7 @@ def face1(T):
 def wedged(c, t):
     T = c.T; b = B_
     if T >= b['c2'] - .02: return
-    k = I.take('if_s1'); f = k.at(T)['head'].mean(0); S = closer(T, f, (b['blah'][0] - .30, 1., f[0], f[1]), (b['blah'][0] + .10, 2.15, 0., 1.05)); q, _ = ball(c, S, k, T, face1(T)); tie(c, S, q['head'].mean(0) + A(0, -1.02), .1 * sn(2 * T)); re = .30 * jrk(T, .10) + .34 * jrk(T, b['need1']) + .34 * jrk(T, b['need2']); arm_out(c, S, k, T, (2.55 + .30 * re, .10 - .75 * re), .1 - .25 * re, fa=-.04 + .05 * sn(1.9 * T))
+    k = I.take('if_s1'); f = k.at(T)['head'].mean(0); S = closer(T, f, (b['blah'][0] - .30, 1., f[0], f[1]), (b['blah'][0] + .10, 2.15, 0., 1.05)); INK[0] = 1 - seg(T, b['blah'][0] - .30, .25); q, _ = ball(c, S, k, T, face1(T), sw=.1 * sn(2 * T)); INK[0] = 1.; re = .30 * jrk(T, .10) + .34 * jrk(T, b['need1']) + .34 * jrk(T, b['need2']); arm_out(c, S, k, T, (2.55 + .30 * re, .10 - .75 * re), .1 - .25 * re, fa=-.04 + .05 * sn(1.9 * T)); arm_free(c, S, q, -1, wag=sn(2.6 * T) * .5 + re)
 def jrk(T, t0): import inflate_security as D; return D.jerk(T, t0 + .05)
 # ---------------------------------------------------------------- the average Joe
 def joe(c, S, x, z, st, seed=300):
@@ -346,13 +408,12 @@ def average_joe(c, t):
     if in_: cottage(c, S, q['house'])
     dx = keys(T, (dg - .25, -3.55), (dg + .05, -3.35), (dg + .42, -1.25)); dz = GROUND + .75 * math.sin(pi * seg(T, dg, .42)) + .55 * seg(T, dg, .42)
     if dogin and T < dg + .62: dog(c, S, dx + .8 * seg(T, dg + .42, .2), dz + .2, dict(wag=sn(30 * T)), .95)
-    ball(c, S, k, u, st)
-    tie(c, S, m + A(0, -1.02), .08)
+    ball(c, S, k, u, st, sw=.08); arm_free(c, S, q, 1, (2.35, .95), wag=.4 * sn(3 * T))
     if not in_: cottage(c, S, q['house'])
     if T > go + .62 and T < go + 1.1: s = seg(T, go + .62, .45); [line(c, S(curve([p + A(0, .1), p + A(.10 * (1 if j else -1), .35), p + A(0, .60)]) + A(0, .25 * s)), 8 * (1 - s), GREY, 395 + j) for j, p in enumerate((A(-.55, 1.35), A(-.30, 1.5)))]
     sad = seg(T, go + .30, .25); st2 = dict(up=1 - ease((T - go - .55) / .45), gaze=keys(T, (go + .2, (.8, .6)), (go + .7, (1, .1)), (dg, (.4, -1)), (dg + .3, (1, 0)), (b['right'], (1, 0)), (b['right'] + .2, (0, -.4))), lid=max(math.exp(-((T - x) / .05) ** 2) for x in (15.3, go + .5, b['right'] + .32)), brow=.4 + 1. * sad, smile=.8 - 1.6 * sad); joe(c, S, -4.35, GROUND, st2)
     if not dogin: dog(c, S, dx, dz if T > dg else GROUND, dict(wag=sn((26 if T < go else 6) * T) * (1 if T < go else .3)), .95)
-    wr = keys(T, (tk - .1, (-2.3, .75 + .12 * sn(7 * T))), (tk + .25, (-4.9, 3.55)), (tk + .60, (-4.75, 3.95)), (go, (-3.9, 1.75)), (go + .32, (-2.2, .7)), (go + .6, (-1.5, .3))); base = (-1.3, .1); a_, w_ = m + A(base), m + A(wr); d = w_ - a_; T < go + .55 and (tube(c, S, [a_, a_ + d * .5 + A(0, .10), w_], .16, 690), mitten(c, S, w_, math.atan2(d[1], d[0]), 1.05, flip=-1, grip=.6 * seg(T, tk + .2, .15)))
+    wr = keys(T, (tk - .1, (-2.3, .75 + .12 * sn(7 * T))), (tk + .25, (-4.9, 3.55)), (tk + .60, (-4.75, 3.95)), (go, (-3.9, 1.75)), (go + .32, (-2.2, .7)), (go + .6, (-1.5, .3))); base = (-.62, -1.15); a_, w_ = m + A(base), m + A(wr); d = w_ - a_; T < go + .55 and (tube(c, S, [a_, a_ + d * .5 + A(0, .10), w_], .16, 690), mitten(c, S, w_, math.atan2(d[1], d[0]), 1.05, flip=-1, grip=.6 * seg(T, tk + .2, .15)))
 def face4(T):
     """what he feels while he puts it all on"""
     b = B_; s = dict(gaze=(-.75, -.75), smile=.45, lid=0., brow=(0., 0.), visor=None); K_ = lambda *k: keys(T, *k); v = b['vest']
@@ -373,15 +434,15 @@ def begin(c, t):
     g = 1 - ease((T - b['blow2']) / .3); g > .01 and line(c, S([(-1.2, GROUND), (4.9, GROUND)]), 13 * g, GREY, 380, ease((T - b['w4'] + .3) / .4))
     st = face4(T); st.update({'tight_' + n: seg(T, b[e], .1) for n, e in (('vest', 'vest'), ('band', 'bandR'), ('ring', 'ring'), ('knee', 'knee'))}); hat = .95 * K * (1 - ease((T - (b['helm'] - .30)) / .30)); q = small(c, S, k, u, st)
     if T > b['blow1'] - .02:
-        if T < b['s5']: [rubber(c, S, q[n], k.press(n, u), 100 + j * 70) for j, n in enumerate(PARTS)]
+        if T < b['s5']: [rubber(c, S, q[n], k.press(n, u), 100 + j * 70, bag=(k, n, u)) for j, n in enumerate(PARTS)]
         else: held(c, S, q, k, u, T); x_ = pillar_px(T); line(c, [(x_, 250), (x_, 2470)], 13, WH, 395)
-        collar(c, S, q)
+        collar(c, S, q); T > b['blow1'] + .5 and chest(c, S, q, front=lambda: None if T >= b['s5'] else rubber(c, S, q['bellyC'], k.press('bellyC', u), 100 + 70 * PARTS.index('bellyC'), bag=(k, 'bellyC', u)))
     elif T < b['breath'] + 9: hands(c, S, q)
     if b['lend'] - .4 < T < b['money'] + 2.: e = seg(T, b['money'] + .12, 1.5); p = q['armR'][-1] + A(.62, .10); p = p + A(-.9 * e + .5 * math.sin(5 * e) * e, -4.6 * e ** 1.6); T < b['money'] + 1.6 and note(c, S, p, .15 + 1.1 * math.sin(6 * e) * e)
     if hat > .01: q = {**q, 'helmet': q['helmet'] + A(0, hat)}
     if hat > .2: hair(c, S, q)
     head(c, S, q, {**st, 'helmet': True})
-    if T > b['blow1'] + .5: tie(c, S, q['head'].mean(0) + A(0, -1.02), .1)
+    if T > b['blow1'] + .5: e = back(seg(T, b['blow2'] + .1, .35)); [arm_free(c, S, q, g_, (2.75, .95) if g_ < 0 else (2.45, .25), .42 if g_ < 0 else .15, wag=.5 * sn(5 * T + g_), e=e) for g_ in (-1, 1)]
 def hair(c, S, q, seed=880, flat=0.):
     """a side parting, very neat"""
     f = affine(HEAD, q['head']); h = lambda X: S(f(A(X) * K)); o = curve([(-.54, .10), (-.58, .38), (-.42, .66), (-.10, .78), (.26, .74), (.50, .50), (.55, .10), (.47, .22), (.38, .34), (.10, .36), (-.22, .47), (-.44, .28), (-.54, .10)]); c.fill(h(o), (70, 74, 76)); line(c, h(o), 13, WH, seed); line(c, h(curve([(-.22, .47), (.02, .60), (.26, .62)])), 8, WH, seed + 1)
@@ -424,7 +485,7 @@ def held(c, S, q, k, u, T, names=PARTS, tight=None, back_=True):
     md = pinch(T); f = q['head'].mean(0)
     with behind_pipe(c):
         back_ and c.fill(S(ell(*f, 2.3, 2.4)), CARD)
-        for v in names: rubber(c, S, q[v], k.press(v, u), 100 + 70 * PARTS.index(v), tight=1. if tight is None else tight[v], mod=md)
+        for v in names: rubber(c, S, q[v], k.press(v, u), 100 + 70 * PARTS.index(v), tight=1. if tight is None else tight[v], mod=md, bag=(k, v, u))
     groove(c, T, [md(S(I.round_(q[v]))) for v in names if v[:5] in ('belly', 'sleev')])
 CUT5 = (V._i(B_['lookat'] - .25) - .5) / F                                  # between two frames, so that no open shutter sees both shots
 # ---------------------------------------------------------------- no
@@ -440,7 +501,7 @@ def no_(c, t):
     T = c.T; b = B_
     if not b['w5'] - .02 <= T < CUT5: return
     k = I.take('if_s5'); u = T - b['w5']; q = k.at(u); S = Stage(); hit = (b['no'] + .05, b['fk'] + .06); a = turn_of(q); h = max([0.] + [math.exp(-(T - x) / .20) for x in hit if T >= x]); st = dict(visor=0., gaze=keys(T, (hit[0] - .2, (.7, -.8)), (hit[0] - .05, (.6, -1)), (hit[0] + .5, (.6, -1)), (hit[0] + .7, (.7, -.8))), smile=.7 - 1.2 * h, open=.5 * h if h > .3 else 0., lid=max([.96 * (h > .35)] + [math.exp(-((T - x) / .05) ** 2) for x in (hit[0] + .62, hit[1] + 1.28)]), brow=(.2 + .3 * h, .2 + .9 * h))
-    held(c, S, q, k, u, T); collar(c, S, q); head(c, S, q, st); m = q['head'].mean(0); tie(c, S, m + A(1.02 * sn(a), -1.02 * cs(a)), .1, turn=a); arm_out(c, S, k, u, (2.55 + .35 * h, .10 - .2 * h), .1, turn=a)
+    held(c, S, q, k, u, T); collar(c, S, q); chest(c, S, q, .1, a); head(c, S, q, st); arm_free(c, S, q, -1, wag=h + .3 * sn(3 * T), turn=a); arm_out(c, S, k, u, (2.55 + .35 * h, .10 - .2 * h), .1, turn=a)
     feet(c, S, q, a)
     for i, (w, h_) in enumerate(((2.5, 1.45), (3.3, 1.9))): T > hit[i] - .24 and T < hit[i] + 1.1 and sign_no(c, S, q[f'no{i}'], w, h_, 1300 + 20 * i)
 # ---------------------------------------------------------------- the deal
@@ -467,14 +528,16 @@ def deal(c, t):
     k = I.take('if_s6'); u = T - T0; q = k.at(u); n = nail(T) * ease((T - T0) / .8); near = alone_(T); f = q['head'].mean(0)
     S = aim(f, (-1.30, .75), 3.0) if near else Stage(*n); st = face6(T); tight = {k_: 1 - .9 * seg(T, GAS + d, .9) for k_, d in BK.ORDER.items()}
     names = [v for v in PARTS if abs(I.area(q[v])) > .22]
-    if near: c.fill([(-50, -50), (2210, -50), (2210, 3890), (-50, 3890)], CARD); kp = c.im.copy(); ball(c, S, k, u, {**st, 'mirror': 1 - seg(T, GAS - .46, .1)}, order=names); tie(c, S, f + A(0, -1.02), .06 * sn(2 * T)); line(c, S([(X10, -7), (X10, 9)]), 15, WH, 1399); bricks(c, S, X10, GROUND, 100, WH, 2000); T > b['btw'] - .1 and flow.clear_band(c, kp, T); return
+    if near: c.fill([(-50, -50), (2210, -50), (2210, 3890), (-50, 3890)], CARD); kp = c.im.copy(); INK[0] = 0.; ball(c, S, k, u, {**st, 'mirror': 1 - seg(T, GAS - .46, .1)}, order=names, sw=.06 * sn(2 * T), suit=False); INK[0] = 1.; line(c, S([(X10, -7), (X10, 9)]), 15, WH, 1399); bricks(c, S, X10, GROUND, 100, WH, 2000); T > b['btw'] - .1 and flow.clear_band(c, kp, T); return
     if T > GAS + .5: small(c, S, k, u, {**st, **{'tight_' + v: 0. for v in ('vest', 'band', 'ring', 'knee')}})
     held(c, S, q, k, u, T, names, tight, T < GAS + .6)
     if T < GAS + 1.6: feet(c, S, q)
     if T < GAS + 2.3: collar(c, S, q)
-    tk = ease((T - GAS - 1.5) / 1.4); wr = keys(T, (b['lookat'] + .2, (2.55, .10)), (b['lookat'] + 1.0, (.62, -2.15))); fr = keys(T, (b['lookat'] + .2, (.45, -.12)), (b['lookat'] + 1.0, (.12, -.52))); bs = A(1.55, -.55) + (A(.75, -1.10) - A(1.55, -.55)) * ease((T - b['lookat'] - .2) / .8)
+    if T < GAS + 2.4: chest(c, S, q, .06 * sn(2 * T))
+    arm_free(c, S, q, -1, wag=.3 * sn(3 * T), e=1 - ease((T - b['lookat'] - .1) / .7))
+    tk = ease((T - GAS - 1.5) / 1.4); wr = keys(T, (b['lookat'] + .2, (2.55, .10)), (b['lookat'] + 1.0, (.62, -2.15))); fr = keys(T, (b['lookat'] + .2, (.45, -.12)), (b['lookat'] + 1.0, (.12, -.52))); bs = A(.62, -1.15)
     if tk <= 0: arm_out(c, S, k, u, wr, keys(T, (b['lookat'] + .2, .1), (b['lookat'] + 1.0, -1.2)), base=bs, fr=fr, fa=-.04 + .03 * sn(2.2 * T))
-    head(c, S, q, st); T < GAS + 2.4 and tie(c, S, f + A(0, -1.02), .06 * sn(2 * T))
+    head(c, S, q, st)
     if tk > 0:                                                               # the form is the last thing he holds in front of him. Then he lets it go
         p1 = q['body'].mean(0) + A(0, .52); p0 = f + A(wr) + A(fr); fk = 1 - .26 * tk; fl = max(0., T - DROP); pf = p0 + (p1 - p0) * tk + A(.30 * math.sin(5 * fl) * min(1, fl * 3), -3.4 * fl ** 1.7); fl < 1.2 and form(c, S, pf, (-.04 + .03 * sn(2.2 * T)) * (1 - tk) + .5 * math.sin(6 * fl) * min(1, fl * 2), fk)
         op = ease(fl / .25); g_ = lambda k_, s_: mitten(c, S, q['arm' + k_][-1] + A(s_ * .12 * (1 - op), 0), (0. if s_ < 0 else pi) * (1 - op) + (-pi / 2 + s_ * .35) * op + s_ * .25 * (1 - op), 1.30, 700 + 20 * (s_ > 0), flip=1 if s_ < 0 else -1, grip=.6 * (1 - op)); g_('L', -1); e_ = ease((T - GAS - 1.5) / .55); (g_('R', 1) if e_ >= 1 else mitten(c, S, (f + A(wr)) * (1 - e_) + (q['armR'][-1] + A(.12, 0)) * e_, -1.2 * (1 - e_) + (-pi + .25) * e_, 1 + .30 * e_, 720, flip=1 if e_ < .5 else -1, grip=.55))
@@ -529,8 +592,8 @@ def home(c, t):
         if wv > 0: a_ = .9 + .40 * sn(12 * T); p = A([(.50, 1.88), (.80, 1.86), (1.02, 2.12), (1.02 + .34 * cs(a_ + .5), 2.12 + .40 * sn(a_ + .5))]) * K + A(x, z); q['armR'] = q['armR'] * (1 - wv) + p * wv
         st = dict(visor=None, helmet=False, gaze=keys(T, (go + .55, (.95, -.25)), (go + .75, (-1, -.1))), yaw=keys(T, (go + .55, .9), (go + .78, -1.)), smile=1., brow=(.25, .1), lid=math.exp(-((T - go - .62) / .05) ** 2)); small(c, S, None, 0, st, hold=q); bag(c, S, q['armL'][-1]); hands(c, S, q, k=1.30); hair(c, S, q); head(c, S, q, st)
     if on:
-        Q = k.at(u); f = Q['head'].mean(0); cg = seg(T, THEY + .25, .3); names = [n for n in PARTS if abs(I.area(Q[n])) > .10]; names and c.fill(S(ell(*f, 2.3 * cg, 2.4 * cg)), CARD); [rubber(c, S, Q[n], k.press(n, u), 100 + 70 * PARTS.index(n)) for n in names]
+        Q = k.at(u); f = Q['head'].mean(0); cg = seg(T, THEY + .25, .3); names = [n for n in PARTS if abs(I.area(Q[n])) > .10]; names and c.fill(S(ell(*f, 2.3 * cg, 2.4 * cg)), CARD); [rubber(c, S, Q[n], k.press(n, u), 100 + 70 * PARTS.index(n), bag=(k, n, u)) for n in names]
         if cg > .4: inn = collar(c, S, Q); c.fill(inn, (9, 7, 5))
         up = back(seg(T, tEnd - .42, .26))
         if up > .02:                                                         # and he is in it again: next working day
-            d_ = A(0, -2.1 * (1 - up)); head(c, S, {'head': Q['head'] + d_, 'helmet': Q['helmet'] + d_}, dict(visor=0., gaze=(.45, -.95), smile=.75, brow=(.25, .25))); up < .97 and rubber(c, S, Q['bellyC'], k.press('bellyC', u), 100 + 70 * PARTS.index('bellyC')); up > .97 and tie(c, S, f + A(0, -1.02), 0.); ar = ease(seg(T, tEnd - .20, .17)); ar > .05 and arm_out(c, S, k, u, (1.45 + 1.10 * ar, -.30 + .40 * ar), .1, fk=.25 + .75 * ar)
+            d_ = A(0, -2.1 * (1 - up)); H_ = {'head': Q['head'] + d_, 'helmet': Q['helmet'] + d_}; fr_ = lambda: rubber(c, S, Q['bellyC'], k.press('bellyC', u), 100 + 70 * PARTS.index('bellyC'), bag=(k, 'bellyC', u)); chest(c, S, H_, 0., front=fr_); head(c, S, H_, dict(visor=0., gaze=(.45, -.95), smile=-.55, brow=(.45, 1.))); up < .97 and fr_(); ar = ease(seg(T, tEnd - .20, .17)); ar > .05 and arm_out(c, S, k, u, (1.45 + 1.10 * ar, -.30 + .40 * ar), .1, fk=.25 + .75 * ar); arm_free(c, S, H_, -1, e=ar)

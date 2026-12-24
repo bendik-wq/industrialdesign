@@ -217,7 +217,7 @@ class Take:
     def press(s, name, t): a, u = s._i(t); i, j = s.n[name][:2]; return s.P[a, i:j] * (1 - u) + s.P[a + 1, i:j] * u
     def ex(s, name, t): a, u = s._i(t); q = s.e[name]; return q[a] * (1 - u) + q[a + 1] * u
 def take(name):
-    if name not in _K: _K[name] = Take(name)
+    if name not in _K: _K[name] = Take(name); _K[name].name = name
     return _K[name]
 def round_(P, n=3, m=0):
     """the drawn line of a skin: a smooth closed curve through its points, n times as fine"""
