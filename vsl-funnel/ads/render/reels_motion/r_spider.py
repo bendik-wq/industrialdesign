@@ -15,9 +15,9 @@ def follow(t0, t1, fn, step=.45):
     """frame keys that keep a point of the place in the middle: fn(T) -> world point"""
     return [(T, float(np.clip(px_(T, fn(T)), 607, 3233))) for T in np.r_[np.arange(t0 + .001, t1 - .1, step), t1 - .06]]
 bar_ = (G.BL + G.BR) / 2; mix3 = lambda T, *k: np.array(keys(T, *k))
-AIM = [(0, 1560), (cut(1) - .001, 1600), (cut(1), 2130), (2.1, 2400), (2.75, 2500), (3.4, 2560), (3.95, 2680), (cut(2) - .001, 2850)] + \
-      follow(cut(2), cut(3), lambda T: (float(np.interp(T, (4.4, 6.6, 9., 10.4), (-5.3, -5.6, -6.0, -6.6))), 28., -4.5)) + \
-      [(cut(3), 1980), (12.4, 1930), (13.2, 2560), (13.8, 2960), (cut(4) - .001, 3100), (cut(4), 3230), (14.95, 3200), (15.5, 2560), (16., 2040), (16.6, 1830), (cut(5) - .001, 1800)] + \
+AIM = [(0, 1560), (cut(1) - .001, 1600), (cut(1), 2130), (2.1, 2400), (2.75, 2500), (3.4, 2590), (3.95, 2800), (cut(2) - .001, 3020)] + \
+      follow(cut(2), cut(3), lambda T: (float(np.interp(T, (4.4, 6.6, 9., 9.8, 10.5), (-5.3, -5.6, -6.0, -6.7, -7.7))), 28., -4.5)) + \
+      [(cut(3), 1980), (12.4, 1930), (13.2, 2560), (13.8, 2960), (cut(4) - .001, 3100), (cut(4), 3230), (14.95, 3200), (15.5, 2600), (16., 2230), (16.6, 2120), (cut(5) - .001, 2090)] + \
       follow(cut(5), cut(6), lambda T: bar_ + V3(.5, 0, 0)) + follow(cut(6), cut(7), lambda T: bar_ + V3(.5, 0, 0))
 _view = V.view
 def aim(T):
@@ -72,13 +72,20 @@ ROOMS = {0: (too_light, 0), 1: (up_the_wall, 1), 2: (treadmill, 2), 3: (on_the_w
 # The set hangs from his camera, so it swings with every real turn of his hand (climber_spider.camera_way).
 WHO = ('me', 'mate', 'new'); HAIR = dict(me='drop', mate='crew', new='crew')
 NEAR = (at('and he\'s like') - .2, at('But I guess'))                       # the one who says it comes closer (the drawn set does, not his face)
-def closer(c, T):
-    """the set grows by a quarter round the man on the machine and comes down, so that his head stands clear of the phone's top bar"""
-    e = ease((T - NEAR[0]) / .9) * (1 - ease((T - NEAR[1]) / .9)); z = 1 + .24 * e; c.cf = z; c.pp = (200 * e * (-2.35 + 2.63 * z), -200 * e * (4.2 - 5.9 * z)); return z
+CORN = np.array([(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (0, 1.42)])
+def closer(c, T, k, t):
+    """the drawn set grows by a quarter and comes down, so that the man on the machine stands clear of the phone's top bar; the two on the rope move in, and the picture follows the middle of the whole set. Returns how close (0..1)"""
+    e = ease((T - NEAR[0]) / .9) * (1 - ease((T - NEAR[1]) / .9)); z = 1 + .24 * e; c.cf = z; c.pp = (200 * e * (-2.35 + 2.63 * z), -200 * e * (4.2 - 5.9 * z))
+    if e > .001: Mx = k.get('M', t); l = c._p(CORN @ Mx[:, :3].T + Mx[:, 3])[0][:, 0].min(); r = max(c._p(k.get(f'm{j}_pel', t) - V3(IN * e, 0, 0))[0][0, 0] for j in (0, 1)) + 125; c.pp = (c.pp[0] + .85 * e * (1080 - (l + r) / 2), c.pp[1])
+    return e
+IN = .8
 def balance(c, T):
-    closer(c, T); k = K.take('BAL'); t = T - k.d['t0']; S = k.S; I = []; n = 2 if k.get('men', t) < 2.5 else 3
-    for j in range(n): R = P.man(cut=HAIR[WHO[j]], **k.pose(t, f'm{j}_')); I += K.body(R, S, seed=3 + 40 * j, look=WHO[j], cap=(k.get('capR', t, True), k.get('capP', t)) if j == 2 else None)
-    K.ink(c, I + [K.washer(k.get('M', t)), K.rope(k.get('ropeM', t)), K.rope(k.get('ropeH', t), seed=61)], w=K.px(c, 14., 13))
+    k = K.take('BAL'); t = T - k.d['t0']; S = k.S; I = []; n = 2 if k.get('men', t) < 2.5 else 3; dx = V3(-IN * closer(c, T, k, t), 0, 0)
+    for j in range(n):
+        q = k.pose(t, f'm{j}_')
+        if j < 2: q.update({v: q[v] + dx / S for v in ('pel', 'hl', 'hr', 'fl', 'fr')})
+        I += K.body(P.man(cut=HAIR[WHO[j]], **q), S, seed=3 + 40 * j, look=WHO[j], cap=(k.get('capR', t, True), k.get('capP', t)) if j == 2 else None)
+    K.ink(c, I + [K.washer(k.get('M', t)), K.rope(k.get('ropeM', t)), K.rope(k.get('ropeH', t) + dx, seed=61)], w=K.px(c, 14., 13))
 PULL = at('what we\'re doing') - .15; SAY = cut(10)
 @shot(PULL, cut(8), dim=.5)
 def lunacy(c, t): c.T < cut(8) and balance(c, c.T)

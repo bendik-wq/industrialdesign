@@ -47,10 +47,10 @@ def act_A2():
     a.hold('hr', .92, 1.22, H(3.0, 1, -.15)); a.hold('fl', .98, 1.28, T(1.9, -3, .35)); a.hold('hl', 1.16, 1.48, H(1.5, 2, .2)); a.hold('fr', 1.22, 1.54, T(3.0, -2, -.35))
     a.hold('hr', 1.42, 1.74, H(2.4, 4, -.1)); a.hold('fl', 1.48, 1.80, T(1.3, 0, .35)); a.hold('hl', 1.68, 2.00, H(1.0, 5, .2)); a.hold('fr', 1.74, 2.06, T(2.3, 1, -.35))
     a.hold('hr', 1.94, 2.28, H(1.7, 7, -.1)); a.hold('fl', 2.00, 2.34, T(.5, 3, .35)); a.hold('hl', 2.22, 9, H(.2, 9.0, .30)); a.hold('fr', 2.28, 9, T(1.7, 4, -.7)); a.hold('fl', 2.56, 9, T(.1, 4, .2))
-    a.hold('hr', 2.74, 9, lambda i: (a.chest(i, -.17, -.30, .02), grip(UP + B_.x * .25, B_.n), .06), arc=(.10, 0))
+    a.hold('hr', 2.74, 9, lambda i: (a.chest(i, -.15, -.375, -.055), grip(UP + B_.x * .25, B_.n), .06), arc=(.10, 0))
     a.carry(B_.n, B_.x * -1, arm=.88, leg=.72, off=.17, lam=.085, chest=[(2.9, B_.at(1.15, course(7.0), 1.1), .35), (3.4, B_.at(1.2, course(7.0), 1.15), .35)])
-    n = a.n; o = soft((a.t - 2.40) / .42); g = 1 - soft((a.t - .10) / .14) * (1 - soft((a.t - .62) / .2)); open_ = facing(unit(B_.x * .92 + B_.n * .42), UP); half = facing(unit(B_.x * .75 - B_.n * .66), UP)
-    for k, m in (('Rc', 1.), ('Rp', .8)): a.d[k] = np.stack([P.bent(P.bent(a.d[k][i], half, .55 * (1 - g[i])), open_, o[i] * m) for i in range(n)])
+    n = a.n; o = soft((a.t - 2.40) / .42); g = 1 - soft((a.t - .10) / .14) * (1 - soft((a.t - .62) / .2)); open_ = facing(unit(B_.x * .92 + B_.n * .42), UP); half = facing(unit(B_.x * .95 + B_.n * .12), UP)
+    for k, m in (('Rc', 1.), ('Rp', .8)): a.d[k] = np.stack([P.bent(P.bent(a.d[k][i], half, .52 * (1 - g[i])), open_, o[i] * m) for i in range(n)])
     a.hold_ = 1; a.neck = 1.5; wave = lambda i: 0.; up = lambda u, k: B_.at(u, course(k), .6); low = B_.at(2.4, -7., 1.5)
     a.finish(look=[(0, low), (.16, low), (.30, eye), (.62, eye), (.80, up(2.4, 3)), (1.9, up(1., 9)), (2.3, up(.3, 10)), (2.56, eye), (3.6, eye)]); w = a.d['Hr']; i0 = a.t > 2.95
     a.d['Hr'] = np.stack([w[i] @ P.ry(.42 * math.sin(16. * (a.t[i] - 2.95)) * soft((a.t[i] - 2.95) / .1) * (1 - soft((a.t[i] - 3.42) / .15))) if i0[i] else w[i] for i in range(n)])
@@ -92,8 +92,8 @@ def act_C1():
     S = 4.4; a = Act('C1', S, 3.4); n, t = a.n, a.t; q = soft((t - .95) / 1.0); front = PIPE.at(5.) + BIS * PIPE.r; nn = BIS * (1 - q)[:, None] + LEFT.n * q[:, None]; nn /= np.linalg.norm(nn, axis=1)[:, None]; o = front * (1 - q)[:, None] + LEFT.at(1.5, 5.) * q[:, None]; a.pd = (nn * o).sum(1)
     L_ = LEFT; H = lambda u, v, l=0.: hand_on(L_, u, v, S, l); T = lambda u, v, w=0.: toe_on(L_, u, v, S, w); z0 = 1.42; c = lambda k: z0 + .875 * k                      # joints of the left wall
     a.hold('hr', 0, .22, hand_round(PIPE, 5.9, BIS + SIDE * .6, S)); a.hold('hr', .50, 1.80, hand_round(PIPE, 7.5, BIS + SIDE * .5, S)); a.hold('hl', 0, 1.00, H(1.9, c(5), .1)); a.hold('hl', 1.32, 2.32, H(.75, c(6.0), .25))
-    a.hold('fl', 0, .50, T(2.0, c(.6), .3)); a.hold('fl', .78, 1.42, T(1.9, c(1.6), .3)); a.hold('fl', 1.70, 2.98, T(.35, c(2), .5)); wall2 = BACK; ub = BACK.uv(PIPE.at(2.))[0] + 1.35
-    a.hold('fr', 0, .72, sole_on(wall2, ub, 1.5, S, UP * -.2 + BIS)); a.hold('fr', 1.0, 1.95, sole_on(wall2, ub, 2.4, S, UP * -.2 + BIS))
+    a.hold('fl', 0, .50, T(2.0, c(.6), .3)); a.hold('fl', .72, 1.50, T(1.55, c(1.6), .3)); a.hold('fl', 1.80, 2.98, T(.35, c(2), .5)); wall2 = BACK; ub = BACK.uv(PIPE.at(2.))[0] + 1.35
+    a.hold('fr', 0, .66, sole_on(wall2, ub, 1.5, S, UP * -.2 + BIS)); a.hold('fr', .90, 1.10, sole_on(wall2, ub - .15, 2.2, S, UP * -.2 + BIS)); a.hold('fr', 1.44, 2.02, T(2.30, c(1.05), -.35), arc=(.22, 0))
     a.hold('hr', 2.08, 9, H(1.9, c(6.05), -.15)); a.hold('fr', 2.26, 2.62, T(2.15, c(2.1), -.35)); a.hold('hl', 2.62, 9, H(-.1, c(6.9), .3))
     slip = lambda i: (lambda h, d: (h[0] - UP * d, h[1], 0.))(T(2.15, c(2.1), -.35), .95 * float(soft((t[i] - 2.62) / .12)))
     a.hold('fr', 2.62, 2.80, slip); a.hold('fr', 2.98, 9, T(2.05, c(1.9), -.35)); a.hold('fl', 3.2, 9, T(-.2, c(2.9), .5))
@@ -106,15 +106,15 @@ def act_C1():
     f0 = T(2.15, c(2.1), -.35)[0]; g = np.random.default_rng(3); k = 9; tm = np.maximum(0, t - 2.64); a.more['crumbs'] = np.stack([f0 - UP * .1 + g.normal(0, .12, 3) + (LEFT.n * g.uniform(.5, 2.6) + L_.x * g.uniform(-1.6, 1.6) + UP * g.uniform(-.5, 1.6)) * tm[:, None] - UP * (30. * tm[:, None] ** 2) for _ in range(k)], 1); return a
 def lower(t):
     """how high the machine still hangs over its place: hand over hand, then he holds it, then it drops"""
-    k = [(0, 3.3), (.10, 3.3), (.36, 2.9), (.50, 2.9), (.76, 2.35), (.90, 2.35), (1.16, 1.85), (1.30, 1.85), (1.56, 1.45), (1.70, 1.45), (1.98, 1.1), (2.12, 1.1), (2.34, .95), (2.50, .95)]; z = V.through(t, k); f = np.maximum(0, t - 2.50); land = 2.50 + math.sqrt(2 * .95 / 62.); return np.where(t < 2.5, z, np.where(t < land, .95 - 31. * f ** 2, .16 * np.abs(np.sin(np.clip(t - land, 0, .24) / .12 * math.pi)) * np.exp(-9 * (t - land)))), land
+    k = [(0, 2.7), (.10, 2.7), (.36, 2.35), (.50, 2.35), (.76, 1.95), (.90, 1.95), (1.16, 1.6), (1.30, 1.6), (1.56, 1.3), (1.70, 1.3), (1.98, 1.05), (2.12, 1.05), (2.34, .95), (2.50, .95)]; z = V.through(t, k); f = np.maximum(0, t - 2.50); land = 2.50 + math.sqrt(2 * .95 / 62.); return np.where(t < 2.5, z, np.where(t < land, .95 - 31. * f ** 2, .16 * np.abs(np.sin(np.clip(t - land, 0, .24) / .12 * math.pi)) * np.exp(-9 * (t - land)))), land
 def act_C2():
     """in the corner, one foot on each wall, he lets the machine down into its place, hand over hand"""
-    S = 4.4; a = Act('C2', S, 3.4); n, t = a.n, a.t; dz, land = lower(t); a.land = land; c = PIPE.at(4.55); look = BIS; w = np.where(t < land, 1., np.exp(-14 * (t - land))); sw = w * np.interp(t, (0, 2.3, 2.5), (1., .8, .35))
+    S = 4.4; a = Act('C2', S, 3.4); n, t = a.n, a.t; dz, land = lower(t); a.land = land; c = PIPE.at(2.60); look = BIS; w = np.where(t < land, 1., np.exp(-14 * (t - land))); sw = w * np.interp(t, (0, 2.3, 2.5), (1., .8, .35))
     Mx = np.stack([machine(dz[i], out=.55 * sw[i] * math.sin(2.6 * t[i] + .6), side=.42 * sw[i] * math.sin(2.1 * t[i] + 2.), yaw=.10 * sw[i] * math.sin(1.7 * t[i] + 1.), tilt=.035 * sw[i] * math.sin(2.6 * t[i] + 1.4)) for i in range(n)]); top = Mx[:, :, 3] + Mx[:, :, 2] * 1.42
     dip = np.zeros(n); G_ = [.36, .76, 1.16, 1.56, 1.98]                      # he takes the weight again after every hand
     for g in G_: dip += .10 * np.exp(-((t - g - .06) / .07) ** 2)
     pel = c + look * 1.15 + UP * (-.10 - dip - .30 * soft((t - 2.05) / .4) + .42 * V.EASE['back']((t - land) / .35) * (t > land))[:, None]; lean = np.interp(t, (0, 2.0, 2.4, land, land + .2), (.10, .12, .26, .26, -.06)); Rp = np.stack([facing(look, UP + look * -.10)] * n); a.d['pel'] = pel; a.d['Rp'] = Rp; a.d['Rc'] = np.stack([facing(look, UP + look * lean[i]) for i in range(n)])
-    ul = BACK.uv(PIPE.at(0))[0]; vl = LEFT.uv(PIPE.at(0))[0]; a.out = look; toe = UP * -.25 + look * .6; a.hold('fl', 0, 9, sole_on(BACK, ul + 1.85, 2.75, S, toe)); a.hold('fr', 0, 9, sole_on(LEFT, vl - 1.70, 2.95, S, toe))
+    ul = BACK.uv(PIPE.at(0))[0]; vl = LEFT.uv(PIPE.at(0))[0]; a.out = look; toe = UP * -.25 + look * .6; a.hold('fl', 0, 9, sole_on(BACK, ul + 1.85, .85, S, toe)); a.hold('fr', 0, 9, sole_on(LEFT, vl - 1.70, 1.05, S, toe))
     up_ = np.array([a.chest(i, .0, -.20, -.02) for i in range(n)]); d = top - up_; ln = np.linalg.norm(d, axis=1); d /= ln[:, None]                                         # the rope runs from here to the machine
     # one hand holds and travels down with the rope, the other goes up and takes over
     T0 = [(-.1, .36), (.50, .76), (.90, 1.16), (1.30, 1.56), (1.70, 1.98), (2.12, 9.)]
