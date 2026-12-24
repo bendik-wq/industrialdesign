@@ -132,12 +132,12 @@ class Door:
         w_ = getattr(s, 'w', s)
         if w_.front is not None: r_ = w_.front(T, K, bx); t = t * r_ if r_ is not None else t
         r = im[y0:y1, x0:x1]; m = m * alpha; r[:] = (r * (1 - m[..., None]) + t.clip(0, 255) * m[..., None] + .5).astype(np.uint8)
-    def _edges(s, T, at, hole):
+    def _edges(s, T, at, hole, th=9.):
         """the cut faces that are seen: (corner points, plane, normal, length, from the hinge?)"""
         e = eye(T); o = []; n = len(s.P)
         for i in range(n):
             a, b = s.P[i], s.P[(i + 1) % n]; t = b - a; L = np.linalg.norm(t); t = t / L; m = np.array((t[1], -t[0])) * (-1 if hole else 1); N = m[0] * at.x + m[1] * at.up; A = at(*a)
-            if (e - A) @ N <= 0: continue
+            if (e - A) @ N <= 0 or not hole and (th < .03 or th < math.pi / 2 and max(abs((q - s.h[0]) @ s.e2) for q in (a, b)) < 1e-6): continue
             D_ = t[0] * at.x + t[1] * at.up; u = np.linspace(0, 1, 9)[:, None]; P3 = np.concatenate([at(*(a + (b - a) * u).T, 0.), at(*(a + (b - a) * u[::-1]).T, -s.d)]); k = s.w.s; o.append((P3, (A, at.n * -1 / (s.d * k), D_ / (s.course * k), N), N, L, float(np.linalg.norm(e - at(*((a + b) / 2), -s.d / 2)))))
         return sorted(o, key=lambda q: -q[4])
     course = 1.6
@@ -158,7 +158,7 @@ class Door:
         def f(im):
             if im.shape[1] <= M.LW: return
             K = im.shape[1] / M.W
-            for P3, fr, N, L, _ in s._edges(T, at, False): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N), s.soft, wrap=True)
+            for P3, fr, N, L, _ in s._edges(T, at, False, th): s._face(im, T, K, P3, SEC, fr2(fr), s._tone(N), s.soft, wrap=True)
             if front: s._face(im, T, K, at(*q2.T, 0.), s.w.tex, (at.o, at.x / s.w.s, at.up / s.w.s, at.n), s._tone(at.n), s.soft, grad=shade)
             elif ink is not None: q = shape(T, at(*q2.T, -s.d))[0]; cv2.fillPoly(im, [np.round(np.clip(q, -2e4, 2e4) * K * 16).astype(np.int32)], tuple(float(v) for v in ink), cv2.LINE_AA, 4)
             elif (e - at(*s.P.mean(0), -s.d)) @ at.n < 0: s._face(im, T, K, at(*q2.T, -s.d), s.w.tex, (at.o - at.n * s.d * s.w.s, at.x / s.w.s, at.up / s.w.s, at.n), s._tone(-at.n) * back, s.soft, grad=shade)

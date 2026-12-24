@@ -106,7 +106,9 @@ EDGES = dict(                                                              # fra
 _ed = {}
 def edge(name, T, y=-6000., low=430.):
     """that edge now: a point inside the picture (y = low) and one far above it, source px. Between two marked frames it turns with the solved camera"""
-    m = EDGES[name]; f = int(np.clip(fr(T), min(m), max(m)))
+    return _edge(name, fr(T), y, low)
+def _edge(name, f, y=-6000., low=430.):
+    m = EDGES[name]; f = int(np.clip(f, min(m), max(m)))
     if (name, f) not in _ed:
         k = sorted(m); j = max(0, min(len(k) - 2, int(np.searchsorted(k, f, 'right')) - 1)); a, b = k[j], k[j + 1]; u = (f - a) / (b - a); q = []
         for i in (0, 1):
@@ -115,13 +117,30 @@ def edge(name, T, y=-6000., low=430.):
             v = d[0] * (1 - u) + d[1] * u; e, _ = W.ray(0, (1920, 1080), f); q.append(W.src(0, e + v * 1000, f)[0][0])
         _ed[name, f] = q
     p, r_ = _ed[name, f]; s = (p[0] - r_[0]) / min(-1., p[1] - r_[1]); return np.array([p[0] + (low - p[1]) * s, low]), np.array([p[0] + (y - p[1]) * s, y])
-def between(T, left, right, far=9000.):
+def between(T, left, right, far=9000., f=None):
     """the area between two edges (None = the side of the picture), from inside the picture far up"""
-    a = edge(left, T) if left else (np.array([-far, 430.]), np.array([-far, -6000.])); b = edge(right, T) if right else (np.array([far, 430.]), np.array([far, -6000.])); return [a[0], a[1], b[1], b[0]]
+    f = fr(T) if f is None else f; a = _edge(left, f) if left else (np.array([-far, 430.]), np.array([-far, -6000.])); b = _edge(right, f) if right else (np.array([far, 430.]), np.array([far, -6000.])); return [a[0], a[1], b[1], b[0]]
 AREAS = [((936, 965), [(None, 'w34', (28, 25, 25)), ('w34', None, (212, 202, 192))]), ((965, 985), [('s34', 'w34', (28, 25, 25)), ('w34', None, (212, 202, 192))]),
          ((188, 260), [(None, 'awn_out', (112, 108, 96))]), ((260, 352), [('awn_sign', 'awn_out', (172, 140, 96)), (None, 'awn_sign', (112, 108, 96))]), ((471, 566), [(None, 'wall5', (228, 218, 206))]), ((566, 600), [(None, 'wall5', (222, 210, 196))]), ((600, 656), [(None, 'wall5', (170, 166, 168)), ('wall5', 'awn5', (26, 22, 21))]), ((584, 600), [('wall5', 'awn5', (26, 22, 21))]), ((727, 936), [(None, 'wall6', (176, 178, 182)), ('wall6', 'awn6', (26, 22, 21))]),
          ((1010, 1186), [('awn7', 'wall7', (28, 24, 22)), ('wall7', None, (196, 186, 164))]), ((1460, 1584), [(None, 'wall8', (222, 206, 188))]), ((1614, 1772), [(None, 'wall9', (150, 150, 156)), ('wall9', 'awn8', (26, 22, 21))])]
-def areas(T): f = fr(T); return [(between(T, a, b), col) for (f0, f1), L in AREAS if f0 <= f < f1 for a, b, col in L]
+def _tones(n=5):
+    """the real colour of each of these areas just inside the picture, measured once in a few frames; between them it changes slowly"""
+    p = LF + '/sims/rd_tones.json'; key = str(AREAS); q = json.load(open(p)) if os.path.exists(p) else {}
+    if q.get('key') != key:
+        import pv; o_ = {}
+        for i, ((f0, f1), L) in enumerate(AREAS):
+            for f in np.unique(np.linspace(f0, f1 - 1, n).astype(int)):
+                _, im, m = next(pv.frames(int(f) / pv.F, 1))
+                for j, (a, b, col) in enumerate(L):
+                    k = np.zeros((540, 960), np.uint8); cv2.fillPoly(k, [np.round(np.clip(np.float32(between(0, a, b, f=int(f))), -9000, 9000) / 4 * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); k = (k[2:22] > 250) & (m[2:22] < .02); o_.setdefault(f'{i}_{j}', []).append((int(f), np.median(im[2:22][k], 0).tolist() if k.sum() > 60 else None))
+        q = dict(key=key, t=o_); json.dump(q, open(p, 'w'))
+    return q['t']
+_tn = None
+def tone(i, j, f, col):
+    global _tn
+    if _tn is None: _tn = _tones()
+    L = [(g, c) for g, c in _tn[f'{i}_{j}'] if c is not None]; return col if not L else tuple(float(np.interp(f, [g for g, _ in L], [c[k] for _, c in L])) for k in range(3))
+def areas(T): f = fr(T); return [(between(T, a, b), tone(i, j, f, col)) for i, ((f0, f1), L) in enumerate(AREAS) if f0 <= f < f1 for j, (a, b, col) in enumerate(L)]
 for k_ in range(4): G.street(k_, solids=lambda T: [q for q, _ in areas(T)], tones=lambda T: [(q, col, .97, .5) for q, col in areas(T)], fade=300.)
 # ================================================================ 1  a bank gives you 100 million: the front of a real house is a door, and it stands open
 def bigger(w, du=9.84, u0=-1.3, dv=10.5, v0=24.5):
@@ -158,9 +177,9 @@ def gate(c, T):
             keeper(c, S, 0, 0, T, px_=41., look=.35 - .2 * hi, nod=.05 + .12 * hi, q=dict(doff=hi, smile=.6, lid=(.05 + blink(T, .35, 2.35) * .9,) * 2, fl=(.55 + .3 * st, -.1, .3 * max(0., st)), fr=(-.55 + .3 * st, -.1, .3 * max(0., -st))), w=7.)
         GATE.rim(c); GATE.leaf(c, swing(T))
 # ================================================================ the same house, set up in front of us: gate, flap, and the man in it
-PXU = 30.; GP = [(3.5, -.25), (19.6, -.25), (19.6, 35.2), (3.5, 35.2)]; H0, H1, HV = -8.2, 21.05, 36.9
+PXU = 38.; GP = [(3.5, -.25), (19.6, -.25), (19.6, 24.7), (3.5, 24.7)]; MAN = 60.; H0, H1, HV = -8.2, 21.05, 36.9
 FIN0 = [(x, HV + (2.5 if f else 0)) for x0 in (-1.75, 3.2, 8.1, 13.1) for x, f in ((x0 - .75, 0), (x0 - .6, 1), (x0 + .35, 1), (x0 + .6, 0))]; HOUSE0 = [(H0, -.3), (H1, -.3), (H1, HV), *FIN0[::-1], (H0, HV)]
-FU, FV, FW, FH = 16.3, 6.2, 3.55, 4.6                                       # the flap: middle, sill, width, height. 
+FU, FV, FW, FH = 6.9, 5.5, 4.1, 4.9                                          # the flap: middle, sill, width, height. 
 NOTHAT = lambda n: n.split('_')[0] not in ('hat', 'band0', 'band1', 'must', 'mline')
 def man(c, place, pose, w=8., half=None, z=3.05):
     """the customer: no hat, no moustache, a tie and one sheet of paper. half = 'legs' (what is left outside) or 'top' (what got through)"""
@@ -171,12 +190,24 @@ def man(c, place, pose, w=8., half=None, z=3.05):
         Rq, mid = P.headframe(R_['q']); h = lambda L: c.px(pos + (np.array([mid + Rq @ V3(x, -.62 + .35 * abs(x), y) for x, y in L]) * sk) @ rt.T); H_ = P.curve(np.array([(-1.04, .02), (-1.10, .55), (-.82, 1.12), (-.15, 1.42), (.62, 1.30), (1.06, .70), (1.03, .05), (.86, .42), (.35, .74), (-.30, .66), (-.82, .40), (-1.04, .02)]), 40); c.fill(h(H_), PAPER); c.pen(h(H_), WH, w, 1., 3); c.pen(h([(-.55, .62), (-.30, 1.02), (.15, 1.28)]), WH, w * .7, 1., 4)
 def lock(c, S, x, z, k=1., col=RED, open_=0.):
     L = Local(S, x, z, 0., k); line(c, L, [(-34, 0), (-34, 46 + 30 * open_), (-20, 66 + 30 * open_), (20, 66 + 30 * open_), (34, 46 + 30 * open_), (34, 0)], col, 11, seed=41); panel(c, L, rect(-56, -82, 56, 4), col, 10, seed=42); line(c, L, [(0, -30), (0, -54)], col, 9, seed=43)
+def bare(w, u0, v0, u1, v1, src=(13.9, 1.)):
+    """no window here: bare plaster from the right-hand strip of the same front"""
+    t, k = w.tex.t[0].copy(), w.tex.k; X = lambda u: int(round((u - w.tex.u0) * k)); Y = lambda v: int(round((w.tex.v1 - v) * k)); h, n = Y(v0) - Y(v1), X(u1) - X(u0); a, b = X(src[0]), Y(src[1]); m = min(n, X(20.6) - a); p = t[b - h:b, a:a + m]; p = np.concatenate([p, p[:, ::-1]], 1)[:, :n]; g = np.minimum(np.minimum(np.arange(n), np.arange(n)[::-1])[None], np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]); g = np.clip(g / (.5 * k), 0, 1)[..., None]; q = t[Y(v1):Y(v0), X(u0):X(u1)]; q[:] = (q * (1 - g) + p * g).astype(np.uint8); z = RD.Wall.__new__(RD.Wall); z.__dict__.update(w.__dict__); z.tex = RD.Tex(t, w.tex.u0, w.tex.v1, k); return z
+TWF = bare(TW0, 2.9, .3, 9.2, 13.6)
 class Bank:
     """the house front as a set: S = the stage it stands on (canvas px, (0, 0) = left foot of the first window), w = the real wall, moved here"""
-    def __init__(s, T0, x, y): s.S = Far(T0, x, y, D=130.); s.w = TW0.moved(s.S.O, s.S.r, s.S.u, -s.S.f, PXU * s.S.k); s.base = TW0.plain((13.9, 2., 20.4, 11.)).moved(s.S.O, s.S.r, s.S.u, -s.S.f, PXU * s.S.k); s.gate = RD.Door(s.w, GP, 'l', d=2.0, soft=1.2)
+    def __init__(s, *k):
+        """k = (second, x, y): where the left foot of the first window stands in the picture; several of them = it glides from one to the next"""
+        s.k = k; s.set(k[0][0])
+    def set(s, T):
+        k = s.k; A = [Far(*q, D=130.) for q in k]; S = A[0]
+        for i in range(1, len(k)):
+            u = seg_(T, k[i - 1][0], k[i][0])
+            if u > 0: S.O = S.O * (1 - u) + A[i].O * u; S.k = S.k * (1 - u) + A[i].k * u; Q_, _, V_ = np.linalg.svd(S.R * (1 - u) + A[i].R * u); S.R = Q_ @ V_; S.r, S.f, S.u = S.R.T
+        s.S = S; s.w = TWF.moved(s.S.O, s.S.r, s.S.u, -s.S.f, PXU * s.S.k); s.base = TW0.plain((13.9, 2., 20.4, 11.)).moved(s.S.O, s.S.r, s.S.u, -s.S.f, PXU * s.S.k); s.gate = RD.Door(s.w, GP, 'l', d=2.0, soft=1.2)
     def stand(s, u, y=0., v=-.25, k=1.): return Stand(s.w.at(u, v, -y), s.S.k * k, s.w.x, s.w.up, -s.w.n)
     def draw(s, c, T, th, inside=None, legs=None, top=None, chain=0., locks=()):
-        w = s.w; s.base.paint(c, [(H0, -90.), (H1, -90.), (H1, -.3), (H0, -.3)], .93); s.base.paint(c, [(H0 - .9, -3.4), (H1 + .9, -3.4), (H1 + .9, -.25), (H0 - .9, -.25)], 1.03); s.base.paint(c, [(H0 - .9, -4.5), (H1 + .9, -4.5), (H1 + .9, -3.4), (H0 - .9, -3.4)], .52); w.paint(c, HOUSE0)
+        s.set(T); w = s.w; s.base.paint(c, [(H0, -90.), (H1, -90.), (H1, -.3), (H0, -.3)], .93); s.base.paint(c, [(H0 - .9, -3.4), (H1 + .9, -3.4), (H1 + .9, -.25), (H0 - .9, -.25)], 1.03); s.base.paint(c, [(H0 - .9, -4.5), (H1 + .9, -4.5), (H1 + .9, -3.4), (H0 - .9, -3.4)], .52); w.paint(c, HOUSE0)
         at_ = s.gate.frame(th); lw = w.moved(at_.o, at_.x, at_.up, at_.n, w.s)
         if th > .002:
             with s.gate.inside(c): s.gate.room(c); hall(c, w, GP[0][0], GP[1][0], -.25, 35.2, wd=8); inside and inside()
@@ -185,7 +216,7 @@ class Bank:
         fl = RD.Door(lw, [(FU - FW / 2, FV), (FU + FW / 2, FV), (FU + FW / 2, FV + FH), (FU - FW / 2, FV + FH)], 't', d=.5, soft=1.)
         def outer(at_):
             if legs is None: return
-            S = Stand(at_(FU, FV - 3.1 * 1.28, 0.), w.s, at_.x, at_.up, -at_.n)
+            S = Stand(at_(FU, FV - 3.1 * MAN / PXU, 0.), w.s, at_.x, at_.up, -at_.n)
             with fl.inside(c): fl.room(c)
             fl.rim(c); wob = legs(S); fl.leaf(c, .95 + .10 * wob, back=.6)
             if chain > 0:
@@ -196,27 +227,27 @@ class Bank:
         def inner(at_):
             P_ = lambda *q: c.px(np.stack([at_(u, v, -s.gate.d) for u, v in q])); u0, v0, u1, v1 = s.gate.box
             for i, x in enumerate(np.linspace(u0, u1, 6)): c.pen(P_((x, v0), (x, v1)), WH if i in (0, 5) else GRAY, 10 if i in (0, 5) else 6, 1., 20 + i)
-            for i, z in enumerate((v0, 11.5, 23.5, v1)): c.pen(P_((u0, z), (u1, z)), WH if i in (0, 3) else GRAY, 10 if i in (0, 3) else 6, 1., 30 + i)
-            if top is not None: c.fill(P_((FU - FW / 2, FV), (FU + FW / 2, FV), (FU + FW / 2, FV + FH), (FU - FW / 2, FV + FH)), (150, 140, 128)); top(Stand(at_(FU, FV - 3.05 * 1.28, -s.gate.d), w.s, -at_.x, at_.up, at_.n))
+            for i, z in enumerate((v0, 12.4, v1)): c.pen(P_((u0, z), (u1, z)), WH if i in (0, 3) else GRAY, 10 if i in (0, 3) else 6, 1., 30 + i)
+            if top is not None: c.fill(P_((FU - FW / 2, FV), (FU + FW / 2, FV), (FU + FW / 2, FV + FH), (FU - FW / 2, FV + FH)), (150, 140, 128)); top(Stand(at_(FU, FV - 3.05 * MAN / PXU, -s.gate.d), w.s, -at_.x, at_.up, at_.n))
         s.gate.leaf(c, th, outer=outer, inner=inner, ink=PAPER)
 def kicking(c, T, power=1.):
     """his legs outside the wall, seen from behind: fn(stage) -> how much the little door on his back shakes"""
     def f(S):
-        a = T * 11.; b = .5 + .5 * math.sin(T * 1.9); k = power * (.35 + .65 * b); l, r_ = max(0., math.sin(a)) * k, max(0., -math.sin(a)) * k; man(c, S.body(0, 0, 1.28, turn=pi), dict(fl=(.62 + .5 * l, .1 - 1.1 * l, .1 + 1.5 * l), fr=(-.62 - .5 * r_, .1 - 1.1 * r_, .1 + 1.5 * r_), toe=(.25, -.25)), half='legs'); return k * math.sin(a * 2)
+        a = T * 11.; b = .5 + .5 * math.sin(T * 1.9); k = power * (.35 + .65 * b); l, r_ = max(0., math.sin(a)) * k, max(0., -math.sin(a)) * k; man(c, S.body(0, 0, MAN / PXU, turn=pi), dict(fl=(.62 + .5 * l, .1 - 1.1 * l, .1 + 1.5 * l), fr=(-.62 - .5 * r_, .1 - 1.1 * r_, .1 + 1.5 * r_), toe=(.25, -.25)), half='legs'); return k * math.sin(a * 2)
     return f
-def host(c, T, B_, u=9.2, hat=0., show=0., nod=.08, look=-.1, y=5., bow=0.):
+def host(c, T, B_, u=9.6, hat=0., show=0., nod=.08, look=-.1, y=5., bow=0.):
     """the banker in his hall with the hundred slabs behind him"""
     L = B_.stand(u + 6.2, y + 5., k=1.0); pallet(c, L, 4 * BW * .58, 62); load_(c, Local(L, 0, 62), 100, 4, w=BW * .58, h=BH * .58, lw=5); q = dict(doff=hat, smile=.65, lean=(0., .5 * bow, 0.), lid=(.05 + blink(T, o(8.1), o(46.9), o(50.4), o(52.3)) * .9,) * 2)
     if show > 0: q |= dict(hl=np.array(FOLD['hl']) * (1 - show) + V3(3.3, -.9, 5.0) * show, hl_R=P.grip((1, -.2, .1), (0, -.3, 1)) if show > .5 else None, curl_l=((.1, .15, .1),) * 4, thumb_l=(1., .2))
-    keeper(c, B_.stand(u, y), 0, 0, T, px_=48., look=look, nod=nod, q=q)
+    keeper(c, B_.stand(u, y), 0, 0, T, px_=54., look=look, nod=nod, q=q)
 OPEN = 128.
-cam(OUT1, S0, .5, d=0); CAPY[:0] = [(OUT1, o(7.2), 2960)]; WIDE2 = o(7.2); cam(WIDE2, .84, .28, d=0); BK3 = Bank(o(10.5), 1479, 2030)
+cam(OUT1, S0, .5, d=0); CAPY[:0] = [(OUT1, o(7.2), 2960)]; WIDE2 = o(7.2); cam(WIDE2, .84, .36, d=0); BK3 = Bank((o(7.9), 610, 2130), (o(10.3), 640, 2230))
 @act(WIDE2, C1)
 def million(c, T):
     th = math.radians(OPEN) * (1 - seg_(T, THAN - .05, THAN + 1.15)); hat = seg_(T, HUND - .05, HUND + .2) * (1 - seg_(T, HUND + .75, HUND + 1.)); shut = T - (THAN + 1.15)
     with W.on(c):
         BK3.draw(c, T, th, inside=lambda: host(c, T, BK3, hat=hat, show=seg_(T, WIDE2 - .1, WIDE2 + .25) * (1 - hat), nod=.08 + .12 * hat), legs=kicking(c, T, .55 + .45 * seg_(T, MILL - .1, MILL + .1)))
-        dots(c, BK3.S, -230, 1200, shut, 7, 3, (222, 226, 226)); dots(c, BK3.S, 660, 30, shut, 7, 5, (222, 226, 226))
+        dots(c, BK3.S, 140, 960, shut, 7, 3, (222, 226, 226)); dots(c, BK3.S, 760, 20, shut, 7, 5, (222, 226, 226))
 # ================================================================ 2  they've got quotas to hit: a glass on a real roof, he stands on its rim and fills it
 def drops(T, t0, z0, z1, g=5200.):
     """a thing let go at t0 at height z0: how high it is now, and when it lands on z1 (canvas px, g in px per second squared)"""
@@ -314,34 +345,34 @@ def big_one(c, T):
 WALL5 = o(33.98); K5 = 4.; DROP = at('dollar loan.', 0, FIFTY) + .12
 @act(WALL5, C6)
 def fifty(c, T):
-    S = Far(o(34.75), 1745, 2800); h = BH * K5; y0 = h; hang = 620 - 470 * seg_(T, WALL5 + .1, DROP - .3); let = DROP; zz, land = drops(T, let, y0 + 150, y0, g=2600.); lev = 1.05 if T >= land else 1.; back_ = seg_(T, land + .1, land + .5)
+    S = Far(o(34.75), 1800, 2800); h = BH * K5; y0 = h; hang = 620 - 470 * seg_(T, WALL5 + .1, DROP - .3); let = DROP; zz, land = drops(T, let, y0 + 150, y0, g=2600.); lev = 1.05 if T >= land else 1.; back_ = seg_(T, land + .1, land + .5)
     with W.on(c):
-        glass(c, S, lev, h=h, w=BW * 3.1, n=26, lw=15., tick=2.2, lip=900.); z = y0 + (150 if T < let else 150 + 260 * back_) + (hang - 150 if T < DROP - .3 else 0)
-        if T < land: c.fill(S.px(c, rect(-150, (z if T < let else zz), 150, (z if T < let else zz) + h * .05)), GRN)
+        glass(c, S, lev, h=h, w=BW * 2.7, n=26, lw=15., tick=2.2, lip=900.); z = y0 + (150 if T < let else 150 + 260 * back_) + (hang - 150 if T < DROP - .3 else 0)
+        if T < land: c.fill(S.px(c, rect(-140, (z if T < let else zz), 140, (z if T < let else zz) + h * .05)), GRN)
         g = 16 + 26 * seg_(T, let - .06, let + .04)
         for s_ in (-1, 1): line(c, S, [(s_ * 60, z + 560), (s_ * (60 + g * .8), z + 300), (s_ * g, z - 4)], WH, 15, seed=50 + s_)
-    p = (1745., 2800. - z - 560.); giant_hand(c, p[0], p[1], 190., T, lean=.12, pinch=.9)
+    p = (1800., 2800. - z - 560.); giant_hand(c, p[0], p[1], 190., T, lean=.12, pinch=.9)
 # ================================================================ 7  little business, a lot of risk: he is still stuck. Then the gate opens for somebody else, with him on it
 LB, RISK, BIGB, LESS, LM, HARD, BM, EASY, JUST, PRES, PROP = at('little business'), at('risk,', 0, o(44.)), at('big business'), at('less risk'), at('Little money'), at('hard to get'), at('big money'), at('easy to get'), at('just a matter'), at('presenting'), at('properly.')
-cam(C7, .84, (float(R['md'][int(C7 * F) + 4]) - 1255) * .84 / 2160, d=0); cam(C8, .84, (float(R['md'][int(C8 * F) + 4]) - 1255) * .84 / 2160, d=0); BK7, BK8 = Bank(o(45.6), 1479, 2060), Bank(o(50.6), 1479, 2060)
+cam(C7, .84, (float(R['md'][int(C7 * F) + 4]) - 1255) * .84 / 2160, d=0); cam(C8, .84, (float(R['md'][int(C8 * F) + 4]) - 1255) * .84 / 2160, d=0); BK7, BK8 = Bank((o(45.6), 640, 2150)), Bank((o(48.7), 737, 2130), (o(52.6), 700, 2130))
 @act(C7, C8)
 def carried(c, T):
     th = math.radians(OPEN) * seg_(T, BIGB - .12, BIGB + 1.35); ch = seg_(T, RISK - .45, RISK - .1); lk = [(-62, into(seg(T, RISK - .16, .18), 2)), (62, into(seg(T, RISK + .2, .18), 2))]; hat = seg_(T, LESS - .1, LESS + .2) * (1 - seg_(T, LESS + .7, LESS + 1.))
     with W.on(c): BK7.draw(c, T, th, inside=lambda: host(c, T, BK7, hat=hat, nod=.08 + .12 * hat), legs=kicking(c, T, .45 + .55 * seg_(T, BIGB, BIGB + .2)), top=lambda S: stuck(c, S, T, BK7), chain=ch, locks=lk)
 def stuck(c, S, T, B_, look=0.):
     """what got through: head, arms, tie, from the bank's side"""
-    a = T * 7.; pu = .5 + .5 * math.sin(T * 2.6); man(c, S.body(0, 0, 1.28, roll=.07 * math.sin(a) * pu), dict(hl=(1.75, -1.3, 3.15), hr=(-1.75, -1.3, 3.15), hl_R=P.grip((.3, -1, .1), (0, 0, -1)), hr_R=P.grip((-.3, -1, .1), (0, 0, -1)), shrug=.5 + .4 * pu, head=(.75 * look + .1 * math.sin(a * .5) * (1 - look), .10 - .10 * pu, .08 * math.sin(a)), gaze=(look, .1), lid=(.35 * pu * (1 - look), .35 * pu * (1 - look)), brow=(.3 + .3 * look,) * 2, browz=(.9 - .5 * look,) * 2, smile=-.5 + .5 * look, mouth=.18 * pu), half='top')
+    a = T * 7.; pu = .5 + .5 * math.sin(T * 2.6); man(c, S.body(0, 0, MAN / PXU, roll=.07 * math.sin(a) * pu), dict(hl=(1.75, -1.3, 3.15), hr=(-1.75, -1.3, 3.15), hl_R=P.grip((.3, -1, .1), (0, 0, -1)), hr_R=P.grip((-.3, -1, .1), (0, 0, -1)), shrug=.5 + .4 * pu, head=(.75 * look + .1 * math.sin(a * .5) * (1 - look), .10 - .10 * pu, .08 * math.sin(a)), gaze=(look, .1), lid=(.35 * pu * (1 - look), .35 * pu * (1 - look)), brow=(.3 + .3 * look,) * 2, browz=(.9 - .5 * look,) * 2, smile=-.5 + .5 * look, mouth=.18 * pu), half='top')
 OUT_M = JUST - .55; LAND_M = OUT_M + .36
 @act(C8, C9)
 def properly(c, T):
     hat = seg_(T, PROP - .1, PROP + .1); show = seg_(T, BM - .05, BM + .3) * (1 - seg_(T, JUST, JUST + .3)); look = seg_(T, BM + .1, BM + .45); free = T >= OUT_M
     with W.on(c):
-        BK8.draw(c, T, math.radians(OPEN), inside=lambda: host(c, T, BK8, u=10.6, hat=hat, show=show, look=-.35 * free - .1, nod=.10 + .16 * hat, bow=.5 * hat), top=None if free else (lambda S: stuck(c, S, T, BK8, look)))
+        BK8.draw(c, T, math.radians(OPEN), inside=lambda: host(c, T, BK8, u=12.2, hat=hat, show=show, look=-.35 * free - .1, nod=.10 + .16 * hat, bow=.5 * hat), top=None if free else (lambda S: stuck(c, S, T, BK8, look)))
         if free:
-            a = np.array((1.2, 6.5)); b = np.array((3.6, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, PRES - .35, PRES - .1) * (1 - seg_(T, PRES + .35, PRES + .6)); pap = seg_(T, PROP - .35, PROP); S = BK8.stand(p[0], -4.5, p[1])
+            a = np.array((3.2, 6.5)); b = np.array((6.2, -.25)); u = cl((T - OUT_M) / .36); p = a + (b - a) * np.array((u, u * u)); sq = math.exp(-max(0., T - LAND_M) * 9) * math.cos((T - LAND_M) * 20) * (T > LAND_M); up = seg_(T, LAND_M + .15, LAND_M + .5); tie = seg_(T, PRES - .35, PRES - .1) * (1 - seg_(T, PRES + .35, PRES + .6)); pap = seg_(T, PROP - .35, PROP); S = BK8.stand(p[0], -4.5, p[1])
             q = dict(head=(.55 * up, .18 * (1 - up) + .10 * tie, 0.), gaze=(.6 * up, .15), smile=.1 + .5 * pap, brow=(.3 * up,) * 2, lid=(.1 + blink(T, LAND_M + .4) * .9,) * 2, lean=(0., .25 * (1 - up), 0.), hl=V3(1.6, -.9, 3.2) * (1 - tie) + V3(.35, -1.75, 5.5) * tie, hr=V3(-1.6, -.9, 3.2) * (1 - tie) + V3(-.25, -1.75, 5.0) * tie, fl=(.55, -.1, 0), fr=(-.55, -.1, 0), toe=(.3, -.3))
             if pap > 0: q |= dict(hl=np.array(q['hl']) * (1 - pap) + V3(1.15, -1.9, 4.5) * pap, hr=np.array(q['hr']) * (1 - pap) + V3(-1.0, -1.9, 4.5) * pap)
-            man(c, S.body(0, 0, 40. * (1 + .06 * sq)), q)
-            if pap > .2: L = Local(S, 4, 40 * 4.5); g = 60 * (.6 + .4 * pap); pq = L.px(c, rect(-g, -6, g, 130 * pap)); c.fill(pq, G.WHITE); c.outline(pq, PAPER, 5, 1., 8); [line(c, L, [(-g * .66, 104 * pap - i * 26), (g * (.66 if i < 3 else .1), 104 * pap - i * 26)], PAPER, 6, seed=60 + i) for i in range(4)]
+            man(c, S.body(0, 0, 54. * (1 + .06 * sq)), q)
+            if pap > .2: L = Local(S, 4, 54 * 4.4); g = 78 * (.6 + .4 * pap); pq = L.px(c, rect(-g, -6, g, 168 * pap)); c.fill(pq, G.WHITE); c.outline(pq, PAPER, 5, 1., 8); [line(c, L, [(-g * .66, 134 * pap - i * 34), (g * (.66 if i < 3 else .1), 134 * pap - i * 34)], PAPER, 6, seed=60 + i) for i in range(4)]
 # ================================================================ 8  so let's remember this: a wall in a street. Then a thin line runs up the plaster
 cam(C9, S0, .5, d=0); CAPY[:0] = [(C9, END + 1, 2960)]
