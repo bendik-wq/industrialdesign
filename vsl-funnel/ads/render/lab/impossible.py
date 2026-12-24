@@ -16,7 +16,7 @@ sys.path[:0] = [p for p in (os.path.dirname(os.path.abspath(__file__)) + '/../lo
 import motion as M
 from motion import WH, GRN, RED, ease, cl, mix
 S = math.sqrt(3) / 2
-TONE = dict(a=(40, 33, 28), b=(17, 13, 11), c=(62, 53, 46), g=(34, 58, 20))    # the directions a face can look in (BGR paper), g = the sill
+TONE = dict(a=(40, 33, 28), b=(17, 13, 11), c=(62, 53, 46), g=(34, 58, 20))    # the directions a face can look in (BGR paper), g = the sill, s = the underside of the lintel if it should differ from b (light from the opening)
 def inside(a, b, poly, eps):
     """the stretch (u0, u1) of the straight line a-b that lies inside a convex outline, or None"""
     P = np.asarray(poly, float); c = P.mean(0); u0, u1 = 0., 1.
@@ -70,13 +70,13 @@ class Door:
     def draw(s, c, yaw, x, z, u, lock=False, col=WH, w=15., p=1., tone=TONE, sill=GRN, roll=0., seed=40, tidy=None):
         """yaw in degrees: 0 = the first place, th = the second. lock: it follows whoever looks, whatever the yaw: still impossible. tidy 0..1 = the lintel closes over the left post (it does by itself on the last 12 degrees)"""
         f = math.radians(yaw); B = s.solid(f if lock else 0.); off = 0. if lock else abs(yaw); to = s.place(x, z, u, roll); V = {n: {j: to(s.px(P, f)) for j, P in b.items()} for n, b in B.items() if n in 'LRTG'}; L, R, T, G = V['L'], V['R'], V['T'], V['G']; crack = ease(off / 3.5); td = ease((off - math.degrees(s.th) + 17) / 14) if tidy is None else tidy; e_ = 1.2 * min(1., u); k = u * M.Z
-        half = lambda a, b: a + (b - a) * .5; tn = lambda a: tone[a]; e_ = 1.2 * min(1., u)
+        half = lambda a, b: a + (b - a) * .5; tn = lambda a: tone[a] if a in tone else tone['b']; e_ = 1.2 * min(1., u)
         c.fill([R['l0'], R['m0'], R['m1'], R['l1']], tn('c')); c.fill([R['m0'], R['r0'], R['r1'], R['m1']], tn('b'))
-        bl = T['b1'] + (T['b0'] - T['b1']) * meet(T['b1'], T['b0'], L['o0'], L['o1']); c.fill([T['t0'], T['t1'], T['m1'], T['m0']], tn('a')); c.fill([T['m0'], T['m1'], T['b1'], bl], tn('b'))
+        bl = T['b1'] + (T['b0'] - T['b1']) * meet(T['b1'], T['b0'], L['o0'], L['o1']); c.fill([T['t0'], T['t1'], T['m1'], T['m0']], tn('a')); c.fill([T['m0'], T['m1'], T['b1'], bl], tn('s'))
         c.fill([L['m0'], L['i0'], L['i1'], L['m1']], tn('a')); c.fill([L['o0'], L['m0'], L['m1'], L['o1']], tn('c'))
         # square in front of the door the lintel lies on both posts, as a lintel should: its end slides over the left one
         mb0 = lambda p, q: p + (q - p) * meet(p, q, L['i0'], L['i1']); q0, q1 = mb0(T['m0'], T['m1']), mb0(T['b0'], T['b1']); lb = T['m0']; li = lb + (T['b1'] - T['m1']) * (-1, 1)
-        if td > 0: E0, E1, E2 = (p + (q - p) * td for p, q in ((L['i1'], T['t0']), (q0, lb), (q1, li))); c.fill([E0, T['t1'], T['m1'], E1], tn('a')); c.fill([E1, T['m1'], T['b1'], E2], tn('b'))
+        if td > 0: E0, E1, E2 = (p + (q - p) * td for p, q in ((L['i1'], T['t0']), (q0, lb), (q1, li))); c.fill([E0, T['t1'], T['m1'], E1], tn('a')); c.fill([E1, T['m1'], T['b1'], E2], tn('s'))
         if crack > 0: c.fill([G['a'], G['b'], G['c'], G['d']], mix(tn('a'), tn('g'), ease((off / math.degrees(s.th) - .45) / .5)))      # it turns green when it is seen for what it is
         c.fill([R['l0'], R['m0'], half(R['m0'], R['m1']), half(R['l0'], R['l1'])], tn('c')); c.fill([R['m0'], R['r0'], half(R['r0'], R['r1']), half(R['m0'], R['m1'])], tn('b'))
         hL = hull([L[j] for j in ('o0', 'o1', 'm1', 'i1', 'i0', 'm0')]); hR = hull([R[j] for j in ('l0', 'l1', 'r1', 'r0', 'm0')]); hT = hull([T[j] for j in ('t0', 't1', 'm1', 'b1', 'b0', 'm0')]); hG = hull([G[j] for j in 'abcd'])

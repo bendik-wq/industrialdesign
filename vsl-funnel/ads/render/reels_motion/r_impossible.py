@@ -93,7 +93,7 @@ def words(c, T, H, said=1., imp=1., scam=1.):
         if imp > 0: g = .22 * (1 - imp); q = 0. if lock else .80 * ease((y - 3) / 13); c.words('IMPOSSIBLE', DOOR.quad('left', 1.9 - g - q, n - .3 + g - q, *a, lo=.15 - g, hi=.88 + g), 1, RED)
         if scam > 0: g = .3 * (1 - scam); c.words('SCAM', DOOR.quad('right', 1.7 - g, 4.4 + g, *a, lo=.12 - g, hi=.85 + g), 1, RED)
 def thing(c, T, w=15., **k):
-    H = hero(T); w = w * float(np.clip((H[3] / U1) ** .55, .55, 1.25)); DOOR.draw(c, *H[:4], lock=H[4], roll=H[5], w=w); words(c, T, H, **k)
+    H = hero(T); w = w * float(np.clip((H[3] / U1) ** .55, .55, 1.25)); d = day(T); DOOR.draw(c, *H[:4], lock=H[4], roll=H[5], w=w, tone={**I.TONE, 's': mix(I.TONE['b'], (84, 76, 66), .5 * d), 'g': mix(I.TONE['g'], (54, 96, 34), .6 * d)}); words(c, T, H, **k)      # daylight falls on the underside of the lintel and on the sill
 # ================================================================ people: flat puppets. A union of simple shapes gets one clean outline
 def tr(x, z, k=1., a=0.):
     """local units -> room units (flat, at depth 0): turned by a, scaled by k, moved to x, z"""
