@@ -65,7 +65,7 @@ class Door:
         # square in front of the door the lintel lies on both posts, as a lintel should: its end slides over the left one
         mb0 = lambda p, q: p + (q - p) * meet(p, q, L['i0'], L['i1']); q0, q1 = mb0(T['m0'], T['m1']), mb0(T['b0'], T['b1']); lb = T['m0']; li = lb + (T['b1'] - T['m1']) * (-1, 1)
         if td > 0: E0, E1, E2 = (p + (q - p) * td for p, q in ((L['i1'], T['t0']), (q0, lb), (q1, li))); c.fill([E0, T['t1'], T['m1'], E1], tn('a')); c.fill([E1, T['m1'], T['b1'], E2], tn('b'))
-        if crack > 0: c.fill([G['a'], G['b'], G['c'], G['d']], tn('g'))
+        if crack > 0: c.fill([G['a'], G['b'], G['c'], G['d']], mix(tn('a'), tn('g'), ease((off / math.degrees(s.th) - .45) / .5)))      # it turns green when it is seen for what it is
         c.fill([R['l0'], R['m0'], half(R['m0'], R['m1']), half(R['l0'], R['l1'])], tn('c')); c.fill([R['m0'], R['r0'], half(R['r0'], R['r1']), half(R['m0'], R['m1'])], tn('b'))
         hL = hull([L[j] for j in ('o0', 'o1', 'm1', 'i1', 'i0', 'm0')]); hR = hull([R[j] for j in ('l0', 'l1', 'r1', 'r0', 'm0')]); hT = hull([T[j] for j in ('t0', 't1', 'm1', 'b1', 'b0', 'm0')]); hG = hull([G[j] for j in 'abcd'])
         def line(a, b, polys, j, q0=0., q1=1., wd=1., cc=None):
@@ -84,7 +84,7 @@ class Door:
         cutT = [hull([E0, T['t1'], T['m1'], T['b1'], E2, E1])] if td > 0 else []; line(L['o1'], L['o0'], [hR] if crack > .5 else [], 11); line(L['m0'], L['m1'], [hR] + cutT, 12); ui = meet(L['i0'], L['i1'], T['m0'], T['m1']); line(L['i0'], L['i1'], [hR] + cutT, 13, 0, ui + (1 - ui) * crack); line(L['o1'], L['m1'], cutT, 14)
         if crack > 0:
             line(L['i0'], L['m0'], [hR, hG], 15)
-            if sill: line(G['b'], G['c'], [hR], 16, cc=sill); line(G['a'], G['d'], [hR], 17, cc=sill); line(G['a'], G['b'], [hR], 18, cc=sill)
+            if sill: sill = mix(WH, sill, ease((off / math.degrees(s.th) - .45) / .5)); line(G['b'], G['c'], [hR], 16, cc=sill); line(G['a'], G['d'], [hR], 17, cc=sill); line(G['a'], G['b'], [hR], 18, cc=sill)
         return V
     def hole(s, yaw, x, z, u, roll=0.):
         """the opening behind the beams, canvas px"""

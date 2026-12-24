@@ -12,24 +12,26 @@ def cut(t): return min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) -
 CB, CB2, CC, CC2, CD, CE, CF, CF2, CF3, CG = map(cut, (12.35, 17.89, 19.39, 28.45, 31.36, 47.09, 48.51, 51.43, 54.10, 57.18))
 IMP, IMP2, SCAM = at('impossible'), at('impossible', 1), at('scam')
 # ================================================================ where the object is, and from where we look at it
-DOOR = I.Door(n=6, th=40, wd=5.6); TH = 40.; U1, Z1 = 6.7 / (I.S * 8), 2.6; U2, Z2 = 1.55, -.02
+DOOR = I.Door(n=7, th=35, wd=6.6); TH = 35.; U1, Z1 = 6.7 / (I.S * 9), 2.6; U2, Z2 = 1.38, -.02
 tShow = at('showed it') - .35; tHand = at('mentor') - .25                    # the big thing comes down into his real open hand
 tUp = at('amazing') + .72; tTurn = at('never seen something') - .33          # ... and goes up again; the turn
-tIn, tDay = at('And this is') + .1, at('So the fact') - .05                  # through the door, slowly, to his face
+tIn, tDay = at('mind you'), at('So the fact') - .05                  # through the door, slowly, to his face
 tG0, tG1 = CG, CG + 1.15; tBack = at('what your reality') - .42; tShut = END - .28
-P1, P2, PF = (0., Z1, U1), (0., Z2, U2), (2.05, 1.15, 1.2)                   # x, z, u: over his head, round him, beside him
+P1, P2, PF = (0., Z1, U1), (0., Z2, U2), (-2.0, 1.0, 1.1)                    # x, z, u: over his head, round him, beside him
 _hs = {}
-def palm(T):
-    """a point over his real open hand (the one on the left), room units, steady"""
+def thumb(T):
+    """the tip of his real thumb (the open hand on the left), room units, steady"""
     if 'p' not in _hs:
         H = np.concatenate([np.load(f'{M.LF}/hands_{i}.npz')['p'] for i in range(4)]); n = R['n']; q = np.full((n, 2), np.nan)
         for i in range(n):
             h = H[R['fr'][i]]; o = [k for k in (0, 1) if np.isfinite(h[k]).all() and h[k][0, 0] < R['_h'][R['fr'][i], 0] - 60]
-            if o: k = min(o, key=lambda k: h[k][0, 0]); q[i] = h[k][[8, 12]].mean(0)
-        ok = np.isfinite(q[:, 0]); x = np.arange(n); q = np.stack([np.interp(x, x[ok], q[ok, j]) for j in (0, 1)], 1); from scipy.ndimage import median_filter, gaussian_filter1d; _hs['p'] = gaussian_filter1d(np.stack([median_filter(q[:, j], 9) for j in (0, 1)], 1), 3.2, axis=0)
+            if o: k = min(o, key=lambda k: h[k][0, 0]); q[i] = h[k][4]
+        ok = np.isfinite(q[:, 0]); x = np.arange(n); q = np.stack([np.interp(x, x[ok], q[ok, j]) for j in (0, 1)], 1); from scipy.ndimage import median_filter, gaussian_filter1d; _hs['p'] = gaussian_filter1d(np.stack([median_filter(q[:, j], 7) for j in (0, 1)], 1), 1.6, axis=0)
     x, y = _hs['p'][V._i(T)]; v = M.VIEW(T); return A((v[0, 0] * x + v[0, 2] - M.W / 2) / M.Z, (M.H / 2 - (v[1, 1] * y + v[1, 2])) / M.Z)
-UH = .285                                                                   # its size in his hand
-def hand(T): p = palm(T); return p[0] + .1, p[1] + .35 + UH * I.S * 4 + .06 * math.sin(T * 2.1), UH
+UH = 2.05 / (DOOR.n + 2)                                                     # its size in his hand
+def hand(T, full=False):
+    """it stands with its foot on the tip of his thumb: the foot never leaves the skin, the top is late when he moves"""
+    p = thumb(T); v = sum(thumb(T - .05 * j) - thumb(T - .05 * j - .07) for j in range(1, 5)) / 4 / .07; r = -.13 + .05 * math.sin(T * 2.3) + float(np.clip(-.055 * v[0], -.22, .22)); h = DOOR.H * UH; L = h + I.S * UH; x, z = p[0] + L * math.sin(r), p[1] + .05 + L * math.cos(r) - h / 2; return (x, z, UH, r) if full else (x, z, UH)
 def arc(T, a, b, p, q):
     """from place p to place q round the left side of his head"""
     e = (T - a) / (b - a); x, z = flow.glide(e, (0, p[:2]), (.42, (-4.1, -3.4) if q[1] < p[1] else (-3.5, -.6)), (1, q[:2])) if False else (0, 0); w = ease(e); B = [A(p[:2]), A(-5.4, (p[1] + q[1]) / 2 + .4), A(q[:2])]; xz = (1 - w) ** 2 * B[0] + 2 * w * (1 - w) * B[1] + w * w * B[2]; k = ease(e * 1.25) if q[2] < p[2] else ease((e - .2) / .8); return xz[0], xz[1], p[2] * (q[2] / p[2]) ** k
@@ -39,8 +41,8 @@ def hero(T):
     if T < CB: return sway(T), *P1, True, ring(T)
     if T < CC2 or T < tUp + .95:
         if T < tHand + .4: return 0., *arc(T, tShow, tHand + .4, P1, hand(T)), True, 0.
-        if T < tUp: return 9 * math.sin((T - tHand) * 1.25), *hand(T), True, 0.
-        return 9 * math.sin((tUp - tHand) * 1.25) * (1 - seg_(T, tUp, tUp + .5)), *arc(T, tUp, tUp + .95, hand(T), P1), True, 0.
+        if T < tUp: g = hand(T, True); return 9 * math.sin((T - tHand - .4) * 1.25) * seg_(T, tHand + .4, tHand + 1.2), *g[:3], True, g[3] * seg_(T, tHand + .4, tHand + .8)
+        g = hand(T, True); return 9 * math.sin((tUp - tHand - .4) * 1.25) * (1 - seg_(T, tUp, tUp + .5)), *arc(T, tUp, tUp + .95, g[:3], P1), True, g[3] * (1 - seg_(T, tUp, tUp + .5))
     if T < tIn: a = ease((T - tTurn) / 2.1); b = ease((T - tTurn - .25) / 1.85); return a * TH, 0., lerp(Z1, Z2, b), U1 * (U2 / U1) ** b, False, 0.
     if T < CE: e = ease((T - tIn) / (tDay - tIn)); u = U2 * 2.75 ** e; return TH, 0., Z2 * (1 - e) - 1.6 * e, u, False, 0.
     if T < CG: return TH, *PF, False, 0.
@@ -49,11 +51,12 @@ def ring(T):
     """every blow makes it ring"""
     return sum(.030 * k * math.exp(-(T - t) * 5.) * math.sin((T - t) * 46) for t, k in ((IMP + .06, 1), (IMP2 + .06, .8), (SCAM + .06, 1.1)) if T > t + .06)
 # ================================================================ light: dark set, his daylight, and the daylight in the door
+DK = .9
 def light(T):
-    if T < CB: return 1.
+    if T < CB: return DK
     if T < CC: return 0.
-    if T < CE: return 1. if T < tDay else 0.
-    return 0. if T < CF else 1.
+    if T < CE: return DK if T < tDay else 0.
+    return 0. if T < CF else DK
 M.lit = light
 def day(T): h = hero(T); return 0. if h[4] else ease((h[0] / TH - .12) / .6)
 def room_yaw(T): h = hero(T); k = 1 - seg_(T, tIn, tDay) if tIn < T < CE else 1.; return math.radians(h[0]) * .30 * k
@@ -68,11 +71,11 @@ def stand(c, T): flow.still(c); c.oy = room_yaw(T) / .34; c.op_ = 0.; c.cam()
 # ================================================================ writing on the beams
 def stamp(T, t): return cl((T - t) / .13)
 def words(c, T, H, said=1., imp=1., scam=1.):
-    y, x, z, u, lock, roll = H; d = 0. if lock else -.85 * ease((y - 14) / 24); a = (yw := (y, x, z, u, lock, roll))
-    c.words('100% VENDOR FINANCE', DOOR.quad('sign', -1.85 + d, 3.55 + d, *a, lo=.2, hi=.86), said, WH)
+    y, x, z, u, lock, roll = H; d = 0. if lock else -.85 * ease((y - 12) / 20); a = (y, x, z, u, lock, roll); n = DOOR.n
+    c.words('100% VENDOR FINANCE', DOOR.quad('sign', -.5 * n + 1.12 + d, .5 * n + .58 + d, *a, lo=.15, hi=.90), said, WH)
     if y < TH - 3:
-        if imp > 0: g = .22 * (1 - imp); c.words('IMPOSSIBLE', DOOR.quad('left', 1.9 - g, 5.7 + g, *a, lo=.18 - g, hi=.86 + g), 1, RED)
-        if scam > 0: g = .3 * (1 - scam); c.words('SCAM', DOOR.quad('right', 1.6 - g, 3.8 + g, *a, lo=.14 - g, hi=.82 + g), 1, RED)
+        if imp > 0: g = .22 * (1 - imp); c.words('IMPOSSIBLE', DOOR.quad('left', 1.9 - g, n - .3 + g, *a, lo=.15 - g, hi=.88 + g), 1, RED)
+        if scam > 0: g = .3 * (1 - scam); c.words('SCAM', DOOR.quad('right', 1.7 - g, 4.4 + g, *a, lo=.12 - g, hi=.85 + g), 1, RED)
 def thing(c, T, w=15., **k):
     H = hero(T); w = w * float(np.clip((H[3] / U1) ** .55, .55, 1.25)); DOOR.draw(c, *H[:4], lock=H[4], roll=H[5], w=w); words(c, T, H, **k)
 # ================================================================ people: flat puppets. A union of simple shapes gets one clean outline
@@ -99,14 +102,21 @@ def heads(c, T):
     for x, z, k, kind, j in CROWD:
         u = flow.land(T - t0 - .24 * j, .34, .07)
         if u <= 0: continue
-        no = sum(math.sin((T - t) * 2 * pi * 2.6) * math.exp(-(T - t) * 1.7) * seg_(T, t, t + .1) for t in (IMP, IMP2) if t < T < t + 2.2); lean = -.010 * y; f = tr(x - .035 * y, z - 3.2 * (1 - u) + .03 * math.sin(T * 1.7 + j), k, lean); h = tr(x - .035 * y + .10 * no * k, z - 3.2 * (1 - u) + .03 * math.sin(T * 1.7 + j), k, lean + .10 * no)
-        body(c, f, [np.array([(-1.5, -3.2), (-1.42, -1.75), (-1.05, -1.22), (-.35, -.95), (.35, -.95), (1.05, -1.22), (1.42, -1.75), (1.5, -3.2)]), limb((0, -.9), (0, -.4), .30)]); ink(c, f, [[(-.52, -1.0), (0, -1.28), (.52, -1.0)], [(0, -1.28), (0, -3.2)]], 9)
-        S_ = [oval(0, 0, .60, .70), oval(-.62, -.10, .13, .19), oval(.62, -.10, .13, .19)] + ([oval(0, .78, .26)] if kind == 1 else [])
-        body(c, h, S_); ink(c, h, {0: [[(-.60, -.20), (-.42, -.42), (0, -.50), (.42, -.42), (.60, -.20)], [(-.50, .02), (-.44, -.24)], [(.50, .02), (.44, -.24)]], 1: [[(-.52, .30), (-.2, .56), (0, .60)], [(.52, .30), (.2, .56), (0, .60)], [(-.42, -.50), (0, -.30), (.42, -.50)]], 2: [[(-.46, -.46), (0, -.34), (.46, -.46)], [(.12, .70), (.05, .30), (-.16, .02)]], 3: [[(-.60, .12), (0, .02), (.60, .12)], [(-.30, .66), (0, .22), (.30, .66)], [(-.45, -.46), (0, -.36), (.45, -.46)]]}[kind], 9, seed=j * 7)
+        no = sum(math.sin((T - t) * 2 * pi * 2.6) * math.exp(-(T - t) * 1.7) * seg_(T, t, t + .1) for t in (IMP, IMP2) if t < T < t + 2.2); lean = -.010 * y; X, Z_ = x - .035 * y, z - 3.4 * (1 - u) + .03 * math.sin(T * 1.7 + j); f = tr(X, Z_, k, lean); h = tr(X + .10 * no * k, Z_, k, lean + .10 * no)
+        body(c, f, [np.array([(-1.75, -8), (-1.55, -2.1), (-1.38, -1.55), (-1.0, -1.16), (-.35, -.92), (.35, -.92), (1.0, -1.16), (1.38, -1.55), (1.55, -2.1), (1.75, -8)]), limb((0, -.9), (0, -.4), .30)]); ink(c, f, [[(-.50, -.98), (-.2, -1.16), (0, -1.20), (.2, -1.16), (.50, -.98)]], 10)
+        curl = [oval(.52 * math.cos(a_), .10 + .58 * math.sin(a_), .24) for a_ in np.linspace(-.45, pi + .45, 9)] if kind == 3 else []
+        body(c, h, ([oval(0, .86, .30, .27)] if kind == 1 else []) + curl + [oval(0, 0, .60, .70), oval(-.62, -.08, .13, .19), oval(.62, -.08, .13, .19)])
+        nape = [(-.50, -.16), (-.40, -.42), (0, -.54), (.40, -.42), (.50, -.16)]
+        if kind == 0: q = pxy(h(np.r_[oval(0, 0, .60, .70, a0=196, a1=344), oval(0, .30, .56, .62, a0=318, a1=222)])); c.fill(q, WH)
+        elif kind == 1: ink(c, h, [nape, [(-.36, -.40), (-.28, .2), (-.08, .62)], [(0, -.50), (0, .60)], [(.36, -.40), (.28, .2), (.08, .62)]], 9, seed=j * 7)
+        elif kind == 2: ink(c, h, [nape] + [[(.10, .34), (.10 + (x1 - .10) * .55, .30 + (z1 - .30) * .42), (x1, z1)] for x1, z1 in ((-.49, -.10), (-.30, -.42), (0., -.50), (.30, -.42), (.49, -.10))], 9, seed=j * 7)
 # ---- the mentor: a pair of glasses and two eyebrows
 def brow(c, f, s, up, tilt, k=1.):
     """a bushy white brow; s = side"""
-    x = np.linspace(-1, 1, 15); top = .34 * (1 - x ** 2) ** .6 + .05; tip = np.where(np.arange(15) % 2 == 0, .10, -.05); P = np.r_[np.c_[x * 1.45, top * k + tip * .8 + .16 * (1 - x ** 2)], np.c_[x[::-1] * 1.45, -.20 * k * (1 - x[::-1] ** 2) ** .5 + tip[::-1] * .7 + .16 * (1 - x[::-1] ** 2)]]
+    n = 9; P = []; ar = lambda t: A(-1.42 + 2.84 * t, .20 * math.sin(pi * t) + .06 * (1 - t))
+    for i in range(n): t0, t1 = i / n, (i + 1) / n; a_, b_ = ar(t0), ar(t1); P += [a_ + (0, .24 * k * math.sin(pi * min(1, t0 + .10)) ** .6), b_ + (-.02 if i < n - 1 else .16, (.40 * k * math.sin(pi * min(1, t0 * .9 + .14)) ** .6 + .02) if i < n - 1 else -.02)]
+    for i in range(n - 1, -1, -1): t0 = i / n; a_ = ar(t0); P += [ar((i + .55) / n) + (0, -.20 * k * math.sin(pi * (i + .7) / (n + .6)) ** .6), a_ + (.10 if i else -.02, -.11 * k * math.sin(pi * t0) ** .5 if i else .04)]
+    P = np.stack(P); P[:, 0] *= s
     g = tr(s * 2.15, 4.72 - 2.5 + up, 1., -s * tilt); q = pxy(f(g(P))); c._do(lambda im: cv2.fillPoly(im, [np.ascontiguousarray(np.round(q * c.K * 16).astype(np.int32))], WH, cv2.LINE_AA, 4))
 def mentor(c, f, look=(0, 0), up=(0, 0), tilt=(0, 0), open_=1., pup=.46, r=1.72, inside=None, shine=0.):
     """f = where the middle of his glasses is. look -1..1, up / tilt = the two brows, open_ = lids"""
@@ -122,18 +132,43 @@ def mentor(c, f, look=(0, 0), up=(0, 0), tilt=(0, 0), open_=1., pup=.46, r=1.72,
         if shine > 0: ink(c, f, [oval(s * 2.15 - .1, .1, r * .74, n=20, a0=112, a1=158)], 16, p=shine, seed=70 + i)
     ink(c, f, [[(-2.15 + r - .02, .22), (-.24, .50), (.24, .50), (2.15 - r + .02, .22)]], 24, seed=56)
 def figures(T):
-    """the hidden number: a dollar sign and six figures, three in each glass"""
+    """six figures, cash: three signs in each glass, one after the other"""
     t0 = at('six figures') - .08
     def d(c, f, s):
         for j in range(3):
             i = j + (3 if s > 0 else 0); t = t0 + .115 * i; u = flow.land(T - t, .16, .12)
             if u <= 0: continue
-            x = s * 2.15 + (j - 1) * .82 + (.12 if s < 0 else -.0); h, w_ = .62 * u, .30; q = pxy(f(np.array([(x - w_, -h), (x - w_, h), (x + w_, h), (x + w_, -h)]))); c.fill(q, GRN)
-        if s < 0 and T > t0 - .12: pass
+            c.words('$', pxy(f(tr(s * 2.15 + (j - 1) * .88, 0., .30 + .70 * u)(np.array([(-.62, .80), (.62, .80), (.62, -.80), (-.62, -.80)])))), 1, GRN, fit=True)
     return d
+# ---- the owner: straw hat, suitcase, on his way out. x, z = between his feet, k = size (he is 4.3 tall at k = 1), facing right
+def two(a, b, l0, l1, side):
+    """elbow or knee between a and b"""
+    d = b - a; L = min(max(np.hypot(*d), .05), (l0 + l1) * .999); u = d / max(np.hypot(*d), 1e-6); x = (l0 * l0 - l1 * l1 + L * L) / (2 * L); y = math.sqrt(max(0, l0 * l0 - x * x)); return a + u * x + A(-u[1], u[0]) * y * side, a + u * L
+def owner(c, x, z, k=1., lean=0., bob=0., nod=0., handr=(1.0, 1.7), handl=(-.95, 1.35), footr=(.40, .14), footl=(-.34, .14), hat=(0., 0., 0.), case=True, smile=0., arm_only=False, tip=0.):
+    """hat = (x, z, turn) from its place on his head; arm_only draws just the arm he reaches out with"""
+    f = tr(x, z + bob, k, lean); sr, sl = A(.52, 2.42), A(-.52, 2.42); er, hr = two(sr, A(handr), .78, .74, 1); el, hl = two(sl, A(handl), .74, .70, -1); w = 12.
+    if arm_only: body(c, f, [limb(sr, er, .17, .15), limb(er, hr, .15, .12), oval(*hr, .185)], w); return f(hr)
+    kr, fr_ = two(A(.30, 1.15), A(footr) + (0, .06), .56, .54, 1); kl, fl = two(A(-.28, 1.15), A(footl) + (0, .06), .56, .54, 1); H = tr(*(f(A(.10, 3.12))), k, lean + nod)
+    if case: g = tr(*f(hl), k, lean * .5 + .04 * math.sin(c.T * 3)); body(c, g, [np.array([(-.62, -.28), (.62, -.28), (.62, -1.12), (-.62, -1.12)])], w); ink(c, g, [[(-.20, -.28), (-.17, -.04), (.17, -.04), (.20, -.28)], [(-.34, -.30), (-.34, -1.10)], [(.34, -.30), (.34, -1.10)]], 10)
+    body(c, f, [limb((-.28, 1.15), kl, .22, .19), limb(kl, fl, .19, .15), oval(fl[0] + .13, fl[1] - .02, .33, .16), limb(sl, el, .17, .15), limb(el, hl, .15, .12), oval(*hl, .185)], w)
+    body(c, f, [limb((.30, 1.15), kr, .22, .19), limb(kr, fr_, .19, .15), oval(fr_[0] + .13, fr_[1] - .02, .33, .16)], w)
+    body(c, f, [oval(.02, 1.62, .80, .70), oval(.02, 2.18, .68, .62), limb((.05, 2.6), (.09, 2.95), .24)], w); ink(c, f, [[(-.18, 2.74), (.10, 2.46), (.40, 2.72)], [(.12, 2.40), (.16, 1.9), (.14, 1.12)]], 10)
+    body(c, H, [oval(0, 0, .50, .52), oval(-.50, -.04, .11, .15)], w)
+    [dot(c, H, ex, .10, .060) for ex in (.10, .37)]; q = np.array([(.24, -.10), (.04, -.13), (-.16, -.24 + .06 * smile), (.02, -.27), (.24, -.21), (.46, -.27), (.62, -.24 + .06 * smile), (.46, -.13)]); c.fill(pxy(H(flow.smooth(np.r_[q, q[:1]], 1))), WH); body(c, H, [oval(.33, -.02, .10, .09)], 8)
+    ink(c, H, [[(-.02, .27 + .05 * smile), (.17, .31 + .05 * smile)], [(.30, .31 + .05 * smile), (.46, .27 + .05 * smile)]], 10)
+    if smile > .2: ink(c, H, [[(.08, -.32), (.25, -.32 - .10 * smile), (.44, -.32)]], 9)
+    if hat is not None: straw(c, tr(*(H(A(hat[0], .36 + hat[1]))), k, lean + nod + hat[2] - tip))
+    body(c, f, [limb(sr, er, .17, .15), limb(er, hr, .15, .12), oval(*hr, .185)], w); return f(hr)
+def straw(c, f): body(c, f, [np.r_[oval(0, .02, .54, .52, a0=0, a1=180), [(-.54, .02)]], oval(0, 0, 1.02, .155)], 12); ink(c, f, [[(-.52, .15), (0, .08), (.52, .15)]], 12); ink(c, f, [oval(0, 0, 1.02, .155, a0=180, a1=360)], 12, seed=4)
+def key(c, f, a=1., col=GRN):
+    """hangs from its ring at the origin"""
+    q = [oval(0, -.36, .33), np.array([(-.075, -.66), (.075, -.66), (.075, -1.72), (-.075, -1.72)]), np.array([(.05, -1.34), (.36, -1.34), (.36, -1.48), (.05, -1.48)]), np.array([(.05, -1.58), (.44, -1.58), (.44, -1.72), (.05, -1.72)])]; body(c, f, q, 11, col=col, fill=(26, 44, 16)); body(c, f, [oval(0, -.36, .12)], 8, col=col, fill=CARD)
+def bag(c, f): body(c, f, [oval(0, .62, .78, .66), np.array([(-.20, 1.2), (-.34, 1.62), (.34, 1.62), (.20, 1.2)])], 12); ink(c, f, [[(-.28, 1.24), (0, 1.17), (.28, 1.24)]], 12); c.words('$', pxy(f(np.array([(-.5, 1.12), (.5, 1.12), (.5, .10), (-.5, .10)]))), 1, WH, fit=True)
+def coin(c, f, r=.33): body(c, f, [oval(0, 0, r)], 11, col=GRN, fill=(26, 44, 16)); ink(c, f, [oval(0, 0, r * .62, n=26)], 7, GRN)
 # ================================================================ the shots
-cam(-9, 1.0, .5, d=0); cam(CB, V.S0, .5, d=0); cam(CB2, 1.55, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, 1.62, .5, d=0); cam(CF, 1.0, .30, d=0); cam(CG, 1.0, .5, d=tG1 - tG0)
-CAPY += [(0, CB, 590), (CC, tIn + 3.0, 590), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, end('finance') + .3), (IMP - .5, CB)]
+cam(-9, 1.0, .5, d=0); cam(CB, V.S0, .5, d=0); cam(CB2, 1.98, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, 1.98, .5, d=0); cam(CF, 1.0, .72, d=0); cam(CG, 1.0, .5, d=tG1 - tG0)
+CLOSE = 2620.                                                               # captions: one height over the set, one under his chin
+CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('that has a') - .06, 590), (at('that has a') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, end('finance') + .3), (IMP - .5, CB)]
 def act(t0, t1, **k):
     """a scene that begins and ends exactly on a cut"""
     def d(f): h = lambda c, t: (stand(c, c.T), f(c, c.T)) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, **k)(h); return f
@@ -145,12 +180,12 @@ def everybody(c, T):
 @act(CC, tUp + .95)
 def shown(c, T):
     """2. he shows it to one old man"""
-    H = hero(T); inhand = H[3] < .55; tM = at('billionaire') - .35
+    H = hero(T); inhand = H[3] < .55; tM = at('to my billionaire') - .30
     if not inhand: thing(c, T)
     if T > tM:
         go = seg_(T, tUp - .05, tUp + .75); u = flow.land(T - tM, .55, .05); amaz = at('amazing') + .02; am = flow.land(T - amaz, .22, .16) if T > amaz else 0.; lean = seg_(T, at('and he goes') - .1, at('amazing') - .1); chk = seg_(T, at('check out') - .5, at('check out') - .05); six = at('six figures') - .1; sx = six < T < at('and he goes') - .25
-        f0 = tr(-1.1 * lean - 9 * go, 2.55 + 7.5 * (1 - u) + .06 * math.sin(T * 1.3) - .35 * chk * (1 - am) + 2.2 * go, 1. + .05 * am, .10 * lean + .025 * math.sin(T * .9)); h = palm(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
-        dx = cl((h[0] + 1.1 * lean) / 5 + .0) - 0 if False else (h[0] + 1.1 * lean) / 6; look = (lerp(0, dx, chk), lerp(0., -.95, chk)); fr = seg_(T, at('100% vendor', after=20) - .1, at('100% vendor', after=20) + .35) * (1 - seg_(T, six - .2, six)); one = seg_(T, at('first ever') - .1, at('first ever') + .25) * (1 - fr); up = [-.22 * chk - .20 * fr + 1.15 * am, -.22 * chk + .55 * one - .20 * fr + 1.15 * am]; tl = [.05 + .22 * fr - .16 * am, .05 + .22 * fr - .10 * one - .16 * am]
+        f0 = tr(-1.1 * lean - 10.5 * go, 2.4 + 7.5 * (1 - u) + .06 * math.sin(T * 1.3) - .35 * chk * (1 - am) - .55 * am, 1. + .05 * am, .10 * lean + .025 * math.sin(T * .9)); h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
+        dx = cl((h[0] + 1.1 * lean) / 5 + .0) - 0 if False else (h[0] + 1.1 * lean) / 6; look = (lerp(0, dx, chk), lerp(0., -.95, chk)); fr = seg_(T, at('100% vendor', after=20) - .1, at('100% vendor', after=20) + .35) * (1 - seg_(T, six - .2, six)); one = seg_(T, at('first ever') - .1, at('first ever') + .25) * (1 - fr); up = [-.22 * chk - .20 * fr + .90 * am, -.22 * chk + .55 * one - .20 * fr + .80 * am]; tl = [.05 + .22 * fr - .16 * am, .05 + .22 * fr - .10 * one - .16 * am]
         mentor(c, f0, look, up, tl, open_=bl * (1 - .25 * fr) + .12 * am, pup=.46 - .10 * am, inside=figures(T) if sx else None, shine=am)
     if inhand:
         with c.front(): thing(c, T)
@@ -159,7 +194,29 @@ def the_turn(c, T):
     """3. the turn"""
     thing(c, T)
     if day(T) > 0: c.glow((0, 1., 0), 3.5, WH, .5 * day(T))
+tBag, tKey, tDrop, tCoins = at('outside of financial') + .52, at('will accept') - .12, at('down deals') + .02, at('happy to accept') - .18
+FLOOR = PF[1] - (DOOR.H / 2) * PF[2]                                         # the top of the sill, beside him
 @act(CF, END + 1)
 def opened(c, T):
-    """4. the door, and back"""
-    thing(c, T, imp=0., scam=0.); c.glow((hero(T)[1], 1., 0), 3.5, WH, .5 * day(T))
+    """4. the door. the one who opens it is not after the money: he kicks the bag away, lets go of the key, and holds out his hat for one coin after the other"""
+    H = hero(T); mv = seg_(T, tG0, tG1); ox = H[1] - PF[0]; s_ = H[3] / PF[2]; P = lambda x, z: (H[1] + (x - PF[0]) * s_, H[2] - (DOOR.H / 2) * H[3] + (z - FLOOR) * s_)
+    there = T < tG0 + 1.0
+    if there:
+        inn = seg_(T, CF - .25, CF + .75); out_ = into((T - tG0 + .25) / 1.0, 2); x = lerp(-5.6, -2.75, inn) - 4.6 * out_; walk = (x + 5.6) * 2.4; going = (1 if T < CF + .75 or T > tG0 - .2 else 0); st = lambda ph: (.42 * math.cos(ph), .14 + .30 * max(0., math.sin(ph)))
+        k0 = seg_(T, tBag - .34, tBag - .12); k1 = seg_(T, tBag - .12, tBag); k2 = seg_(T, tBag + .16, tBag + .5); kick = -.55 * k0 * (1 - k1) + 1.0 * k1 * (1 - k2); footr = (.40 + kick * .95, .14 + abs(kick) * .42) if not going else A(st(walk)); footl = (-.34, .14) if not going else A(st(walk + pi))
+        r1 = seg_(T, tKey - .25, tKey + .15); r2 = seg_(T, tDrop + .12, tDrop + .5); hr = keys(T, (tKey - .3, (.95, 1.55)), (tKey - .05, (.70, 1.75)), (tKey + .28, (1.95, 2.62)), (tDrop + .10, (1.95, 2.62)), (tDrop + .45, (1.1, 1.7)), (tCoins - .55, (1.0, 1.7)), (tCoins - .25, (.62, 3.35)), (tCoins + .05, (1.42, 1.62)), (tG0 - .30, (1.42, 1.62)), (tG0 - .02, (.62, 3.35)), (tG0 + .3, (1.0, 1.6)))
+        off = tCoins - .25 < T < tG0 - .02; land_ = [tCoins + .60 + .40 * i for i in range(5)]; dip = sum(.10 * math.exp(-(T - t) * 9) * math.sin(min(1, (T - t) * 14) * pi / 2) for t in land_ if T > t); hr = A(hr) - (0, dip); smile = seg_(T, tCoins - .1, tCoins + .3); nod = -.05 - .10 * seg_(T, tBag - .7, tBag - .3) * (1 - seg_(T, tBag + .3, tBag + .7)) - .09 * r1 * (1 - r2) + .5 * dip
+        kw = dict(lean=.05 * kick - .03 * r1 * (1 - r2), bob=.07 * abs(math.sin(walk)) * going, nod=nod, handr=hr, footr=footr, footl=footl, smile=smile); px_, pz_ = P(x, FLOOR); owner(c, px_, pz_, 1.05 * s_, hat=None if off else (0, 0, 0), **kw)
+    thing(c, T, imp=0., scam=0.); c.glow((H[1], 1., 0), 3.5, WH, .5 * day(T))
+    if there:
+        if T > tKey - .2: hp = owner(c, px_, pz_, 1.05 * s_, arm_only=True, **kw)
+        if tKey - .1 < T < tDrop: sw = .30 * math.exp(-(T - tKey) * 1.3) * math.sin((T - tKey) * 7.5) if T > tKey else 0.; key(c, tr(hp[0], hp[1] - .10, ease((T - tKey + .1) / .2), sw))
+        elif tDrop <= T < tDrop + .6: t = T - tDrop; h0 = owner(c, px_, pz_, 1.05 * s_, arm_only=True, **{**kw, 'handr': (1.95, 2.62)}) if False else hp; key(c, tr(h0[0] + .25 * t, .62 - 11. * t * t, 1., .5 * t))
+        if off: fh = tr(hp[0] + .32, hp[1] + .02, 1.05 * s_, pi + .0); straw(c, fh)
+        bx, bz = P(-.55, FLOOR); u = T - tBag
+        if u < 0: bag(c, tr(bx, bz, .92))
+        elif u < 1.1: bag(c, tr(bx + 9.5 * u, bz + 5.6 * u - 7.5 * u * u, .92, -4.6 * u))
+        for i, t in enumerate(land_):
+            q = (T - (t - .95)) / .95
+            if 0 < q < 1:
+                X0, X1 = 1.9, hp[0] + .32; n = 3; g = q * n; j = int(g); v = g - j; xs = [X0, .75, -.15, X1] if n == 3 else None; xa, xb = [X0, .55, -.45, X1][j:j + 2]; zf = FLOOR + .36; za, zb = [zf + .2, zf, zf, hp[1] + .25][j:j + 2]; coin(c, tr(lerp(xa, xb, v), lerp(za, zb, v) + (1.0 if j < 2 else 1.5) * 4 * v * (1 - v) * .62, 1., -g * 1.3))
