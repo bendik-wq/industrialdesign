@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paramount Physiotherapy: new creatives on the templates library (tpl1)</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  /* Paramount’s own type and colours (Bebas Neue + Poppins; teal, sand, sage, navy from the site and logo).
+     Source photos are 1024x683, so photos sit in bands scaled ~1.05-1.15x to stay sharp. */
+  :root {
+    --deep: #0d2129; --teal: #4a8c8b; --sand: #e7d3af; --sage: #c4d0cc; --navy: #005582;
+    --paper: #eeeeee; --ink: #10212a; --mid: #46545b; --grey: #7d898f; --red: #e0605a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1b1d21; font-family: 'Poppins', sans-serif; display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; }
+  .frame { width: 1080px; height: 1350px; position: relative; overflow: hidden; flex: none; color: #fff; background: var(--deep); }
+  .frame.light { background: var(--paper); color: var(--ink); }
+  .frame.sage { background: var(--sage); color: var(--ink); }
+  .frame.tealbg { background: var(--teal); }
+  .abs { position: absolute; }
+  .topscrim.left { right: auto; width: 700px; -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 100%); mask-image: linear-gradient(90deg, #000 45%, transparent 100%); }
+  .chips.sm .chip { font-size: 19px; padding: 10px 15px 10px 11px; }
+  .topscrim { position: absolute; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(180deg, rgba(13,33,41,.78) 0%, rgba(13,33,41,.5) 55%, rgba(13,33,41,0) 100%); }
+  .band { position: absolute; left: 0; right: 0; top: 0; background: #2a3b42 center/cover no-repeat; }
+  .shade { position: absolute; left: 0; right: 0; }
+  .pad { position: absolute; left: 76px; right: 76px; }
+  .h { font-family: 'Bebas Neue'; font-weight: 400; text-transform: uppercase; line-height: .86; letter-spacing: .005em; }
+  .hang { margin-left: -.26em; }
+  .x200 { font-size: 200px; } .x150 { font-size: 150px; } .x140 { font-size: 140px; } .x128 { font-size: 128px; } .x120 { font-size: 120px; }
+  .x110 { font-size: 110px; } .x100 { font-size: 100px; } .x90 { font-size: 90px; }
+  .sand { color: var(--sand); } .teal { color: var(--teal); } .navy { color: var(--navy); } .inkc { color: var(--deep); }
+  .body { font: 500 28px/1.45 'Poppins'; color: rgba(255,255,255,.86); letter-spacing: -.005em; }
+  .body b { color: #fff; font-weight: 600; }
+  .light .body, .sage .body { color: var(--mid); } .light .body b, .sage .body b { color: var(--ink); }
+  .kicker { font: 600 21px/1 'Poppins'; letter-spacing: .22em; text-transform: uppercase; color: var(--sand); display: flex; align-items: center; gap: 14px; }
+  .kicker::before { content: ''; width: 34px; height: 3px; background: currentColor; }
+  .light .kicker { color: var(--teal); } .sage .kicker { color: #2f6b6a; }
+  .logo { height: 58px; display: block; }
+  .logo.w { filter: brightness(0) invert(1); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 10px; padding: 11px 18px 11px 12px; border-radius: 999px; font: 600 21px/1 'Poppins';
+          background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); color: #fff; white-space: nowrap; }
+  .chip .ck { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; font-size: 14px; color: #fff; }
+  .chip .st { color: #f4b740; letter-spacing: 1px; font-size: 19px; padding-left: 6px; }
+  .cta { display: inline-flex; align-items: center; gap: 14px; background: var(--sand); color: var(--ink); border-radius: 999px; padding: 20px 22px 20px 32px;
+         font: 600 28px/1 'Poppins'; letter-spacing: -.01em; box-shadow: 0 22px 40px -22px rgba(0,0,0,.6); white-space: nowrap; }
+  .cta i { font-style: normal; width: 48px; height: 48px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font-size: 26px; }
+  .cta.teal { background: var(--teal); color: #fff; } .cta.teal i { background: #fff; color: var(--teal); }
+  .bar { position: absolute; left: 76px; right: 76px; bottom: 60px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .page { font: 600 21px 'Poppins'; letter-spacing: .22em; color: rgba(255,255,255,.7); }
+  .light .page, .sage .page { color: var(--mid); }
+  .swipe { font: 600 24px 'Poppins'; display: flex; align-items: center; gap: 10px; }
+  .meta { font: 500 20px/1.45 'Poppins'; color: rgba(255,255,255,.78); }
+  .fine { font: 400 18px/1.4 'Poppins'; color: rgba(255,255,255,.6); }
+  .light .fine, .sage .fine { color: var(--mid); }
+  .ph { background: #2a3b42 center/cover no-repeat; border-radius: 22px; position: relative; overflow: hidden; }
+  /* comparison */
+  .vs .col { position: absolute; top: -16px; bottom: -12px; right: 0; width: 190px; border-radius: 22px; background: rgba(74,140,139,.24); border: 2px solid rgba(74,140,139,.75); }
+  .vs table { position: relative; width: 100%; border-collapse: collapse; }
+  .vs th { font: 600 18px 'Poppins'; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); text-align: center; padding: 4px 0 14px; }
+  .vs th.us { color: var(--sand); }
+  .vs td { border-top: 1px solid rgba(255,255,255,.14); padding: 16px 0; font: 500 27px/1.22 'Poppins'; letter-spacing: -.01em; }
+  .vs td + td { width: 190px; text-align: center; }
+  .vs tr.twist td { color: var(--sand); font-weight: 600; }
+  .mk { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 18px 'Poppins'; }
+  .mk.no { background: rgba(224,96,90,.2); color: #ff8f88; } .mk.yes { background: var(--teal); color: #fff; } .mk.off { background: rgba(255,255,255,.1); color: rgba(255,255,255,.4); }
+  .tag { display: inline-block; padding: 8px 14px; border-radius: 8px; font: 700 18px 'Poppins'; letter-spacing: .12em; }
+  .tag.red { background: var(--red); color: #fff; }
+  /* struck list */
+  .row { display: flex; align-items: center; gap: 22px; padding: 20px 0; border-top: 1px solid rgba(255,255,255,.14); font: 500 38px/1.15 'Poppins'; letter-spacing: -.015em; }
+  .row.last { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .row .dash { width: 38px; flex: none; text-align: center; color: rgba(255,255,255,.35); }
+  .gone { color: rgba(255,255,255,.5); position: relative; display: inline-block; }
+  .gone::after { content: ''; position: absolute; left: -3px; right: -5px; top: 56%; height: 4px; background: var(--red); border-radius: 2px; }
+  .strike { position: relative; display: inline-block; }
+  .strike::after { content: ''; position: absolute; left: -3px; right: -5px; top: 46%; height: 6px; background: var(--red); border-radius: 3px; }
+  .oc { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--sand); flex: none; }
+  /* steps */
+  .step { display: flex; gap: 30px; align-items: center; }
+  .step .n { font: 400 30px 'Bebas Neue'; letter-spacing: .06em; color: #2f6b6a; }
+  .step .t { font: 400 64px/.9 'Bebas Neue'; text-transform: uppercase; color: var(--ink); }
+  .step p { font: 500 24px/1.4 'Poppins'; color: var(--mid); margin-top: 8px; }
+  /* timeline */
+  .tl { position: relative; padding-left: 66px; }
+  .tl::before { content: ''; position: absolute; left: 18px; top: 16px; bottom: 46px; width: 3px; background: rgba(255,255,255,.25); }
+  .tl .s { position: relative; padding-bottom: 30px; }
+  .tl .s::before { content: ''; position: absolute; left: -66px; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--deep); border: 3px solid #fff; }
+  .tl .s.on::before { background: var(--sand); border-color: var(--sand); }
+  .tl small { font: 600 19px 'Poppins'; letter-spacing: .18em; color: var(--sand); }
+  .tl b { display: block; font: 400 58px/.9 'Bebas Neue'; text-transform: uppercase; margin: 6px 0 6px; }
+  .tl p { font: 500 25px/1.4 'Poppins'; color: rgba(255,255,255,.8); }
+  /* faq */
+  .faq > div { padding: 26px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .faq .q { font: 500 25px/1.2 'Poppins'; color: var(--mid); }
+  .faq .a { font: 400 50px/.95 'Bebas Neue'; text-transform: uppercase; color: var(--ink); margin-top: 8px; letter-spacing: .01em; }
+  .faq .a span { color: var(--teal); }
+  .stat { background: #fff; border-radius: 22px; padding: 22px 24px; box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .stat .n { font: 400 72px/.9 'Bebas Neue'; color: var(--teal); }
+  .stat .l { font: 500 20px/1.3 'Poppins'; color: var(--mid); margin-top: 8px; }
+  /* team */
+  .tm { height: 300px; border-radius: 20px; background: #2a3b42 50% 18%/cover no-repeat; position: relative; overflow: hidden; }
+  .tm::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(180deg, rgba(13,33,41,0), rgba(13,33,41,.92)); }
+  .tm span { position: absolute; left: 14px; right: 10px; bottom: 12px; z-index: 1; font: 600 19px/1.2 'Poppins'; }
+  .tm span em { display: block; font-style: normal; font-weight: 400; font-size: 15px; color: rgba(255,255,255,.78); }
+  /* new creatives on the templates library (tpl1): docked bottom block, one-line tiles, 27px body */
+  .svc { font: 600 20px/1.2 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: var(--sand); display: flex; align-items: center; gap: 14px; }
+  .svc::before { content: ''; width: 34px; height: 3px; background: currentColor; flex: none; }
+  .light .svc { color: #2f6b6a; }
+  .b27 { font-size: 27px !important; }
+  .lbl { font: 600 17px 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: var(--sand); margin-bottom: 14px; }
+  .light .lbl { color: #2f6b6a; }
+  .dock { position: absolute; left: 76px; right: 76px; bottom: 52px; display: flex; flex-direction: column; gap: 40px; }
+  .dock .bar { position: static; }
+  .checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .ck3 { border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 16px 18px 18px; background: rgba(255,255,255,.05); }
+  .ck3 small { display: block; font: 400 26px/1 'Bebas Neue'; color: var(--sand); margin-bottom: 6px; letter-spacing: .04em; }
+  .ck3 p { font: 500 23px/1.25 'Poppins'; color: #fff; white-space: nowrap; letter-spacing: -.01em; }
+  .light .ck3 { background: #fff; border-color: rgba(16,33,42,.06); box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .light .ck3 p { color: var(--ink); } .light .ck3 small { color: var(--teal); }
+  .light .chip { background: #fff; border-color: rgba(16,33,42,.1); color: var(--ink); }
+  .foot { display: flex; gap: 22px; align-items: center; }
+  .foot i { width: 54px; height: 54px; border-radius: 50%; border: 4px solid rgba(16,33,42,.22); display: block; }
+  .foot.big i { width: 64px; height: 64px; }
+  .foot i.r { background: var(--red); border-color: var(--red); }
+  .foot i.h { background: rgba(224,96,90,.45); border-color: rgba(224,96,90,0); }
+  .tl2 .s { display: grid; grid-template-columns: 210px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.14); align-items: baseline; }
+  .tl2 .s small { font: 600 18px 'Poppins'; letter-spacing: .14em; color: var(--sand); text-transform: uppercase; }
+  .tl2 .s p { font: 500 25px/1.3 'Poppins'; color: rgba(255,255,255,.88); }
+  .tl2 .s.on p { color: #fff; font-weight: 600; }
+  .clock { font: 400 270px/.84 'Bebas Neue'; color: var(--red); opacity: .92; text-shadow: 0 0 56px rgba(224,96,90,.4); margin-left: -10px; letter-spacing: .01em; }
+
+  /* tpl1: new template-format creatives */
+  .thread .sat { display: flex; flex-direction: column; gap: 10px; margin-bottom: 30px; }
+  .thread small { display: block; text-align: center; font: 600 18px 'Poppins'; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.48); margin-bottom: 2px; }
+  .bub { width: fit-content; max-width: 640px; padding: 18px 28px; border-radius: 32px; font: 500 32px/1.25 'Poppins'; letter-spacing: -.01em; }
+  .bub.kid { align-self: flex-start; background: rgba(255,255,255,.12); color: #fff; border-bottom-left-radius: 8px; }
+  .bub.dad { align-self: flex-end; background: var(--sand); color: var(--ink); border-bottom-right-radius: 8px; }
+  .bub.k2 { opacity: .72; } .bub.k3 { opacity: .46; }
+  .qs .q { font: 500 31px/1.3 'Poppins'; letter-spacing: -.01em; color: rgba(255,255,255,.9); padding: 18px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  .qs .q:last-child { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .qs .q span { color: var(--sand); font-weight: 600; }
+  .nums .num { display: grid; grid-template-columns: 64px 1fr; gap: 20px; align-items: center; padding: 16px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .nums .num.last { border-bottom: 1px solid rgba(16,33,42,.13); }
+  .nums .num b { font: 400 86px/.8 'Bebas Neue'; color: var(--teal); font-weight: 400; }
+  .nums .num p { font: 500 27px/1.3 'Poppins'; color: var(--ink); letter-spacing: -.01em; }
+  .duo .hd, .duo .r { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .duo .hd small { display: block; font: 600 19px 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 8px; }
+  .duo .hd small.sandc { color: var(--sand); }
+  .duo .hd svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+  .duo .r p { font: 500 27px/1.25 'Poppins'; letter-spacing: -.01em; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.62); }
+  .duo .r p + p { color: #fff; }
+  .duo .r.end p { font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .duo .r.end p.bad { color: #ff8f88; } .duo .r.end p.good { color: var(--sand); }
+  .says .say { font: 500 34px/1.3 'Poppins'; letter-spacing: -.015em; color: var(--mid); padding: 22px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .says .say:last-child { border-bottom: 1px solid rgba(16,33,42,.13); }
+  .says .say b { color: var(--ink); font-weight: 600; }
+  .sage .svc { color: #2f6b6a; }
+  .sage .ck3 { background: #fff; border-color: rgba(16,33,42,.06); box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .sage .ck3 p { color: var(--ink); } .sage .ck3 small { color: var(--teal); }
+  .sage .chip { background: #fff; border-color: rgba(16,33,42,.1); color: var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- ===================== 1 · STATIC 1, CREATIVE B · 10.48 EULOGY: THE SATURDAY COUNTDOWN ===================== -->
+<section class="frame" id="tpl1-1-countdown">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad thread" style="top:170px">
+    <div class="sat"><small>4 Saturdays ago</small>
+      <div class="bub kid">Dad, kick the footy?</div>
+      <div class="bub dad">Not today, mate.</div></div>
+    <div class="sat"><small>3 Saturdays ago</small>
+      <div class="bub kid k2">Footy, Dad?</div>
+      <div class="bub dad">Next weekend.</div></div>
+    <div class="sat"><small>2 Saturdays ago</small>
+      <div class="bub kid k3">Footy?</div>
+      <div class="bub dad">When my back’s better.</div></div>
+    <div class="sat"><small>Last Saturday</small>
+      <div class="h sand" style="font-size:150px; text-align:center; margin-top:6px">He didn’t ask.</div></div>
+  </div>
+  <div class="pad" style="top:1040px"><div class="body b27" style="text-align:center">It isn’t because Dad’s soft. Our 60-minute assessment works out<br>what’s driving his back pain, then plans around the backyard.</div></div>
+  <div class="bar">
+    <div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div>
+    <div class="cta">Book a 60-min assessment <i>→</i></div>
+  </div>
+</section>
+
+<!-- ===================== 2 · 04 HIP, CREATIVE B · 16.01 HOW COME AD ===================== -->
+<section class="frame" id="tpl1-2-how-come">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="abs" style="right:76px; top:52px; font:400 76px/1 'Bebas Neue'; color:var(--red); text-shadow:0 0 30px rgba(224,96,90,.4)">3:12 AM</div>
+  <div class="pad" style="top:214px"><div class="svc">Physio for hip pain</div></div>
+  <div class="pad" style="top:262px"><div class="h" style="font-size:122px"><span class="sand">How come</span> a hip that’s fine all day won’t let her lie on it at night?</div></div>
+  <div class="pad qs" style="top:700px">
+    <div class="q"><span>How come</span> the pillow between her knees stopped helping?</div>
+    <div class="q"><span>How come</span> the other side’s started aching too?</div>
+  </div>
+  <div class="pad" style="top:900px"><div class="body b27">When it’s the outer hip, it’s often the gluteal tendons, not just “bursitis”. And tendons usually respond to the right kind of load, not just rest.</div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Tendon load tests</p></div><div class="ck3"><small>02</small><p>Glute strength check</p></div><div class="ck3"><small>03</small><p>Sleep-first plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 3 · 03 KNEE, CREATIVE B · 16.03 FEAR AD (FEAR LINE DROPPED) ===================== -->
+<section class="frame light" id="tpl1-3-three-things">
+  <div class="band" data-photo="n_knee" style="height:440px; background-size:104%; background-position:30% 58%"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:486px"><div class="svc">Physio for knee arthritis · GLA:D® program</div></div>
+  <div class="pad" style="top:534px"><div class="h inkc" style="font-size:84px">3 things plenty of people with<br>knee arthritis <span class="teal">don’t know.</span></div></div>
+  <div class="pad nums" style="top:732px">
+    <div class="num"><b>1</b><p>An X-ray doesn’t always match how a knee feels, or what it can do.</p></div>
+    <div class="num"><b>2</b><p>Australia’s knee OA care standard puts education and exercise first.</p></div>
+    <div class="num last"><b>3</b><p>The GLA:D® program is built on exactly that. It runs in Williamstown.</p></div>
+  </div>
+  <div class="dock"><div class="lbl" style="font-size:20px; margin-bottom:0">GLA:D initial assessment · 60 min · $125</div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral needed</span></div><div class="cta teal">Book a GLA:D assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 4 · 08 ELBOW, CREATIVE B · 06.16 "IT ALL WORKS… IF" ===================== -->
+<section class="frame" id="tpl1-4-if-work-can-wait">
+  <div class="band" data-photo="n_grip" style="height:620px; background-size:118%; background-position:55% 70%"></div>
+  <div class="shade" style="top:0; height:620px; background: linear-gradient(180deg, rgba(13,33,41,0) 50%, rgba(13,33,41,.6) 75%, var(--deep) 100%)"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:600px"><div class="svc">Physio for tennis &amp; golfer’s elbow</div></div>
+  <div class="pad" style="top:648px"><div class="h" style="font-size:132px">Rest works too…<br><span class="sand">if work can wait.</span></div></div>
+  <div class="pad" style="top:900px"><div class="body b27">A strap can help on the worst days. But neither one builds the tendon’s capacity to handle load, and that’s what tendons usually need.</div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Grip &amp; tendon tests</p></div><div class="ck3"><small>02</small><p>Hands-on treatment</p></div><div class="ck3"><small>03</small><p>Job or golf plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 5 · 10 RUNNING, CREATIVE B · 10.15 TWO-CHARACTER CONTRAST ===================== -->
+<section class="frame" id="tpl1-5-two-runners">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:176px"><div class="svc">Physio for running injuries</div></div>
+  <div class="pad" style="top:224px"><div class="h x128">Two runners.<br><span class="sand">Same Bay Trail.</span></div></div>
+  <div class="pad duo" style="top:478px">
+    <div class="hd">
+      <div><small>Runner 1</small>
+        <svg width="400" height="70" viewBox="0 0 400 70" fill="none"><path d="M8 52 C 70 52, 90 22, 150 26 S 230 54, 270 30" stroke="rgba(255,255,255,.45)" stroke-width="7" stroke-linecap="round"/><path d="M270 30 C 310 14, 340 22, 392 16" stroke="rgba(255,255,255,.18)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/><circle cx="270" cy="30" r="20" fill="#e0605a"/><path d="M262 22 L278 38 M278 22 L262 38" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg></div>
+      <div><small class="sandc">Runner 2</small>
+        <svg width="400" height="70" viewBox="0 0 400 70" fill="none"><path d="M8 52 C 70 52, 90 22, 150 26 S 230 54, 290 30 S 350 14, 380 18" stroke="#4a8c8b" stroke-width="7" stroke-linecap="round"/><circle cx="382" cy="18" r="13" fill="#e7d3af"/></svg></div>
+    </div>
+    <div class="r"><p>Rests a week every flare</p><p>Doesn’t rest more</p></div>
+    <div class="r"><p>Buys new shoes</p><p>Doesn’t own better shoes</p></div>
+    <div class="r"><p>Foam rolls every night</p><p>Doesn’t foam roll more</p></div>
+    <div class="r end"><p class="bad">Same niggle, same 3K</p><p class="good">Keeps finishing the trail</p></div>
+  </div>
+  <div class="pad" style="top:960px"><div class="h" style="font-size:84px">What she does differently: <span class="sand">load.</span></div><div class="body" style="font-size:25px; margin-top:12px; color:rgba(255,255,255,.72)">Her weeks build gradually, and she’s built the strength to handle them.</div></div>
+  <div class="dock"><div class="lbl" style="font-size:20px; margin-bottom:0">Running assessment · 60 min · $125</div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta" style="padding-left:28px">Book a running assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 6 · STATIC 3, CREATIVE B · 12.09 WHY ONE-ON-ONE ===================== -->
+<section class="frame light" id="tpl1-6-why-sixty">
+  <div class="band" data-photo="v4_build" style="height:560px; background-size:112%; background-position:45% 40%"></div>
+  <div class="shade" style="top:0; height:560px; background: linear-gradient(180deg, rgba(13,33,41,.55) 0%, rgba(13,33,41,0) 26%)"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="abs" style="left:76px; top:534px; background:var(--teal); color:#fff; border-radius:999px; padding:14px 24px; font:600 19px 'Poppins'; letter-spacing:.16em; text-transform:uppercase">Why it’s 60 minutes</div>
+  <div class="pad says" style="top:624px">
+    <div class="say">A handout can’t <b>watch how someone moves.</b></div>
+    <div class="say">An exercise video can’t <b>feel which muscle is guarding.</b></div>
+  </div>
+  <div class="pad" style="top:848px"><div class="h x128 inkc">So it’s 60 minutes.<br><span class="teal">One-on-one.</span></div><div class="body" style="font-size:26px; margin-top:18px">Twice the length of our standard 30-minute first visit.</div></div>
+  <div class="bar"><div class="fine">Comprehensive Initial Assessment · $220<br>No GP referral · All private health funds<br>2/83 Stevedore St · Open till 7pm Mon–Thu</div><div class="cta teal">Book the 60 minutes <i>→</i></div></div>
+</section>
+
+<!-- ===================== 7 · 05 LOWER BACK, CREATIVE B · 02.23 DEPERSONALIZED BAD NEWS, FLIPPED ===================== -->
+<section class="frame sage" id="tpl1-7-disc-bulge">
+  <div class="pad" style="top:62px"><img class="logo" data-logo="light"></div>
+  <div class="pad" style="top:206px"><div class="svc">Physio for low back pain &amp; sciatica</div></div>
+  <div class="pad" style="top:250px"><div class="h inkc" style="font-size:250px; line-height:.84"><span style="margin-left:-.3em">“</span>Disc<br>bulge.”</div></div>
+  <div class="abs" style="left:560px; top:268px; width:440px; font:600 36px/1.25 'Poppins'; color:#2f6b6a; letter-spacing:-.015em">By 40, plenty of people with no pain at all have one.</div>
+  <svg class="abs" style="left:700px; top:448px" width="200" height="130" viewBox="0 0 200 130" fill="none"><path d="M150 8 C 150 70, 110 104, 30 112" stroke="#2f6b6a" stroke-width="6" stroke-linecap="round"/><path d="M54 92 L28 112 L56 126" stroke="#2f6b6a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="pad" style="top:770px"><div class="body b27">So a bulge on its own rarely tells the whole story. Most back pain isn’t caused by serious damage, and Australia’s Low Back Pain Clinical Care Standard says to stay active rather than rest in bed. The plan: what to load, and how much.</div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Sit &amp; bend tests</p></div><div class="ck3"><small>02</small><p>Hands-on treatment</p></div><div class="ck3"><small>03</small><p>Pilates &amp; gym plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta teal">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 8 · 09 PLANTAR, CREATIVE B · 16.04 DIAGNOSTIC AD (THIRD PERSON, HEDGED) ===================== -->
+<section class="frame light" id="tpl1-8-heel-pattern">
+  <div class="pad" style="top:62px"><img class="logo" data-logo="light"></div>
+  <div class="pad" style="top:190px"><div class="svc">Physio for plantar heel pain</div></div>
+  <div class="pad" style="top:238px"><div class="h inkc x128">Worst first thing.<br><span class="teal">Worse after sitting.</span></div></div>
+  <svg class="abs" style="left:76px; top:500px" width="928" height="320" viewBox="0 0 928 320" fill="none">
+    <line x1="0" y1="262" x2="928" y2="262" stroke="rgba(16,33,42,.18)" stroke-width="2"/>
+    <rect x="440" y="96" width="104" height="166" rx="10" fill="rgba(74,140,139,.10)"/><text x="492" y="122" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="15" letter-spacing="2" fill="rgba(16,33,42,.5)">SITTING</text>
+    <path d="M30 40 C 60 40, 80 170, 170 205 S 380 222, 500 220 C 530 219, 535 60, 560 60 C 590 60, 620 190, 700 210 S 860 214, 910 200" stroke="#4a8c8b" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <circle cx="34" cy="40" r="17" fill="#e0605a"/><circle cx="560" cy="60" r="17" fill="#e0605a"/>
+    <g font-family="Poppins" font-weight="600" font-size="22" fill="#10212a">
+      <text x="64" y="34">Steps 1 to 10</text>
+      <text x="592" y="54">Back up after lunch</text>
+    </g>
+    <g font-family="Poppins" font-weight="600" font-size="17" letter-spacing="1.5" fill="rgba(16,33,42,.55)">
+      <text x="0" y="300">5:40AM</text><text x="250" y="300" text-anchor="middle">9AM</text><text x="440" y="300" text-anchor="middle">12:30PM</text><text x="560" y="300" text-anchor="start">12:50PM</text><text x="928" y="300" text-anchor="end">6PM</text>
+    </g>
+  </svg>
+  <div class="pad" style="top:836px"><div class="fine" style="font-size:19px">A typical pattern across a 12-hour shift. Illustration only.</div></div>
+  <div class="pad" style="top:884px"><div class="body b27">That pattern often points to plantar heel pain. And the plan is about a lot more than the perfect insole.</div></div>
+  <div class="dock"><div><div class="lbl">In the 60 minutes</div><div class="checks"><div class="ck3"><small>01</small><p>Foot &amp; calf tests</p></div><div class="ck3"><small>02</small><p>Taping &amp; footwear</p></div><div class="ck3"><small>03</small><p>Heavy calf strength</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta teal">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<script>
+  const slots = window.SLOTS || {};
+  document.querySelectorAll('[data-photo]').forEach((el) => {
+    const src = slots[el.dataset.photo];
+    if (src) el.style.backgroundImage = `url("${src}")`;
+    else el.style.background = 'repeating-linear-gradient(135deg,#2a3a45 0 18px,#22313b 18px 36px)';
+  });
+  document.querySelectorAll('[data-logo]').forEach((el) => { const lg = el.dataset.logo === 'light' && slots.logo_light ? slots.logo_light : slots.logo; if (lg) el.src = lg; else el.replaceWith(Object.assign(document.createElement('b'), { textContent: 'Paramount Physiotherapy' })); });
+  const R = window.REVIEWS || null;
+  const ok = R && R.rating;
+  document.querySelectorAll('[data-rating]').forEach((el) => {
+    if (!ok) { el.remove(); return; }
+    el.innerHTML = `<span class="st">★★★★★</span>${R.rating} · ${R.count} Google reviews`;
+  });
+  document.querySelectorAll('[data-rating-short]').forEach((el) => { if (ok) el.textContent = `${R.rating} · ${R.count} Google reviews`; });
+  document.querySelectorAll('[data-rating-n]').forEach((el) => { if (ok) el.textContent = `${R.rating}★`; });
+  document.querySelectorAll('[data-rating-l]').forEach((el) => { if (ok) el.textContent = `${R.count} Google reviews`; });
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

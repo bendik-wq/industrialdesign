@@ -1,6 +1,6 @@
 # Paramount Physiotherapy: Meta ad copy (all 15 ads)
 
-This file is the single source for every Meta text field: the 5 core creatives, the animation and the 10 condition ads. It's written from **Alen's Copy Templates: Master Library** (the copy templates PDF). The images and their on-image text are unchanged: see [COPY.md](COPY.md) for the core set and [CONDITIONS.md](CONDITIONS.md) for the condition series.
+This file is the single source for every Meta text field: the 5 core creatives, the animation and the 10 condition ads. It's written from **Alen's Copy Templates: Master Library** (the copy templates PDF). The on-image text now carries the same copy (sets `v7` and `cond3`), and `tpl1` adds 8 new creatives, each built for one template as a creative B. The table below maps each ad to its images. The earlier review history is in [COPY.md](COPY.md) for the core set and [CONDITIONS.md](CONDITIONS.md) for the condition series.
 
 ## How to use it
 
@@ -8,6 +8,31 @@ This file is the single source for every Meta text field: the 5 core creatives, 
 - **Primary text:** paste the quoted block as is. Nothing in it needs deleting.
 - **Hook variants:** Meta shows roughly the first 125 characters before "…See more", so the opening does most of the work. To A/B test, swap a hook variant in for the paragraphs named next to it ("replaces ¶1" or "replaces ¶1–2") and keep the rest as written. Each variant is checked to read cleanly into what follows.
 - **Headline, description and CTA:** from the table under each ad.
+
+## Images for each ad
+
+Each ad runs its creative A; where there's a creative B, add it to the same ad so Meta can test the two images against one primary text. Renders go to `out/<set>/<id>/` (git-ignored).
+
+| Ad | Creative A | Creative B (template it's built on) |
+|---|---|---|
+| Static 1 | `v7-1-stopped-asking` | `tpl1-1-countdown` (10.48: the Saturday countdown as a chat thread). The image repeats ¶1, so pair it with hook B as the opening. |
+| Static 2 | `v7-2-not-a-plan` | none |
+| Static 3 | `v7-3-sixty-minutes` | `tpl1-6-why-sixty` (12.09: why it's one-on-one) |
+| Carousel 4 | `v7-4-quiet-list-1` … `-5` | none |
+| Carousel 5 | `v7-5-next-weekend-1` … `-5` | none |
+| Animation | `out/animation/paramount-stickman.mp4` | none |
+| 01 Meniscus | `c3-01-meniscus` | none |
+| 02 ACL | `c3-02-acl` | none |
+| 03 Knee (GLA:D) | `c3-03-knee` | `tpl1-3-three-things` (16.03: three things, fear line dropped) |
+| 04 Hip | `c3-04-hip` | `tpl1-2-how-come` (16.01: the How Come trio) |
+| 05 Lower back | `c3-05-lower-back` | `tpl1-7-disc-bulge` (02.23, flipped) |
+| 06 Neck | `c3-06-neck` | none |
+| 07 Shoulder | `c3-07-shoulder` | none |
+| 08 Elbow | `c3-08-elbow` | `tpl1-4-if-work-can-wait` (06.16: "it all works… if") |
+| 09 Plantar | `c3-09-plantar` | `tpl1-8-heel-pattern` (16.04: the day pattern, as an illustration) |
+| 10 Running | `c3-10-running` | `tpl1-5-two-runners` (10.15: two-character contrast) |
+
+The holds on 02, 03 and 10 cover their creative B too.
 
 ## Where the templates had to bend
 
@@ -365,7 +390,7 @@ Each ad names the condition as a service ("Physio for…") and keeps the scene t
 > Then the scan came back: "disc bulge."
 > It sounds terrible. But by 40, disc bulges show up on the scans of plenty of people with no pain at all. So a bulge on its own rarely tells the whole story.
 >
-> Most back pain isn't caused by serious damage. Australia's Low Back Pain Clinical Care Standard says most people don't need a scan, and that staying active matters more than bed rest.
+> Most back pain isn't caused by serious damage. Australia's Low Back Pain Clinical Care Standard says most people don't need a scan, and to stay active rather than rest in bed.
 >
 > So it's rarely about the back being fragile. It's usually about knowing what to load, and how much.
 >
@@ -560,3 +585,15 @@ The direct-response and compliance critic reviewed this rewrite: REVISE, with ad
 - **Smaller fixes:** "free" painkillers, a doubled No Choice in Static 2, and "with hands-on treatment included" in Static 3, which implied the 30-minute visit has none.
 
 Every fix above is its replacement text, pasted as written, which it scores at 9 for all 15 ads. Two of its fixes were marked optional and were taken too: the hip's "two kinds of hip pain" paragraph is cut, and running's "Then, on the other hand," is trimmed. The holds on 02 ACL, 03 knee and 10 running stand.
+
+## Review of the images (v7, cond3, tpl1)
+
+The direct-response and compliance critic checked every word on the images against this file, AHPRA and Meta's personal-attribute rules: REVISE, with three blockers. All its fixes are in:
+- **A former clinician** was in two new photos (tpl1-3 and tpl1-6). They're swapped for 022 (the knee client alone, no face) and Ali on the reformer. No photo slot used by v7, cond3 or tpl1 comes from that shoot.
+- **A third-party wordmark** on a client's sleeve (tpl1-4) is retouched out, saved as `assets/edited/043-client-retouched.jpg`.
+- **The rating kill switch** left a hard-coded "5.0 · 79 Google reviews" on v7-2, v7-3 and v7-5 card 5. Now, setting `"rating": null` in reviews.json removes every review count, and those tiles fall back to "6 days" and "60 minutes, one-on-one". Tested on all three sets.
+- **Copy fixes:** a clearer meniscus sentence, the shoulder ad sells working out what's driving it rather than strength alone, the running ad no longer dismisses footwear, the strap line keeps its hedge, and the DVA footnote now says DVA needs a GP referral (confirm with the clinic). "Book your assessment" and "Before you book" are reworded so no image says "you".
+
+It scores every image 9 after the fixes, with the holds on 02, 03 and 10 standing. It expects `tpl1-1-countdown` to be the strongest new creative and `tpl1-7-disc-bulge` to be the one to watch for lower back. It recommends launching without the rating chips unless the clinic signs off on the star badge: AHPRA can treat an aggregate of reviews about clinical care as a testimonial, and the 7 Dec count is now stale.
+
+The design critic hit a usage limit before reporting on this round, so the layouts were checked by eye on the contact sheets: text fit, dead space, crops and logo contrast.

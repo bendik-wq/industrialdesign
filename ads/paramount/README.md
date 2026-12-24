@@ -8,7 +8,7 @@ The copy, frameworks, review-loop scores, targeting and pre-launch checks are in
 
 There's also a condition series: 10 statics, one each for meniscus, ACL, knee arthritis, hip, lower back, neck, shoulder, elbow, plantar heel pain and running. Its research and voice rules are in [CONDITIONS.md](CONDITIONS.md).
 
-The Meta text fields for all 15 ads (primary text, hook variants, headline, description, CTA) are in [AD-COPY.md](AD-COPY.md), written from Alen's Copy Templates: Master Library (Hook → Problem → Mechanism → Proof → Offer → Close, with each paragraph's template named).
+The Meta text fields for all 15 ads (primary text, hook variants, headline, description, CTA) are in [AD-COPY.md](AD-COPY.md), written from Alen's Copy Templates: Master Library (Hook → Problem → Mechanism → Proof → Offer → Close, with each paragraph's template named). That copy is on the images in `v7` (core set) and `cond3` (conditions). `tpl1` adds 8 new creatives, each built for one template, as a creative B for an existing ad; AD-COPY.md maps every ad to its images.
 
 ```
 scrape.py             pulls every image off paramountphysiotherapy.com.au -> assets/scraped/
@@ -16,8 +16,9 @@ slots.json            which photo goes in which ad slot
 reviews.json          Google rating shown on the ads (+ optional non-clinical review quotes)
 assets/fonts/         Bebas Neue + Poppins (OFL, self-hosted so renders are deterministic)
 assets/edited/        locally retouched photo copies: logos / a background arm removed (git-ignored)
-src/creatives-v6.html the final 13 ad frames (v2–v5 kept for the review history)
-src/creatives-cond2.html the 10-frame condition series (cond1 = first draft)
+src/creatives-v7.html the 13 core frames with the templates-library copy (v2–v6 kept for the review history)
+src/creatives-cond3.html the 10-frame condition series with the new copy (cond1–2 = earlier rounds)
+src/creatives-tpl1.html 8 new creatives, one per copy template (creative B for an existing ad)
 src/anim.html         the animation (deterministic: renderAt(t)); src/stick.js is the stick-figure engine
 render.mjs            renders stills (PNG) and the animation (MP4 via ffmpeg)
 sheet.py              contact sheet of a render folder
@@ -27,9 +28,10 @@ Rebuild:
 
 ```bash
 python3 -I scrape.py                 # needs www.paramountphysiotherapy.com.au allowed
-node render.mjs stills v6            # -> out/v6/<creative>/*.png
-python3 -I sheet.py out/v6           # -> out/v6/contact-sheet.png
-node render.mjs stills cond2         # -> out/cond2/<condition>/*.png
+node render.mjs stills v7            # -> out/v7/<creative>/*.png
+python3 -I sheet.py out/v7           # -> out/v7/contact-sheet.png
+node render.mjs stills cond3         # -> out/cond3/<condition>/*.png
+node render.mjs stills tpl1          # -> out/tpl1/<creative>/*.png
 node render.mjs anim                 # -> out/animation/paramount-stickman.mp4
 ```
 
