@@ -1,7 +1,7 @@
 """one_email: "One cold email". The real glass wall behind him is falling on him, and he does not even look up. Why? Because of one envelope, as big as a fingernail. It jumps on the bell of a front desk, a finger flicks it to a phone, the phone falls on an answer,
 the answer on two dominoes, the dominoes on the months, the months on the wall. Every thing is bigger than the last, the camera steps back at the same pace, so nobody notices until the last domino is the place he sits in. It comes down, he sits in the open door, and behind it the clinic is lit.
 Technique: ../lab/chain.py. The wall: python3 ../longform/sims/chain_wall.py, then chain_wall.py dress"""
-import math, os
+import contextlib, math, os
 import numpy as np, cv2
 import vert as V, motion as M, flow, chain as C, type_ink as ti
 from motion import *
@@ -23,14 +23,22 @@ def scene(a, b, open_=1., fine=0):
             if a <= T0 + 1e-4 < b: flow.still(c); f(c, T0 + (c.T - T0) * open_)
         g.__name__ = f.__name__; g = flow.shutter(fine)(g) if fine else g; g.__name__ = f.__name__; g.__module__ = f.__module__; M.SHOTS.append(dict(t0=a - .4, t1=b, fn=g, blur=False, dim=1., name=f.__name__, mod=f.__module__)); return f
     return d
-for t_, s_, x_ in ((0., 1., .5), (K1, 1., .46), (at('And he literally') - .13, 1.08, .315), (K2, V.S0, .5), (K3, 1.08, .32), (K4, V.S0, .5), (K5, 1., .40), (K6, 1., .5), (K6b, .85, .43), (K7, V.S0, .5), (K8, .85, .47), (K9, V.S0, .5), (K10, .85, .43)): cam(t_, s_, x_, d=0)
+for t_, s_, x_ in ((0., 1., .5), (K1, 1., .46), (at('And he literally') - .13, 1.08, .315), (K2, V.S0, .5), (K3, 1.08, .32), (K4, V.S0, .5), (K5, 1., .40), (K6, 1., .5), (K6b, .85, .43), (K7, V.S0, .5), (K8, .75, .42), (K9, V.S0, .5), (K10, .75, .41)): cam(t_, s_, x_, d=0)
 cam(K3 + .22, .78, .44, d=.75)                                               # he leans in, the camera gives way: his head keeps its size
 _view = getattr(V, '_view0', V.view); V._view0 = _view; tTilt = (K1 + .62, K1 + 1.42)
 def view_(T):
     """after the wall: nothing but an envelope in the dark. Then the camera comes down to him"""
     v = _view(T); T0 = round(T * F) / F
     if K1 - .001 <= T0 < tTilt[1]: v = v.copy(); v[1, 2] += 1950. * (1 - ease((T - tTilt[0]) / (tTilt[1] - tTilt[0])))
+    if any(a - .001 <= T0 < b for a, b in LIFTED): v = v.copy(); v[1, 2] -= LIFT_
     return v
+LIFTED, LIFT_ = [(K8, K9), (K10, 999.)], 300.                               # here he sits a little higher, or the phone's own lines would lie on what stands on his shoulder
+def melt_low(im, ctx):
+    """where he sits higher his shirt melts into the dark instead of ending in a line"""
+    T0 = round(ctx['T'] * F) / F
+    if any(a - .001 <= T0 < b for a, b in LIFTED): m = ctx['matte']; K = ctx['K']; y = np.arange(m.shape[0]) / K; r = np.clip((M.H - LIFT_ - 8 - y) / 330, 0, 1); m *= (r * r * (3 - 2 * r)).astype(np.float32)[:, None]
+    return im
+M.HOOKS['him'].append(melt_low)
 V.view = M.VIEW = view_
 CAPY += [(a, b, 570) for a, b in WIDES]                                     # one height for all captions on the stage
 ti.KEEP += ['My first deal', 'one cold email', 'the head office', 'front desk email', 'gave me a call', 'We\'re in business', '100% vendor finance']
@@ -69,7 +77,10 @@ def stage_(bg, ctx):
             base = base.astype(np.float32)
             for j in range(n): t = T0 + ((j + .5) / n - .5) * .5 / F; E = E_(t); im, al = wall_().warp(E, ln(t), (w, h), K); al = al[..., None]; acc = acc + im * (al * (li(t) * (1 - .30 * min(1, abs(ln(t)) * 1.4)))); aa = aa + al
             return (base * (1 - aa / n) + acc / n).clip(0, 255).astype(np.uint8)
-    if any(a <= T0 + 1e-4 < b for a, b in WIDES): q = np.empty_like(bg); q[:] = BLACK; return cv2.addWeighted(bg, .35, q, .65, 0)
+    if any(a <= T0 + 1e-4 < b for a, b in WIDES): 
+        q = np.empty_like(bg); q[:] = BLACK
+        if not any(a - .001 <= T0 < b for a, b in LIFTED): return cv2.addWeighted(bg, .35, q, .65, 0)
+        r = .35 * np.clip((M.H - LIFT_ - 200 - np.arange(bg.shape[0]) / K) / 500, 0, 1).astype(np.float32)[:, None, None]; return (bg * r + q * (1 - r)).astype(np.uint8)
     return bg
 BLACK = (15, 12, 10); M.HOOKS['room'].append(stage_)
 def slip(t, t0, a, d=.16):
@@ -247,12 +258,12 @@ def the_board(c, T):
     clinic_(c, T, roll=r, open_=1.)
     for i, P, an, fl, k, u in H: grip(c, go(P, an, u), an, k, open_=min(1., u), flip=fl, seed=700 + 30 * i)
 # ---------------------------------------------------------------- 6  they set the next row, stone by stone. The first and smallest one is his: "someone who's willing to do the sh*t that no one wants to do"
-RE = lambda T: Eye(focus=(0., 0.), k=1., yaw=.87, dist=9., eye=4.2, at=(-1.0, -1.75))
+RE = lambda T: Eye(focus=(0., 0.), k=1., yaw=.87, dist=9., eye=4.2, at=(-1.0, -.95))
 RT = [bell, phone(1.10, -3.42, seed=500, col=GRN), note(1.25, -2.86, seed=520), tile(1.75, -2.18, pips=(1, 1), seed=540), tile(2.45, -1.32, pips=(2, 2), seed=560), month(3.5, 0., seed=100)]; BELL = (.62, -3.95)
 for q_ in RT[3:5]: q_.th = .13
 SETS = [K8 - 9., tHelp + .10, at('advise') + .12, at('govern') + .06, tDir + .02, tCo + .0]                 # when each stone is set down, the biggest first
 def row(c, T):
-    E = RE(T); m = B.mat(pos=(2.42, 1.6, -1.45), rot=(0, 0, -.52), scale=1.44); g = B.item('clinic', col=WH, hide=('bars',), pc=dict(window=WH, door=WH, frame=WH, sign=GRN)); g['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3]); B.draw(c, [g], w=18., key=('row', 1)); c.words('OPEN', q([(.25, -.12, 1.68), (1.39, -.12, 1.68), (1.39, -.12, .94), (.25, -.12, .94)]), 1., GRN, fit=True); sliding(c, q, 1., 16.)
+    E = RE(T); m = B.mat(pos=(2.42, 1.6, -.62), rot=(0, 0, -.52), scale=1.44); g = B.item('clinic', col=WH, hide=('bars',), pc=dict(window=WH, door=WH, frame=WH, sign=GRN)); g['M'] = m[None]; q = lambda P: c.px(A(P) @ m[:, :3].T + m[:, 3]); B.draw(c, [g], w=18., key=('row', 1)); c.words('OPEN', q([(.25, -.12, 1.68), (1.39, -.12, 1.68), (1.39, -.12, .94), (.25, -.12, .94)]), 1., GRN, fit=True); sliding(c, q, 1., 16.)
     for i in range(5, -1, -1):
         t0 = SETS[5 - i]; q_ = T - t0
         if q_ < -.48: continue
@@ -264,21 +275,21 @@ def row(c, T):
 @scene(K8, K9, fine=3)
 def set_again(c, T): row(c, T)
 tTip = at('to', after=57.) - .06
-tIn, tWill, tDo, tNo = K10 + .08, at('willing'), at('do', after=55.), at('no one')
-@scene(K10, 999.)
+tIn, tWill, tDo, tNo = K10 + .08, at('willing'), at('do', after=55.), at('no one'); cam(56.65, .75, .50, d=.95)      # he leans out of the picture to the left, the camera goes with him
+@scene(K10, 999., fine=2)
 def first_stone(c, T):
     """it comes back, climbs on his shoulder, looks at how far it is, and goes"""
-    row(c, T); k = 1.5; P = shoulder(T); dx = dz = 0.; ln = 0.; q = T - tIn
+    row(c, T); k = 1.42; P = shoulder(T); dx = dz = 0.; ln = 0.; q = T - tIn
+    if q < 0: return
     if T < tWill:                                                           # two hops: up his sleeve, on to the shoulder
-        h = [(tIn, tIn + .30, (-2.6, -2.7), (-1.15, -1.05), 1.5), (tIn + .34, tWill - .04, (-1.15, -1.05), (0., 0.), 1.25)]
-        if q < 0: return
-        for t0, t1, p0, p1, up in h:
+        for t0, t1, p0, p1, up in ((tIn, tIn + .30, (-2.6, -2.7), (-1.15, -1.05), 1.5), (tIn + .34, tWill - .04, (-1.15, -1.05), (0., 0.), 1.25)):
             if T >= t0: u = cl((T - t0) / (t1 - t0)); dx, dz = lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) + up * 4 * u * (1 - u); ln = .22 * math.sin(pi * u) * (1 if up > 1.3 else -1)
-    ln += .10 * math.exp(-max(0, T - tWill) * 10) * math.sin((T - tWill) * 28) * (T > tWill); look = sm(T, tWill + .18, tWill + .42) * (1 - sm(T, tDo - .18, tDo - .02)); ln -= .24 * look                      # how high is that?
-    u = cl((T - tDo) / .30); dz += .42 * 4 * u * (1 - u); ln += .12 * math.exp(-max(0, T - tDo - .30) * 11) * math.sin((T - tDo - .30) * 28) * (T > tDo + .30)        # "do": one hop, it has made up its mind
-    ln -= .34 * sm(T, tNo - .04, tNo + .26) * (1 - sm(T, tTip - .12, tTip + .03)); ln = topple(T - tTip, 1., 42., .08, 1.50) if T > tTip + .02 else ln
+    ring = lambda t0, d=10.: math.exp(-max(0., T - t0) * d) * math.sin((T - t0) * 28) * (T > t0)
+    ln += .10 * ring(tWill) - .24 * sm(T, tWill + .18, tWill + .42) * (1 - sm(T, tDo - .18, tDo - .02))                      # how high is that?
+    u = cl((T - tDo) / .30); dz += .42 * 4 * u * (1 - u); ln += .12 * ring(tDo + .30)                                         # "do": one hop, it has made up its mind
+    ln -= .30 * sm(T, tNo - .04, tNo + .26) * (1 - sm(T, tTip - .12, tTip + .03)); ln = topple(T - tTip, 1., 42., .08, 1.50) if T > tTip + .02 else ln
     with c.front(): E = Eye(focus=(0., 0.), k=k, yaw=.87, dist=15., eye=1.9, at=((P[0] - M.W / 2) / M.Z + dx, (M.H / 2 - P[1]) / M.Z + dz)); thing(c, E, ENV, lean=ln, turn=1.15)
 _SH = np.load(LF + '/sims/chain_shoulder.npz')
 def shoulder(T):
     """a place on his real right shoulder (left in the picture), canvas pixels: python3 ../longform/sims/chain_wall.py shoulder"""
-    v = V.view(T); f = V.srcf(T); q = [np.interp(f, _SH['f'], _SH['p'][:, k]) for k in (0, 1)]; return A(v[0, 0] * (q[0] - 24) + v[0, 2], v[1, 1] * (q[1] + 26) + v[1, 2])
+    v = V.view(T); f = V.srcf(T); q = [np.interp(f, _SH['f'], _SH['p'][:, k]) for k in (0, 1)]; return A(v[0, 0] * (q[0] - 138) + v[0, 2], v[1, 1] * (q[1] + 24) + v[1, 2])

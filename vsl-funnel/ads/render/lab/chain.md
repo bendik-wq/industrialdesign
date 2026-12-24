@@ -45,7 +45,7 @@ At 1080x1920, processor time: a row of six things 10 to 40 ms, the wall 110 ms w
 | 43.4 | recruited people who knew more than me | his face, he looks at us | |
 | 46.4 | help advise and govern the direction | the hands set up the next row, the biggest first, down to the bell | |
 | 49.7 | my role: the energy, the passion | his face | |
-| 54.0 | willing to do the sh*t that no one wants to do | the whole row in one picture, and on his real shoulder the envelope: looks up at it, takes a breath, goes. Which is second 0 | his shoulder |
+| 54.0 | willing to do the sh*t that no one wants to do | the whole row in one picture, from the bell to the open green door, and on his real shoulder, where he looks, the envelope: it looks up the row, takes a breath, goes. Which is second 0 | his shoulder |
 
 ## Rules that came out of it
 - **Seen from the front left, a little from above, falling away from us** (`yaw=.87`): every fall turns a page. The face of the next thing is uncovered by the fall of the one before, and the fallen ones stay readable.
@@ -54,6 +54,7 @@ At 1080x1920, processor time: a row of six things 10 to 40 ms, the wall 110 ms w
 - A heavy thing that is hit but does not fall rocks from edge to edge, each swing smaller and quicker (`rock`). A shudder, then nothing, then it comes: the nothing is the joke.
 - What leans on the wall is taken along when the wall comes over: same rule as between two stones (`swept`).
 - The tops of the giants sink into the dark, and the caption gets that place for itself.
+- Whatever stands on his shoulder ends up under the phone's own lines (user name, caption). In those two shots he sits 150 px higher and his shirt melts into the dark (`LIFTED` in the reel file).
 - Start small after something huge: the cut from the wall to one lonely envelope says more than a move.
 
 ## Tried and dropped
