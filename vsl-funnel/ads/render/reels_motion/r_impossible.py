@@ -16,6 +16,8 @@ DOOR = I.Door(n=7, th=35, wd=6.6); TH = 35.; U1, Z1 = 6.7 / (I.S * 9), 2.6; U2, 
 tShow = at('showed it') - .35; tHand = at('mentor') - .25                    # the big thing comes down into his real open hand
 tUp = at('amazing') + .72; tTurn = at('never seen something') - .33          # ... and goes up again; the turn
 tIn, tDay = at('40 year') - .12, at('So the fact') - .05                  # through the door, slowly, to his face
+tA0, tA1 = (round((at(w, after=20) - d) * F) / F - .0205 for w, d in (('my first ever', .20), ('100% vendor', .20)))      # what the old man sees: close, daylight, the deal on his thumb
+near = lambda T: tA0 <= round(T * F) / F < tA1
 tG0, tG1 = CG, CG + 1.15; tBack = at('what your reality') - .42; tShut = END - .28
 P1, P2, PF = (0., Z1, U1), (0., Z2, U2), (-2.2, .82, 1.2)                    # x, z, u: over his head, round him, beside him
 _hs = {}
@@ -31,7 +33,8 @@ def thumb(T):
 UH = 2.05 / (DOOR.n + 2)                                                     # its size in his hand
 def hand(T, full=False):
     """it stands with its foot on the tip of his thumb: the foot never leaves the skin, the top is late when he moves"""
-    p = thumb(T); v = sum(thumb(T - .05 * j) - thumb(T - .05 * j - .07) for j in range(1, 5)) / 4 / .07; r = -.13 - .26 * ease((p[0] + 2.3) / .45) + .05 * math.sin(T * 2.3) + float(np.clip(-.055 * v[0], -.22, .22)); h = DOOR.H * UH; L = h + I.S * UH; x, z = p[0] + L * math.sin(r), p[1] + .05 + L * math.cos(r) - h / 2; return (x, z, UH, r) if full else (x, z, UH)
+    s, u, x0 = M.VIEW(T)[0, 0], UH * M.VIEW(T)[0, 0], (V.camera(T)[1] - .5) * M.W / M.Z; p = thumb(T); q = lambda t: _hs['p'][V._i(t)][0] / M.Z; v = sum(q(T - .05 * j) - q(T - .05 * j - .07) for j in range(1, 5)) / 4 / .07; r = -.13 - .26 * ease(((p[0] - x0) / s + 2.3) / .45) + .05 * math.sin(T * 2.3) + float(np.clip(-.055 * v, -.22, .22)); h = DOOR.H * u; L = h + I.S * u; d = math.asin(float(np.clip((-M.W / 2 / M.Z + .2 + .5 * (DOOR.n + 2) * u - p[0]) / L, -.9, .9))) - r; r += .5 * (d + math.hypot(d, .05))      # (and it leans away from the edge of the frame)
+    x, z = p[0] + L * math.sin(r), p[1] + .05 * s + L * math.cos(r) - h / 2; return (x, z, u, r) if full else (x, z, u)
 def arc(T, a, b, p, q):
     """from place p to place q round the left side of his head"""
     e = (T - a) / (b - a); w = ease(e); B = A(p[:2]), A(-5.4, (p[1] + q[1]) / 2 + .4), A(q[:2]); xz = (1 - w) ** 2 * B[0] + 2 * w * (1 - w) * B[1] + w * w * B[2]; k = ease(e * 1.25) if q[2] < p[2] else ease((e - .2) / .8); return xz[0], xz[1], p[2] * (q[2] / p[2]) ** k
@@ -57,7 +60,7 @@ DK = .9
 def light(T):
     if T < CB: return DK
     if T < CC: return 0.
-    if T < CE: return DK if T < tDay else 0.
+    if T < CE: return 0. if near(T) or T >= tDay else DK
     return 0. if T < CF else DK
 M.lit = light
 def day(T): h = hero(T); return 0. if h[4] else ease((h[0] / TH - .12) / .6)
@@ -191,9 +194,10 @@ def key(c, f, a=1., col=GRN):
     q = [oval(0, -.36, .33), np.array([(-.075, -.66), (.075, -.66), (.075, -1.72), (-.075, -1.72)]), np.array([(.05, -1.34), (.36, -1.34), (.36, -1.48), (.05, -1.48)]), np.array([(.05, -1.58), (.44, -1.58), (.44, -1.72), (.05, -1.72)])]; body(c, f, q, 11, col=col, fill=(26, 44, 16)); body(c, f, [oval(0, -.36, .12)], 8, col=col, fill=CARD)
 def bag(c, f): body(c, f, [oval(0, .62, .78, .66), np.array([(-.20, 1.2), (-.34, 1.62), (.34, 1.62), (.20, 1.2)])], 12); ink(c, f, [[(-.28, 1.24), (0, 1.17), (.28, 1.24)]], 12); c.words('$', pxy(f(np.array([(-.5, 1.12), (.5, 1.12), (.5, .10), (-.5, .10)]))), 1, WH, fit=True)
 # ================================================================ the shots
-cam(-9, 1.0, .5, d=0); cam(CB, V.S0, .5, d=0); cam(CB2, 1.98, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, 1.98, .5, d=0); cam(CF, 1.0, .72, d=0); cam(CF2 - .38, 1.07, .72, d=.9); cam(CF3 - .38, 1.0, .72, d=.9); cam(CG, 1.0, .5, d=tG1 - tG0)      # (two small moves carry the jumps in his take)
+cam(-9, 1.0, .5, d=0); cam(CB, 2.0, .5, d=0); cam(CB2, V.S0, .5, d=0); cam(CC, 1.0, .5, d=0); cam(tA0, V.S0, .66, d=0); cam(tA1, 1.0, .5, d=0); cam(tIn, V.S0, .5, d=tDay - tIn); cam(CE, V.S0, .60, d=0); cam(CF, 1.0, .72, d=0); cam(CF2 - .38, 1.07, .72, d=.9); cam(CF3 - .38, 1.0, .72, d=.9); cam(CG, 1.0, .5, d=tG1 - tG0)      # (two small moves carry the jumps in his take)
 CLOSE = 2750.                                                               # captions: one height over the set, one under his chin
-CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, at('in corporate') - .06, 590), (at('in corporate') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, CB), (at('to my billionaire') - .20, at('to my billionaire') + .13), (at('in corporate') - .2, at('in corporate') + .22)]
+R['words'][:] = [(a, b, w.rstrip(',') + '.' if 23.9 < a < 24.7 and w.rstrip(',') in ('did', 'first') else w) for a, b, w in R['words']]      # (a break after 'did' and after 'first': short lines, clear of the thing on his thumb)
+CAPY += [(0, CB, 590), (CB, CC, CLOSE), (CC, tA0, 590), (tA0, tA1, CLOSE), (tA1, at('in corporate') - .06, 590), (at('in corporate') - .06, CF, CLOSE), (CF, 99, 590)]; MUTE += [(at('100% vendor') - .1, CB), (at('to my billionaire') - .20, at('to my billionaire') + .13), (at('in corporate') - .2, at('in corporate') + .22), (tA0, at('my first ever') - .06)]
 def act(t0, t1, **k):
     """a scene that begins and ends exactly on a cut"""
     def d(f): h = lambda c, t: (stand(c, c.T), f(c, c.T)) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45, t1, **k)(flow.shutter(3)(h)); return f
@@ -206,17 +210,18 @@ def everybody(c, T):
 def behind_him(c, T):
     """his face, daylight; on "impossible" they are there again, behind his real shoulders"""
     t0 = at('impossible', after=18) - .20
-    for j, (x, z) in enumerate(((-4.72, 3.1), (4.74, 3.2), (-4.02, 1.25), (4.08, 1.30))):
-        r = flow.land(T - t0 - .07 * j, .30, .08); r > .01 and card(c, (x, -2.7), (x, lerp(-2.4, z, r)), .05 * math.sin(T * 7 + j) * (1 if x < 0 else -1), pi, j, .70)
+    for j, (x, z) in enumerate(((-4.42, 3.45), (4.46, 3.55), (-3.72, 1.45), (3.92, 1.50))):
+        r = flow.land(T - t0 - .07 * j, .30, .08); r > .01 and card(c, (x, -2.7), (x, lerp(-2.4, z, r)), .05 * math.sin(T * 7 + j) * (1 if x < 0 else -1), pi, j, .78)
 @act(CC, tUp + .95)
 def shown(c, T):
     """2. he shows it to one old man"""
     H = hero(T); inhand = H[3] < .55; tM = at('to my billionaire') - .30
     if not inhand: thing(c, T)
-    if T > tM:
+    if T > tM and not near(T):
         go = seg_(T, tUp - .05, tUp + .75); u = flow.land(T - tM, .55, .05); amaz = at('amazing') + .02; am = flow.land(T - amaz, .22, .16) if T > amaz else 0.; lean = seg_(T, at('and he goes') - .1, at('amazing') - .1); chk = seg_(T, at('check out') - .5, at('check out') - .05); six = at('six figures') - .1; sx = six < T < at('and he goes') - .25
-        f0 = tr(-1.1 * lean - 10.5 * go, 2.25 + 7.5 * (1 - u) + .06 * math.sin(T * 1.3) - .35 * chk * (1 - am) - .60 * am, 1. + .05 * am, .10 * lean + .025 * math.sin(T * .9)); h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
+        h = thumb(T); bl = 1 - max([0.] + [math.exp(-((T - b) / .06) ** 2) for b in (22.1, 25.95, 30.95)])
         look = (lerp(0, (h[0] + 1.1 * lean) / 6, chk), lerp(0., -.95, chk)); fr = seg_(T, at('100% vendor', after=20) - .1, at('100% vendor', after=20) + .35) * (1 - seg_(T, six - .2, six)); one = seg_(T, at('first ever') - .1, at('first ever') + .25) * (1 - fr); up = [-.22 * chk - .20 * fr + .90 * am, -.22 * chk + .55 * one - .20 * fr + .80 * am]; tl = [.05 + .22 * fr - .16 * am, .05 + .22 * fr - .10 * one - .16 * am]
+        f0 = tr(-1.1 * lean - 10.5 * go, 2.25 + 7.5 * (1 - u) + .02 * math.sin(T * 1.3) - .35 * chk * (1 - am) - .60 * am, 1. + .05 * am, .10 * lean + .006 * math.sin(T * .9) + .055 * one * (1 - lean) - .03 * fr)
         mentor(c, f0, look, up, tl, open_=bl * (1 - .25 * fr) + .12 * am, pup=.46 - .10 * am, inside=figures(T) if sx else None, shine=am)
     if inhand:
         with c.front(): thing(c, T)
