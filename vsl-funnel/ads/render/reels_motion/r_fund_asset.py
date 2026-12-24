@@ -16,12 +16,12 @@ NOT1, YOU1 = at('not', after=17.) - .11, at('you.', after=17.); LEND = [at('bank
 SHARK, FUND, GONE, COMP = at('shark', after=28.), at('funding'), at('not', after=32.), at('company.', after=33.)
 SPIT = at('spit'); SIPS = [at('make'), at('debt'), at('repayments?')]; TOKS = (at('getting') + .02, at('getting') + .42, at('getting', after=44.5) + .1); GIVEUP = at('from', after=46.) - .02; DIP = at('bankable?') + .02; KNOW = at('because', after=46.) - .03
 PAID3, PAID = at('paid,', after=53.), at('paid.', after=54.); WORDS = (('REVENUE',), at('revenue')), (('HISTORY',), at('trading')), (('SUPER', 'PAID'), at('super')), (('TAX', 'PAID'), at('tax')); YEAH, HOWM = at('yeah,'), at('how', after=58.)
-NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.); fr_ = lambda t: round(t * F) / F - .0205; F1, F2, F3, F4 = map(fr_, (at('the', after=14.3) - .04, at('that', after=15.3) - .06, at('That', after=55.) - .12, at('for', after=57.) + .02)); SALUTE = [at('that', after=15.5) + .02 + .30 * i for i in range(4)]
+NOT2, YOU2 = at('not', after=60.) - .13, at('you.', after=61.); fr_ = lambda t: round(t * F) / F - .0205; F1, F2, F3, F4 = map(fr_, (at('the', after=14.3) - .04, at('that', after=15.3) - .06, at('That', after=55.) - .12, at('a', after=57.5) - .04)); SALUTE = [at('that', after=15.5) + .02 + .30 * i for i in range(4)]
 # ================================================================ framings: (second, size, source pixel at the left edge of the frame). The frame belongs to the place, only he moves in it
 FR = dict(A=(.9, 1440.), B=(.8, 1140.), C=(S0, 2627.), D=(2.43, 2950.), E=(1.04, 1763.), G=(1.2, 1480.))      # A him, his wall and some sky. B when he leans on the fence. C over his shoulder at the wall. D only the wall. E closer to the wall. G closer to him
 _f = lambda n, t: [(t, *FR[n])]
 PLAN = [(0., [(2.35, *FR['A']), (3.2, *FR['E'])]), (C1, [(8.98, S0, 1690.), (9.75, S0, 1440.), (C2, 1.82, 1425.)]), (C2, _f('B', C2)), (F1, [(F1, S0, 1030.), (F2, 1.81, 1045.)]), (F2, _f('B', F2)), (NOT1, _f('D', NOT1)), (C3, [(18.50, .66, 330.), (19.55, *FR['A'])]), (FACE2, [(FACE2, S0, 1900.)]), (C4, [(C4, S0, 1655.), (C5, 1.83, 1685.)]), (C5, _f('G', C5)), (C6, _f('E', C6)),
-        (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (F3, [(F3, S0, 1800.), (F4, 1.82, 1760.)]), (F4, _f('E', F4)), (C13, _f('C', C13))]
+        (C8, [(C8, S0, 1400.), (C9, 1.83, 1440.)]), (C9, _f('C', C9)), (C10, _f('E', C10)), (KNOW, [(KNOW, S0, 1670.), (C11, 1.82, 1695.)]), (C11, _f('E', C11)), (F3, [(F3, S0, 1800.), (F4, 1.82, 1745.)]), (F4, _f('E', F4)), (C13, _f('C', C13))]
 FACE = [(C1, C2), (F1, F2), (FACE2, C4), (C4, C5), (C8, C9), (KNOW, C11), (F3, F4)]                         # his face alone, in daylight
 def framing(T):
     T = round(T * F) / F + 1e-6; K_ = next(k for t, k in PLAN[::-1] if T >= t)
@@ -39,6 +39,7 @@ def scene(t0, t1):
     def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(max(0., t0 - .45) if t0 > .1 else 0., t1, dim=DUSK)(flow.shutter(3)(h)); return f
     return d
 for (t0, k_), t1 in zip(PLAN, [q[0] for q in PLAN[1:]] + [LAST]): (t0, t1) not in FACE and CAPY.append((t0, t1, 570. if k_[0][1] < 1.5 else 2900. if k_[0][1] < 2 else 2960.))      # over his shoulder: between two floor lines
+for t0, _ in PLAN[1:]: MUTE.append((t0, min((w[0] for w in R['words'] if w[0] > t0 - .06), default=t0) - .04))      # what he said before a cut does not hang on after it
 CAPY.append((C8, C9, 3270.))                                                  # here his chin is low
 MUTE.append((WORDS[0][1] - .5, at('That', after=55.) - .08))                                   # the wall says it word for word
 # ================================================================ the place
