@@ -1,4 +1,8 @@
-"""CLIMBER: a drawn stuntman who climbs, swings and pulls on the real walls of a real room (first version, notes in climber.md)"""
+"""CLIMBER: a drawn stuntman who climbs, swings and pulls on the real walls of a real room, with real things in front of him and heavy things on his rope. How to: climber.md.
+    BACK = K.Face(K.plane(point, normal), corners)   PIPE = K.Pipe(a, b, r)                    the real place, measured once in the solved footage
+    a = Act('C1', 4.4, 3.4); a.hold('hr', 0, .9, hand_round(PIPE, 7.5, side, S)) ...           longform/sims/climber_move.py: what he holds and when; then a.carry(...), a.finish(look=...), a.save(...)
+    with W.on(c): t = K.take('C1'); R = t.man(sec); K.scene(c, [(R, t.S, 'me')], [K.rope(t.get('rope', sec))], faces=[BACK], lamps=TUBE, solid=[PIPE.solid()], w=14)
+Every picture is a pure function of time: a single frame works without the ones before it."""
 import contextlib, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE + '/../longform', HERE + '/../longform/sims', HERE + '/../reels_motion', HERE) if p not in sys.path]
 import numpy as np, cv2
@@ -80,16 +84,6 @@ def model(name):
     if name in ('cl_line',) and not hasattr(m, 'free'): m.nb[:] = -1; m.free = True      # the strokes of a face never give way to each other
     return m
 def verts(name, parts): m = model(name); d = dict(parts); return np.concatenate([d[n] for n in m.names])
-def body(R, pos=(0, 0, 0), rot=None, scale=1., seed=3, dim=1., p=1., hide=(), skin=WHITE, cloth=DARK):
-    """his three layers for one ink() call. R = what climber_parts.man() returned; pos / rot / scale carry his own space into the world (leave them out if the pose is already in world units / scale)"""
-    q = R['q']; hide = set(hide); lid = q['lid'] > .85
-    for n in 'rl': hide |= {f'eye_{n}'} if lid else {f'shut_{n}'}
-    hide |= {'ohh'} if q['mouth'] < .12 else {'mouth'}
-    hide |= {'teeth'} if q['grit'] < .5 else {'mouth', 'ohh'}
-    A = np.eye(3) if rot is None else np.asarray(rot, float); kw = dict(pos=pos, rot=A, scale=scale, dim=dim, p=p, seed=seed); I = []
-    I.append(B.item('cl_dark', verts=verts('cl_dark', R['dark']), hide=hide, paper=cloth, col=WHITE, pc={k: DARK for k in ('eye_l', 'eye_r', 'ohh')}, **kw))
-    I.append(B.item('cl_white', verts=verts('cl_white', R['white']), hide=hide, paper=skin, col=DARK, **kw))
-    I.append(B.item('cl_line', verts=verts('cl_line', R['line']), hide=hide, col=DARK, pc={k: WHITE for k in ('strand', 'belt')}, **kw)); return I
 # ---------------------------------------------------------------- real surfaces: walls, floors, tops (flat) and pipes (round). They catch his shadow, stop his hands and hide him
 def plane(o, n):
     """a real flat surface through o, n out of it: x level to the right as we look at it, up upward (world.Plane alone comes out upside down); its origin at height 0"""

@@ -135,7 +135,7 @@ WEIGHT = dict(shirt=1., head=1., ear=.7, hair=1., palm=.8, f0=.75, f1=.75, f2=.7
 def capshape(m=26):
     """a workman's cap that he can take off: crown + peak"""
     a = np.arange(m) * 2 * pi / m - pi / 2; u = np.linspace(0, 1, 8)[:, None]; th = u * 1.62; X = np.cos(a)[None] * np.sin(th) * .083; Y = np.sin(a)[None] * np.sin(th) * .094 + .006; Z = np.cos(th) * .076 + .030 + 0 * X; crown = np.stack([X, Y, Z], -1).reshape(-1, 3); v = np.linspace(-1, 1, 11); o = []
-    for t in np.linspace(0, 1, 4): o.append(np.stack([v * (.074 - .010 * t), -.050 - .060 * np.sqrt(1 - (v * .92) ** 2) * (.72 + .55 * t) - .018 * t, .028 - .016 * t - .010 * v * v * (1 + t)], 1))
+    for t in np.linspace(0, 1, 5): o.append(np.stack([v * (.080 - .006 * t), -.036 - (.052 + .082 * t) * np.sqrt(1 - (v * .93) ** 2), .036 - .010 * t - .040 * v * v], 1))      # curved down at the sides: from the side one sees a wedge, not an edge
     return [('crown', crown * HEAD), ('peak', np.concatenate(o) * HEAD)]
 if __name__ == '__main__':
     REST = man(mouth=.6, hl=V3(.30, -.10, .75), hr=V3(-.30, -.10, .75)); CAPS = capshape()
@@ -155,14 +155,15 @@ if __name__ == '__main__':
         new(); w, d, h = 1., 1.02, 1.42; box('body', (w, d, h - .04), (0, 0, h / 2 + .02), k=1.15); f = -d / 2
         dz, dx, g = .775, .055, f - .03; circ = lambda r, y, n=48: [(dx + r * math.cos(a), y, dz + r * math.sin(a)) for a in np.linspace(math.pi * .62, math.pi * 2.62, n)]         # the door: a dark bowl that stands out
         lathe('door', [(.02, -.03), (.385, -.03), (.398, .02), (.385, .055), (.34, .085), (.20, .11), (.02, .118)], 48, (dx, g, dz), (math.pi / 2, 0, 0), crease=180); wire('ring', [circ(.292, g - .094)], k=.8); wire('base', [circ(.392, f - .006)], k=.9, lod=.6); wire('shine', [[(dx + .215 * math.cos(a), g - .112, dz + .215 * math.sin(a)) for a in np.linspace(2.15, 3.35, 11)]], k=.7)
-        wire('panel', [[(-w / 2, f - .004, 1.235), (.08, f - .004, 1.235), (w / 2, f - .004, 1.21)]], k=.8); wire('split', [[(.08, f - .004, 1.415), (.08, f - .004, 1.235)]], k=.65); lathe('knob', [(.054, 0), (.054, .05), (.042, .058), (.002, .058)], 20, (.235, f, 1.33), (math.pi / 2, 0, 0), crease=180, k=.75)
+        wire('panel', [[(-w / 2, f - .004, 1.235), (.08, f - .004, 1.235), (w / 2, f - .004, 1.21)]], k=.8); wire('split', [[(.08, f - .004, 1.415), (.08, f - .004, 1.235)]], k=.65); wire('knob', [[(.235 + .055 * math.cos(a), f - .012, 1.325 + .055 * math.sin(a)) for a in np.linspace(math.pi * .7, math.pi * 2.7, 33)], [(.235 + .022 * math.cos(.9), f - .012, 1.325 + .022 * math.sin(.9)), (.235 + .055 * math.cos(.9), f - .012, 1.325 + .055 * math.sin(.9))]], k=.75)
         for sd, nm in ((-1, 'l'), (1, 'r')): rr = [(sd * (w / 2 + .004), y, z) for y, z in ((-.34, .20), (.34, .20), (.40, .26), (.40, 1.02), (.34, 1.08), (-.34, 1.08), (-.40, 1.02), (-.40, .26), (-.34, .20))]; wire('side_' + nm, [rr, [(sd * (w / 2 + .004), -d / 2, 1.235), (sd * (w / 2 + .004), d / 2, 1.235)]], k=.55, lod=2.2)
         for i, (x, y) in enumerate(((-.38, -.38), (.38, -.38), (-.38, .38), (.38, .38))): lathe(f'foot{i}', [(.045, 0), (.045, .04)], 10, (x, y, 0), k=.6, lod=1.)
         export('cl_wash')
     def props():
         new(); q = [(.030 * math.cos(a), .030 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]; lathe('mug', [(.026, 0), (.029, .002), (.030, .062), (.0265, .062), (.0255, .006), (.002, .006)], 20, (0, 0, 0), crease=50); wire('ear', [[(.029, 0, .050), (.045, 0, .048), (.050, 0, .033), (.043, 0, .017), (.028, 0, .012)]], k=1.1); export('cl_mug')
         new(); wire('rope', [[(0, 0, .1 * i) for i in range(90)]]); export('cl_rope'); new()
-        O = [mesh('crown', CAPS[0][1], grid(8, 26, True, False), crease=180), mesh('peak', CAPS[1][1], grid(4, 11, False), crease=180)]; export('cl_cap', O)
+        O = [mesh('crown', CAPS[0][1], grid(8, 26, True, False), crease=180), mesh('peak', CAPS[1][1], grid(5, 11, False), crease=180)]; on = lambda az, th: tuple(HEAD * v for v in (math.cos(az) * math.sin(th) * .0845, math.sin(az) * math.sin(th) * .0955 + .006, math.cos(th) * .0775 + .030))
+        O += [wire('seams', [[on(math.radians(q), t) for t in np.linspace(-1.5, 1.5, 21)] for q in (90, 0)], k=.62), wire('band', [[on(math.radians(q), 1.52) for q in np.linspace(-165, -15, 17)]], k=.8), lathe('button', [(.010 * HEAD, 0), (.010 * HEAD, .006 * HEAD), (.002, .008 * HEAD)], 10, (0, .006 * HEAD, .106 * HEAD), crease=180, k=.7)]; export('cl_cap', O)
     want = sys.argv[1:]
     if not want or 'man' in want: build('cl_dark', REST['dark']); build('cl_white', REST['white']); build('cl_line', REST['line'])
     if not want or 'machine' in want: machine()

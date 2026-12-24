@@ -52,7 +52,7 @@ def on_the_walls(c, t):
 def into_place(c, t):
     """the drawn machine comes down over the real one, and is it"""
     a = K.take('C2'); R = a.man(t); Mx = a.get('M', t); land = a.get('land', 0); q = K.washer(Mx); q['pa'] = 1 - ease((t - land - .10) / .34); q['dim'] = 1.; k = 1 - ease((t - land - .30) / .30)
-    K.scene(c, [(R, a.S, 'me')], [K.rope(a.get('rope', t)), K.rope(a.get('tail', t), seed=61)] + ([q] if q['pa'] > .02 else []), w=14, at=R['J']['pel'] * a.S, more=K.boxsticks(Mx) if t < land else (), fat=1.25, **LAUNDRY)
+    K.scene(c, [(R, a.S, 'me')], [K.rope(a.get('rope', t))] + ([q] if q['pa'] > .02 else []), w=14, at=R['J']['pel'] * a.S, more=K.boxsticks(Mx) if t < land else (), fat=1.25, **LAUNDRY)
     if t > land + .06 and k > .02: g = K.washer(Mx, paper=False); K.ink(c, [g], w=K.px(c, R['J']['pel'] * a.S, 14), a=k, wmax=1.25 * M.D * c.cf / c._p(R['J']['pel'] * a.S)[1][0])
 def mug(R, S, k, seed):
     """a mug in his hand (k = 1 left, -1 right)"""
@@ -71,14 +71,14 @@ ROOMS = {0: (too_light, 0), 1: (up_the_wall, 1), 2: (treadmill, 2), 3: (on_the_w
 # ================================================================ his face: the machine on one end of the rope, the men on the other
 # The set hangs from his camera, so it swings with every real turn of his hand (climber_spider.camera_way).
 WHO = ('me', 'mate', 'new'); HAIR = dict(me='drop', mate='crew', new='crew')
-NEAR = (at('and he\'s like') - .2, at('But I guess'))                       # the one who says it comes closer (the drawn set does, not his face)
+NEAR = (at('and he\'s like') - .2, at('you need') - .15)                       # the one who says it comes closer (the drawn set does, not his face)
 CORN = np.array([(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (0, 1.42)])
 def closer(c, T, k, t):
     """the drawn set grows by a quarter and comes down, so that the man on the machine stands clear of the phone's top bar; the two on the rope move in, and the picture follows the middle of the whole set. Returns how close (0..1)"""
-    e = ease((T - NEAR[0]) / .9) * (1 - ease((T - NEAR[1]) / .9)); z = 1 + .24 * e; c.cf = z; c.pp = (200 * e * (-2.35 + 2.63 * z), -200 * e * (4.2 - 5.9 * z))
+    e = ease((T - NEAR[0]) / .9) * (1 - ease((T - NEAR[1]) / .9)); z = 1 + .24 * e; c.cf = z; c.pp = (200 * e * (-2.35 + 2.63 * z) + 45 * (1 - e), -200 * e * (4.2 - 5.9 * z) + 230 * (1 - e) * ease((T - COMES) / .8))
     if e > .001: Mx = k.get('M', t); l = c._p(CORN @ Mx[:, :3].T + Mx[:, 3])[0][:, 0].min(); r = max(c._p(k.get(f'm{j}_pel', t) - V3(IN * e, 0, 0))[0][0, 0] for j in (0, 1)) + 125; c.pp = (c.pp[0] + .85 * e * (1080 - (l + r) / 2), c.pp[1])
     return e
-IN = .8
+IN = 1.4; COMES = at('and he comes down') + .1                          # when somebody comes down from above, the picture looks up a little and stays there
 def balance(c, T):
     k = K.take('BAL'); t = T - k.d['t0']; S = k.S; I = []; n = 2 if k.get('men', t) < 2.5 else 3; dx = V3(-IN * closer(c, T, k, t), 0, 0)
     for j in range(n):
