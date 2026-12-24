@@ -61,4 +61,4 @@ Also looked at: the triangle in East Perth, https://im-possible.info/english/art
 - Hatching on the dark sides: the tone of the paper already says which way a face looks.
 
 ## The studio as a set
-`$LF/stage.json` holds a true box (floor, glass wall, back wall, right wall, two machines in front), solved from three vanishing points of the plate: focal length 2600 px, camera 12.6 degrees down, 1.2 m high. Depths are squeezed with 1/z' = A/z + B, which keeps planes flat and brings the far walls within reach of the lamps. The stairs behind his head, which no frame ever showed, are carried across from their visible half.
+`$LF/stage.json` holds a true box (floor, glass wall, back wall, right wall, two machines in front), solved from three vanishing points of the plate: focal length 2600 px, camera 12.7 degrees down, 1.2 m high. Depths are squeezed with 1/z' = A/z + B, which keeps planes flat and brings the far walls within reach of the lamps. The stairs behind his head, which no frame ever showed, are carried across from their visible half. `longform/sims/impossible_studio.py` builds all of it again from the plate, bit for bit.
