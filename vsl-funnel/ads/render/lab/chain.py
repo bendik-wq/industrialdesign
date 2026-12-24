@@ -171,7 +171,7 @@ def envelope(size, x=0., y=0., **k): return Thing('envelope', rr(1.5, 1., .05), 
 _HS = [(-.17, .13), (-.20, .06), (-.12, -.01), (-.055, .035), (.035, -.055), (-.01, -.12), (.06, -.20), (.13, -.17), (.155, -.10), (.09, .03), (.03, .09), (-.10, .155), (-.17, .13)]
 def handset(cx, cz, k=1., turn=0.): p = A(_HS) * k; cs, sn = math.cos(turn), math.sin(turn); return p @ A([(cs, sn), (-sn, cs)]) + (cx, cz)
 def phone(size, x=0., y=0., col=None, **k):
-    b = .5; return Thing('phone', rr(b, 1., .075), size, x, y, .09, [(np.r_[rr(b * .86, .90, .05, z0=.05), rr(b * .86, .90, .05, z0=.05)[:1]], .6), ([(-.06, .905), (.06, .905)], .8), (handset(0, .56, .95), 'fill', col or WH)], False, **k)
+    b = .5; return Thing('phone', rr(b, 1., .075), size, x, y, .09, [(np.r_[rr(b * .86, .90, .05, z0=.05), rr(b * .86, .90, .05, z0=.05)[:1]], .6), ([(-.06, .905), (.06, .905)], .8), (handset(0, .40, .95), 'fill', col or WH)], False, **k)
 def note(size, x=0., y=0., **k):
     """a message: a bubble that stands on its tail"""
     o = rr(1.30, .84, .16, 7, .16); i = len(o) - 4; tail = A([(-.18, .16), (-.36, 0.), (-.46, .16)]); q = np.r_[o[3:], o[:3]]; j = int(np.argmin(np.hypot(q[:, 0] - .49, q[:, 1] - .16))); return Thing('note', np.r_[q[:j + 1], tail, q[j + 1:]], size, x, y, .12, (), False, **k)
