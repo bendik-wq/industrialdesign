@@ -176,7 +176,9 @@ class Board:
         if key not in s._m:
             m = np.zeros((1080, 1920), np.uint8)
             for i in key[1]: m = np.maximum(m, s.other[i][0])
-            for n in key[0]: cv2.polylines(m, [np.round(s.ink[n].c * 8).astype(np.int32)], False, 255, 11, cv2.LINE_AA, 4)
+            for n in key[0]:
+                q = s.ink[n].c; cv2.polylines(m, [np.round(q * 8).astype(np.int32)], False, 255, 13, cv2.LINE_AA, 4)
+                if np.hypot(*(q[0] - q[-1])) < .12 * s.ink[n].L and s.ink[n].L > 200: cv2.fillPoly(m, [np.round(q * 8).astype(np.int32)], 255, cv2.LINE_AA, 4)      # a closed shape goes as a whole: between its lines the soft edge of the ink would stay
             if len(s._m) > 40: s._m.clear()
             s._m[key] = cv2.GaussianBlur(m, (0, 0), .8)
         return s._m[key]
@@ -188,7 +190,7 @@ class Board:
                 y, x = np.nonzero(m); e = int(60 * K * 4); x0, x1, y0, y1 = max(0, x.min() - e), min(w, x.max() + e), max(0, y.min() - e), min(h, y.max() + e); r = bg[y0:y1, x0:x1].astype(np.float32); k = m[y0:y1, x0:x1]; him = ctx['matte'][y0:y1, x0:x1]
                 n = max(1, int(round(8 * K))); sz = (max(1, (x1 - x0) // n), max(1, (y1 - y0) // n)); g = max(3, int(12 * K * s.size(T)) | 1); wt = ((cv2.dilate(k, np.ones((g, g), np.uint8)) < 8) & (cv2.dilate(him, np.ones((g, g), np.uint8)) < .15)).astype(np.float32); ws = cv2.resize(wt, sz, interpolation=cv2.INTER_AREA); rs = cv2.resize(r * wt[..., None], sz, interpolation=cv2.INTER_AREA); fl = np.zeros_like(rs); dn = np.zeros_like(ws); u = 8 * K * s.size(T) / n
                 for sg in (2.2, 6., 18.): b = cv2.GaussianBlur(ws, (0, 0), sg * u); c = cv2.GaussianBlur(rs, (0, 0), sg * u) / (b[..., None] + 1e-6); q = np.clip((b - .03) / .12, 0, 1) * (1 - dn); fl += c * q[..., None]; dn += q
-                fl += r.mean((0, 1)) * (1 - dn[..., None]); fl = cv2.resize(fl, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR); t = (r + 1) / (fl + 1); blue = np.clip((t[..., 0] - t[..., 2] - .02) / .05, 0, 1); near = np.clip((.10 - np.abs(t - 1).max(2)) / .04, 0, 1); far = cv2.erode((him < .3).astype(np.float32), np.ones((max(3, int(80 * K * s.size(T)) | 1),) * 2, np.uint8)); go = cv2.GaussianBlur(np.maximum(np.maximum(blue, near), far), (0, 0), max(.5, 1.2 * K * 2)) * (k / 255.) * (1 - L); bg = bg.copy(); bg[y0:y1, x0:x1] = (r * (1 - go[..., None]) + fl * go[..., None] + .5).clip(0, 255).astype(np.uint8)
+                fl += r.mean((0, 1)) * (1 - dn[..., None]); fl = cv2.resize(fl, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR); t = (r + 1) / (fl + 1); blue = np.clip((t[..., 0] - t[..., 2] - .012) / .025, 0, 1); near = np.clip((.10 - np.abs(t - 1).max(2)) / .04, 0, 1); far = cv2.erode((him < .3).astype(np.float32), np.ones((max(3, int(80 * K * s.size(T)) | 1),) * 2, np.uint8)); go = cv2.GaussianBlur(np.maximum(np.maximum(blue, near), far), (0, 0), max(.5, 1.2 * K * 2)) * (k / 255.) * (1 - L); bg = bg.copy(); bg[y0:y1, x0:x1] = (r * (1 - go[..., None]) + fl * go[..., None] + .5).clip(0, 255).astype(np.uint8)
         V_ = s.M.VIEW(T); y0 = V_[1, 2] * K
         if y0 > .5 and L < .996:                                          # above the upper edge of his picture the wall goes on
             if s.sky is None: q = cv2.imread(LF + '/room/top.png'); s.sky = q if q is not None else np.zeros((720, 3840, 3), np.uint8) + 200

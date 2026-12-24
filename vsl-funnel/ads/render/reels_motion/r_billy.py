@@ -9,7 +9,7 @@ pi = math.pi; A_ = np.array
 
 
 # ================================================================ the cut: his own pauses stay where Billy acts in them
-KEEP = [(1404, 1543), (16, 428), (460, 609), (633, 809), (841, 952), (968, 1074), (1104, 1172), (1204, 1372), (1577, 1805), (1832, 1895), (1924, 2116), (2148, 2404), (2422, 2528), (2560, 2650)]      # frames of clean.mp4
+KEEP = [(1404, 1543), (16, 428), (460, 609), (633, 809), (841, 952), (968, 1074), (1104, 1172), (1204, 1372), (1577, 1805), (1832, 1908), (1924, 2116), (2148, 2404), (2422, 2528), (2560, 2650)]      # frames of clean.mp4
 def recut():
     W = json.load(open(LF + '/words_exact.json'))['billy']; h = R['_h']; fr, cl, seg, words = [], [], [], []
     for a, b in KEEP: n0 = len(fr); fr += range(a, b); cl += [len(seg)] * (b - a); seg.append((n0, a, b, len(seg))); words += [((n0 + x[0] * F - a) / F, (n0 + min(x[1], b / F) * F - a) / F, x[2]) for x in W if a <= (x[0] + min(x[1], x[0] + .5)) / 2 * F <= b]
@@ -273,7 +273,7 @@ def capped(c, T):
 
 # ================================================================ 8  you stop, it stops
 P8, F8, P8b, P9, P10 = CUT[1577], S(1625), S(1683), CUT[1832], CUT[1924]; WC = np.load(LF + '/room/writing.npz')['c'].copy(); WC[640 // 2:850 // 2, 2330 // 2:2620 // 2] = 255; WC[650 // 2:830 // 2, 1930 // 2:2130 // 2] = 255; B.foreign(WC, 1570, 1816); B.foreign(np.load(LF + '/room/writing.npz')['d'], 1816, 2132)
-look(P8, 2600, 990, 2.1); look(F8, 1580, 1080, S0); look(P8b, 2600, 575, 3.05); look(P9, 2640, 1081, 2.3); look(S(1884), 2605, 660, 3.4, .8); look(P10, 2597, 682, 3.7); look(S(2017), 2480, 1064, 2.2, .6)
+look(P8, 2600, 990, 2.1); look(F8, 1580, 1080, S0); look(P8b, 2600, 575, 3.05); look(P9, 2640, 1081, 2.3); look(S(1881), 1440, 1080, S0); look(P10, 2597, 682, 3.7); look(S(2017), 2480, 1064, 2.2, .6)
 W8 = dict(x=2590., y=640., r=235., s=.82); BX = (2590., 1330.); WV = (2932., 650.)
 tStop = S(1692); sp8 = Spin((P8 - 1, 195.), (tStop, 185.), (tStop + .9, 40.), (tStop + 1.4, 0.), (tStop + 1.75, -20.), (tStop + 2.2, 0.), (99., 0.))
 def conn(k):
@@ -337,10 +337,10 @@ def cut_it(c, T):
 
 # ================================================================ 10  graduate: nobody pushes the notes any more, and they lift him to the real edge of the board and past it
 W_ = np.load(LF + '/room/writing.npz'); hm = np.zeros_like(W_['g']); hm[372 // 2:566 // 2, 2070 // 2:2556 // 2] = 255; B.foreign(np.minimum(W_['g'], 255 - hm), 2406, 2543); hm = hm.copy(); hm[566 // 2:800 // 2, 2064 // 2:2440 // 2] = 255; B.foreign(np.minimum(np.maximum(W_['g'], W_['h']), 255 - hm), 2544, 2653)
-RAIL = np.load(LF + '/room/rail.npy') if os.path.exists(LF + '/room/rail.npy') else np.zeros(3840); X10, YT0, YT1 = 2850., 1600., 150.; tR, tO = S(2468), at('owner')
-def lift(T): return ease((T - tR) / (S(2526) - tR))
+RAIL = np.load(LF + '/room/rail.npy') if os.path.exists(LF + '/room/rail.npy') else np.zeros(3840); X10, YT0, YT1 = 2850., 1600., 150.; tR, tO, FA, FB = S(2480), at('owner'), S(2452), S(2475)
+def lift(T): return ease((T - tR) / (S(2527) - tR))
 def ytop(T): return lerp(YT0, YT1, lift(T)) - 16 * ease((T - S(2432)) / .1)
-look(P12, 2556, YT0 - 170, 2.4); [look(tR + i * .15, 2556, lerp(YT0 - 170, YT1 - 130, lift(tR + i * .15 + .1)), 2.4 if i < 9 else 2.1, .22) for i in range(1, 15)]; look(P13, 2462, 470, S0); look(tO - .12, 2492, -150, 2.55, .55); MUTE.append((P13 - .01, tO - .02))
+look(P12, 2556, YT0 - 170, 2.4); [look(tR + i * .15, 2556, lerp(YT0 - 170, YT1 - 130, lift(tR + i * .15 + .1)), 2.4 if i < 9 else 2.1, .22) for i in range(1, 15)]; look(FA, 1190, 1080, S0); look(FB, 2556, YT0 - 170, 2.4); look(P13, 2462, 470, S0); look(tO - .12, 2492, -150, 2.55, .55); MUTE.append((P13 - .01, tO - .02))
 def hat(c, o, s, up_, low=0.):
     """a straw hat: a brim and a crown. low = pulled over his eyes"""
     m = o['head'].mean(0); ax, ay = BILLY.ax, BILLY.ay; t = m - ay * (46 - 34 * low) * s - A_((0., up_)); q = lambda *v: A_([t + ax * a_ * s + ay * b_ * s for a_, b_ in v]); cr = q((-98, 0), (-88, -54), (-42, -80), (42, -80), (88, -54), (98, 0)); br = q((-166, 12), (-90, -3), (0, 8), (90, -3), (166, 12)); f = lambda v: K.resample(K.smooth(K.resample(v, 3.), 3), 3.); cr, br = f(cr), f(br); B.fill(c, np.r_[cr, br[::-1]]); B.put(c, 'mouth', cr, least=7.5); B.put(c, 'mouth', br, least=7.5)
@@ -354,8 +354,8 @@ def owner(c, T):
     s = .84; X = X10
     if T < P13:
         yT = ytop(T); wob = 9 * math.sin((T - S(2432)) * 34) * math.exp(-max(0, T - S(2432)) * 5) * (T > S(2432)); g = (T - tR) * 9 if T > tR else 0.; n = int((2160 - yT) / 19) + 2; tower(c, X + wob * .5, yT + (n - 1) * 19, n, w=206.)
-        a10 = K.Act(x=X - H0[0], y=-22 * s, s=s, ll=1.62, bl=.72, lean=0., tilt=2., smile=.35, mw=.8, fx=-.3, fy=.1, eye=1., hair=1., el=1, er=-1, bend=0., **hands(-70, 60, 72, 60)); a10.go(S(2433), .08, 'snap', eye=1.5, hair=1.7, ny=-10, smile=0.); a10.go(S(2436), .14, 'out', lean=-4, ny=0., **hands(-88, 116, 90, 116)); a10.go(S(2441), .2, 'io', fx=.2, fy=1., tilt=14, hair=1.1); a10.go(S(2457), .2, 'io', fx=0., fy=0., tilt=0, eye=1.2)      # it moved. Both hands on the paper, a look down, a look at us
-        a10.go(tR, .1, 'snap', hair=.6, ny=8, sy=.92); a10.go(tR + .3, .3, 'io', hair=1., ny=0., sy=1.); up_ = ease((T - S(2490)) / .5); p1 = a10(T); p1['y'] += yT - H0[1]; p2 = lounge(X - 10, yT - 26 * s, s, T); pose = mixp(p1, p2, up_)
+        a10 = K.Act(x=X - H0[0], y=-22 * s, s=s, ll=1.62, bl=.72, lean=0., tilt=2., smile=.35, mw=.8, fx=-.3, fy=.1, eye=1., hair=1., el=1, er=-1, bend=0., **hands(-70, 60, 72, 60)); a10.go(S(2433), .08, 'snap', eye=1.5, hair=1.7, ny=-10, smile=0.); a10.go(S(2436), .14, 'out', lean=-4, ny=0., **hands(-88, 116, 90, 116)); a10.go(S(2441), .2, 'io', fx=.2, fy=1., tilt=14, hair=1.1); a10.go(S(2456), .2, 'io', fx=0., fy=0., tilt=0, eye=1.2)      # it moved. Both hands on the paper, a look down, a look at us
+        a10.go(tR, .1, 'snap', hair=.6, ny=8, sy=.92); a10.go(tR + .3, .3, 'io', hair=1., ny=0., sy=1.); up_ = ease((T - S(2496)) / .45); p1 = a10(T); p1['y'] += yT - H0[1]; p2 = lounge(X - 10, yT - 26 * s, s, T); pose = mixp(p1, p2, up_)
         o = BILLY.draw(B, c, skip=('legL', 'legR') if up_ < .5 else (), **pose); up_ < .5 and hang(c, o, s, T)
     else:
         yT = YT1 - 16; n = int((2160 - yT) / 19) + 2; m = 44 * ease((T - P13 - .3) / (END + .3 - P13)); tower(c, X, yT + (n - 1) * 19, n + m, w=206., part=m % 1 if m % 1 > .02 else 1.); x1 = 2590.; yr = RAIL[int(x1)] - 8; g = K.Act(**lounge(X - 10, yT - 26 * s, s, T)); g.go(P13 + .02, .24, 'io', **stand(X - 40, yT - 4, s, fx=-.8, fy=-.3, smile=.6))
