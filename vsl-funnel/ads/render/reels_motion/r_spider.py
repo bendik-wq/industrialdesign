@@ -61,9 +61,10 @@ def two(n1, n2):
     def f(c, t):
         a, b = K.take(n1), K.take(n2); R, Q = a.man(t), b.man(t, cut='crew'); K.scene(c, [(R, a.S, 'me'), (Q, b.S, 'mate')], [mug(R, a.S, 1, 71), mug(Q, b.S, -1, 72)], w=13, at=G.BL, faces=[G.LID], lamps=G.SLAMP, solid=[], a=.35, ao=.3)
     return f
+frame_ = lambda T: V._i(T) / M.F                                          # the second of the frame that T belongs to: inside the shutter nobody jumps over a cut
 def rooms(c, t):
-    T = c.T; k = next((i for i in range(6, -1, -1) if T >= cut(i) - 1e-6), 0)
-    if T >= cut(7) - 1e-6 or k not in ROOMS: return
+    T = c.T; q = frame_(T); k = next((i for i in range(6, -1, -1) if q >= cut(i) - 1e-6), 0)
+    if q >= cut(7) - 1e-6 or k not in ROOMS: return
     with W.on(c): ROOMS[k][0](c, max(0., T - cut(ROOMS[k][1])))
 rooms_fine = flow.shutter(4)(rooms); FALLS = ((.56, cut(1)), (cut(4) + 2.53, cut(4) + 2.76))            # the two moments in which something drops: four times as many pictures inside the shutter, or its lines show as a comb
 @shot(-1, cut(7) - .03, dim=0)
@@ -89,10 +90,16 @@ def balance(c, T):
         if j < 2: q.update({v: q[v] + dx / S for v in ('pel', 'hl', 'hr', 'fl', 'fr')})
         I += K.body(P.man(cut=HAIR[WHO[j]], **q), S, seed=3 + 40 * j, look=WHO[j], cap=(k.get('capR', t, True), k.get('capP', t)) if j == 2 else None)
     K.ink(c, I + [K.washer(k.get('M', t)), K.rope(k.get('ropeM', t)), K.rope(k.get('ropeH', t) + dx, seed=61)], w=K.px(c, 14., 13))
-PULL = at('what we\'re doing') - .15; SAY = cut(10)
+DOING = at('what we\'re doing'); PULL = DOING - .50; SAY = cut(10)
 @shot(PULL, cut(8), dim=.5)
-def lunacy(c, t): c.T < cut(8) and balance(c, c.T)
+def lunacy(c, t): frame_(c.T) < cut(8) - 1e-6 and balance(c, c.T)
+@shot(SAY - .35, SAY + .4, dim=0)
+def on_the_cut(c, t):
+    """the footage cuts hard here: the set is simply there, it does not fade in"""
+    frame_(c.T) >= SAY - 1e-6 and balance(c, max(SAY, c.T))
 @shot(SAY, V.R['len'] + 1, dim=.5)
 def one_rope(c, t): balance(c, min(c.T, V.R['len']))
-cam(cut(7), 1.78, .5, 0); cam(PULL, .85, .5, .9); cam(cut(8), 1.78, .5, 0); cam(SAY, .85, .5, 0)
-V.CAPY.extend([(PULL + .5, cut(8), 1905.), (SAY, V.R['len'] + 1, 1905.)])
+cam(cut(7), 1.78, .5, 0); cam(PULL, .85, .5, .62); cam(cut(8), 1.78, .5, 0); cam(SAY, .85, .5, 0)
+V.CAPY.extend([(DOING - .06, cut(8), 1905.), (SAY, V.R['len'] + 1, 1905.)])
+# a caption never changes its height while it stands: where the picture jumps, the old one goes with it (its words are long said)
+V.MUTE.extend([(cut(2), at('This is') - .06), (cut(3), at('I was') - .06), (PULL + .06, DOING - .06), (cut(8), at('No one') - .06), (cut(10), at('working') - .06)])
