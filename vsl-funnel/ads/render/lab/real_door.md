@@ -22,28 +22,34 @@ with RD.front('tower'), w.on(c):                                             # t
 ```
 Order of work: outline and marks in `real_door_walls.py`, `real_door_pose.py NAME`, `real_door_flat.py NAME`, `real_door_flat.py show NAME OUT.jpg` (the outline must sit still on 12 frames), only then design. Run `solve.py` first. Bakes land in `$LF/sims/rd_*.npz`.
 
-**Cost.** COSTLINE
+**Cost.** The wall faces themselves (rim, leaf, painted wall) take 40 to 60 ms of a 1080x1920 frame. A whole frame of this reel is 0.8 to 1.8 s: sky, his cut-out, figures, motion blur. Bakes, once: marks to pose a minute, flat picture about ten minutes on a busy machine.
 
 ## The reel in one paragraph
 Behind the real white walls of a real street sits the bank. For 100 million the whole front of a house stands open, the banker steps aside and lifts his hat. For one million you get stuck in the flap. Why? A glass with 100 marks on it: QUOTA. One million is one mark, nobody gets a bonus for a line. Fifty thousand comes with tweezers and is not there. The wagon with the big one fills the glass to the brim, the glass becomes a floor, he walks across it to his bonus. So the gate opens again, with the small customer still hanging in it. He drops out, straightens his tie, shows one sheet of paper, stands where the big money stands. Then the street is a street again, a thin saw cut runs up the plaster, the wall gives way, and that is the first frame.
 
 | s | what he says | picture |
 |---|---|---|
-| 0 | it is easier for a bank | **the front of a real house stands open**, banker, 100 slabs |
-| 2.5 | for a banker | his face |
-| 5.3 | to give you 100 million than a million | the gate shuts; two legs kick in the flap |
-| 9.1 | just think about it | his face |
-| 10.0 | they've got quotas to hit | the glass rises to QUOTA, he cheers |
-| 11.8 | every quarter, every year | his face |
+| 0 | remember this, it is easier | **the front of a real house stands open**, banker lifts his hat, 100 slabs |
+| 1.7 | for a bank, for a banker | his face |
+| 5.4 | to give you 100 million than a million | the gate shuts; two legs kick in the flap |
+| 9.1 | just think about it | the glass, a third full |
+| 10.5 | quotas. | his face |
+| 10.9 | they've got quotas to hit | the glass is full up to QUOTA, he cheers |
+| 11.7 | every quarter, every year | his face |
 | 15.1 | little banker minions, little targets | three full glasses; on "targets" they are empty again; the boss's hand hangs up BONUS |
 | 20.7 | hey, hit these numbers | his face, he plays the boss |
 | 21.5 | and you'll get a bonus | the envelope swings, three heads look up |
-| 23.1 | not by doing your little million dollar loan | he reaches for the bonus, drops one slab: one line on the glass |
-| 31.5 | your shitty little | his face, he turns round |
-| 32.1 | fifty thousand | tweezers on a real white wall, a slip as thin as a hair |
+| 23.1 | how are these people gonna get their bonus | he reaches for the envelope, too far away |
+| 27.3 | it's not by doing | his face |
+| 28.6 | your little million dollar loan | he drops one slab: one line on the glass |
+| 31.4 | your shitty | his face, he turns round |
+| 31.8 | little fifty thousand | tweezers on a real white wall, a slip as thin as a hair |
+| 33.0 | dollar loan | his face |
 | 33.6 | multi-million dollar transactions | the wagon empties, the glass is exactly full on "target", he takes the bonus |
-| 40.7 | little business, a lot of risk; big business, less risk | chain and two locks round the man in the flap; the gate opens with him on it |
-| 45.5 | just a matter of presenting it properly | he drops out, tie, one sheet, the banker lifts his hat |
+| 40.7 | so little business | his face |
+| 42.0 | a lot of risk; big business, less risk | chain and two locks round the man in the flap; the gate opens with him on it |
+| 45.5 | little money, hard to get | his face |
+| 47.4 | big money, easy; just a matter of presenting it properly | the banker beckons, he drops out, tie, one sheet, hat |
 | 51.9 | so let's remember this | his face |
 | 55.5 | larger amounts, smaller amounts | a plain wall; a large saw cut, a small one inside it; the real wall swings open into second 0 |
 
@@ -67,10 +73,11 @@ Behind the real white walls of a real street sits the bank. For 100 million the 
 - The whole set flat on roofs on the right with a small flap: correct, and nobody would have stopped for it.
 - Trusting the solve of the street for the house (see 1), and one flat picture without mending: the tree left dashes on the slab.
 - Glow round the ink and its light on his face, as in the dark rooms: in the sun it looks like a screen.
+- Cleaning a grey tree trunk beside his jaw out of the cut-out by colour: the rule bit into his cheek. Only the coloured signs are taken off (`scraps()`), never anything that could be skin.
 - Five minions (too small), the envelope over the mouth of the glass (covers the mark that matters), the hand from above (the caption ran through it), the glass growing out of the ground (strobes).
 - Starting at "It is easier": in that second his hair leaves the picture and the house is hidden. The reel starts half a second later at "remember this".
 
 ## Notes for whoever goes on
 - The front is hidden by him for a moment in the first seconds; the pose there comes from the turns of the street. If you cut the take differently, look at the first ten frames at full size.
-- His hair touches the top edge of the footage at 10.6, 33.3 and 46.8 s. At 33.3 and 46.8 something dark stands behind it on purpose. Do not move the set there.
+- His hair leaves the footage at 1.9, 5.3, 10.5 to 10.9, 11.8, 21.2, 33.0 to 33.6 and 46.5 to 47.1 s. In every one of these the reel is on his face, picture edge = frame edge. In a wide shot his hair needs at least 45 source px of air above it, below that the soft edge already looks flat. If you move a cut, check with `flat_top.py`, then with that number.
 - Shops, signs and passers-by are never part of the show, and no name is written on a wall.
