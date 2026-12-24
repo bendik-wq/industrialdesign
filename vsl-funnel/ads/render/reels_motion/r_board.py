@@ -86,8 +86,8 @@ def group(T, a=1.):
     """the four of them at work: he shows him a number, she explains something to the first one; then they wait for him"""
     q = seg_(T, tHush - .1, tHush + .35); w = 1 - q; nd = [nods(T, i) for i in range(4)]; h1, h2 = bump(T, tAll + .35, tHush - .5), bump(T, tAll + .7, tHush - .3); o = [per('max', SP.alive(look(max_board(T), 34 * h2 + 4 * q, -9 * h2 + nd[0], 0), T, 1, a))]
     if T > tAda: p = ada_b(T); o.append(per('ada', SP.alive(look(blend(p, but(p, yaw=34, lean=7, R=('c', -.02 + .05 * math.sin(T * 5.3), -.02 + .05 * math.sin(T * 6.1 + 1), .40), dR=((.1, .4, .9), (0, 1, -.3)), eR=(-.6, -1, .1), head=(24, 16, 0)), h2), -46 * q, nd[1], 0), T, 2, a)))
-    if T > tLeo: p = leo_b(T); o.append(per('leo', SP.alive(look(blend(p, but(p, yaw=-46, lean=9, head=(-10, 20, 0), L=('b', .20, .02, .10)), h1), 0, nd[2], 0), T, 3, a), props=[SP.case('R')]))
-    if T > tFin: p = fin_b(T); p = but(p, at=tuple(lerp(p['at'][j], st_(1130)[j], seg_(T, tAll, tAll + 1.1)) for j in (0, 1))); o.append(per('fin', SP.alive(look(blend(p, but(p, L=('c', .02, .06, .46), lean=3, head=(6, 2, 0)), h1), 0, -20 * q + nd[3], 0), T, 4, a), props=[SP.card('L', (.13, .19, .022))]))
+    if T > tLeo: p = leo_b(T); o.append(per('leo', SP.alive(look(blend(p, but(p, yaw=-34, lean=4, head=(-24, 20, 0), L=('b', .20, .02, .10)), h1), 0, nd[2], 0), T, 3, a), props=[SP.case('R')]))
+    if T > tFin: p = fin_b(T); p = but(p, at=tuple(lerp(p['at'][j], st_(1050)[j], seg_(T, tAll, tAll + 1.1)) for j in (0, 1))); o.append(per('fin', SP.alive(look(blend(p, but(p, L=('c', .02, .06, .46), lean=3, head=(6, 2, 0)), h1), 0, -20 * q + nd[3], 0), T, 4, a), props=[SP.card('L', (.13, .19, .022))]))
     return o
 def names(c, t):
     """one name at a time, gone when it is read"""
