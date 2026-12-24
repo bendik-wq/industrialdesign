@@ -109,8 +109,8 @@ def solve(b, p):
     return m, R, P
 _ONLY = {}
 def _part(b, name, only):
-    """the triangles of one limb: 'armL', 'armR' (from the shoulder), 'handL', 'head' ..."""
-    if (name, only) not in _ONLY: s = only[-1]; want = [i for n, i in b.b.items() if (only[:3] == 'arm' and n[-1] == s and (n[:4] in ('uarm', 'farm', 'hand') or n[0] == 'f' and n[1].isdigit())) or (only[:4] == 'hand' and n[-1] == s and (n[:4] == 'hand' or n[0] == 'f' and n[1].isdigit())) or n == only]; top = b.i[np.arange(len(b.i)), b.w.argmax(1)]; _ONLY[name, only] = np.ascontiguousarray(b.f[np.isin(top, want)[b.f].all(1)])
+    """the triangles of one limb: 'armL', 'armR' (from the shoulder), 'arms', 'handL', 'head' ..."""
+    if (name, only) not in _ONLY: s = only[-1]; want = [i for n, i in b.b.items() if (only[:3] == 'arm' and (n[-1] == s or only == 'arms' and n[-1] in 'LR') and (n[:4] in ('uarm', 'farm', 'hand') or n[0] == 'f' and n[1].isdigit())) or (only[:4] == 'hand' and n[-1] == s and (n[:4] == 'hand' or n[0] == 'f' and n[1].isdigit())) or n == only]; top = b.i[np.arange(len(b.i)), b.w.argmax(1)]; _ONLY[name, only] = np.ascontiguousarray(b.f[np.isin(top, want)[b.f].all(1)])
     return _ONLY[name, only]
 def skinned(name, p, only=None):
     """pose -> points in the room (float32 n x 3), triangles"""
@@ -205,7 +205,7 @@ def tall_room(ceil_l, head, glass, seen_l, seen_r, objects, bench):
     st = json.load(open(LF + '/stage.json')); p = cv2.imread(LF + '/room/plate.png'); ox, oy = st['ox'], st['oy']; h, w = p.shape[:2]; P = place(); vr = P.px(P.C + np.array(P.dr) * -1e6 * np.array((1, 0, 1)))[0]; T = np.zeros((EXT + h - oy, w, 3), np.float32); T[EXT - oy:] = p; H = EXT; yy, xx = np.mgrid[0:H + 40, 0:w]; X = xx - ox; Y = yy - H           # reference pixel of every new pixel
     line = lambda q: (lambda k: (k, q[0][1] - k * q[0][0]))((q[1][1] - q[0][1]) / (q[1][0] - q[0][0])); k1, b1 = line(ceil_l); k2, b2 = line(head); y1, y2 = k1 * X + b1, k2 * X + b2; cx = (b2 - b1) / (k1 - k2); isceil = np.where(X < cx, Y < y1, Y < y2)
     top = p[oy + 6:oy + 90].astype(np.float32).mean(0); top = cv2.GaussianBlur(np.pad(top[None], ((0, 0), (400, 400), (0, 0)), 'edge'), (0, 0), 70)[0, 400:-400]; up = np.clip(-Y / 1500., 0, 1)[..., None]; wall = top[None] * (1 - .10 * up)
-    c0 = p[oy + 4:oy + 26, ox + 2440:ox + 2560].reshape(-1, 3).mean(0); d = np.hypot(X - cx, (Y - 60) * .9); ceil = c0[None, None] * (1.0 - .16 * np.clip(d / 2200, 0, 1) ** .8)[..., None]
+    c0 = p[oy + 4:oy + 26, ox + 2440:ox + 2560].reshape(-1, 3).mean(0); d = np.hypot(X - cx, (Y - 60) * .9); ceil = c0[None, None] * (1.085 - .10 * np.clip(d / 2400, 0, 1) ** .8)[..., None]
     xr = 2620; yr = vr[1] + (Y - vr[1]) * (xr - vr[0]) / np.maximum(1, X - vr[0]); strip = p[:, ox + xr - 2:ox + xr + 3].astype(np.float32).mean(1); g = np.clip(yr + oy, oy + 3, h - 1); prof = np.stack([np.interp(g, np.arange(h), strip[:, c]) for c in range(3)], -1); pane = p[oy + 3:oy + 9].astype(np.float32).mean(0)[None].repeat(H + 40, 0); gl = glass[0][1] + (X - glass[0][0]) * (glass[1][1] - glass[0][1]) / (glass[1][0] - glass[0][0]); win = np.where((Y > gl)[..., None], pane, prof)
     e = np.where((X < cx)[..., None], wall, win); a = np.clip(np.where(X < cx, y1 - Y, y2 - Y) / 3. + .5, 0, 1)[..., None]; o = e * (1 - a) + ceil * a; ao = np.exp(-(np.where(X < cx, y1 - Y, 1e4) / 26.) ** 2); o *= (1 - .055 * ao)[..., None]; o += cv2.GaussianBlur(np.random.default_rng(3).normal(0, 2.2, (H + 40, w, 1)).astype(np.float32), (0, 0), .8)[..., None]
     f = np.clip((Y + 2) / 38., 0, 1)[..., None]; T[:H + 40] = np.where(Y[..., None] < -2, o, T[:H + 40] * f + o * (1 - f)); T = T.clip(0, 255).astype(np.uint8); cv2.imwrite(LF + '/room/sp_tall.png', T)
@@ -284,8 +284,8 @@ def _cast(V_, lp):
     for _, n, q, _ in P.pl[:2]: a = d @ n; k = np.where(np.abs(a) > 1e-9, (q - n @ L) / np.where(np.abs(a) > 1e-9, a, 1), 1e9); t = np.where((k > 0) & (k < t), k, t)
     return P.px(L + d * t[:, None])
 _OUT = {}
-def outlines(who, lp, front=()):
-    """dashed pen lines where somebody is missing: who = [(key, name, pose), ...] nearest first -> {key: [dash, ...]} in reference pixels. front = [(name, pose)] real shadows that stand before them"""
+def outlines(who, lp, front=(), dash=34., gap=17., low=1e4):
+    """dashed pen lines where somebody is missing: who = [(key, name, pose), ...] nearest first -> {key: [dash, ...]} in reference pixels. front = [(name, pose)] real shadows that stand before them. dash, gap in units of 4 reference pixels, nothing is drawn below reference height `low`"""
     k = (tuple(w[0] for w in who), tuple(lp)); global _L
     if k in _OUT: return _OUT[k]
     if _L is None: _L = _lib()
@@ -295,10 +295,10 @@ def outlines(who, lp, front=()):
     cov = np.zeros((H, W), np.uint8); out = {}
     for n, p in front: cov |= cv2.dilate(mask(n, p), np.ones((9, 9), np.uint8))
     for key, n, p in who:
-        m = mask(n, p); c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float); g = np.exp(-(np.arange(-9, 10) / 3.4) ** 2); g /= g.sum(); c = np.stack([np.convolve(np.r_[c[-9:, i], c[:, i], c[:9, i]], g, 'valid') for i in (0, 1)], 1); i0 = int(np.argmax(c[:, 1] * 1. - c[:, 0] * .2)); c = np.roll(c, -i0, 0); L_ = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; D_ = []; a = 0.; dash, gap = 17., 9.5
+        m = mask(n, p); c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float); g = np.exp(-(np.arange(-9, 10) / 3.4) ** 2); g /= g.sum(); c = np.stack([np.convolve(np.r_[c[-9:, i], c[:, i], c[:9, i]], g, 'valid') for i in (0, 1)], 1); i0 = int(np.argmax(c[:, 1] * 1. - c[:, 0] * .2)); c = np.roll(c, -i0, 0); L_ = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; D_ = []; a = 0.
         while a < L_[-1] - 4:
-            u = np.linspace(a, min(a + dash, L_[-1]), 6); d = np.stack([np.interp(u, L_, c[:, j]) for j in (0, 1)], 1); x, y = d[:, 0].astype(int).clip(0, W - 1), d[:, 1].astype(int).clip(0, H - 1)
-            if cov[y, x].mean() < .34 and d[:, 1].max() < H - 4: D_.append(d * q - (0, oy))
+            u = np.linspace(a, min(a + dash, L_[-1]), 10); d = np.stack([np.interp(u, L_, c[:, j]) for j in (0, 1)], 1); x, y = d[:, 0].astype(int).clip(0, W - 1), d[:, 1].astype(int).clip(0, H - 1)
+            if cov[y, x].mean() < .3 and d[:, 1].max() < min(H - 4, (low + oy) / q): D_.append(d * q - (0, oy))
             a += dash + gap
         out[key] = D_; cov |= m
     _OUT[k] = out; return out
@@ -309,6 +309,9 @@ def dashes(c, D_, p, w=9., col=None):
     Q = [((np.c_[d, np.ones(len(d))] @ V.T)[:, :2] if i < int(n) else (np.c_[d, np.ones(len(d))] @ V.T)[:max(2, int(np.ceil((n - int(n)) * len(d)))), :2]) for i, d in enumerate(D_[:int(np.ceil(n))])]
     c._do(lambda im: cv2.polylines(im, [np.round(q * c.K * 16).astype(np.int32) for q in Q], False, col, max(1, int(round(th))), cv2.LINE_AA, 4))
 INK = (46, 40, 36)
+def stand(x, scale, lp):
+    """where somebody has to stand so that his shadow falls at reference pixel x and is `scale` pixels per metre big: near the lamp it is large and soft, at the wall small and sharp"""
+    X = place().hit(x, 1207.); m = max(1.04, scale * -X[2] / place().f); Z = lp[2] - (lp[2] - X[2]) / m; k = (lp[2] - Z) / (lp[2] - X[2]); return (float(lp[0] + (X[0] - lp[0]) * k), float(Z))
 def on_wall(c, side, u, y, w, h):
     """four canvas corners (tl tr br bl) of an upright patch on the left / right wall: centre u metres from the corner, y above the floor"""
     P = place(); g = 1 if side == 'l' else -1; q = P.px([P.wall(side, u + g * w / 2, 0, y + h / 2), P.wall(side, u - g * w / 2, 0, y + h / 2), P.wall(side, u - g * w / 2, 0, y - h / 2), P.wall(side, u + g * w / 2, 0, y - h / 2)]); return (np.c_[q, np.ones(4)] @ view(c.T).T)[:, :2]
