@@ -14,7 +14,7 @@ _cuts = sorted(q[0] / F for q in RL['seg']); near = lambda T: min(_cuts, key=lam
 A0, A1 = -1., near(at('Second'))                                             # frame 1 .. "diluting yourself"
 B0, B1 = near(end('Second thing')), near(at("If you're looking"))            # oversight, bullshit
 C0, C1 = at("because they're going") - .10, near(at('the reason why'))      # money back, the candle
-D0, D1 = at('you', after=at('because one')) - .16, near(at('But at least'))  # whole again, the bank
+D0, D1 = at('you', after=at('because one')) - .16, at('But at least') - .08  # whole again, the bank
 E0, E1 = near(at("who's taken")), at("The bank's not a manager") - .06       # napkin, pied
 F0_, F1 = at('The bank is your') - .06, END + 1.
 VIEWS = [(A0, A1), (B0, B1), (C0, C1), (D0, D1), (E0, E1), (F0_, F1)]; PIEV = lambda T: any(a - 1e-4 <= round(T * F) / F + 1e-6 < b - 1e-4 for a, b in VIEWS)
@@ -72,16 +72,16 @@ BITE1, BITE2, KN1, EQ, DIL = at('investing'), at('investors,'), at('give up'), a
 def act1(c, T):
     # the investor: his place, his eyes
     hx, hy = keys(T, (0, (690., 800.)), (BITE1 - .5, (690., 800.)), (BITE1, (740., 815.)), (BITE1 + .3, (690., 790.)), (BITE2 - .25, (690., 790.)), (BITE2, (750., 815.)), (at('two'), (900., 760.)), (KN1, (980., 800.)), (EQ + .3, (980., 790.)), (EQ + 1.1, (1130., 820.)), (DIL, (960., 800.)), (A1, (900., 800.)))
-    m = Man(c, hx, hy + 6 * math.sin(T * 2.1), 300); ch = max(CH(T, BITE1 + .08, 1.2), CH(T, BITE2 + .1, 1.25), CH(T, EQ + 1.25, 1.2)); full = max(bump(T, BITE1, 1.5) ** .5, .0 if T < BITE2 else (1 - s01(T, at('two') - .1, .3)), .0 if T < EQ + 1.2 else 1 - s01(T, EQ + 2.2, .3))
+    hy += 50.; m = Man(c, hx, hy + 6 * math.sin(T * 2.1), 300); ch = max(CH(T, BITE1 + .08, 1.2), CH(T, BITE2 + .1, 1.25), CH(T, EQ + 1.25, 1.2)); full = max(bump(T, BITE1, 1.5) ** .5, .0 if T < BITE2 else (1 - s01(T, at('two') - .1, .3)), .0 if T < EQ + 1.2 else 1 - s01(T, EQ + 2.2, .3))
     op = max(keys(T, (BITE1 - 1.5, .10), (BITE1 - .5, .95), (BITE1 - .05, 1.), (BITE1 + .05, .0)), keys(T, (BITE2 - .4, 0.), (BITE2 - .05, 1.), (BITE2 + .06, 0.)), keys(T, (EQ + .7, 0.), (EQ + 1.1, 1.), (EQ + 1.22, 0.)), keys(T, (DIL + .1, 0.), (DIL + .6, .8)))
     gx, gy = keys(T, (0, (.75, .55)), (BITE2 + .1, (.6, .5)), (BITE2 + .5, (0., -.1)), (at('two'), (-.2, .5)), (KN1 - .3, (-.8, .95)), (EQ, (-.8, .95)), (EQ + .8, (-.6, .6)), (EQ + 1.3, (0, 0)), (DIL - .3, (.8, .9)))
     # slices: 7 (right, on the fork from the first frame), 3 (left), 0 (upper right)
-    x7, y7 = keys(T, (0, (985., 1015.)), (BITE1 - .5, (965., 1030.)), (BITE1, (905., 1052.)), (BITE1 + .4, (985., 1090.)), (BITE2 - .3, (985., 1080.)), (BITE2 + .02, (560., 1075.)), (BITE2 + .3, (560., 1075.))); w7 = .035 * math.sin(T * 2.6); have = [1] * 8; have[7] = 0; air = []
+    x7, y7 = keys(T, (0, (1075., 1100.)), (BITE1 - 1.0, (1040., 1120.)), (BITE1 - .35, (1065., 1125.)), (BITE1, (905., 1135.)), (BITE1 + .4, (1005., 1150.)), (BITE2 - .3, (1005., 1150.)), (BITE2 + .02, (560., 1135.)), (BITE2 + .3, (560., 1135.))); w7 = .035 * math.sin(T * 2.6); have = [1] * 8; have[7] = 0; air = []
     b7 = 0. if T < BITE1 else .47; g7 = pose_of(7, x7, y7, 120, .10 + w7, -.12 + .10 * math.sin(T * 1.9), 0, .80, .40) if T < BITE2 + .06 else None
     t3 = EQ - .22; back3 = EQ + 1.12
     if T >= t3:
         have[LS] = 0
-        if T < back3 + .06: x, y = rest_xy(LS, .4); air.append((LS, fly(T, LS, (t3, x, y, 0, 0, 0, 0, 1.), (EQ, x - 60, y - 60, 90, 0, .05, 0, 1.), (EQ + .55, 470., 1640., 260, .12, .16, 0, .92), (EQ + .95, 610., 1180., 160, -.02, .10, 0, .80), (back3, 890., 1090., 40, 0, .05, 0, .72), r=.4), 0.))
+        if T < back3 + .06: x, y = rest_xy(LS, .4); air.append((LS, fly(T, LS, (t3, x, y, 0, 0, 0, 0, 1.), (EQ, x - 60, y - 60, 90, 0, .05, 0, 1.), (EQ + .55, 470., 1640., 260, .12, .16, 0, .92), (EQ + .95, 600., 1270., 160, -.02, .10, 0, .80), (back3, 890., 1180., 40, 0, .05, 0, .72), r=.4), 0.))
     t0 = DIL + .02
     if T >= t0: have[0] = 0; x, y = rest_xy(0, .4); air.append((0, fly(T, 0, (t0, x, y, 0, 0, 0, 0, 1.), (t0 + .25, x + 50, y - 90, 100, 0, -.05, 0, 1.), (t0 + .7, 1500., 1500., 220, -.35, -.14, 0, .9), (t0 + 1.1, 1240., 1130., 160, -.62, -.1, 0, .8), r=.4), 0.))
     # knife hand
@@ -130,15 +130,16 @@ def act2(c, T):
     if pick and pick[3]: x, y, i, _ = pick; flag(c, x, y + 330 * SPOT[i][4] + 30, 1., SPOT[i][3], SPOT[i][4], i + 3, T * 9)
     # the magnifying glass and the one eye that sees everything
     r = 235.; a = np.linspace(0, 2 * pi, 44); q = np.stack([gl[0] + r * np.cos(a), gl[1] + r * np.sin(a)], 1); d = hw - np.array(gl); d /= np.hypot(*d); hd = [np.array(gl) + d * r, np.array(gl) + d * (r + 420)]
-    if lens > .02:
-        c.fill(q, CARD, lens); e = np.stack([gl[0] + 168 * np.cos(a), gl[1] + 178 * np.sin(a)], 1); c.fill(e, (246, 250, 250), lens); px, py = gl[0] + 62 * gx, gl[1] + 74; c.fill(np.stack([px + 82 * np.cos(a), py + 88 * np.sin(a)], 1), CARD, lens); c.fill(np.stack([px - 26 + 20 * np.cos(a), py - 34 + 20 * np.sin(a)], 1), (246, 250, 250), lens); c.pen(np.stack([gl[0] + 180 * np.cos(a[23:44] - .0), gl[1] - 20 + 190 * np.sin(a[23:44])], 1), WH, 13, lens, seed=3)
+    c.fill(q, CARD); op_ = ease((lens - .45) / .4)
+    if op_ > .05:
+        e = np.stack([gl[0] + 168 * np.cos(a), gl[1] + 178 * op_ * np.sin(a)], 1); c.fill(e, (246, 250, 250)); px, py = gl[0] + 62 * gx, gl[1] + 74 * op_; c.fill(np.stack([px + 82 * np.cos(a), py + 88 * op_ * np.sin(a)], 1), CARD); c.fill(np.stack([px - 26 + 20 * np.cos(a), py - 34 * op_ + 20 * op_ * np.sin(a)], 1), (246, 250, 250))
     c.pen(hd, CARD, 62, seed=5, wob=.1); c.pen(q, CARD, 40, seed=6, wob=.2); c.pen(q, WH, 20, seed=6, wob=.3); n = np.array((-d[1], d[0])) * 24; c.outline(np.array([hd[0] - n, hd[0] + n, hd[1] + n, hd[1] - n]), WH, 12, seed=7)
     m.draw(only=hands('l', 'r'), key='h')
 # ================================================================ 3  he picks the money out of the filling; the candle
 PK1, PK2, FOC, FUN = at('money', after=C0), at('things', after=C0), at('focusing'), at('fun'); BLOW = at('company.', after=FUN) + .12
 def act3(c, T):
-    hx, hy = keys(T, (C0, (1130., 800.)), (PK1, (980., 900.)), (PK1 + .5, (1080., 800.)), (PK2, (980., 900.)), (FOC + .5, (1080., 810.)), (at('You might') + .3, (1130., 760.)), (BLOW - .1, (1190., 800.)), (BLOW + .1, (1110., 860.)), (BLOW + .7, (1130., 790.))); m = Man(c, hx, hy + 5 * math.sin(T * 1.9), 320); PIECE = lambda f: PIE.prj(PIE.pol(PIE.R * f, PIE.ang(LS), -105.)[None])[0]; p1, p2 = PIECE(.74), PIECE(.62)
-    eye = np.array((hx + 118., hy - 20.)); pk = np.array((hx + 300., hy + 830.)); tip = keys(T, (C0, (760., 1800.)), (PK1 - .35, tuple(p1 + (60, -260))), (PK1, tuple(p1)), (PK1 + .12, tuple(p1)), (PK1 + .55, tuple(eye + (40, 90))), (PK1 + 1.0, tuple(eye + (40, 90))), (PK1 + 1.35, tuple(pk)), (PK1 + 1.6, tuple(pk + (0, 20))), (PK2 - .3, tuple(p2 + (60, -260))), (PK2, tuple(p2)), (PK2 + .1, tuple(p2)), (FOC + .35, tuple(eye + (30, 70))), (end('money.', after=FOC) + .1, tuple(eye + (30, 70))), (at('You might') + .35, tuple(pk)), (FUN, (1700., 1700.)))
+    hx, hy = keys(T, (C0, (1130., 800.)), (PK1, (980., 900.)), (PK1 + .5, (1080., 800.)), (PK2, (980., 900.)), (FOC + .5, (1080., 810.)), (at('You might') + .3, (1130., 760.)), (BLOW - .1, (1190., 800.)), (BLOW + .1, (1110., 860.)), (BLOW + .7, (1130., 790.))); hy += 50.; m = Man(c, hx, hy + 5 * math.sin(T * 1.9), 320); PIECE = lambda f: PIE.prj(PIE.pol(PIE.R * f, PIE.ang(LS), -105.)[None])[0]; p1, p2 = PIECE(.74), PIECE(.62)
+    eye = m.px(P.headframe({**P.P0, 'head': (0, .08, 0)})[1] + P.headframe({**P.P0, 'head': (0, .08, 0)})[0] @ V3(.345, -1., .11)) - (36., 60.); pk = np.array((hx + 300., hy + 830.)); tip = keys(T, (C0, (760., 1800.)), (PK1 - .35, tuple(p1 + (60, -260))), (PK1, tuple(p1)), (PK1 + .12, tuple(p1)), (PK1 + .55, tuple(eye + (40, 90))), (PK1 + 1.0, tuple(eye + (40, 90))), (PK1 + 1.35, tuple(pk)), (PK1 + 1.6, tuple(pk + (0, 20))), (PK2 - .3, tuple(p2 + (60, -260))), (PK2, tuple(p2)), (PK2 + .1, tuple(p2)), (FOC + .35, tuple(eye + (30, 70))), (end('money.', after=FOC) + .1, tuple(eye + (30, 70))), (at('You might') + .35, tuple(pk)), (FUN, (1700., 1700.)))
     ud = keys(T, (C0, (-.45, 1.)), (PK1, (-.45, 1.)), (PK1 + .5, (-1., -.15)), (PK1 + 1.0, (-1., -.15)), (PK1 + 1.4, (-.9, .5)), (PK2 - .3, (-.45, 1.)), (PK2, (-.45, 1.)), (FOC + .35, (-1., -.15)), (end('money.', after=FOC), (-1., -.15)), (at('You might') + .35, (-.9, .5)), (FUN, (-.3, .95))); ud = np.array(ud) / np.hypot(*ud); L = 860.; hd = np.array(tip) - ud * L * .84
     has = (PK1 < T < PK1 + 1.45) or (PK2 < T < at('You might') + .33); foc_ = s01(T, FOC, .5) * (1 - s01(T, end('money.', after=FOC) + .05, .2)); cd = spring(cl((T - FUN + .12) / .8), .55, 11.) if T > FUN - .12 else 0.; puff = s01(T, BLOW - .55, .45) * (1 - s01(T, BLOW + .02, .22)); bl_ = bump(T, BLOW, .5); shr = bump(T, at('Who knows') - .02, .9) ** .6 if T > at('Who knows') - .02 else 0.; seen = T > FUN - .05
     to = np.array(tip) - (hx, hy); gz = (float(np.clip(to[0] / 500, -1, 1)), float(np.clip(to[1] / 600, -1, 1))) if not seen else (-.35 * (1 - shr), .85 * (1 - shr)); bl = blink(T, C0 + .4, PK1 + 1.2, FUN + .18); pose = m.hold(hd[0], hd[1], (ud[0], 0, -ud[1]), 1)
@@ -155,9 +156,9 @@ def act3(c, T):
     tool(c, 'fork', tip[0], tip[1], ud, L=L, w=140.); has and coin(c, *(np.array(tip) + ud * 6), r=66 + 34 * foc_); m.draw(only=fr_, key='h')
 # ================================================================ 4  whole again; the bank
 BACK = [at("don't", after=D0) - .02, at('have to dilute') + .10, at('yourself,', after=D0)]; ORD = [7, 0, LS]; BK = at('bank', after=D0); GIVE = at('money', after=BK); WANT = at('whatever'); INT = at('interest'); BCK = at('back', after=INT); EVM = at('every')
-def bankman(c, T, hx, hy, hw=238., hat_on=0., hand=None, low=None, bow=0., **kw):
+def bankman(c, T, hx, hy, hw=238., hat_on=0., hand=None, low=None, bow=0., plate=0., **kw):
     """a polite man behind the pie. hat_on 0 = in his hand (left of the picture), 1 = on his head"""
-    m = Man(c, hx, hy, hw, rig=P.banker); k = m.k; q0 = {**P.P0, 'head': (0, .25 * bow, 0), 'lean': (0, .22 * bow, 0)}; HR, mid = P.headframe(q0); on = mid + HR @ V3(0, 0, .70); off = m.at(hx - 2.05 * hw, hy + 2.05 * hw, -1.7); u = ease(hat_on); hp = off * (1 - u) + on * u + V3(-1.2, -.6, .2) * math.sin(pi * u); Hw = P.rx(-2.75 * (1 - u) - .05) @ P.ry(.12 * (1 - u))
+    m = Man(c, hx, hy, hw, rig=P.banker); k = m.k; q0 = {**P.P0, 'head': (0, .25 * bow, 0), 'lean': (0, .22 * bow, 0)}; HR, mid = P.headframe(q0); on = mid + HR @ V3(0, 0, .70); off = m.at(hx - 2.05 * hw, hy + 2.05 * hw, -1.7); u = ease(hat_on); hp = off * (1 - u) + on * u + V3(-1.2, -.6, .2) * math.sin(pi * u); Hw = P.rx((-2.75 * plate - .02 * (1 - plate)) * (1 - u) - .05) @ P.ry((.12 * plate - .16 * (1 - plate)) * (1 - u))
     if low is not None: hp = off
     pose = dict(q0, hat=tuple(HR.T @ (hp - on)), hatM=Hw, hr=hp + V3(-1.30 + .1 * u, -.10, -.55 * u + .35 * (1 - u)) - V3(0, 0, .55), hr_R=P.grip((.45, -.1, 1), (.6, .5, -.2)), curl_r=((.7, 1., .6),) * 4, thumb_r=(.7, .5), smile=.75, must=.25, brow=(.5, .5), browz=(.45, .45), lid=(.12, .12), gaze=(.3, .7)); pose.update(kw)
     if hand is not None: RR = P.grip((-.2, -.2, -1), (0, 1., 0)); pose.update(hl=m.at(hand[0], hand[1], -1.9) - RR @ V3(-.417, .27, .70), hl_R=RR, curl_l=P.PINCH['curl'], thumb_l=P.PINCH['thumb'])
@@ -169,14 +170,23 @@ def bundle(c, x, y, a=0., s=1.):
     for j in (2, 1, 0): z = q + np.array((0, 26 * j)) * s; c.fill(z); c.outline(z, GRN, 12, seed=j)
     c.words('$', Q([(-60, -52), (60, -52), (60, 52), (-60, 52)]), 1., GRN, fit=True)
     for u in (-120, 120): c.pen(Q([(u, -60), (u, 60)]), GRN, 10, seed=5)
-CX = 1330.; CRUM = lambda: PIE.prj(PIE.pol(PIE.R + PIE.w * .62, math.acos((CX - PIE.cx) / PIE.R), 10.)[None])[0]
+DROP, CATCH, LOSE = at('do', after=GIVE) + .04, WANT + .42, INT - .55; CX = 1330.; CRUM = lambda: PIE.prj(PIE.pol(PIE.R + PIE.w * .62, math.acos((CX - PIE.cx) / PIE.R), 10.)[None])[0]
 def visit(c, T, a, z, first=False, d=1.):
     """he comes, takes one crumb, puts it in his hat, lifts the hat, goes: from second a to second z"""
     u = (T - a) / (z - a)
     if not 0 <= u <= 1: return None
     x = keys(u, (0, 60. if not first else 980.), (.22, 980.), (.76, 980.), (1., -260.)); bob = 14 * abs(math.sin(u * 40)) * (u < .20 or u > .80); cx, cy = CRUM(); hh = keys(u, (0, (x + 330, 1650.)), (.18, (x + 330, 1650.)), (.36, (cx, cy - 6)), (.42, (cx, cy - 6)), (.56, (x - 470., 1330.)), (.62, (x - 470., 1400.)), (.72, (x + 330, 1650.)))
     if u > .72: hh = (x + 330, 1650. - bob)
-    m = bankman(c, T, x, 1030. - bob, hat_on=s01(u, .64, .12), bow=bump(u, .30, .20) * .7, hand=hh, gaze=(.6, .8) if u < .46 else (-.6, .8) if u < .64 else (.1, .5), lid=(.12 + .8 * bump(u, .66, .1),) * 2); return m, (hh if .40 < u < .60 else None)
+    m = bankman(c, T, x, 1030. - bob, hat_on=s01(u, .64, .12), bow=bump(u, .30, .20) * .7, hand=hh, plate=1. if not first else s01(u, .16, .14), gaze=(.6, .8) if u < .46 else (-.6, .8) if u < .64 else (.1, .5), lid=(.12 + .8 * bump(u, .66, .1),) * 2); return m, (hh if .40 < u < .60 else None)
+_HP = {}
+def palm(T):
+    """canvas point on the finger tips of his raised hand (left in the picture)"""
+    if 'h' not in _HP: _HP['h'] = np.concatenate([np.load(f'{M.LF}/hands_{i}.npz')['p'] for i in range(4)])
+    P_ = []
+    for d in (-2, -1, 0, 1, 2):
+        q = _HP['h'][M.SRCF(T + d / F)][:, [6, 8, 10, 12, 14]].mean(1); q = q[np.isfinite(q[:, 0])]
+        if len(q): P_.append(q[q[:, 0].argmin()])
+    v = M.VIEW(T); q = np.mean(P_, 0) if P_ else np.array((880., 1480.)); return np.array((v[0, 0] * q[0] + v[0, 2], v[1, 1] * q[1] + v[1, 2]))
 def act4(c, T):
     # his room comes back
     have = [0 if i in ORD else 1 for i in range(8)]; air = []
@@ -185,21 +195,23 @@ def act4(c, T):
         if T >= a: have[i] = 1
         elif T > a - .55: dz = 1.; q = (x + o[0] * 700, y + o[1] * 700 - 260); air.append((i, fly(T, i, (a - .55, *q, 420., .5 if i != LS else -.5, .4, 0, 1.0), (a - .14, x + o[0] * 60, y + o[1] * 60 - 60, 110., 0, .06, 0, 1.), (a, x, y, 0, 0, 0, 0, 1.), r=.5)))
     vis = None; give = T < INT - .12
-    if give and T > BK - .35:
-        x = keys(T, (BK - .35, -260.), (BK + .35, 800.)); bob = 14 * abs(math.sin((T - BK) * 11)) * (T < BK + .3); y = 1030. - bob
-        dn = s01(T, GIVE - .35, .4); bx, by = lerp(x + 330, 980., dn), lerp(1560., 2140., dn); let = T > GIVE + .1; hh = (bx + 120, by - 70) if not let else tuple(keys(T, (GIVE + .1, (bx + 120, by - 70)), (GIVE + .6, (x + 330, 1600.))))
-        vis = bankman(c, T, x, y, hand=hh, bow=.8 * bump(T, GIVE - .4, 1.1), gaze=(.5, .9) if T < WANT + .1 else (-.9, -.35), lid=(.12 + .5 * (T > WANT + .15),) * 2, brow=(.9, .9) if T > WANT + .1 else (.5, .5)), None
+    if give:
+        x = keys(T, (D0 - .25, -200.), (D0 + .55, 800.), (BK - .2, 800.), (BK + .4, 860.)); bob = 14 * abs(math.sin((T - D0) * 11)) * (T < D0 + .5); y = 1030. - bob
+        dn = s01(T, GIVE - .35, .45); got = T > BK - .1; bx, by = lerp(x + 330, 640., dn), lerp(1560., 2150., dn); let = T > DROP; hh = (bx + 120, by - 70) if not let and got else (lerp(x + 330, bx + 120, s01(T, BK - .5, .4)), lerp(1650., by - 70, s01(T, BK - .5, .4))) if not got else tuple(keys(T, (DROP, (bx + 120, by - 70)), (DROP + .5, (x + 330, 1600.))))
+        vis = bankman(c, T, x, y, hand=hh, bow=.8 * bump(T, GIVE - .4, 1.1), gaze=(.9 if T < BACK[1] else 1. if T < BACK[1] + .25 else .2, .75 if T < BACK[1] + .1 else 1.) if T < BK - .3 else (.5, .9) if T < WANT + .1 else (-.9, -.35), lid=(.12 + .5 * (T > WANT + .15),) * 2, brow=(.9, .9) if T > WANT + .1 else (.5, .5)), None
     elif not give:
-        for a, z in ((INT - .12, BCK + .05), (BCK + .10, EVM + .12), (EVM + .15, D1 + .4)): vis = vis or visit(c, T, a, z, first=a == INT - .12)
-    vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, have); steam(c, T, .9 * s01(T, BACK[2] + .1, .6), x=(760, 1080, 1420), y=1900.) if T < BK - .2 else None
+        for a, z in ((INT - .12, BCK - .02), (BCK, BCK + .72), (BCK + .74, D1 + .12)): vis = vis or visit(c, T, a, z, first=a == INT - .12)
+    vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, have); steam(c, T, .9 * s01(T, BACK[2] + .1, .6), x=(1480, 1760), y=1930.)
     for i, g in air: PIE.piece(c, i, g)
-    if vis and give: fall = s01(T, GIVE + .1, .3); fall < 1 and bundle(c, bx, by + 200 * fall ** 2, .06 * math.sin(T * 5), .9 * (1 - .25 * fall)) if T < GIVE + .4 else None
+    if vis and give and BK - .1 < T <= DROP: bundle(c, bx, by, .06 * math.sin(T * 5) * (1 - dn), 1.05)
+    elif DROP < T < LOSE + .5:
+        h = palm(min(T, LOSE)) if T > DROP + .3 else palm(CATCH); z = cl((T - DROP) / (CATCH - DROP)); q = np.array((lerp(bx, h[0], z), lerp(by, h[1] - 120, z ** 2))) if T < CATCH else h + (0, -120 + 1500 * max(0, T - LOSE) ** 1.6 * 2); bundle(c, max(200., q[0]), q[1], lerp(0, -.14, z), 1.05)
     if T > WANT: candle(c, 1640., 2400., spring(cl((T - WANT) / .8), .6, 10.), fl=cl((T - WANT - .3) / .2), T=T)
     if vis: vis[1] is not None and crumb(c, vis[1][0], vis[1][1] + 14); vis[0].draw(only=hands('l'), key='h')
 # ================================================================ 5  the napkin, and pied
 TK, NAP, DICT, EAT, GOV, PIED = at('piece', after=E0), end('pie', after=E0) + .06, at('dictate'), at('eaten,'), at('governed'), at('pied.'); PEEL = at('going', after=PIED) - .05
 def act5(c, T):
-    beat = lambda f: math.sin(T * f); hx, hy = keys(T, (E0, (1080., 560.)), (E0 + .5, (1000., 790.)), (DICT, (960., 780.)), (GOV, (920., 760.)), (PIED - .1, (900., 780.)), (PIED + .05, (890., 730.)), (PIED + .4, (890., 790.))); m = Man(c, hx, hy + 5 * beat(2.), 320); nap = s01(T, NAP + .10, .42); sw = 1.1 * math.exp(-max(0, T - NAP - .5) * 3.2) * math.cos((T - NAP - .5) * 9) if T > NAP + .4 else 1.
+    beat = lambda f: math.sin(T * f); hx, hy = keys(T, (E0, (1080., 560.)), (E0 + .5, (1000., 790.)), (DICT, (960., 780.)), (GOV, (920., 760.)), (PIED - .1, (900., 780.)), (PIED + .05, (890., 750.)), (PIED + .4, (890., 790.))); hy += 60.; m = Man(c, hx, hy + 5 * beat(2.), 320); nap = s01(T, NAP + .10, .42); sw = 1.1 * math.exp(-max(0, T - NAP - .5) * 3.2) * math.cos((T - NAP - .5) * 9) if T > NAP + .4 else 1.
     con = cl((T - DICT + .2) / .3) * (T < PIED - .5); wild = s01(T, GOV - .3, .5); have = [1] * 8; g0 = None; L = 780.; x, y = rest_xy(0, .4)
     face = np.array((hx, hy + 40.)); th0 = PIED - .46                          # the slice leaves the fork
     if T > TK - .05 and T < PEEL + .55:
@@ -228,15 +240,15 @@ def act5(c, T):
     T < TK + 9 and tool(c, 'fork', tf[0], tf[1], uf, L=L, w=150.); g0 is not None and PIE.piece(c, 0, g0)
     m.draw(only=hands('l', 'r'), key='h')
 # ================================================================ 6  the bank again, and the knife comes back
-OWN = at('owner.')
+OWN = at('your', after=F0_) + .28
 def act6(c, T):
-    z0 = OWN - .18; vis = visit(c, T, F0_ - .35, z0 + .1); kn = s01(T, z0 + .08, END - z0 - .10)
+    z0 = OWN; vis = visit(c, T, F0_ - .35, z0 + .1); kn = seg(T, z0 - .10, .55)
     m = None
     if kn > 0:
-        m = Man(c, 760., lerp(-500., 800., ease(kn)), 300); hk = (330., lerp(-100., 1000., kn)); hf = (1850., lerp(-300., 1010., kn)); m.pose(gaze=(.5, .9), mouth=.1, smile=.8, must=.5, lid=(.2, .1), brow=(.4, .8), **(m.hold(*hk, (.18, 0, -1.), -1) | m.hold(*hf, (-.55, 0, -1), 1))); m.draw(only=lambda n: not hands('l', 'r')(n))
-    vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, [1] * 8); None
+        m = Man(c, 760., lerp(2500., 850., out(kn, 3)), 300); hk = (330., lerp(2600., 1000., out(kn, 3))); hf = (1850., lerp(2700., 1010., out(kn, 3))); m.pose(gaze=(.5, .9), mouth=.1, smile=.8, must=.5, lid=(.2, .1), brow=(.4, .8), **(m.hold(*hk, (.18, 0, -1.), -1) | m.hold(*hf, (-.55, 0, -1), 1))); m.draw(only=lambda n: not hands('l', 'r')(n))
+    vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, [1] * 8)
     if vis: vis[1] is not None and crumb(c, vis[1][0], vis[1][1] + 14); vis[0].draw(only=hands('l'), key='h')
-    if m: u = np.array((.18, 1.)) / math.hypot(.18, 1.); t = np.array(hk) + u * 740; tool(c, 'knife', t[0], t[1], u, L=900., w=130.); v = np.array((-.48, .88)); t = np.array(hf) + v * 670; tool(c, 'fork', t[0], t[1], v, L=800., w=150.); m.draw(only=hands('l', 'r'), key='h2')
+    if m and kn > .3: u = np.array((.18, 1.)) / math.hypot(.18, 1.); t = np.array(hk) + u * 740; tool(c, 'knife', t[0], t[1], u, L=900., w=130.); v = np.array((-.48, .88)); t = np.array(hf) + v * 670; tool(c, 'fork', t[0], t[1], v, L=800., w=150.); m.draw(only=hands('l', 'r'), key='h2')
 ACTS = [act1, act2, act3, act4, act5, act6]
 @shot(-1., END + 1., dim=0)
 def pie(c, t):

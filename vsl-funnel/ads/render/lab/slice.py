@@ -21,7 +21,7 @@ def plate(T, size):
 def _room(bg, ctx):
     T = ctx['T']; NOW.clear()
     if not ON[0](T): NOW['raw'] = bg.copy(); return bg
-    im, m, sz = ctx['him'].copy(), ctx['matte'], ctx['size']; K = ctx['K']; yt = int(max(0, M.VIEW(T)[1, 2] + 130) * K); im[yt:] = bg[yt:]      # (the untouched picture: the work on his hair has coloured the wall beside it)
+    im, m, sz = RAW[0] if RAW[0].shape == bg.shape else ctx['him'], ctx['matte'], ctx['size']; K = ctx['K']      # (the untouched picture: the work on his hair has coloured the wall beside it)
     e = max(3, int(26 * K) | 1); a = cv2.dilate(np.uint8(m > .03), np.ones((e, e), np.uint8)).astype(np.float32); a = cv2.GaussianBlur(a, (0, 0), 7 * K); p = plate(T, sz)
     # the plate takes over the light of this very frame (auto exposure, clouds): the ratio is measured where both are seen, very soft
     s = 8; q = (sz[0] // s, sz[1] // s); d = lambda v: cv2.resize(v, q, interpolation=cv2.INTER_AREA); w = np.float32(d(a) < .02); y0 = int(max(0, M.VIEW(T)[1, 2] * K / s)) + 1; w[:y0] = 0; A_, B_ = d(im).astype(np.float32), d(p).astype(np.float32); g = lambda v: cv2.GaussianBlur(v, (0, 0), 200 * K / s * 1.4); n = g(w) + 1e-3; r = (g(A_ * w[..., None]) + .5) / (g(B_ * w[..., None]) + .5) * 1.; r = np.where(n[..., None] > .02, r, 1.).clip(.8, 1.25); p = (p * cv2.resize(np.float32(r), sz)).clip(0, 255).astype(np.uint8)
@@ -37,7 +37,10 @@ def _him(im, ctx):
     if k.max() < .05: return im
     import matte; i2 = matte.clean_edge(im, {**ctx, 'L': 1.}); k = cv2.resize(k, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_LINEAR); return cv2.blendLinear(i2, im, k, 1 - k)
 def _final(im, ctx): return NOW['raw'] if 'raw' in NOW else im
-def install(): M.FX = False; M.DRIFT = 0.; M.HOOKS['room'].append(_room); M.HOOKS['ink'].append(_ink); M.HOOKS['him'].append(_him); M.HOOKS['final'].append(_final)
+RAW = [None]
+def _compose(im, m, T, K, raw=None): RAW[0] = im if raw is None else raw; return _old(im, m, T, K, raw)
+_old = M.compose
+def install(): M.compose = _compose; M.FX = False; M.DRIFT = 0.; M.HOOKS['room'].append(_room); M.HOOKS['ink'].append(_ink); M.HOOKS['him'].append(_him); M.HOOKS['final'].append(_final)
 # ---------------------------------------------------------------- the solid
 class G:
     """where a wedge is: d = shift (x right, y up, z toward us), turn = flat turn (anticlockwise), tilt = about its own long axis, tip = tip down / up, k = size; it turns about `piv` (distance from the middle along the wedge, 0..1 of R)"""
