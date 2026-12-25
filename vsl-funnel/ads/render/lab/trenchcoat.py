@@ -124,23 +124,24 @@ def person(P, x, z, h, arms=(-1.1, 1.1), T=0., seed=0., legs=(-.16, .16), col=WH
 LIM = A_([.095, .15, .20])
 class Tower:
     N, HZ, NX, NY = 3, 240, 9, 18
-    def __init__(s, name, t0, t1, hs, ws, X, on, coat, kicks=(), hem=70., gain=30., damp=5.2, delay=.17, seed=3, stride=70., wide=1.):
-        s.t0, s.t1, s.hs, s.ws, s.X, s.on, s.coat, s.hem = t0, t1, A_(hs, float), A_(ws, float), X, on, coat, hem; s.par = dict(gain=gain, damp=damp, delay=delay, seed=seed, stride=stride, wide=wide); s.kicks = kicks
-        key = hashlib.md5(repr((7, t0, t1, list(hs), list(ws), X, on, coat, kicks, hem, sorted(s.par.items()), M.F)).encode()).hexdigest()[:10]; f = f'{M.LF}/sims/tc_{name}_{key}.npz'
+    def __init__(s, name, t0, t1, hs, ws, X, on, coat, kicks=(), hem=70., gain=20., damp=2.4, delay=.17, noise=3.6, seed=3, stride=70., wide=1.):
+        s.t0, s.t1, s.hs, s.ws, s.X, s.on, s.coat, s.hem = t0, t1, A_(hs, float), A_(ws, float), X, on, coat, hem; s.par = dict(gain=gain, damp=damp, noise=noise, delay=delay, seed=seed, stride=stride, wide=wide); s.kicks = kicks
+        key = hashlib.md5(repr((8, t0, t1, list(hs), list(ws), X, on, coat, kicks, hem, sorted(s.par.items()), M.F)).encode()).hexdigest()[:10]; f = f'{M.LF}/sims/tc_{name}_{key}.npz'
         if not os.path.exists(f): os.makedirs(os.path.dirname(f), exist_ok=True); d = s.solve(); np.savez_compressed(f + f'.{os.getpid()}.npz', **d); os.replace(f + f'.{os.getpid()}.npz', f)
         s.d = {k: v for k, v in np.load(f).items()}
     def Xt(s, t): return float(M.keys(t, *s.X))
     def solve(s):
         p, hz = s.par, s.HZ; n = int((s.t1 - s.t0) * hz) + 1; g = np.random.default_rng(p['seed']); dl = int(p['delay'] * hz); th = np.zeros((n, 3)); om = np.zeros(3); a = np.zeros(3); xb = np.zeros(n); xb[0] = s.Xt(s.t0); vb = 0.; hist = [np.zeros(3)] * (dl + 1); ho = [np.zeros(3)] * (dl + 1); L = s.hs; dt = 1 / hz; ab = 0.; nz = np.zeros(3); K = sorted(s.kicks); top = np.zeros((n, 2))
         for i in range(1, n):
-            t = s.t0 + i * dt; up = A_([1., t >= s.on[1], t >= s.on[2]]); a_old = th[i - 1]; com = sum(L[:j].dot(a_old[:j]) + L[j] * .5 * a_old[j] for j in range(3) if up[j]) / up.sum(); x_, b_ = xb[i - 1], vb; ab = 95. * (s.Xt(t) + .42 * com - x_) - 15. * b_; vb += ab * dt; xb[i] = x_ + vb * dt
-            late, lo = hist[-dl - 1], ho[-dl - 1]; nz += (-nz * 1.6 + g.normal(0, 1, 3) * 5.0) * dt * 6; acc = ab; al = np.zeros(3)
+            t = s.t0 + i * dt; up = A_([1., t >= s.on[1], t >= s.on[2]]); a_old = th[i - 1]; com = sum(L[:j].dot(a_old[:j]) + L[j] * .5 * a_old[j] for j in range(3) if up[j]) / up.sum(); x_, b_ = xb[i - 1], vb; ab = 95. * (s.Xt(t) + .30 * com - x_) - 17. * b_; vb += ab * dt; xb[i] = x_ + vb * dt
+            late, lo = hist[-dl - 1], ho[-dl - 1]; nz += (-nz * 1.6 + g.normal(0, 1, 3) * 5.0) * dt * 6; acc = float(np.clip(ab, -2500, 2500)); al = np.zeros(3)
             for j in range(3):
                 if not up[j]: om[j] = 0; continue
-                Lj = L[j]; fix = p['gain'] * math.tanh((late[j] + .5 * (late[j - 1] if j else 0) * 0) / .16) * .16 + p['damp'] * math.tanh(lo[j] / 1.2) * 1.2; al[j] = 9.5 * math.sin(a_old[j]) - fix - acc / Lj * .55 + nz[j] * .30 - 1.1 * om[j] - 420 * max(0, abs(a_old[j]) - .13) * np.sign(a_old[j]); acc = acc + Lj * al[j] * .8
+                x, Lj = a_old[j], L[j]; al[j] = 9.5 * x - p['gain'] * late[j] - p['damp'] * lo[j] - .10 * acc / Lj + nz[j] * p['noise'] - 2.2 * om[j] - 90 * np.sign(x) * max(0., abs(x) - LIM[j]); acc = .5 * acc + .35 * Lj * al[j]
+            om = np.clip((om + al * dt), -1.7, 1.7)
             for (tk, j, f_) in K:
-                if t - dt < tk <= t: om[j] += f_
-            om += al * dt; th[i] = a_old + om * dt; hist.append(th[i].copy()); ho.append(om.copy())
+                if t - dt < tk <= t: om[j] = np.clip(om[j] + f_, -1.7, 1.7)
+            th[i] = a_old + om * dt; hist.append(th[i].copy()); ho.append(om.copy())
         th = LIM * np.tanh(th / LIM)                                         # nobody leans further than he could (and nobody comes near a real face)
         # feet: they run after the middle of the weight, one at a time
         st = p['stride']; half = s.ws[0] * .20; F = A_([xb[0] - half, xb[0] + half]); fr, to, fly = F.copy(), F.copy(), [-1., -1.]; feet = np.zeros((n, 2, 2)); last = 0

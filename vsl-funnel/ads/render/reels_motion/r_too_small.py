@@ -1,5 +1,5 @@
 """Too small for private equity. YOU MUST BE THIS TALL: 5M. A tiny shop jumps under the white glove of a doorman who is so big that only his arm fits into the picture. In the end three small shops climb on each other's shoulders, pull one long coat over themselves, and the glove says: after you.
-Technique: ../lab/trenchcoat.py. The camera stands still, so the running picture itself is the room (kind live) and everything is drawn in SOURCE pixels on the edge of his table.
+Technique: ../lab/trenchcoat.py. The room is locked (_lock), the running picture itself is the room (kind live) and everything is drawn in SOURCE pixels on the edge of his table.
 Scale: U source pixels = one million. The notch at 5M, the shops and the tower are all drawn to it."""
 import vert as V, motion as M, trenchcoat as TC
 from motion import *
@@ -13,11 +13,19 @@ C2, C3, C4, C5, C6, C7, C8, C9, C10, C11 = CUT('The opportunity'), CUT("So you'r
 tMoney, tRec = at("but they're"), at('recently done')
 XQ, XC = .20, .765
 for t_, s_, x_, d_ in ((-9, S1, XC, 0), (at('to look at') - .25, S1, XQ, 1.5), (C3 - HF, S1, .5, 0), (tMoney - .1, CL, .5, .75), (tRec - .5, S1, XC, 1.0), (C7 - HF, CL, .5, 0), (C8 - HF, S1, XC, 0), (C10 - HF, S2, XC, 0)): cam(t_, s_, x_, d_)
-def view(T):
-    s, x = V.camera(T); k = ease((s - S1) / (V.S0 - S1)) if s > S1 else 0.; i = V._i(T); n0 = R['seg'][R['cl'][i]][0]; hx = lerp(HX, R['md'][i] + (R['hx'][i] - R['md'][i]) * .8, k); z = 1 + k * .0035 * (i - n0) / F; s = s * z; yb = lerp(BASE, 3840. + 60 * (z - 1), k); return A_([[s, 0, x * 2160 - hx * s], [0, s, yb - 2160 * s], [0, 0, 1.]])
+def _lock():
+    """the phone re-frames when he moves (up to 270 source px in one take): where the room lies in every source frame, from platebuild.py track. With it the marble stands still on the screen and the drawn things stand on it"""
+    from scipy.signal import savgol_filter; d = [np.load(f'{V.LF}/room/tk_{i}.npz')['M'] for i in range(4)]; Q = np.concatenate(d).reshape(-1, 6).copy()
+    for _, a, b, _ in R['seg']:
+        q = Q[a:b]; n = np.arange(b - a); ok = np.isfinite(q[:, 0]); q = np.stack([np.interp(n, n[ok], q[ok, k]) for k in range(6)], 1); Q[a:b] = savgol_filter(q, 9, 2, axis=0) if b - a > 9 else q
+    Q = Q.reshape(-1, 2, 3); Q[:, :, 2] *= 4; return Q
+LOCK = _lock()
+def cam_(T):
+    s, x = V.camera(T); k = ease((s - S1) / (V.S0 - S1)) if s > S1 else 0.; i = V._i(T); n0 = R['seg'][R['cl'][i]][0]; hx = lerp(HX, R['md'][i] + (R['hx'][i] - R['md'][i]) * .8, k); z = 1 + k * .0035 * (i - n0) / F; s = s * z; yb = lerp(BASE, 3840. + 60 * (z - 1), k); return A_([[s, 0, x * 2160 - hx * s], [0, s, yb - 2160 * s], [0, 0, 1.]]), k
+def view(T): C, k = cam_(T); m = np.eye(3); m[:2] = LOCK[V.srcf(T)] * (1 - k) + np.eye(3)[:2] * k; m[1, 2] += 36 * (1 - k); return C @ m
 V.view = view; M.VIEW = view; M.VIEWR = view; V.viewr = view
 V.CAPY.append((-1, 999, 3150.))
-def stage(T): return view(T) @ A_([[1, 0, 0], [0, -1, 2160], [0, 0, 1.]])       # (source x, height above the edge) -> canvas
+def stage(T): return cam_(T)[0] @ A_([[1, 0, 0], [0, -1, 2160], [0, 0, 1.]])       # (source x, height above the edge) -> canvas
 _v0 = M.Canvas
 # ---------------------------------------------------------------- helpers
 def P_(c): return TC.on(c, stage(c.T))
@@ -44,6 +52,7 @@ def tiny(P, T, x=GX - 60, k0=0., sad=0., only_reach=0.):
     u = (T + .30 + k0) % JP; n = int((T + .30 + k0) // JP); big = 1. if n % 2 == 0 else .74; z = hop(u, 0, .60, 640 * big); sq = squash(u, 0, .60, .20) if u < .9 else .20 * ease((u - (JP - .16)) / .16); air = math.sin(math.pi * cl(u / .60)); up = cl(z / 200)
     legs = .13 * TH; f = [(-.20 * TW - 14 * air, -46 * air), (.20 * TW + 22 * air, -30 * air)]
     return shop(P, x, z, TW, TH, 'gable', look=(-.1, .95), lid=0, sq=sq, feet=f, legs=legs + 22 * air, T=T, seed=1.2, arms=dict(l=(-(.78 - .16 * up) * TW, (.24 + .90 * up) * TH), r=((.78 - .18 * up) * TW, (.24 + .93 * up) * TH)), turn=.4, door=.15 + .5 * air)
+REST = dict(l=(-.78 * TW, .24 * TH), r=(.78 * TW, .24 * TH)); FREE = lambda t: .56 + JP * round((t - .56) / JP)      # the moments between two jumps, when it stands still: the only ones at which it may do something else
 def glove_idle(T): """the fingers of somebody who has all day"""; return [max(0., .20 * math.sin(T * 7.4 - i * .9)) * (1 if (T % 3.1) < 1.0 else 0) for i in range(4)]
 TB0, TB1 = at('10 mil') - .30, at('10 mil') + 2.15; BX = lambda T: M.keys(T, (TB0, 2750.), (TB0 + .9, 1900.), (TB1 - .7, 640.), (TB1, -500.))
 def ten(P, T):
@@ -52,7 +61,7 @@ def ten(P, T):
     for j in range(8):
         for i in range(3): zz = h - 300 - 262 * j; Q.shape(box(-230 + 170 * i, zz, -110 + 170 * i, zz + 140), WH, 10, TC.PALE if (i * 5 + j * 3) % 7 in (1, 4) else mix(CARD, WH, .16), 410)
 def tiny_b(P, T):
-    if TB0 + .25 < T < TB1 + .25: x = GX - 60; d = BX(T) - x; shop(P, x, 0, TW, TH, 'gable', look=(float(np.clip(d / 500, -.95, .95)), .95 - .5 * cl((T - TB1 + .4) / .4)), T=T, seed=1.2, turn=.4 if d > 0 else -.4, lean=-.05 * float(np.clip(d / 500, -1, 1)), door=.6)
+    if FREE(TB0 - .1) < T < FREE(TB1 + .25): x = GX - 60; d = BX(T) - x; shop(P, x, 0, TW, TH, 'gable', look=(float(np.clip(d / 500, -.95, .95)), .95 - .5 * cl((T - TB1 + .4) / .4)), T=T, seed=1.2, turn=.4 if d > 0 else -.4, lean=-.05 * float(np.clip(d / 500, -1, 1)), door=.15, arms=REST)
     else: tiny(P, T)
 def s_board(c, T):
     P = P_(c); tF = at('five mil'); up = ease((T - TB0 - .25) / .5) * (1 - ease((T - TB1 + .30) / .4)); T_ = T < TB0 + .3 or T > TB1 - .1
@@ -70,7 +79,7 @@ def s_queue(c, T):
     def one(i):
         x, v, kd, w = Q_[i]; r = int(np.where(od == i)[0][0]); tj = lerp(t1, t5, r / 4.); h = v * U; z = hop(T, tj, .34, 90); m = lerp(.10, .25, r / 4.); g = m * ease((T - lerp(tm + .75, t25, r / 4.)) / .5); lk = (-1., .0) if T < t1 - .5 else (-.55, .1); shop(P, x, z, w, h, kd, look=lk, sq=squash(T, tj, .34, .10), T=T, seed=i * 1.1 + .3, turn=-.4, margin=g, legs=min(.13 * h, 62))
     for i in (4, 3): one(i)
-    with c.front(): one(2); one(1); one(0); (board(P) if view(T)[0, 2] > -1500 else None); table(c, T)
+    with c.front(): one(2); one(1); one(0); (board(P) if cam_(T)[0][0, 2] > -1500 else None); table(c, T)
 # ---------------------------------------------------------------- 3  100, 200, 500: pockets
 def coin(P, x, z, r=62, k=1.): P.fill(ell(x, z, r, r), CARD); P.shape(ell(x, z, r, r), GRN, 12, mix(CARD, GRN, .22), 220); P.words('$', x, z, r * 1.25, r * 1.4, GRN)
 def pocket(P, x, z, s_, a):
@@ -172,7 +181,7 @@ def s_need(c, T):
 tPlay, tBill, tLow, tWay, tPlay2, tBuild = at("really the play") + .36, at('billionaires'), at('low key'), at('via this'), at('play', 1), at('build')
 J1, J2 = tPlay, tBill - 1.45; COAT, HAT = J2 + .30, tBill + .06; XT = 960.; XG = 940.
 GO = at("that I'm"); OUT = at('the buy') - .05
-TWR = TC.Tower('main', C9 - 1.0, END + .1, HS, WS, [(C9, XA), (C9 + .7, XT), (C10 - .6, XT), (C10 + .3, XT - 10), (tWay + .1, XG), (GO + .1, XG), (OUT + .55, -760.)], on=(0, round(J1, 3), round(J2, 3)), coat=round(COAT, 3), kicks=[(round(J1, 3), 0, .30), (round(J1, 3) + .01, 1, -.5), (round(J2, 3), 0, -.35), (round(J2, 3), 1, .55), (round(J2, 3) + .01, 2, -.9), (round(HAT, 3), 2, .9), (round(at('out there') + .25, 3), 1, 1.7), (round(at('out there') + .27, 3), 0, .7), (round(at('the world'), 3), 1, -1.8), (round(at('the world') + .02, 3), 2, -1.2), (round(GO, 3), 1, -.35)], hem=112., gain=36., damp=6.4)
+TWR = TC.Tower('main', C9 - 1.0, END + .1, HS, WS, [(C9, XA), (C9 + .7, XT), (C10 - .6, XT), (C10 + .3, XT - 10), (tWay + .1, XG), (GO + .1, XG), (OUT + .55, -760.)], on=(0, round(J1, 3), round(J2, 3)), coat=round(COAT, 3), kicks=[(round(J1, 3), 0, .30), (round(J1, 3) + .01, 1, -.5), (round(J2, 3), 0, -.35), (round(J2, 3), 1, .55), (round(J2, 3) + .01, 2, -.9), (round(HAT, 3), 2, .9), (round(at('out there') + .25, 3), 1, 1.7), (round(at('out there') + .27, 3), 0, .7), (round(at('the world'), 3), 1, -1.8), (round(at('the world') + .02, 3), 2, -1.2), (round(GO, 3), 1, -.35)], hem=112.)
 def climber(j, T):
     """shop j while it runs, crouches and jumps onto the others"""
     tj, x0 = ((J1, XC_), (J2, XB))[j - 1]
@@ -207,8 +216,8 @@ def s_coat(c, T):
             bal = float(np.clip(p['th'][2] * 3.2, -.8, .8)); sh = J[2]; aL = A_([sh[0] - 455 - 30 * bal, sh[1] - 110 + 230 * max(0, bal) + 34 * math.sin(T * 5)]); aR = A_([sh[0] + 400 - 30 * bal, sh[1] - 230 + 230 * max(0, -bal) + 34 * math.sin(T * 5 + 2)]); aR = aR * (1 - tip) + tip * (J[3] + (232, 40)); aR[0] = min(aR[0], 1395.); arms = dict(l=aL, r=aR); H is not None and H.update(ang=-.35 * tip, dz=H['dz'] + 50 * tip - 46 * low)
         TWR.draw(P, T, kinds=(KA, KC, KB), look=lk, coat=up, hat_=H, own=lambda j, t: climber(j, t) if j else None, arms=arms, smk=.0 if T > COAT and T < tWay else 1., low=low, peek=ease((T - COAT - .62) / .35), top=dict(glasses=1., tache=1.))
         if T > OUT - .1:                                                  # and the next one is already there
-            x, on_, v = walk(T, (OUT - .1, 2500.), (END - .74, GX - 60.)); t_ = T - END
-            if t_ < -.72: g = gait(T, x, TW, TH, on_); shop(P, x, g['z'], TW, TH, 'gable', look=(-.6, .8), T=T - END, seed=1.2, turn=-.4, feet=g['feet'])
+            x, on_, v = walk(T, (OUT - .1, 2500.), (END - .50, GX - 60.)); t_ = T - END
+            if t_ < -.46: g = gait(T, x, TW, TH, on_); shop(P, x, g['z'], TW, TH, 'gable', look=(-.6, .8), T=T - END, seed=1.2, turn=lerp(-.4, .4, ease((t_ + .8) / .3)), door=.15, arms=REST, feet=g['feet'])
             else: tiny(P, t_)
         if T > OUT + .8: P.line([(GX - 330, MARK), (GX + 210, MARK)], RED, 13, ease((T - OUT - .85) / .3), 210)
         if gu <= .25: gl()
