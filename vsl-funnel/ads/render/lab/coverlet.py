@@ -8,7 +8,7 @@ import math, os, sys
 import numpy as np
 from numba import njit
 LF = os.environ.get('LF', '.'); HERE = os.path.dirname(os.path.abspath(__file__)); F = (lambda a, b: int(a) / int(b))(*os.environ.get('FPS', '24000/1001').split('/'))
-TALL = 9.7; NU, NV = 49, 113; WIDE = 7.4; CHIN = 7.45; FS, FX = 1.25, .98                         # TALL = from his chin over belly and feet to the tips of his toes. FS = size of his feet. The grid: NU threads across, NV rows from chin to hem
+TALL = 10.3; NU, NV = 49, 113; WIDE = 7.4; CHIN = 7.45; FS, FX, SPREAD = 1.25, .66, .06                         # TALL = from his chin over belly and feet to the tips of his toes. FS = size of his feet. The grid: NU threads across, NV rows from chin to hem
 BED = (3.05, -.62, 10.9, -1.05)                                               # mattress: half width, front, back, underside (its top is 0)
 
 def capsules(parts):
@@ -102,13 +102,13 @@ class Sim:
         return o
 
 def ez(x): x = min(1., max(0., x)); return x * x * (3 - 2 * x)
-def feet_pose(roll=0., spread=.34, rub=0., tug=0., lift=(0., 0.)):
+def feet_pose(roll=0., spread=SPREAD, rub=0., tug=0., lift=(0., 0.)):
     """where each foot stands: [(x, y, z of the heel, lean)], left of the picture first. roll 1 = he lies on his side, one foot on the other, toes to the right"""
     o = []
     for j, s in enumerate((-1, 1)):
         a = np.array((s * FX * (1 - .35 * rub), tug, .04 + lift[j], s * spread - s * .30 * rub)); b = np.array(((-1.15, -.05, 1.12, 1.16), (-1.05, .12, .24, 1.36))[j], float); o.append(a * (1 - roll) + b * roll + np.array((0, 0, .75 * math.sin(math.pi * roll) * (j == 0), 0)))
     return o
-def sleeper(breath=0., roll=0., spread=.34, feet=True, tug=0., skin=.03):
+def sleeper(breath=0., roll=0., spread=SPREAD, feet=True, tug=0., skin=.03):
     """what the cloth lies on: feet, legs, belly, chest, shoulders. roll 0 = on his back, 1 = on his side (he turns to the right of the picture)"""
     b = .07 * breath; k = FS; o = []; r = roll; L = lambda p, q: tuple(np.array(p, float) * (1 - r) + np.array(q, float) * r)
     def add(p, q, ra, rb): o.append((p, q, ra + skin, rb + skin))
@@ -118,6 +118,11 @@ def sleeper(breath=0., roll=0., spread=.34, feet=True, tug=0., skin=.03):
         kn = L((s * FX * .92, 2.9, .50), ((-.5, 3.1, 1.35), (-.2, 2.9, .5))[j]); hp = L((s * FX * .72, 5.0, .62), ((-.1, 5.2, 1.35), (0., 5.2, .7))[j]); add((fx, fy + .55, fz + .38), kn, .30, .46); add(kn, hp, .46, .66)
     add(L((-.35, 5.0, .66 + b), (-.1, 5.4, .95 + b)), L((.35, 5.0, .66 + b), (.1, 5.4, 1.2 + b)), .92, .92); add(L((-.2, 5.7, .78 + b), (-.1, 6.0, .95 + b)), L((.2, 5.7, .78 + b), (.1, 6.0, 1.15 + b)), 1.13 + b, 1.13 + b); add(L((0, 6.7, .60), (0, 6.8, 1.0)), L((0, 7.3, .50), (0, 7.4, 1.0)), .95, .78); add(L((-1.25, 7.5, .45), (-.25, 7.6, 1.55)), L((1.25, 7.5, .45), (.0, 7.6, .5)), .46, .46)
     return capsules(o)
+def even_hem(P, rows=34, n=26):
+    """a heavy hem hangs even: over the last rows the small dents across the cloth are ironed out"""
+    P = P.copy(); w = (np.clip((np.arange(NV) - (NV - rows)) / (rows * .6), 0, 1))[:, None, None]; Q = P.copy()
+    for _ in range(n): Q[:, 2:-2] = (Q[:, :-4] + 2 * Q[:, 1:-3] + 2 * Q[:, 2:-2] + 2 * Q[:, 3:-1] + Q[:, 4:]) / 8
+    return P * (1 - w) + Q * w
 class Take:
     def __init__(s, name): s.X = np.load(f'{LF}/sims/{name}.npz')['X']; s.n = len(s.X); s.len = (s.n - 1) / F
     def at(s, t): f = min(s.n - 1.001, max(0., t * F)); a = int(f); u = f - a; return (s.X[a].astype(float) * (1 - u) + s.X[a + 1].astype(float) * u) if s.n > 1 else s.X[0].astype(float)
@@ -130,25 +135,26 @@ def soft(P, n=1):
     for _ in range(n): Q = P.copy(); Q[1:-1] = P[1:-1] * .5 + (P[:-2] + P[2:]) * .25; R = Q.copy(); R[:, 1:-1] = Q[:, 1:-1] * .5 + (Q[:, :-2] + Q[:, 2:]) * .25; P = R
     return P
 # ---------------------------------------------------------------- drawing the sleeper (needs the engine; not used by the bakes)
-_H = ('head', 'ear', 'nose', 'eye', 'pupil', 'lid', 'lidline', 'shut', 'brow', 'must', 'mline', 'mouth', 'tongue'); HEAD = np.array((0, 8.72, 1.62))
+_H = ('head', 'ear', 'nose', 'eye', 'pupil', 'lid', 'lidline', 'shut', 'brow', 'mouth', 'tongue'); HEAD = np.array((0, 8.72, 1.62))
 def _tools():
     for p in ('/../longform', '/../longform/sims', '/../reels_motion'): sys.path.append(HERE + p) if HERE + p not in sys.path else None
     import blend_ink as B, giant_ink as G, giant_ink_parts as P, coverlet_parts as Q, motion as M; return B, G, P, Q, M
-def head_items(turn=0., nod=0., tilt=0., back=.70, at_=HEAD, cap_swing=0., cap_side=1., bowler=False, dim=1., col=None, band=None, **face):
-    """his head on the pillow. back = how far he lies back (pi / 2 = looks at the ceiling); face = the banker's own face words (lid, mouth, smile, brow, browz, gaze, lidc, jaw)"""
-    B, G, P, Q, M = _tools(); face = {**dict(lid=(1., 1.), mouth=0., smile=.2), **face}; R = P.banker(**face); mid = P.headframe(R['q'])[1]; X = P.rz(turn * .0) @ P.rx(-back + nod) @ P.rz(turn) @ P.ry(tilt); at_ = np.asarray(at_, float)
-    o = G.body(R, pos=tuple(at_ - X @ mid), rot=X, only=lambda n: n.split('_')[0] in (_H + ('hat', 'band0', 'band1') if bowler else _H), dim=dim); c = Q.cap(cap_swing, cap_side)
-    o.append(B.item('cv_monocle', pos=tuple(at_), rot=X, verts=np.concatenate(Q.monocle()), dim=dim))
+def head_items(turn=0., nod=0., tilt=0., back=.70, at_=HEAD, cap_swing=0., cap_side=1., bowler=True, hat_up=0., dim=1., col=None, band=None, **face):
+    """his head on the pillow. hat_up 0 = the bowler has slipped over his eyes, 1 = it sits. back = how far he lies back (pi / 2 = looks at the ceiling); face = the banker's own face words (lid, mouth, smile, brow, browz, gaze, lidc, jaw)"""
+    B, G, P, Q, M = _tools(); down = 1 - hat_up; face = {**dict(lid=(1., 1.), mouth=0., smile=.2, hat=(0, -.20 * down, -.50 * down), hatr=(0, .42 * down, .05 * down)), **face}; lift = face.pop('must', 0.); face['must'] = 0.; R = P.banker(**face); mid = P.headframe(R['q'])[1]; X = P.rz(turn * .0) @ P.rx(-back + nod) @ P.rz(turn) @ P.ry(tilt); at_ = np.asarray(at_, float)
+    o = G.body(R, pos=tuple(at_ - X @ mid), rot=X, only=lambda n: n.split('_')[0] in (tuple(k for k in _H if hat_up > .3 or not bowler or k not in ('shut', 'brow', 'eye', 'pupil', 'lid', 'lidline')) + ('hat', 'band0', 'band1') if bowler else _H), dim=dim); c = Q.cap(cap_swing, cap_side)
+    o.append(B.item('cv_must', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in Q.must(lift)]), dim=dim, paper=G.WHITE))
+    if hat_up > .3 or not bowler: o.append(B.item('cv_monocle', pos=tuple(at_), rot=X, verts=np.concatenate(Q.monocle()), dim=dim))
     if bowler: return o, (X, at_)
     o.append(B.item('cv_cap', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in c]), dim=dim, pc=dict(band=band) if band else {})); return o, (X, at_)
-def feet_items(spread=.34, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1.):
+def feet_items(spread=SPREAD, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1.):
     """both feet, soles to us. rub > 0: the left one lies over the right one"""
     B, G, P, Q, M = _tools(); o = []
     for (s, cu), (x, y, z, t) in zip(((-1, curl_l), (1, curl_r)), feet_pose(roll, spread, rub, tug, lift)): o.append(B.item('cv_foot', pos=(x, y, z), rot=P.ry(t), verts=np.concatenate([p for _, p in Q.foot(s, cu, fan)]) * FS, dim=dim, col=col, w=w))
     return o
 def bed_items(dim=1., paper=None): B = _tools()[0]; return [B.item('cv_mattress', dim=dim, paper=paper), B.item('cv_pillow', dim=dim, paper=paper)]
 BAND = (.13, .30)                                                            # the hem and its band, in units from the hem
-def stripes(length, gap=.97):
+def stripes(length, gap=1.03):
     """where the blanket has a stripe (0..1 along): one for every tenth of the sleeper, counted from the hem. So you can see how long it is"""
     L = length * TALL; return [1 - v / L for v in (*BAND[1:], *np.arange(1, 40) * gap) if v < L - .3]
 def cloth_item(P, length=1., name=None, col=None, w=1.1, dim=1., paper=(34, 40, 24), smooth=1, thin=.5, **kw):

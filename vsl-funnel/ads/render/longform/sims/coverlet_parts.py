@@ -32,6 +32,12 @@ def cap(swing=0., side=1.):
     o = [('cone', T), ('band', band), ('pom', tas)]
     for j, i in enumerate((6, 10, 14, 18, 22, 26)): c = G[i].mean(0); o.append((f'l_ring{j}', np.r_[G[i], G[i][:1]] * 1.0 + (np.r_[G[i], G[i][:1]] - c) * .02))
     return o
+def must(lift=0.):
+    """a thin waxed moustache whose ends curl up: two thin horns, one bold curl each"""
+    from giant_ink_parts import onhead; o = []
+    for s, n in ((-1, 'r'), (1, 'l')):
+        C = curve([onhead(s * .03, -.45, .13), onhead(s * .26, -.50, .19), onhead(s * .55, -.55, .17), onhead(s * .86, -.47 + .05 * lift, .14), onhead(s * .98, -.30 + .08 * lift, .14) + V3(s * .20, 0, 0), onhead(s * .98, -.05 + .10 * lift, .14) + V3(s * .16, 0, 0), onhead(s * .90, .02 + .10 * lift, .16), onhead(s * .84, -.10 + .10 * lift, .18)], 34); o.append((f'horn_{n}', tube(C, np.interp(np.linspace(0, 1, 34), (0, .1, .3, .55, .8, 1), (.04, .085, .088, .065, .05, .035)), 10)))
+    return o
 def monocle():
     """ring and cord, head space"""
     from giant_ink_parts import onhead; a = np.linspace(0, 2 * pi, 40); e = onhead(-.345, .09, .24)[None] + np.stack([.35 * np.cos(a), 0 * a, .37 * np.sin(a)], 1); u = np.linspace(0, 1, 16)[:, None]; p, q, r = V3(-.695, e[20, 1], .06), V3(-1.05, -.60, -.35), V3(-1.02, -.45, -.80); return e, (1 - u) ** 2 * p + 2 * u * (1 - u) * q + u * u * r
@@ -43,7 +49,7 @@ def moth(i, L, wide, n=26):
     """hole i as a ragged round in the cloth: (n + 1, 2) = across, along (0..1), its middle last"""
     x, y, r = HOLES[i]; a = np.arange(n) * 2 * pi / n; k = r * (1 + .10 * np.sin(a * 3 + i * 2) + .06 * np.sin(a * 7 + i)); return np.r_[np.stack([x + k * np.cos(a), y + k * np.sin(a) * wide / L], 1), [(x, y)]]
 if __name__ == '__main__':
-    ft = foot(); cp = cap()
+    ft = foot(); cp = cap(); mu = must()
     from blend_ink_make import *
     def out(name, parts, m, w={}, wires=()):
         new(); O = []
@@ -59,6 +65,7 @@ if __name__ == '__main__':
     for i in range(len(HOLES)): q = moth(i, C.TALL, C.WIDE); O.append(mesh(f'moth{i}', [(x * 7, -y * 9, 0) for x, y in q], [(j, (j + 1) % 26, 26) for j in range(26)], crease=180, k=1.))
     export('cv_moths', O)
     new(); th = np.linspace(0, 2 * pi, 30, endpoint=False); O = [mesh(n, [(r * math.cos(a), .62 + r * math.sin(a), z) for a in th], [tuple(range(30))], crease=180, k=k) for n, r, z, k in (('ring', .52, .03, 1.), ('hole', .36, .045, .8))]; export('cv_plug', O)
+    new(); export('cv_must', [mesh(n, V, grid(len(V) // 10, 10), crease=180, k=.5) for n, V in mu])
     new(); export('cv_monocle', [wire('ring', [monocle()[0]], k=.8, lod=0.), wire('cord', [monocle()[1]], k=.45, lod=0.)])
     new(); B_ = round_box(3.05, 5.75, .52); mesh('mattress', B_ + np.array((0, 5.15, -.53)), grid(13, 56), crease=180); export('cv_mattress')
     new(); P_ = round_box(2.3, 1.15, .42, 3.); mesh('pillow', P_ + np.array((0, 9.5, .30)), grid(13, 56), crease=180); export('cv_pillow')
