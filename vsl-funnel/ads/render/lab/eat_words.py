@@ -28,12 +28,15 @@ _AT = {}
 class Belly:
     def __init__(s, neck, wide, per, floor, n=800, r=24., m=90, seed=1, seat=None):
         """neck = middle of his collar, wide = half his shoulders, per = length of his shirt all round, floor = what he sits on"""
-        s.g = np.zeros((n, 7), np.float32); s.stv = s.g[:, 6:].view(np.int32); g = s.rng = np.random.default_rng(seed); s.g[:, 5] = r * g.choice([.86, 1., 1.14], n); s.gl = g.choice(26, n, p=FREQ / FREQ.sum()).astype(np.uint8); s.g[:, 4] = g.uniform(-3, 3, n); s.neck, s.wide, s.per, s.floor = A(neck, float), wide, per, floor; s.m = m; s.used = 0
+        s.g = np.zeros((n, 7), np.float32); s.stv = s.g[:, 6:].view(np.int32); g = s.rng = np.random.default_rng(seed); s.g[:, 5] = r * g.choice([.86, 1., 1.14], n); s.gl = g.choice(26, n, p=FREQ / FREQ.sum()).astype(np.uint8); s.g[:, 4] = g.uniform(-3, 3, n); s.neck, s.wide, s.per, s.floor = A(neck, float), wide, per, floor; s.m = m; s.used = 0; s.seat = seat; s.r0 = s.g[:, 5].copy(); s.born = np.full(n, -9.); s.t = 0.
         s.air, s.give, s.bend, s.grav, s.gx, s.sub, s.it, s.drag, s.mu, s.vmax = .92, .9, .22, 3200., 0., 8, 6, .995, .35, 2600.; s.push = []; s.hf = None; s.skin = np.zeros((m, 5), np.float32)
         R = per / 2 / pi; h = floor - neck[1]; a = np.linspace(0, 2 * pi, m, endpoint=False) - pi / 2; cx, cy = neck[0], neck[1] + min(h, 2 * R) / 2; s.skin[:, 0] = cx + R * np.cos(a); s.skin[:, 1] = cy + min(h, 2 * R) / 2 * np.sin(a); s.skin[:, 2:4] = s.skin[:, :2]; s.skin[:, 4] = 1; s.pins()
     def pins(s):
         """four points of the skin hang on him: two at the collar, two at the shoulders"""
-        w, (x, y) = s.wide, s.neck
+        w, (x, y) = s.wide, s.neck; h = s.m // 2
+        for i in (-2, -1, 0, 1, 2):                                      # what he sits on (seat = where, None = he hangs free)
+            if s.seat: s.skin[h + i, :2] = s.seat[0] - i * s.per / s.m, s.seat[1]; s.skin[h + i, 2:4] = s.skin[h + i, :2]; s.skin[h + i, 4] = 0
+            else: s.skin[h + i, 4] = 1
         for i, (dx, dy) in ((0, (.12 * w, 0)), (1, (.55 * w, .10 * w)), (2, (w, .42 * w)), (-1, (-.12 * w, 0)), (-2, (-.55 * w, .10 * w)), (-3, (-w, .42 * w))): s.skin[i, :2] = x + dx, y + dy; s.skin[i, 2:4] = s.skin[i, :2]; s.skin[i, 4] = 0
     def gulp(s, k, v=900., spread=.35):
         """k letters drop through his collar"""
@@ -45,16 +48,16 @@ class Belly:
     def spill(s, k, mouth, v=(-300., 100.), spread=40.):
         """k letters fall out of his mouth into the world"""
         q = s.up(k)
-        for i in q: a = s.rng.uniform(-1, 1, 4); s.g[i, :2] = mouth[0] + a[0] * spread, mouth[1] + a[1] * spread * .4; s.g[i, 2:4] = s.g[i, :2] - (A(v) + a[2:] * (160, 90)) / F / s.sub; s.stv[i] = 2
+        for i in q: a = s.rng.uniform(-1, 1, 4); s.g[i, :2] = mouth[0] + a[0] * spread, mouth[1] + a[1] * spread * .4; s.g[i, 2:4] = s.g[i, :2] - (A(v) + a[2:] * (160, 90)) / F / s.sub; s.stv[i] = 2; s.born[i] = s.t
     def step(s):
-        s.pins(); P = np.array(s.push, np.float32).reshape(-1, 3); hf, x0, hs = s.hf if s.hf else (np.zeros(1, np.float32), 0., 1.); hf = np.ascontiguousarray(hf, np.float32); R = s.per / 2 / pi
+        s.g[:, 5] = s.r0 * np.clip(.12 + (s.t - s.born) * 1.7, .12, 1); s.pins(); P = np.array(s.push, np.float32).reshape(-1, 3); hf, x0, hs = s.hf if s.hf else (np.zeros(1, np.float32), 0., 1.); hf = np.ascontiguousarray(hf, np.float32); R = s.per / 2 / pi
         _L.step(s.g.ctypes.data_as(ctypes.c_void_p), len(s.g), _p(s.skin), s.m, _f(s.per / s.m), _f(s.air * pi * R * R), _f(s.give), _f(s.bend), _f(s.grav), _f(s.gx), s.sub, s.it, _f(s.drag), _f(s.mu), _p(hf), _f(x0), _f(hs), len(hf) if s.hf else 0, _f(s.floor), _p(P), len(P), _f(s.vmax))
     def run(s, T, each, name, pre=0.):
         L, S, K, N = [], [], [], []
         for f in range(-round(pre * F), round(T * F) + 2):
-            each(s, f / F); s.step()
+            s.t = f / F; each(s, s.t); s.step()
             if f >= 0: L.append(s.g[:, [0, 1, 4]].copy()); K.append(np.c_[s.skin[:, :2]].copy()); S.append(s.stv[:, 0].astype(np.uint8).copy()); N.append(s.neck.copy())
-        ok = np.isfinite(L[-1]).all(); np.savez(f'{LF}/sims/{name}.npz', L=A(L, np.float32), K=A(K, np.float32), S=A(S), N=A(N), r=s.g[:, 5], gl=s.gl); print(name, len(L), 'frames', 'in him', int((s.stv == 1).sum()), 'out', int((s.stv == 2).sum()), 'ok' if ok else 'BROKEN')
+        ok = np.isfinite(L[-1]).all(); np.savez(f'{LF}/sims/{name}.npz', L=A(L, np.float32), K=A(K, np.float32), S=A(S), N=A(N), r=s.r0, gl=s.gl); print(name, len(L), 'frames', 'in him', int((s.stv == 1).sum()), 'out', int((s.stv == 2).sum()), 'ok' if ok else 'BROKEN')
 _TK = {}
 class Take:
     def __init__(s, n): d = np.load(f'{LF}/sims/{n}.npz'); s.L, s.K, s.S, s.N, s.r, s.gl = (d[k] for k in ('L', 'K', 'S', 'N', 'r', 'gl')); s.K = _calm(s.K)
@@ -95,8 +98,11 @@ class Set:
         L = np.ascontiguousarray(L, np.float32).copy(); k = s.c.K; L[:, 0] = (L[:, 0] * s.s + s.o[0]) * k; L[:, 1] = (L[:, 1] * s.s + s.o[1]) * k; L[:, 3] *= s.s * k; at_ = atlas(); co = A(s.col(col), np.float32)
         def f(im): h, w = im.shape[:2]; b = np.ascontiguousarray(im); _L.ink(_p(b, ctypes.c_ubyte), h, w, _p(L), len(L), _p(at_, ctypes.c_ubyte), CELL, _f(SP), _p(co), _f(a)); b is im or im.__setitem__(slice(None), b)
         s.c._do(f)
+    def tt(s, t):
+        """letters are thin: with the whole shutter open their blur falls apart into stripes, so for them it is open a third as long"""
+        d = s.c.T - round(s.c.T * F) / F; return t - d * .64
     def belly(s, k, t, w=15, st=1, glass=.30, buttons=True):
-        L, S, N = k.at(t, st); q = smooth(S, 3); s.fill(q, PAPER, glass); s.letters(L); s.pen(np.r_[q, q[:3]], w); c = q.mean(0); r = np.ptp(q[:, 0]) / 2
+        L, S, N = k.at(s.tt(t), st); q = smooth(S, 3); s.fill(q, PAPER, glass); s.letters(L); s.pen(np.r_[q, q[:3]], w); c = q.mean(0); r = np.ptp(q[:, 0]) / 2
         # glass: two short lights that follow the shape
         i = np.argmin(q[:, 0]); n = len(q); ix = lambda a, b: (q[np.arange(i + a, i + b) % n] - c) * .90 + c
         s.pen(ix(int(n * .035), int(n * .15)), w * .62, INK); s.pen(ix(int(n * .172), int(n * .19)), w * .62, INK); return q, N
@@ -106,7 +112,7 @@ def head(s, pos, S, turn=0., tilt=0., jaw=0., side=0., cheek=(0, 0), swell=0., s
     """pos = middle of his head, S = half its height. turn -1..1, tilt radians, jaw 0..1 open, side = the jaw slides (a cow), cheek = left and right full, swell = the brain grows, stone 0..1 = a square block, lid 0 open..1 shut, brow (height, slope), smile -1..1
     hold = something drawn between his teeth, called when the mouth is there and the face is not finished. Returns places: mouth, collar, hands may want"""
     c_, s_ = math.cos(tilt), math.sin(tilt); R = A([[c_, -s_], [s_, c_]]); P = lambda p: A(pos, float) + (np.asarray(p, float).reshape(-1, 2) @ R.T) * S; k = stone; n = 2 + 7 * k ** 1.5; a = np.linspace(0, 2 * pi, 96, endpoint=False); cs, sn = np.cos(a), np.sin(a); f = lambda v: np.sign(v) * np.abs(v) ** (2 / n); X, Y = f(cs), f(sn)
-    jw = .70 + .15 * (lambda z: z * z * (3 - 2 * z))(np.clip((Y + .7) / 1.3, 0, 1)); jw = jw * (1 - k) + .82 * k; X = X * jw; up = np.clip(-Y, 0, 1) ** .6 * swell; X *= 1 + .62 * up; Y = Y * (1 + .70 * up); dn = np.clip((Y - .05) / .9, 0, 1) * (1 - k); Y = Y + dn * jaw * .42; X = X + dn * side * .30; g = 1 / (1 + ((sn - .40) / .46) ** 4); X = X + g * (np.maximum(cs, 0) ** .7 * cheek[1] - np.maximum(-cs, 0) ** .7 * cheek[0]) * .40; O = np.c_[X, Y]; tx = turn * .26
+    jw = .70 + .15 * (lambda z: z * z * (3 - 2 * z))(np.clip((Y + .7) / 1.3, 0, 1)); jw = jw * (1 - k) + .82 * k; X = X * jw; up = np.clip(-Y, 0, 1) ** .6 * swell; X *= 1 + .74 * up; Y = Y * (1 + .84 * up); dn = np.clip((Y - .05) / .9, 0, 1) * (1 - k); Y = Y + dn * jaw * .42; X = X + dn * side * .30; g = 1 / (1 + ((sn - .40) / .46) ** 4); X = X + g * (np.maximum(cs, 0) ** .7 * cheek[1] - np.maximum(-cs, 0) ** .7 * cheek[0]) * .40; O = np.c_[X, Y]; tx = turn * .26
     for sd in (-1, 1):                                                    # ears
         if k < .6: e = arc(sd * (.72 + .10 * swell) + tx * -.25, -.10, .13, .19, 0, 360, 20); s.shape(P(e), PAPER, w * .9, seed=seed + 1)
     if k > .02:                                                           # the block has a side and a top
@@ -119,7 +125,10 @@ def head(s, pos, S, turn=0., tilt=0., jaw=0., side=0., cheek=(0, 0), swell=0., s
     if k > .3:
         for i, z in enumerate((((-.80, -.52), (-.62, -.44), (-.60, -.30), (-.50, -.24)), ((.80, .50), (.62, .44), (.60, .60), (.46, .70)), ((-.30, .99), (-.26, .86), (-.36, .78)))): s.pen(P(z), w * .55, u=ease((k - .4) / .5), seed=i)
     my = .47 + .14 * jaw * (1 - k) - .05 * swell; mx = tx + side * .30; mw = (.36 - .06 * abs(turn)) * lip                                                                                  # mouth
-    if jaw > .04:
+    if k > .9 and jaw <= .04:                                             # stone chews too: the lower slab grinds sideways, the crack is his mouth
+        x0, d, g_ = side * .20, A((.20, -.16)), (214, 211, 208); f0 = A([(-.84, .40), (-.3, .36), (.2, .42), (.84, .38), (.84, 1.02), (-.84, 1.02)]) + (x0, 0)
+        s.shape(P([f0[3], f0[3] + d, f0[4] + d, f0[4]]), (178, 174, 172), w * .9); x0 > .02 and s.fill(P([f0[2] + (.3, 0), f0[3], f0[3] + d, (.84 + d[0], .38 + d[1])]), (150, 146, 144)); s.shape(P(f0), g_, w, seed=seed + 8); s.pen(P(f0[:4]), w * 1.15, seed=seed + 8); s.pen(P(A([(-.40, 1.0), (-.34, .84), (-.46, .74)]) + (x0, 0)), w * .55)
+    elif jaw > .04:
         h = .05 + .40 * jaw * (1 - .6 * k); u = np.linspace(0, 2 * pi, 40, endpoint=False); q = np.c_[mx + mw * np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .8, my + h * np.sin(u) * (1 if k < .5 else 1)]; s.shape(P(q), INK, w * .8, seed=seed + 8)
         if hold: hold(P)
         if teeth and jaw > .15: t = np.linspace(-.80, .80, 14); yt = my - h * np.sqrt(np.maximum(0, 1 - (np.abs(t)) ** 2.4)); b = np.c_[mx + mw * t, yt + .015]; e = np.c_[mx + mw * t, np.minimum(yt + .02 + .11 * np.sqrt(1 - .6 * np.abs(t)), my + h * .5)]; s.fill(P(np.r_[b, e[::-1]]), PAPER); [s.pen(P([(mx + mw * z, my - h * .95), (mx + mw * z, my - h * .95 + .11)]), w * .4) for z in (-.27, .27, 0)]
@@ -145,7 +154,8 @@ def hand(s, p, S, ang=0., flip=1, point=0., grip=0., w=13):
     s.shape(T(arc(.05, 0, .42, .42, 60, 300, 20)), PAPER, w); s.fill(T(arc(.12, 0, .33, .36, 0, 360, 20)), PAPER)
 def arm(s, a, b, S, bend=.5, flip=1, w=15, thick=.17, **k):
     """a rubber hose from shoulder a to hand b"""
-    a, b = A(a, float), A(b, float); d = b - a; n = A([-d[1], d[0]]) * bend * flip; p = bezier(a, (a + b) / 2 + n, b, 20); t = p[-1] - p[-4]; s.shape(smooth(tube(p, thick * S, thick * .85 * S), 1), PAPER, w); an = k.pop('ang', None); hand(s, b, S * .54, math.atan2(t[1], t[0]) if an is None else an, w=w * .85, **k)
+    a, b = A(a, float), A(b, float); d = b - a; n = A([-d[1], d[0]]) * bend * flip; p = bezier(a, (a + b) / 2 + n, b, 20); t = p[-1] - p[-4]; o = tube(p, thick * S, thick * .85 * S); u = p[0] - p[2]; u = math.degrees(math.atan2(u[1], u[0])); o = np.r_[o, arc(*p[0], thick * S, thick * S, u - 90, u + 90, 10)[1:-1]]
+    s.shape(o, PAPER, w); an = k.pop('ang', None); hand(s, b, S * .54, math.atan2(t[1], t[0]) if an is None else an, w=w * .85, **k)
 def shoe(s, p, S, flip=1, w=13): s.shape(A(p, float) + smooth(A([(-.30, -.16), (.05, -.20), (.42, -.02), (.46, .16), (-.30, .16)]) * (flip, 1), 4) * S, INK, w)
 # ---------------------------------------------------------------- the other one: small, solid, says nothing
 def doer(s, p, S, l=None, r=None, walk=None, look=(0, 0), face=0., nod=0., smile=.5, blink=0., w=9):
@@ -178,7 +188,7 @@ def book(s, p, w, h, ang=0., bites=0, corner=1, lw=15, col=INK, thick=.09, seed=
     c, q = math.cos(ang), math.sin(ang); R = A([[c, -q], [q, c]]); T = lambda v: A(p, float) + np.asarray(v, float).reshape(-1, 2) @ R.T; o, e = bitten(w, h, bites, corner); d = A((w * thick * -corner, h * thick * .55))
     s.shape(T(o + d), col, lw, seed); o1, e1 = bitten(w * .985, h * .985, bites * 1.03, corner); s.shape(T(o1 + d * .55), PAPER, lw * .8, seed); s.pen(T(o1[-3:] + d * .3), lw * .4); s.shape(T(o), col, lw, seed)
     li = (225, 224, 222); x0 = -corner * w * .36; s.pen(T([(x0, -h / 2 + h * .02), (x0, h / 2 - h * .02)]), lw * .6, li); s.pen(T([(-w * .22, h * .10), (w * .30, h * .10)] if corner > 0 else [(-w * .30, h * .10), (w * .22, h * .10)]), lw * 1.5, li); s.pen(T([(-w * .10, h * .22), (w * .18, h * .22)]), lw * 1.0, li)
-    if len(e): s.pen(T(e), lw * 1.3, PAPER)
+    if len(e): s.pen(T(e), lw * 2.2, INK); s.pen(T(e), lw * 1.35, PAPER)
     return T
 class Pile:
     """a mountain of exactly sum(n) books, lying flat on top of each other"""
