@@ -282,6 +282,7 @@ def sceneC(c, T):
     cols = [GRN] * NT; left > 0 and tag(c, max(n, 0) if T < tk[0] else NT, GRN, off, gone, cols); shop(c)
     inn = 0; plusT = tPlus + .08
     p = {**SIT, 'fold': 0., 'hl': (-.20, .50), 'hr': (.10, .33)}; old = cl(y / 10); p['mouth'] = keys(T, (tOpen2, .1), (tMoney, 1.6), (tMoney + .7, .6), (tPriv, .5), (tAll, 1.)); p['brow'] = keys(T, (tOpen2, .1), (tPay + .3, -.8), (tPriv, -.1)); p['look'] = tuple(keys(T, (tOpen2, (0., 0.)), (tPay + .2, (-1., .3)), (tMoney + .4, (-1., 1.)), (tPlus, (-1., 1.)), (plusT + .35, (-.9, -.8)), (tPriv, (-1., .2)), (tAll - .4, (-1., -.1)), (tAll + .2, (0., 0.)))); p['turn'] = keys(T, (tOpen2, 0.), (tPay + .2, -.9), (tAll - .4, -.9), (tAll + .2, 0.)); p['lid'] = 0. if pulse(T, tPlus - .3, .16) or pulse(T, tOver + .1, .16) or pulse(T, tAll + .4, .2) else 1.
+    glad = max([pulse(T, t + float(np.interp(t, [tRather, tPaid, tAll], [1.25, .95, .85])) - .06, .34) for t in tk]); p['hd'] = (0., .022 * glad); p['hl'] = (-.20 - .03 * glad, .50 + .10 * glad)
     for i, t in enumerate(tk):                                             # drop, walk, jump
         d = np.interp(t, [tRather, tPaid, tAll], [1.25, .95, .85]); a = .22; h = .30; g = T - t
         if g >= d: inn += 1; continue
@@ -371,4 +372,4 @@ Y.install(G, clock, mix_, everything, (0, 3.2, HS - .035, HS, SD), ghosts=ghosts
 def mood(T):
     """the golden hour of the unicorn: the light stands taller and warmer, the room steps back"""
     k = sgm(T, tTry + .1, tTry + .6) * (1 - sgm(T, HS0[2], HS0[2] + .8)); return .62 * k, 1 + .35 * k, 1 - .20 * k
-Y.CFG['light'].mood = mood
+Y.CFG['light'].mood = mood; Y.CFG['light'].cuts = [tFace1, tFace2, tOpen2, tFace3, tFace3b, tLast]

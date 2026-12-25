@@ -39,17 +39,18 @@ def clockwork(keys, d0, stop=None):
     d = d0 + np.r_[0, np.cumsum(v[1:] + v[:-1]) / 2 / n]; return lambda T: float(np.interp(T, t, d) + min(0, T - T0) * keys[0][1])
 class Light:
     """the light of one frame, averaged over the open shutter"""
-    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter; s.mood = lambda T: (0., 1., 1.); s._o = None
+    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter; s.mood = lambda T: (0., 1., 1.); s._o = None; s.cuts = []
+    def since(s, T): """when the shutter opened: never before a cut"""; return min(T, max([T - s.sh] + [x for x in s.cuts if x <= T + 1e-6]))
     def open(s, T):
         """0..1: how far the shutter is on its way to a whole day (it opens and closes softly, over about a third of a second)"""
-        if s._o is None: import vert as V; t = np.arange(V.R['n'] + 1) / F; v = np.array([s.clock(x) - s.clock(x - s.sh) for x in t]); k = np.float32(v > .42); q = np.hanning(int(.52 * F) | 1); s._o = np.convolve(np.pad(k, len(q) // 2, 'edge'), q / q.sum(), 'valid')
+        if s._o is None: import vert as V; t = np.arange(V.R['n'] + 1) / F; v = np.array([s.clock(x) - s.clock(s.since(x)) for x in t]); k = np.float32(v > .42); q = np.hanning(int(.52 * F) | 1); s._o = np.convolve(np.pad(k, len(q) // 2, 'edge'), q / q.sum(), 'valid')
         return float(sst(np.interp(T * F, np.arange(len(s._o)), s._o)))
     def map(s, T, *a, **k):
         o = s.open(T); x = s._map(T, 1, *a, **k) if o > .004 else None; y = s._map(T, 0, *a, **k) if o < .996 else None
         return x if y is None else y if x is None else tuple(p * o + q * (1 - o) for p, q in zip(x, y))
     def _map(s, T, whole, H, size, S=None, shelf=None, ghosts=(), delta=.15, wall=None):
         """gain picture (h, w, 3) for the room at this size; H: reference pixels -> this picture. S: silhouette 0..1 of everything standing `delta` in front of the wall. ghosts: [(polygon list in (s, t, h))] throw a shadow only"""
-        w, h = size; d1 = s.clock(T); d0 = s.clock(T - s.sh); span = d1 - d0; span = max(1., span) if whole else min(.45, span);      # as soon as days get too short to follow, the shutter stays open for a whole one: no flicker
+        w, h = size; d1 = s.clock(T); d0 = s.clock(s.since(T)); span = d1 - d0; span = max(1., span) if whole else min(.45, span);      # as soon as days get too short to follow, the shutter stays open for a whole one: no flicker
         n = 1 if span < .004 else int(np.clip(math.ceil(span * 26), 4, 26)); pr = lambda P: cv2.perspectiveTransform(np.float32(s.G.px(P))[None], H)[0]
         if whole: span = max(1., round(span)); ds = d1 - (np.arange(n) + .5) / n * 1. ; se = [s.season(d1 - span * (k + .5) / n) for k in range(n)]      # many days: every hour of the day once
         else: ds = d1 - (np.arange(n) + .5) / n * span; se = [s.season(d) for d in ds]
@@ -158,7 +159,8 @@ def compose(im, m, T, K, raw=None):
     if S is not None:                                                      # the soft shadow of a bright room: always there, or the drawings would float
         q = cv2.warpAffine(S, np.float32([[1, 0, -5], [0, 1, 11]]), (lw, lh)); q = cv2.GaussianBlur(q, (0, 0), 9) * .30 + cv2.GaussianBlur(S, (0, 0), 3) * .16; g = g * (1 - q * (wm if a > .003 else 1.))[..., None]
     g = cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR); x = bg.astype(np.float32) * g; hi = np.maximum(x - 225, 0); bg = np.where(x > 225, 225 + 30 * (1 - np.exp(-hi / 30)), x).clip(0, 255).astype(np.uint8) if a > .003 else x.clip(0, 255).astype(np.uint8)
-    cx['bg'] = bg; tips, fx = [], []; probe = M._small(T); ma, mb = (np.uint8(M._small(T + d / F).max(2) > 60) for d in (-.25, .25)); fast = (mb & (1 - cv2.dilate(ma, np.ones((3, 3), np.uint8)))).sum() / max(60, mb.sum()); TS = [T + ((k + .5) / 6 - .5) * .5 / F for k in range(6)] if fast > .05 else None
+    cx['bg'] = bg; cu = cx['light'].cuts; lo, hi_ = max([x for x in cu if x <= T + 1e-6] or [-9.]), min([x for x in cu if x > T + 1e-6] or [1e9]) - 1e-3; safe = lambda x: min(hi_, max(lo, x))      # the open shutter never sees over a cut
+    ma, mb = (np.uint8(M._small(safe(T + d / F)).max(2) > 60) for d in (-.25, .25)); fast = (mb & (1 - cv2.dilate(ma, np.ones((3, 3), np.uint8)))).sum() / max(60, mb.sum()); TS = [safe(T + ((k + .5) / 6 - .5) * .5 / F) for k in range(6)] if fast > .05 else None
     later = M.draw(bg, T, K, TS); im = cv2.blendLinear(im, bg, m, 1 - m); M.over(im, later); return im
 if __name__ == '__main__':
     W_, N_ = map(int, sys.argv[2].split('/')); import importlib.util as iu; g = eval(open(os.path.dirname(os.path.abspath(__file__)) + '/../reels_motion/r_' + sys.argv[3] + '.py').read().split('G = Y.')[1].split('\n')[0]); solve(W_, N_, g, int(sys.argv[4]))     # python3 years.py track W/N REEL REFFRAME
