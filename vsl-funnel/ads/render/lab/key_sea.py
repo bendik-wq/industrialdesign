@@ -105,6 +105,96 @@ def shop(p, kind='barber', T=0., door=0., light=1., w=3.6, face=SLATE, man=None,
             with p.sub(-.1, H + .27, .3, -pi / 2): key(p, 1., WH)
     man and man(p)
 KINDS = ('barber', 'garage', 'bakery', 'clinic', 'florist', 'keys')
+# ---------------------------------------------------------------- the one owner we get to know, with joints. angles: 0 = down, pi/2 = to the right, pi = up
+def old(p, hip=(0., .36), lean=0., head=0., look=0., lid=0., legs=((-.12, -.02), (.12, .02)), arms=((-.3, .1), (.3, -.1)), w=4., hat=0., ring_=0., brow=0., mouth=0., apron=1., front=1, hold=None, holdl=None, open_=0.):
+    """the barber. front = which arm is drawn over him (1 right). hold / holdl(p) draw what he carries, in hand coordinates. mouth -1 .. 1, hat = sun hat 0..1, ring_ = swim ring"""
+    T_ = .072; hx, hz = hip; H_ = {}
+    def leg(a, b, o):
+        q0 = np.array((hx + o * cs(lean), hz)); e = q0 + .185 * np.array((sn(a), -cs(a))); f = e + .185 * np.array((sn(b), -cs(b))); wd = T_ * p.u / p.lw; p.line([q0, e, f], wd + 1.3 * w, WH); p.line([q0, e, f], wd - .7 * w, CARD); g = b + pi / 2 * (1 if look >= 0 else -1); p.line([f, f + .062 * np.array((sn(g), -cs(g)))], .06 * p.u / p.lw, WH)
+    def arm_(k):
+        sg = -1 if k == 0 else 1; o = np.array((sg * .118, .3)); q = np.array((hx + o[0] * cs(lean) + o[1] * sn(lean), hz - o[0] * sn(lean) + o[1] * cs(lean))); H_[k] = arm(p, q[0], q[1], *arms[k], l=.195, w=w); f = (holdl, hold)[k]
+        if f:
+            with p.sub(*H_[k]): f(p)
+            p.dot(*H_[k], .046)
+    leg(*legs[0], -.05); leg(*legs[1], .05); arm_(1 - front)
+    with p.sub(hx, hz, 1., -lean):
+        p.shape([(-.14, -.05), (-.165, .12), (-.13, .3), (-.055, .365), (.055, .365), (.13, .3), (.165, .12), (.14, -.05)], SLATE, w)
+        if apron: p.fill([(-.095, -.075), (-.095, .2), (.095, .2), (.095, -.075)], WH); p.line([(-.09, .2), (-.06, .345)], w * .8); p.line([(.09, .2), (.06, .345)], w * .8); p.line([(-.05, .06), (.05, .06)], w * .6, CARD); p.line([(.02, .06), (.02, .13)], w * .6, CARD)
+        if ring_: p.line(ring(0, .03, .2 * ring_, rz=.075, n=22), .105 * p.u / p.lw, WH, True); [p.line(ring(0, .03, .2 * ring_, a, a + 24, 4, rz=.075), .09 * p.u / p.lw, CARD) for a in (195, 250, 305)]
+        with p.sub(0, .36, 1., head):
+            lk = look * .04; p.shape(ring(0, .135, .118, n=20, rz=.13), SLATE, w); [p.fill(ring(sg * .116 - lk * .5, .135, .04, n=9, rz=.062), WH) for sg in (-1, 1)]
+            for sg in (-1, 1):
+                x = sg * .045 + lk
+                if lid > .7: p.line([(x - .018, .15), (x, .143), (x + .018, .15)], w * .7)
+                else: p.dot(x, .15, .0155)
+                p.line([(x - .022, .186 + brow * .02 + sg * 0), (x + .022, .186 + brow * .02)], w * .95)
+            p.dot(lk * 1.5, .112, .023)
+            if open_ > .05: p.fill(ring(lk * 1.1, .035, .024, n=8, rz=.024 * open_), WH)
+            m = mouth * .014; p.fill(np.array([(-.088, .05 + m), (-.035, .092), (0, .08), (.035, .092), (.088, .05 + m), (.035, .056), (0, .066), (-.035, .056)]) + (lk * 1.1, 0), WH)
+            if hat > .02:
+                with p.sub(0, .215 + (1 - hat) * .5): p.shape(ring(0, 0, .245, n=22, rz=.045), WH, w, CARD); p.shape(np.vstack([ring(0, .01, .125, 0, 180, 12, rz=.13)]), WH, w, CARD); p.line([(-.12, .03), (.12, .03)], w * 1.6, CARD)
+    arm_(front); return H_
+SIT = dict(hip=(-.03, .2), lean=-.62, head=-.35, legs=((1.75, .55), (1.95, .75)), arms=((-.2, .75), (.55, 1.55)))                      # in the deck chair, looking to the right
+def deckchair(p, a=0., w=5., fold=0.):
+    """from the side, facing right. a = rocks (radians), fold 0..1 shut flat"""
+    with p.sub(0, 0, 1., a):
+        f = 1 - .85 * fold; A, B, C_, D_ = (-.42 * f, .66 + .12 * fold), (.3 * f, 0), (.4 * f, .36 + .3 * fold), (-.3 * f, 0); p.line([A, B], w * 1.5); p.line([C_, D_], w * 1.5); q = spline([A, (-.22 * f, .3 + .2 * fold), (.02 * f, .17 + .25 * fold), C_], 6)
+        p.line(q, w * 3.4); p.line(q, w * 1.3, CARD)
+def bait(p, w=4.5, hook=9., open_=0.):
+    """a bag of money on a fishing line. origin = the knot"""
+    p.line([(0, 0), (0, hook)], w * .7); B_ = spline([(-.1, -.06), (-.33, -.3), (-.42, -.62), (-.3, -.86), (0, -.92), (.3, -.86), (.42, -.62), (.33, -.3), (.1, -.06)], 6); p.shape(B_, (40, 74, 24), w, GRN); p.shape([(-.1, -.06), (-.2, .13), (-.06, .08), (0, .15), (.06, .08), (.2, .13), (.1, -.06)], (40, 74, 24), w, GRN); p.line([(-.12, -.04), (.12, -.04)], w * 1.7, GRN)
+    S_ = spline([(.13, -.42), (.02, -.35), (-.12, -.42), (-.08, -.52), (.06, -.57), (.13, -.66), (.02, -.76), (-.13, -.7)], 5); p.line(S_, w * 1.35, GRN); p.line([(0, -.28), (0, -.83)], w, GRN)
+def customer(p, neat=0., walk=0., look=1., w=3.6):
+    """goes in with wild dark hair, comes out with a parting"""
+    for k in (0, pi): x = .1 * sn(walk + k); p.line([(0, .36), (x * .4, .2), (x, max(0, .05 * cs(walk + k)) + .02)], .065 * p.u / p.lw); p.line([(x, max(0, .05 * cs(walk + k)) + .015), (x + .05 * look, max(0, .05 * cs(walk + k)) + .015)], .045 * p.u / p.lw)
+    with p.sub(0, .015 * abs(cs(walk))):
+        arm(p, -.1, .63, -.15 - .2 * sn(walk), .1, w=w, l=.17); p.shape([(-.12, .32), (-.135, .52), (-.1, .66), (.1, .66), (.135, .52), (.12, .32)], GREY, w); arm(p, .1, .63, .15 + .2 * sn(walk), .1, w=w, l=.17)
+        with p.sub(0, .67):
+            p.shape(ring(0, .12, .105, n=16), LIT, w * .8, CARD); [p.dot(sg * .036 + look * .03, .125, .013, CARD) for sg in (-1, 1)]; p.line(ring(look * .03, .085, .03, 210, 330, 6), w * .6, CARD)
+            if neat > .5: p.fill(np.vstack([ring(0, .125, .112, 0, 180, 10), [(-.1, .17), (.02, .2), (.1, .15)]]), CARD); p.line(ring(0, .125, .112, 5, 175, 10), w * .7)
+            else: a = np.linspace(-.5, pi + .5, 15); r = np.where(np.arange(15) % 2, .2, .13); q = np.stack([r * np.cos(a), .13 + r * np.sin(a)], 1); p.shape(np.vstack([q, [(-.09, .16), (.03, .13), (.09, .17)]]), CARD, w * .8)
+def salon(p, T, floors=1., tally=0., door=0., light=1., w=4.4, man=None):
+    """the barber's shop, large. floors 1..2 the upper storey comes up, tally = how many of the 20 strokes are written on it. returns the height of its roof"""
+    H = .78; h2 = .4 * (floors - 1)
+    if h2 > .005:
+        d, e = .17, .07; p.shape([(.5, H), (.5 + d, H + e), (.5 + d, H + e + h2), (.5, H + h2)], DEEP, w); p.shape(box(-.5, H - .02, .5, H + h2), SLATE, w); p.shape([(-.54, H + h2), (.54, H + h2), (.54 + d, H + h2 + e), (-.54 + d, H + h2 + e)], DEEP, w); p.shape(box(-.55, H + h2 - .03, .55, H + h2 + .03), SLATE, w)
+        for i in range(20):
+            u = cl(tally - i); b, k = divmod(i, 5); x0 = -.43 + b * .225
+            if u > 0 and k < 4: x = x0 + k * .04; p.line([(x, H + .31), (x - .008, H + .31 - .22 * u)], w * 1.15)
+            elif u > 0: p.line([(x0 - .035, H + .12), (x0 - .035 + .195 * u, H + .12 + .15 * u)], w * 1.15)
+    _shop_front(p, T, door, light, w, h2 < .005, man); return H + h2 + (.03 if h2 > .005 else .03)
+def _shop_front(p, T, door, light, w, top, man):
+    lit = mixc(DEEP, LIT, light); H, d, e = .78, .17, .07; p.shape([(.5, 0), (.5 + d, e), (.5 + d, H + e), (.5, H)], DEEP, w); p.shape(box(-.5, 0, .5, H), SLATE, w)
+    if top: p.shape([(-.54, H), (.54, H), (.54 + d, H + e), (-.54 + d, H + e)], DEEP, w)
+    p.shape(box(-.55, H - .04, .55, H + .03), SLATE, w); p.shape(box(-.42, .14, .1, .47), lit, w)
+    # through the window: his chair, a mirror, a lamp
+    p.fill(box(-.3, .2, -.2, .235), CARD); p.fill(box(-.32, .235, -.29, .36), CARD); p.line([(-.25, .2), (-.25, .15)], w * 1.4, CARD); p.line([(-.31, .15), (-.19, .15)], w, CARD); p.line([(-.12, .47), (-.12, .4)], w * .7, CARD); p.fill(ring(-.12, .385, .035, 0, 180, 8), CARD); p.line(ring(.02, .32, .04, n=12, rz=.055), w * .8, CARD, True)
+    p.shape(box(.19, 0, .42, .47), lit if door > .02 else DEEP, w); man and man(p); a = 1 - door
+    if a > .03: p.shape([(.19, 0), (.19 + .23 * a, -.035 * door), (.19 + .23 * a, .47 + .02 * door), (.19, .47)], SLATE, w); a > .3 and p.shape(box(.225, .22, .225 + .16 * a, .42), lit, w * .6); a > .3 and p.dot(.19 + .2 * a, .17, .012)
+    awning(p, -.46, .46, .47, .62, w=w * .8); pole(p, -.58, .16, .58, .05, T, w * .8)
+def dubai(p, w=3.4, grow=1.):
+    """a skyline everybody knows: the needle, the sail, two towers, palms. 1 = height of the needle"""
+    g = lambda P: np.array(P, float) * (1, grow)
+    p.shape(g(box(-.52, 0, -.4, .3)), DEEP, w); p.shape(g(box(-.37, 0, -.27, .42)), SLATE, w); p.shape(g([(-.1, 0), (-.1, .3), (-.075, .3), (-.075, .52), (-.05, .52), (-.05, .7), (-.025, .7), (-.025, .84), (0, 1.), (.025, .84), (.025, .62), (.05, .62), (.05, .42), (.075, .42), (.075, .2), (.1, .2), (.1, 0)]), SLATE, w); [p.line(g([(-.03, z), (.03, z)]), w * .6) for z in (.12, .24, .36, .48)]
+    q = np.vstack([[(.3, 0), (.3, .5)], spline([(.3, .5), (.44, .36), (.52, .18), (.54, 0)], 6)]); p.shape(g(q), WH, w); p.line(g([(.3, 0), (.3, .56)]), w * 1.4); [p.line(g([(.31, z), (.31 + .2 * (1 - (z / .5) ** 1.6), z)]), w * .6, CARD) for z in (.1, .2, .3)]
+    for x in (.17, .68):
+        p.line(g([(x, 0), (x + .02, .17)]), w * 1.2); [p.line(g(np.array([(x + .02, .17), (x + .02 + .06 * cs(a), .17 + .045 * sn(a) + .02), (x + .02 + .1 * cs(a), .17 + .05 * sn(a) - .02)])), w) for a in (-.1, .7, 1.6, 2.5, 3.3)]
+def parasol(p, w=4.5, open_=1., sway=0.):
+    p.line([(0, 0), (sway * .5, 1.)], w * 1.4)
+    with p.sub(sway * .5, 1., 1., -sway):
+        k = .15 + .85 * open_; e = np.linspace(-.62 * k, .62 * k, 7); t = spline([(-.62 * k, -.22 * open_ - .3 * (1 - open_)), (-.4 * k, -.03), (0, .1), (.4 * k, -.03), (.62 * k, -.22 * open_ - .3 * (1 - open_))], 8); bz = t[0, 1]
+        p.shape(np.vstack([t, *[ring((e[i] + e[i - 1]) / 2, bz, (e[i] - e[i - 1]) / 2, 0, 180, 5, rz=.05) for i in range(6, 0, -1)]]), DEEP, w)
+        for i in (0, 2, 4): p.fill(np.vstack([[(0, .1)], [(e[i], bz)], ring((e[i] + e[i + 1]) / 2, bz, (e[i + 1] - e[i]) / 2, 180, 0, 5, rz=.05)]), WH)
+def dog(p, T, w=4., asleep=0.):
+    """small, loyal, half the size of nothing"""
+    p.shape(np.vstack([spline([(-.4, .02), (-.44, .25), (-.2, .38), (.15, .36), (.34, .3), (.38, .02)], 5)]), WH, 0); a = .5 + .35 * sn(T * 9) * (1 - asleep); p.line(spline([(-.4, .2), (-.55, .3), (-.55 - .1 * cs(a), .5 * a + .25)], 4), w * 2)
+    with p.sub(.36, .34 - .12 * asleep, 1., .05 * sn(T * 2)): p.fill(spline([(-.18, -.05), (-.17, .16), (0, .22), (.12, .14), (.29, .08), (.3, -.03), (.1, -.1), (-.18, -.05)], 4), WH); p.fill(spline([(-.12, .16), (-.22, .08), (-.24, -.12), (-.12, -.1), (-.06, .12)], 4), GREY); p.dot(.29, .06, .035, CARD); p.dot(.09, .09, .022, CARD)
+def swell(p, x0, x1, y, T, h=26., depth=120., w=7.5, im_fade=True, amp=1.):
+    """the near water a shop floats on: white edge, dark body that melts into the room below"""
+    x = np.arange(x0, x1 + 9, 9.); e = water(x, T, amp) + y; lay = p.im.copy() if im_fade else None; p.fill(np.vstack([np.c_[x, e], [(x1, y + depth + 40), (x0, y + depth + 40)]]), CARD)
+    if im_fade: r0, r1 = int((y + 14) * p.q), int((y + depth) * p.q); a = np.clip(1 - np.arange(max(0, r1 - r0)) / max(1, r1 - r0), 0, 1)[:, None, None] ** .8; p.im[r0:r1] = (p.im[r0:r1] * a + lay[r0:r1] * (1 - a)).astype(np.uint8); p.im[r1:] = lay[r1:]
+    p.line(np.c_[x, e], w); [p.line(np.c_[x, e + d + 3 * np.sin(x / 70 + T * .6 + d)][int(i * len(x)):int(j * len(x))], 2.2, GREY) for d, i, j in ((20, .08, .5), (36, .42, .9))]
+def water(x, T, amp=1.): return amp * (8 * np.sin(np.asarray(x) / 150. - T * 1.1) + 4 * np.sin(np.asarray(x) / 63. - T * 1.7 + 1))
 # ---------------------------------------------------------------- the sea. Two edges make the wave: OUT (its back and crest) and IN (the hollow it stands over). Every row of the town lies on a line between them
 # key poses, same number of points, final pixels: 0 flat town by the sea, 1 a hill, 2 the great wave, 3 it closes over the room
 OUT = np.array([[(-160, 905), (60, 900), (250, 893), (430, 888), (600, 884), (760, 880), (900, 877), (1040, 874), (1240, 870)],
@@ -136,7 +226,7 @@ class Sea:
                 x += sz * q['gap'][i]; i += 1
             for x, i in R_:
                 X, Y = np.interp(x, L, P[:, 0]), np.interp(x, L, P[:, 1]); tx, ty = np.interp(x, L, d[:, 0]), np.interp(x, L, d[:, 1]); ang = math.atan2(ty, tx); lean = ang * (.42 if ang < 0 else .85); fade = ease((L[-1] - x - lerp(20, 90, tip)) / 160)
-                if X < -200 or X > 1280 or fade <= .05: continue
+                if X < -200 or X > 1280 or fade <= .05 or (j == s.rows - 1 and ang < -1.0): continue
                 k = sz * q['k'][i] * (.35 + .65 * fade); o = 1 - .0
                 with p.at(X, Y + k * .05, k, lean): shop(p, KINDS[q['kind'][i]], T + q['ph'][i], door=door(X), light=light, w=w * lerp(.62, 1, near))
                 if up(X) > .02 and k > 50: M_.append((x + sz * .6, i, k))
@@ -160,6 +250,17 @@ class Sea:
             for m, (x, z) in enumerate(((.62, .3), (-.1, .45))): p.line(np.array([o + f * W_ * (x - .5) + g_ * le * (z - .3), o + f * W_ * (x - .44) + g_ * le * z]), 2.4, GREY)
 if __name__ == '__main__':
     import sys
+    if sys.argv[2:] == ['props']:
+        im = np.zeros((2400, 2160, 3), np.uint8); im[:] = (60, 52, 46); p = Pad(im, 2.); swell(p, 0, 1080, 560, 1.)
+        with p.at(300, 560, 400, .02): z = salon(p, .4, 2., 17.4, .6)
+        with p.at(250, 560 - z * 400, 210, 0, -1): deckchair(p); old(p, **{**SIT, 'arms': ((-.2, .75), (.4, 1.9))}, look=.8)
+        with p.at(140, 130, 130): bait(p, hook=2)
+        with p.at(820, 560, 330): dubai(p)
+        for i, k in enumerate((dict(), dict(look=1, arms=((-.4, .3), (1.2, 2.4)), hold=lambda q: key(q.sub(0, .02, .3, 2.6), 1.) or q.__exit__()), dict(lean=.12, look=-1, arms=((-.9, -.2), (.6, 2.8)), hat=1, ring_=1, apron=0), dict(head=.2, lid=1, open_=1, arms=((-.6, 1.2), (.6, -1.2)), brow=1))):
+            with p.at(150 + i * 220, 1010, 330): old(p, **k)
+        for i in range(3):
+            with p.at(700 + i * 90, 1150, 150): customer(p, i % 2, i * .9)
+        cv2.imwrite(sys.argv[1], cv2.resize(im, None, fx=.55, fy=.55, interpolation=cv2.INTER_AREA)); sys.exit()
     if sys.argv[2:]:
         O = []
         for g in map(float, sys.argv[2:]):
