@@ -14,14 +14,15 @@ _PL = {}
 def plate(T, size):
     """the empty room exactly behind the running picture"""
     if 'p' not in _PL: _PL['p'] = cv2.imread(LF + '/room/plate.png')
-    O = M.office(); K = size[0] / 2160; H = np.diag([K, K, 1.]) @ M.VIEW(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)); p = _PL['p']; q = (.5, 'h') if K < .3 else (1, 'p')
+    import room; O = M.office(); K = size[0] / 2160; H = np.diag([K, K, 1.]) @ M.VIEW(T) @ np.diag([4., 4., 1.]) @ O.pose(M.SRCF(T)) @ np.array([[1., 0, 0], [0, 1, room.EXT], [0, 0, 1]]); p = _PL['p']; q = (.5, 'h') if K < .3 else (1, 'p')
     if q[1] not in _PL: _PL['h'] = cv2.resize(p, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); 
     if q[1] == 'h': return cv2.warpPerspective(_PL['h'], H @ np.array([[4., 0, 1.5], [0, 4., 1.5], [0, 0, 1]]), size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     return cv2.warpPerspective(p, H, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 def _room(bg, ctx):
     T = ctx['T']; NOW.clear()
     if not ON[0](T): NOW['raw'] = bg.copy(); return bg
-    im, m, sz = ctx['him'], ctx['matte'], ctx['size']; K = ctx['K']; e = max(3, int(26 * K) | 1); a = cv2.dilate(np.uint8(m > .03), np.ones((e, e), np.uint8)).astype(np.float32); a = cv2.GaussianBlur(a, (0, 0), 7 * K); p = plate(T, sz)
+    im, m, sz = ctx['him'].copy(), ctx['matte'], ctx['size']; K = ctx['K']; yt = int(max(0, M.VIEW(T)[1, 2] + 130) * K); im[yt:] = bg[yt:]      # (the untouched picture: the work on his hair has coloured the wall beside it)
+    e = max(3, int(26 * K) | 1); a = cv2.dilate(np.uint8(m > .03), np.ones((e, e), np.uint8)).astype(np.float32); a = cv2.GaussianBlur(a, (0, 0), 7 * K); p = plate(T, sz)
     # the plate takes over the light of this very frame (auto exposure, clouds): the ratio is measured where both are seen, very soft
     s = 8; q = (sz[0] // s, sz[1] // s); d = lambda v: cv2.resize(v, q, interpolation=cv2.INTER_AREA); w = np.float32(d(a) < .02); y0 = int(max(0, M.VIEW(T)[1, 2] * K / s)) + 1; w[:y0] = 0; A_, B_ = d(im).astype(np.float32), d(p).astype(np.float32); g = lambda v: cv2.GaussianBlur(v, (0, 0), 200 * K / s * 1.4); n = g(w) + 1e-3; r = (g(A_ * w[..., None]) + .5) / (g(B_ * w[..., None]) + .5) * 1.; r = np.where(n[..., None] > .02, r, 1.).clip(.8, 1.25); p = (p * cv2.resize(np.float32(r), sz)).clip(0, 255).astype(np.uint8)
     NOW.update(im=cv2.blendLinear(p, im, a, 1 - a), sz=sz, K=K); o = np.zeros_like(bg); o[:] = PAPER; return o
@@ -32,7 +33,7 @@ def _ink(bg, ctx):
 def _him(im, ctx):
     """where a piece of the room is gone it is black behind him: the light of the white wall comes out of the fringe of his hair there"""
     if 'dark' not in NOW: return im
-    k = cv2.GaussianBlur(NOW['dark'], (0, 0), 160 * ctx['K'] / 8)
+    k = cv2.GaussianBlur(NOW['dark'], (0, 0), max(.6, 36 * ctx['K'] / 8))
     if k.max() < .05: return im
     import matte; i2 = matte.clean_edge(im, {**ctx, 'L': 1.}); k = cv2.resize(k, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_LINEAR); return cv2.blendLinear(i2, im, k, 1 - k)
 def _final(im, ctx): return NOW['raw'] if 'raw' in NOW else im
@@ -90,7 +91,7 @@ class Pie:
             j = i
             while j < n - 1 and vis[j]: j += 1
             c.fill(np.r_[T_[i:j + 1], B_[i:j + 1][::-1]], s.crust); c.pen(B_[i:j + 1], WH, 11, seed=8)
-            for x in np.arange(math.ceil((a[i] - s.a0) / s.da * s.nb * 1. - .5) + .5, (a[j] - s.a0) / s.da * s.nb, 1.): v = s.a0 + x * s.da / s.nb; q = s.prj(mv(np.array([s.pol(r, v, -42.), s.pol(r * .985, v + .012, -s.th * .62)]))); c.pen(q, WH, 6, seed=int(x) % 50)
+            for x in np.arange(math.ceil((a[i] - s.a0) / s.da * s.nb * 1. - .5) + .5, (a[j] - s.a0) / s.da * s.nb, 1.): v = s.a0 + x * s.da / s.nb; q = s.prj(mv(np.array([s.pol(r, v, -42.), s.pol(r * .985, v + .012, -s.th * .62)]))); c.pen(q, CARD, 7, seed=int(x) % 50)
             i = j
     def top(s, c, mv, a0, a1, i=0, bite=0., lum=1.):
         """the video on it and the crimped edge"""
@@ -105,11 +106,11 @@ class Pie:
             else: H = cv2.getPerspectiveTransform(np.float32(A * K), np.float32(B_ * K - (x0, y0))); w = cv2.warpPerspective(src, H, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             if lum != 1: w = (w * np.float32(lum)).clip(0, 255).astype(np.uint8)
             r[:] = cv2.blendLinear(w, r.copy(), m, 1 - m)
-        c._do(f); n2 = max(6, int((a1 - a0) / .008)); b = np.linspace(a0, a1, n2); out = s.pol(s.scallop(b), b, 8.); ins = s.pol(s.R + 5 * np.sin((b - s.a0) / s.da * s.nb * 2 * pi), b); qo, qi = s.prj(mv(out)), s.prj(mv(ins)); c.fill(np.r_[qo, qi[::-1]], s.crust); c.pen(qo, WH, 14, seed=2, wob=.5); c.pen(qi, WH, 8, seed=3, wob=.4)
+        c._do(f); n2 = max(6, int((a1 - a0) / .008)); b = np.linspace(a0, a1, n2); out = s.pol(s.scallop(b), b, 8.); ins = s.pol(s.R + 5 * np.sin((b - s.a0) / s.da * s.nb * 2 * pi), b); qo, qi = s.prj(mv(out)), s.prj(mv(ins)); c.fill(np.r_[qo, qi[::-1]], s.crust); c.pen(qo, WH, 14, seed=2, wob=.5); c.pen(qi, CARD, 8, seed=3, wob=.4)
         for j in range(int(round((a1 - a0) / s.da * s.nb)) + 1):
             v = a0 + j * s.da / s.nb
             if full and j == 0 or (not full and j in (0, int(round((a1 - a0) / s.da * s.nb)))): continue
-            u = np.linspace(0, 1, 7); q = s.prj(mv(s.pol(s.R + s.w * (.80 - .62 * u), v + .030 * np.sin(u * 2.4), 8.))); c.pen(q, WH, 8, seed=j)
+            u = np.linspace(0, 1, 7); q = s.prj(mv(s.pol(s.R + s.w * (.80 - .62 * u), v + .030 * np.sin(u * 2.4), 8.))); c.pen(q, CARD, 9, seed=j)
         if not full:
             for v in (a0, a1): c.pen(s.prj(mv(np.array([s.pol(s.R, v), s.pol(s.R + s.w * .80, v, 8.)]))), WH, 9, seed=4)
         if bite > 0: c.pen(s.prj(mv(inn)), CARD, 9, seed=9)
