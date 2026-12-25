@@ -139,18 +139,23 @@ _H = ('head', 'ear', 'nose', 'eye', 'pupil', 'lid', 'lidline', 'shut', 'brow', '
 def _tools():
     for p in ('/../longform', '/../longform/sims', '/../reels_motion'): sys.path.append(HERE + p) if HERE + p not in sys.path else None
     import blend_ink as B, giant_ink as G, giant_ink_parts as P, coverlet_parts as Q, motion as M; return B, G, P, Q, M
+SKIN, INK = (232., 240., 242.), (24, 18, 14)                                 # face, hands and feet are light paper with dark lines. Never a black face with white eyes: that can be read as a caricature of people
+def skin(items, paper=SKIN):
+    for i in items: i['paper'], i['col'], i['pc'] = paper, INK, {}
+    return items
 def head_items(turn=0., nod=0., tilt=0., back=.70, at_=HEAD, cap_swing=0., cap_side=1., bowler=True, hat_up=0., dim=1., col=None, band=None, **face):
     """his head on the pillow. hat_up 0 = the bowler has slipped over his eyes, 1 = it sits. back = how far he lies back (pi / 2 = looks at the ceiling); face = the banker's own face words (lid, mouth, smile, brow, browz, gaze, lidc, jaw)"""
     B, G, P, Q, M = _tools(); down = 1 - hat_up; face = {**dict(lid=(1., 1.), mouth=0., smile=.2, hat=(0, -.20 * down, -.50 * down), hatr=(0, .42 * down, .05 * down)), **face}; lift = face.pop('must', 0.); face['must'] = 0.; R = P.banker(**face); mid = P.headframe(R['q'])[1]; X = P.rz(turn * .0) @ P.rx(-back + nod) @ P.rz(turn) @ P.ry(tilt); at_ = np.asarray(at_, float)
-    o = G.body(R, pos=tuple(at_ - X @ mid), rot=X, only=lambda n: n.split('_')[0] in (tuple(k for k in _H if hat_up > .3 or not bowler or k not in ('shut', 'brow', 'eye', 'pupil', 'lid', 'lidline')) + ('hat', 'band0', 'band1') if bowler else _H), dim=dim); c = Q.cap(cap_swing, cap_side)
-    o.append(B.item('cv_must', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in Q.must(lift)]), dim=dim, paper=G.WHITE))
-    if hat_up > .3 or not bowler: o.append(B.item('cv_monocle', pos=tuple(at_), rot=X, verts=np.concatenate(Q.monocle()), dim=dim))
+    kw = dict(pos=tuple(at_ - X @ mid), rot=X, dim=dim); see = hat_up > .3 or not bowler; o = skin(G.body(R, only=lambda n: n.split('_')[0] in (('head', 'ear', 'nose', 'lid', 'eye', 'lidline', 'shut', 'brow') if see else ('head', 'ear', 'nose')), **kw)) + skin(G.body(R, only=lambda n: n.split('_')[0] in (('mouth', 'pupil') if see else ('mouth',)), **kw), INK)
+    if bowler: o += G.body(R, only=lambda n: n in ('hat', 'band0', 'band1'), **kw)
+    c = Q.cap(cap_swing, cap_side); o.append(B.item('cv_must', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in Q.must(lift)]), dim=dim, paper=INK, col=INK))
+    if see: o.append(B.item('cv_monocle', pos=tuple(at_), rot=X, verts=np.concatenate(Q.monocle()), dim=dim, col=INK))
     if bowler: return o, (X, at_)
     o.append(B.item('cv_cap', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in c]), dim=dim, pc=dict(band=band) if band else {})); return o, (X, at_)
-def feet_items(spread=SPREAD, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1.):
-    """both feet, soles to us. rub > 0: the left one lies over the right one"""
+def feet_items(spread=SPREAD, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1., shin=True):
+    """both feet, soles to us. rub > 0: the left one lies over the right one. shin=False when his nightshirt is seen: it covers them"""
     B, G, P, Q, M = _tools(); o = []
-    for (s, cu), (x, y, z, t) in zip(((-1, curl_l), (1, curl_r)), feet_pose(roll, spread, rub, tug, lift)): o.append(B.item('cv_foot', pos=(x, y, z), rot=P.ry(t), verts=np.concatenate([p for _, p in Q.foot(s, cu, fan)]) * FS, dim=dim, col=col, w=w))
+    for (s, cu), (x, y, z, t) in zip(((-1, curl_l), (1, curl_r)), feet_pose(roll, spread, rub, tug, lift)): o.append(B.item('cv_foot', pos=(x, y, z), rot=P.ry(t), verts=np.concatenate([p for _, p in Q.foot(s, cu, fan)]) * FS, dim=dim, col=col or INK, w=w, paper=SKIN, hide=() if shin else ('shin',)))
     return o
 def bed_items(dim=1., paper=None): B = _tools()[0]; return [B.item('cv_mattress', dim=dim, paper=paper), B.item('cv_pillow', dim=dim, paper=paper)]
 BAND = (.13, .30)                                                            # the hem and its band, in units from the hem

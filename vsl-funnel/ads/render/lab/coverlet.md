@@ -22,7 +22,8 @@ Drawing: about 60 to 150 ms a pose; a whole preview frame with the room .3 to 1 
 
 ## What it took
 - **One number, one body.** 1.0 is measured on him (chin, belly, tips of his toes). Then 0.6 and 1.5 are right by themselves and nobody has to explain them.
-- **Tinted paper.** The cloth is a dark green, he is black. Without that the bed is one black lump.
+- **Paper white skin** (`SKIN`, `INK`): face, hands and feet are light with dark lines, moustache dark; nightshirt, bowler and bed dark with white lines. A black face with solid white eyes can be read as a racist caricature: never. It also makes the feet the first thing one sees.
+- **Tinted paper.** The cloth is a dark green. Without that the bed is one black lump.
 - **Stripes instead of shading.** They bend with every fold, never flicker (they are points of the cloth), and say "blanket" at 270 px.
 - Pulling only the edge does not bare the feet: three rows have to be pulled (a fist takes the bulk).
 - Lowered like a sheet when you make a bed (flat above him, the rest hanging in front), not dropped from the sky: otherwise it lies on the lens or piles up on the floor.

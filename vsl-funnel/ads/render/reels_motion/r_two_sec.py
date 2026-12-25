@@ -84,7 +84,7 @@ def stand(c, T):
 def face(T, **kw):
     b = breath(T); d = dict(mouth=.12 + .42 * b, jaw=.10 + .30 * b, must=.9 + .5 * (1 - b), smile=.1); d.update(kw); return d
 def bed(c, T, cloth=None, length=1., name=None, feet=None, head=None, extra=(), body=False, plug=False, w=11., dim=1.):
-    h, fr = C.head_items(**face(T, **(head or {}))); I = C.bed_items() + h + (C.feet_items(**(feet or {})) if feet is not False else [])
+    h, fr = C.head_items(**face(T, **(head or {}))); I = C.bed_items() + h + (C.feet_items(shin=not body, **(feet or {})) if feet is not False else [])
     if cloth is not None: I.append(C.cloth_item(cloth, length, name=name))
     if plug: I.append(B.item('cv_plug', pos=(BK.DRAIN[0], BK.DRAIN[1] - .62, 0), paper=(6, 5, 4)))
     if body: I += lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88)
@@ -94,7 +94,7 @@ def bank(c, p=1.):
     """his name on the front of the mattress"""; q = c.px([(-1.35, -.64, -.22), (1.35, -.64, -.22), (1.35, -.64, -.86), (-1.35, -.64, -.86)]); c.words('BANK', q, p, WH, fit=True)
 def watch(c, at_, r, u, T, verdict=0., ok=False):
     """a stop watch on a cord round his big toe. u = seconds it has run"""
-    a, b = at_; col = M.mix(WH, GRN if ok else RED, ease(verdict * 1.5)); sw = .05 * math.sin(T * 2.1) * (1 - verdict) + .10 * math.sin(verdict * 9) * math.exp(-verdict * 3); m = a + ar(math.sin(sw) * np.hypot(*(b - a)), math.cos(sw) * np.hypot(*(b - a))); c.pen(M.bez(a, a * .5 + m * .5 + (14, 0), m - (0, r + 34), np.linspace(0, 1, 14)[:, None]), WH, 9)
+    a, b = at_; col = M.mix(WH, GRN if ok else RED, ease(verdict * 1.5)); sw = .05 * math.sin(T * 2.1) * (1 - verdict) + .10 * math.sin(verdict * 9) * math.exp(-verdict * 3); m = a + ar(math.sin(sw) * np.hypot(*(b - a)), math.cos(sw) * np.hypot(*(b - a))); c.pen(M.bez(a, a * .5 + m * .5 + (14, 0), m - (0, r + 34), np.linspace(0, 1, 14)[:, None]), CARD, 21); c.pen(M.bez(a, a * .5 + m * .5 + (14, 0), m - (0, r + 34), np.linspace(0, 1, 14)[:, None]), WH, 9)
     th = np.linspace(0, 2 * math.pi, 60); ring = lambda k: np.stack([m[0] + k * r * np.sin(th), m[1] - k * r * np.cos(th)], 1); c.fill([m + (x, y) for x, y in ((-22, -r - 34), (22, -r - 34), (22, -r + 8), (-22, -r + 8))]); c.outline([m + (x, y) for x, y in ((-22, -r - 34), (22, -r - 34), (22, -r + 4), (-22, -r + 4))], col, 9); c.fill(ring(1.)); c.pen(ring(1.), col, 17, seed=3)
     if verdict <= 0:
         for k in range(12): d = ar(math.sin(k * math.pi / 6), -math.cos(k * math.pi / 6)); c.pen([m + d * r * .72, m + d * r * .86], WH, 8, seed=k)
@@ -130,7 +130,7 @@ w2b = lambda d: (d[0], -d[2], d[1])                                          # a
 def hand_out(T, u, close=0., beck=0.):
     """his right-hand side: a hand comes out from under the blanket, palm up"""
     W = lerp(ar(.75, 5.0, 1.5), ar(.75, 3.3, 2.35), u); k = beck * (.5 + .5 * math.sin(T * 9.)); cu = tuple(tuple(v + close * a + k * (.5 + .1 * i) for v, a in zip((.16, .22, .16), (1.15, 1.25, .8))) for i in range(4))
-    return lie(only=('arm_l', 'cuff', 'palm', 'f0', 'f1', 'f2', 'f3', 'thumb'), hl=(W[0], -(W[2] - .68), W[1] - 2.0), hl_R=P.grip(w2b((.25, -1, .30)), w2b((.05, .30, 1))), curl_l=cu, spread=.16, thumb_l=(1.0 - .5 * close, .3 + .5 * close), pole_l=(1, .5, -.3), hand=1.35, hr=(-.3, 2., 3.)), W
+    kw = dict(hl=(W[0], -(W[2] - .68), W[1] - 2.0), hl_R=P.grip(w2b((.25, -1, .30)), w2b((.05, .30, 1))), curl_l=cu, spread=.16, thumb_l=(1.0 - .5 * close, .3 + .5 * close), pole_l=(1, .5, -.3), hand=1.35, hr=(-.3, 2., 3.)); return C.skin(lie(only=('palm', 'f0', 'f1', 'f2', 'f3', 'thumb'), **kw)) + [{**i, 'paper': CARD} for i in lie(only=('arm', 'cuff'), **kw)], W
 def left_only(I):
     for i in I: i['hide'] = set(i['hide']) | {n for n in B.model(i['name']).names if n.endswith('_r')}
     return I
@@ -222,5 +222,5 @@ def marks(c, T, fade=1.):
 def last(c, t):
     T = c.T; q = QT; look(c, push=.3 * (1 - ease(t / 3.4)), back=far(T)); f = T - q['last']; X = C.take('cv_last').at(f); on = f > 1.0; h, fr = C.head_items(**face(T, smile=.2 + .8 * ease((f - .8) / .5)))
     stand(c, T); I = C.bed_items() + h
-    if not on: marks(c, T); I += C.feet_items(curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)) + lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88); G.ink(c, I, w=11.); f < .8 and tape(c, 1.5); I = []
+    if not on: marks(c, T); I += C.feet_items(shin=False, curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)) + lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88); G.ink(c, I, w=11.); f < .8 and tape(c, 1.5); I = []
     G.ink(c, I + [C.cloth_item(X, 1.5)], w=11.); f > 1.15 and bumps(c, ease((f - 1.15) / .35)); v = T - at('1.5', 1); v > 0 and watch(c, (bigtoe(c, 1), WATCH), 178, 0., T, v + .06, ok=True)
