@@ -1,6 +1,6 @@
 # Paramount Physiotherapy: Meta ad copy (all 15 ads)
 
-This file is the single source for every Meta text field: the 5 core creatives, the animation and the 10 condition ads. It's written from **Alen's Copy Templates: Master Library** (the copy templates PDF). The on-image text now carries the same copy (sets `v7` and `cond3`), and `tpl1` adds 8 new creatives, each built for one template as a creative B. The table below maps each ad to its images. The earlier review history is in [COPY.md](COPY.md) for the core set and [CONDITIONS.md](CONDITIONS.md) for the condition series.
+This file is the single source for every Meta text field: the 5 core creatives, the animation and the 10 condition ads. It's written from **Alen's Copy Templates: Master Library** (the copy templates PDF). The on-image text now carries the same copy (sets `v7` and `cond3`), `tpl1` adds 8 creatives built on the PDF's templates, and `sul1` adds 10 built on the Sultanic skill's frameworks. The table below maps each ad to its images. The earlier review history is in [COPY.md](COPY.md) for the core set and [CONDITIONS.md](CONDITIONS.md) for the condition series.
 
 ## How to use it
 
@@ -11,28 +11,36 @@ This file is the single source for every Meta text field: the 5 core creatives, 
 
 ## Images for each ad
 
-Each ad runs its creative A; where there's a creative B, add it to the same ad so Meta can test the two images against one primary text. Renders go to `out/<set>/<id>/` (git-ignored).
+Each ad runs its creative A. The other columns are extra images for the same ad: add them so Meta can test images against one primary text. Renders go to `out/<set>/<id>/` (git-ignored).
+- **Creative B** (set `tpl1`) is built on a template from the copy templates PDF.
+- **Creative C** (set `sul1`) is built on a framework from the Sultanic copy skill (the FF Swipe File), and its on-image lines follow that framework's structure.
 
-| Ad | Creative A | Creative B (template it's built on) |
-|---|---|---|
-| Static 1 | `v7-1-stopped-asking` | `tpl1-1-countdown` (10.48: the Saturday countdown as a chat thread). The image repeats ¶1, so pair it with hook B as the opening. |
-| Static 2 | `v7-2-not-a-plan` | none |
-| Static 3 | `v7-3-sixty-minutes` | `tpl1-6-why-sixty` (12.09: why it's one-on-one) |
-| Carousel 4 | `v7-4-quiet-list-1` … `-5` | none |
-| Carousel 5 | `v7-5-next-weekend-1` … `-5` | none |
-| Animation | `out/animation/paramount-stickman.mp4` | none |
-| 01 Meniscus | `c3-01-meniscus` | none |
-| 02 ACL | `c3-02-acl` | none |
-| 03 Knee (GLA:D) | `c3-03-knee` | `tpl1-3-three-things` (16.03: three things, fear line dropped) |
-| 04 Hip | `c3-04-hip` | `tpl1-2-how-come` (16.01: the How Come trio) |
-| 05 Lower back | `c3-05-lower-back` | `tpl1-7-disc-bulge` (02.23, flipped) |
-| 06 Neck | `c3-06-neck` | none |
-| 07 Shoulder | `c3-07-shoulder` | none |
-| 08 Elbow | `c3-08-elbow` | `tpl1-4-if-work-can-wait` (06.16: "it all works… if") |
-| 09 Plantar | `c3-09-plantar` | `tpl1-8-heel-pattern` (16.04: the day pattern, as an illustration) |
-| 10 Running | `c3-10-running` | `tpl1-5-two-runners` (10.15: two-character contrast) |
+| Ad | Creative A | Creative B (PDF template) | Creative C (skill framework) |
+|---|---|---|---|
+| Static 1 | `v7-1-stopped-asking` | `tpl1-1-countdown` (10.48 Eulogy, as a chat thread; pair it with hook B as the opening, because the image repeats ¶1) | `sul1-2-not-your-fault` (Not-Your-Fault frame), `sul1-6-how-come-dad` (How Come opener; pair with the default countdown text, so the image asks and the text answers), `sul1-3-thirty-days` (the After Close; for retargeting, its kicker can read "Still thinking about it?") |
+| Static 2 | `v7-2-not-a-plan` | none | `sul1-1-two-types` (Two-Types opener, as "Two dads. Same bad back."), `sul1-4-from-to` (From-To opener), `sul1-7-what-it-cost` ("What did it cost" frame) |
+| Static 3 | `v7-3-sixty-minutes` | `tpl1-6-why-sixty` (12.09 Why One-on-One) | `sul1-5-not-for-everyone` (X opener, used as a qualifier) |
+| Carousel 4 | `v7-4-quiet-list-1` … `-5` | none | none |
+| Carousel 5 | `v7-5-next-weekend-1` … `-5` | none | `sul1-3-thirty-days` also fits here |
+| Animation | `out/animation/paramount-stickman.mp4` | none | none |
+| 01 Meniscus | `c3-01-meniscus` | none | `sul1-10-not-how-it-works` ("That's Not How It Works" belief shift) |
+| 02 ACL | `c3-02-acl` | none | none |
+| 03 Knee (GLA:D) | `c3-03-knee` | `tpl1-3-three-things` (16.03 Fear Ad, fear line dropped) | none |
+| 04 Hip | `c3-04-hip` | `tpl1-2-how-come` (16.01 How Come trio) | none |
+| 05 Lower back | `c3-05-lower-back` | `tpl1-7-disc-bulge` (02.23, flipped) | none |
+| 06 Neck | `c3-06-neck` | none | none |
+| 07 Shoulder | `c3-07-shoulder` | none | `sul1-8-why-not-her` (Inviting close) |
+| 08 Elbow | `c3-08-elbow` | `tpl1-4-if-work-can-wait` (06.16 "It All Works… IF") | `sul1-9-tradie` (Identity close) |
+| 09 Plantar | `c3-09-plantar` | `tpl1-8-heel-pattern` (16.04 Diagnostic Ad, as an illustration) | none |
+| 10 Running | `c3-10-running` | `tpl1-5-two-runners` (10.15 two-character contrast) | none |
 
-The holds on 02, 03 and 10 cover their creative B too.
+The holds on 02, 03 and 10 cover their extra images too.
+
+**Skill frameworks not used, and why:**
+- The Shame opener and the Eulogy's "maybe a life you know" line read as shame and scare (AHPRA).
+- The Secret Keeper and 16.02's "what other experts won't tell you" knock other providers.
+- The 7-Minute Promise and Emotional Spending close promise outcomes.
+- The Jesus close is for faith audiences only.
 
 ## Where the templates had to bend
 
@@ -597,3 +605,28 @@ The direct-response and compliance critic checked every word on the images again
 It scores every image 9 after the fixes, with the holds on 02, 03 and 10 standing. It expects `tpl1-1-countdown` to be the strongest new creative and `tpl1-7-disc-bulge` to be the one to watch for lower back. It recommends launching without the rating chips unless the clinic signs off on the star badge: AHPRA can treat an aggregate of reviews about clinical care as a testimonial, and the 7 Dec count is now stale.
 
 The design critic hit a usage limit before reporting on this round, so the layouts were checked by eye on the contact sheets: text fit, dead space, crops and logo contrast.
+
+## Review of the Sultanic-framework images (sul1), and the design pass on every set
+
+**Direct-response and compliance critic:** REVISE, with one blocker and fixes on six frames. All are in, and it scores every frame 9 after them.
+- **The blocker:** the first crop on `sul1-2` showed the former clinician's arm. It now uses the crop approved on C5 card 2.
+- **"Two types of dads with a bad back"** named a group by its condition, which Meta can read as calling out the viewer. It's now "Two dads. Same bad back.", a scene about two people like "Two runners. Same Bay Trail."
+- **Absolutes:** "nothing to do with / everything to do with" now keeps the copy's hedge ("Most of the time, it's…").
+- **The struck "Surgery first."** visually knocked surgery. It's now "Automatic surgery.".
+- **The Inviting close** is a statement ("Time she gave herself 60 minutes."), so it isn't an invitation to the viewer.
+- **The tradie frame** puts the pain in the big type.
+- Its expected leaders: `sul1-7` (the cost ledger), `sul1-6` (How Come, paired with the countdown text) and `sul1-10` (the meniscus myth-bust).
+
+**Design critic:** it measured every gap and sent paste-in fixes for all four sets; they're applied.
+- **Dead space:** voids cut to 50–95px.
+- **Photos:** five of the ten sul1 frames now carry a photo. `sul1-9` uses `assets/edited/045-client-retouched.jpg` (another sleeve wordmark retouched out), so the elbow ad's three images are all different.
+- **Footy:** redrawn as a Sherrin.
+- **Legibility:** higher-contrast ✕ marks on light frames, balanced line breaks.
+- **Heel chart:** axis labels now read WAKE / ON SHIFT / LUNCH / BACK ON FEET / KNOCK-OFF, not clock times, so it reads as an illustration.
+- **Copy:** one line it proposed ("just wants a rubdown") was not used, because it knocks massage.
+
+**Still open before launch:**
+- The clinic's sign-off on the rating chips. Setting `"rating": null` in reviews.json removes them from all four sets, tested.
+- Paid-use consent from the client in the "Dad" photos and the client in the shoulder photos.
+- $220 and $125 to match the fees page.
+- Feed-only placements.

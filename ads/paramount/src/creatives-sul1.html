@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paramount Physiotherapy: creatives on the Sultanic copy frameworks (sul1)</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  /* Paramount’s own type and colours (Bebas Neue + Poppins; teal, sand, sage, navy from the site and logo).
+     Source photos are 1024x683, so photos sit in bands scaled ~1.05-1.15x to stay sharp. */
+  :root {
+    --deep: #0d2129; --teal: #4a8c8b; --sand: #e7d3af; --sage: #c4d0cc; --navy: #005582;
+    --paper: #eeeeee; --ink: #10212a; --mid: #46545b; --grey: #7d898f; --red: #e0605a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1b1d21; font-family: 'Poppins', sans-serif; display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; }
+  .frame { width: 1080px; height: 1350px; position: relative; overflow: hidden; flex: none; color: #fff; background: var(--deep); }
+  .frame.light { background: var(--paper); color: var(--ink); }
+  .frame.sage { background: var(--sage); color: var(--ink); }
+  .frame.tealbg { background: var(--teal); }
+  .abs { position: absolute; }
+  .topscrim.left { right: auto; width: 700px; -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 100%); mask-image: linear-gradient(90deg, #000 45%, transparent 100%); }
+  .chips.sm .chip { font-size: 19px; padding: 10px 15px 10px 11px; }
+  .topscrim { position: absolute; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(180deg, rgba(13,33,41,.78) 0%, rgba(13,33,41,.5) 55%, rgba(13,33,41,0) 100%); }
+  .band { position: absolute; left: 0; right: 0; top: 0; background: #2a3b42 center/cover no-repeat; }
+  .shade { position: absolute; left: 0; right: 0; }
+  .pad { position: absolute; left: 76px; right: 76px; }
+  .h { font-family: 'Bebas Neue'; font-weight: 400; text-transform: uppercase; line-height: .86; letter-spacing: .005em; }
+  .hang { margin-left: -.26em; }
+  .x200 { font-size: 200px; } .x150 { font-size: 150px; } .x140 { font-size: 140px; } .x128 { font-size: 128px; } .x120 { font-size: 120px; }
+  .x110 { font-size: 110px; } .x100 { font-size: 100px; } .x90 { font-size: 90px; }
+  .sand { color: var(--sand); } .teal { color: var(--teal); } .navy { color: var(--navy); } .inkc { color: var(--deep); }
+  .body { font: 500 28px/1.45 'Poppins'; color: rgba(255,255,255,.86); letter-spacing: -.005em; }
+  .body b { color: #fff; font-weight: 600; }
+  .light .body, .sage .body { color: var(--mid); } .light .body b, .sage .body b { color: var(--ink); }
+  .kicker { font: 600 21px/1 'Poppins'; letter-spacing: .22em; text-transform: uppercase; color: var(--sand); display: flex; align-items: center; gap: 14px; }
+  .kicker::before { content: ''; width: 34px; height: 3px; background: currentColor; }
+  .light .kicker { color: var(--teal); } .sage .kicker { color: #2f6b6a; }
+  .logo { height: 58px; display: block; }
+  .logo.w { filter: brightness(0) invert(1); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 10px; padding: 11px 18px 11px 12px; border-radius: 999px; font: 600 21px/1 'Poppins';
+          background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); color: #fff; white-space: nowrap; }
+  .chip .ck { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; font-size: 14px; color: #fff; }
+  .chip .st { color: #f4b740; letter-spacing: 1px; font-size: 19px; padding-left: 6px; }
+  .cta { display: inline-flex; align-items: center; gap: 14px; background: var(--sand); color: var(--ink); border-radius: 999px; padding: 20px 22px 20px 32px;
+         font: 600 28px/1 'Poppins'; letter-spacing: -.01em; box-shadow: 0 22px 40px -22px rgba(0,0,0,.6); white-space: nowrap; }
+  .cta i { font-style: normal; width: 48px; height: 48px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font-size: 26px; }
+  .cta.teal { background: var(--teal); color: #fff; } .cta.teal i { background: #fff; color: var(--teal); }
+  .bar { position: absolute; left: 76px; right: 76px; bottom: 60px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .page { font: 600 21px 'Poppins'; letter-spacing: .22em; color: rgba(255,255,255,.7); }
+  .light .page, .sage .page { color: var(--mid); }
+  .swipe { font: 600 24px 'Poppins'; display: flex; align-items: center; gap: 10px; }
+  .meta { font: 500 20px/1.45 'Poppins'; color: rgba(255,255,255,.78); }
+  .fine { font: 400 18px/1.4 'Poppins'; color: rgba(255,255,255,.6); }
+  .light .fine, .sage .fine { color: var(--mid); }
+  .ph { background: #2a3b42 center/cover no-repeat; border-radius: 22px; position: relative; overflow: hidden; }
+  /* comparison */
+  .vs .col { position: absolute; top: -16px; bottom: -12px; right: 0; width: 190px; border-radius: 22px; background: rgba(74,140,139,.24); border: 2px solid rgba(74,140,139,.75); }
+  .vs table { position: relative; width: 100%; border-collapse: collapse; }
+  .vs th { font: 600 18px 'Poppins'; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); text-align: center; padding: 4px 0 14px; }
+  .vs th.us { color: var(--sand); }
+  .vs td { border-top: 1px solid rgba(255,255,255,.14); padding: 16px 0; font: 500 27px/1.22 'Poppins'; letter-spacing: -.01em; }
+  .vs td + td { width: 190px; text-align: center; }
+  .vs tr.twist td { color: var(--sand); font-weight: 600; }
+  .mk { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 18px 'Poppins'; }
+  .mk.no { background: rgba(224,96,90,.2); color: #ff8f88; } .mk.yes { background: var(--teal); color: #fff; } .mk.off { background: rgba(255,255,255,.1); color: rgba(255,255,255,.4); }
+  .tag { display: inline-block; padding: 8px 14px; border-radius: 8px; font: 700 18px 'Poppins'; letter-spacing: .12em; }
+  .tag.red { background: var(--red); color: #fff; }
+  /* struck list */
+  .row { display: flex; align-items: center; gap: 22px; padding: 20px 0; border-top: 1px solid rgba(255,255,255,.14); font: 500 38px/1.15 'Poppins'; letter-spacing: -.015em; }
+  .row.last { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .row .dash { width: 38px; flex: none; text-align: center; color: rgba(255,255,255,.35); }
+  .gone { color: rgba(255,255,255,.5); position: relative; display: inline-block; }
+  .gone::after { content: ''; position: absolute; left: -3px; right: -5px; top: 56%; height: 4px; background: var(--red); border-radius: 2px; }
+  .strike { position: relative; display: inline-block; }
+  .strike::after { content: ''; position: absolute; left: -3px; right: -5px; top: 46%; height: 6px; background: var(--red); border-radius: 3px; }
+  .oc { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--sand); flex: none; }
+  /* steps */
+  .step { display: flex; gap: 30px; align-items: center; }
+  .step .n { font: 400 30px 'Bebas Neue'; letter-spacing: .06em; color: #2f6b6a; }
+  .step .t { font: 400 64px/.9 'Bebas Neue'; text-transform: uppercase; color: var(--ink); }
+  .step p { font: 500 24px/1.4 'Poppins'; color: var(--mid); margin-top: 8px; }
+  /* timeline */
+  .tl { position: relative; padding-left: 66px; }
+  .tl::before { content: ''; position: absolute; left: 18px; top: 16px; bottom: 46px; width: 3px; background: rgba(255,255,255,.25); }
+  .tl .s { position: relative; padding-bottom: 30px; }
+  .tl .s::before { content: ''; position: absolute; left: -66px; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--deep); border: 3px solid #fff; }
+  .tl .s.on::before { background: var(--sand); border-color: var(--sand); }
+  .tl small { font: 600 19px 'Poppins'; letter-spacing: .18em; color: var(--sand); }
+  .tl b { display: block; font: 400 58px/.9 'Bebas Neue'; text-transform: uppercase; margin: 6px 0 6px; }
+  .tl p { font: 500 25px/1.4 'Poppins'; color: rgba(255,255,255,.8); }
+  /* faq */
+  .faq > div { padding: 26px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .faq .q { font: 500 25px/1.2 'Poppins'; color: var(--mid); }
+  .faq .a { font: 400 50px/.95 'Bebas Neue'; text-transform: uppercase; color: var(--ink); margin-top: 8px; letter-spacing: .01em; }
+  .faq .a span { color: var(--teal); }
+  .stat { background: #fff; border-radius: 22px; padding: 22px 24px; box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .stat .n { font: 400 72px/.9 'Bebas Neue'; color: var(--teal); }
+  .stat .l { font: 500 20px/1.3 'Poppins'; color: var(--mid); margin-top: 8px; }
+  /* team */
+  .tm { height: 300px; border-radius: 20px; background: #2a3b42 50% 18%/cover no-repeat; position: relative; overflow: hidden; }
+  .tm::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(180deg, rgba(13,33,41,0), rgba(13,33,41,.92)); }
+  .tm span { position: absolute; left: 14px; right: 10px; bottom: 12px; z-index: 1; font: 600 19px/1.2 'Poppins'; }
+  .tm span em { display: block; font-style: normal; font-weight: 400; font-size: 15px; color: rgba(255,255,255,.78); }
+  /* creatives on the Sultanic copy frameworks (sul1): docked bottom block, one-line tiles, 27px body */
+  .svc { font: 600 20px/1.2 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: var(--sand); display: flex; align-items: center; gap: 14px; }
+  .svc::before { content: ''; width: 34px; height: 3px; background: currentColor; flex: none; }
+  .light .svc { color: #2f6b6a; }
+  .b27 { font-size: 27px !important; }
+  .lbl { font: 600 17px 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: var(--sand); margin-bottom: 14px; }
+  .light .lbl { color: #2f6b6a; }
+  .dock { position: absolute; left: 76px; right: 76px; bottom: 52px; display: flex; flex-direction: column; gap: 40px; }
+  .dock .bar { position: static; }
+  .checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .ck3 { border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 16px 18px 18px; background: rgba(255,255,255,.05); }
+  .ck3 small { display: block; font: 400 26px/1 'Bebas Neue'; color: var(--sand); margin-bottom: 6px; letter-spacing: .04em; }
+  .ck3 p { font: 500 23px/1.25 'Poppins'; color: #fff; white-space: nowrap; letter-spacing: -.01em; }
+  .light .ck3 { background: #fff; border-color: rgba(16,33,42,.06); box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .light .ck3 p { color: var(--ink); } .light .ck3 small { color: var(--teal); }
+  .light .chip { background: #fff; border-color: rgba(16,33,42,.1); color: var(--ink); }
+  .foot { display: flex; gap: 22px; align-items: center; }
+  .foot i { width: 54px; height: 54px; border-radius: 50%; border: 4px solid rgba(16,33,42,.22); display: block; }
+  .foot.big i { width: 64px; height: 64px; }
+  .foot i.r { background: var(--red); border-color: var(--red); }
+  .foot i.h { background: rgba(224,96,90,.45); border-color: rgba(224,96,90,0); }
+  .tl2 .s { display: grid; grid-template-columns: 210px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.14); align-items: baseline; }
+  .tl2 .s small { font: 600 18px 'Poppins'; letter-spacing: .14em; color: var(--sand); text-transform: uppercase; }
+  .tl2 .s p { font: 500 25px/1.3 'Poppins'; color: rgba(255,255,255,.88); }
+  .tl2 .s.on p { color: #fff; font-weight: 600; }
+  .clock { font: 400 270px/.84 'Bebas Neue'; color: var(--red); opacity: .92; text-shadow: 0 0 56px rgba(224,96,90,.4); margin-left: -10px; letter-spacing: .01em; }
+
+  /* tpl1: new template-format creatives */
+  .thread .sat { display: flex; flex-direction: column; gap: 10px; margin-bottom: 30px; }
+  .thread small { display: block; text-align: center; font: 600 18px 'Poppins'; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.48); margin-bottom: 2px; }
+  .bub { width: fit-content; max-width: 640px; padding: 18px 28px; border-radius: 32px; font: 500 32px/1.25 'Poppins'; letter-spacing: -.01em; }
+  .bub.kid { align-self: flex-start; background: rgba(255,255,255,.12); color: #fff; border-bottom-left-radius: 8px; }
+  .bub.dad { align-self: flex-end; background: var(--sand); color: var(--ink); border-bottom-right-radius: 8px; }
+  .bub.k2 { opacity: .72; } .bub.k3 { opacity: .46; }
+  .qs .q { font: 500 31px/1.3 'Poppins'; letter-spacing: -.01em; color: rgba(255,255,255,.9); padding: 18px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  .qs .q:last-child { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .qs .q span { color: var(--sand); font-weight: 600; }
+  .nums .num { display: grid; grid-template-columns: 64px 1fr; gap: 20px; align-items: center; padding: 16px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .nums .num.last { border-bottom: 1px solid rgba(16,33,42,.13); }
+  .nums .num b { font: 400 86px/.8 'Bebas Neue'; color: var(--teal); font-weight: 400; }
+  .nums .num p { font: 500 27px/1.3 'Poppins'; color: var(--ink); letter-spacing: -.01em; }
+  .duo .hd, .duo .r { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .duo .hd small { display: block; font: 600 19px 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 8px; }
+  .duo .hd small.sandc { color: var(--sand); }
+  .duo .hd svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+  .duo .r p { font: 500 27px/1.25 'Poppins'; letter-spacing: -.01em; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.62); }
+  .duo .r p + p { color: #fff; }
+  .duo .r.end p { font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .duo .r.end p.bad { color: #ff8f88; } .duo .r.end p.good { color: var(--sand); }
+  .says .say { font: 500 34px/1.3 'Poppins'; letter-spacing: -.015em; color: var(--mid); padding: 22px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .says .say:last-child { border-bottom: 1px solid rgba(16,33,42,.13); }
+  .says .say b { color: var(--ink); font-weight: 600; }
+  .sage .svc { color: #2f6b6a; }
+  .sage .ck3 { background: #fff; border-color: rgba(16,33,42,.06); box-shadow: 0 16px 34px -26px rgba(16,33,42,.6); }
+  .sage .ck3 p { color: var(--ink); } .sage .ck3 small { color: var(--teal); }
+  .sage .chip { background: #fff; border-color: rgba(16,33,42,.1); color: var(--ink); }
+
+  /* sul1: creatives on the Sultanic skill's frameworks */
+  .types .ty { border: 2px solid rgba(255,255,255,.16); border-radius: 22px; padding: 22px 30px 26px; margin-bottom: 18px; background: rgba(255,255,255,.04); }
+  .types .ty small { display: block; font: 600 18px 'Poppins'; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-bottom: 10px; }
+  .types .ty p { font: 500 31px/1.3 'Poppins'; letter-spacing: -.015em; color: rgba(255,255,255,.72); }
+  .types .ty p b { color: #fff; font-weight: 600; }
+  .types .ty.win { border-color: var(--sand); background: rgba(231,211,175,.1); }
+  .types .ty.win small { color: var(--sand); } .types .ty.win p { color: #fff; }
+  .row.sm { font-size: 34px; padding: 16px 0; }
+  .row.sm .dash { color: #ff8f88; font-size: 26px; }
+  .cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 12px; }
+  .cal i { display: grid; place-items: center; height: 78px; border-radius: 14px; border: 2px solid rgba(255,255,255,.16); font: 400 30px 'Bebas Neue'; font-style: normal; color: rgba(255,255,255,.5); letter-spacing: .04em; }
+  .cal i.end { border-color: var(--sand); background: var(--sand); color: var(--ink); font-size: 26px; letter-spacing: .02em; }
+  .ways .w { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: baseline; padding: 20px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  .ways .w small { font: 600 19px 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+  .ways .w p { font: 500 32px/1.28 'Poppins'; letter-spacing: -.015em; color: rgba(255,255,255,.62); }
+  .ways .w.on { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .ways .w.on small { color: var(--sand); } .ways .w.on p { color: #fff; font-weight: 600; }
+  .ft .r { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; padding: 22px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  .ft .r.end { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .ft .r p { font: 500 30px/1.2 'Poppins'; letter-spacing: -.015em; color: rgba(255,255,255,.55); }
+  .ft .r p + i + p { color: #fff; font-weight: 600; }
+  .ft .r i { font-style: normal; font: 500 34px 'Poppins'; color: var(--sand); text-align: center; }
+  .xs .x { display: flex; align-items: center; gap: 20px; font: 500 30px/1.25 'Poppins'; letter-spacing: -.015em; color: var(--ink); padding: 16px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .xs .x:last-child { border-bottom: 1px solid rgba(16,33,42,.13); }
+  .xs .mk { flex: none; }
+  .light .mk.no { background: rgba(224,96,90,.14); color: #c9443e; }
+  .ledger .l { display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: center; padding: 22px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  .ledger .l b { font: 400 112px/.82 'Bebas Neue'; color: rgba(255,255,255,.55); font-weight: 400; }
+  .ledger .l p { font: 500 31px/1.28 'Poppins'; letter-spacing: -.015em; color: rgba(255,255,255,.8); }
+  .ledger .l.on { border-top: 3px solid var(--sand); margin-top: 10px; padding-top: 26px; }
+  .ledger .l.on b { color: var(--sand); } .ledger .l.on p { color: #fff; font-weight: 600; font-size: 29px; }
+  .qs .q { font: 500 33px/1.3 'Poppins'; letter-spacing: -.01em; color: rgba(255,255,255,.9); padding: 20px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  .qs .q:last-child { border-bottom: 1px solid rgba(255,255,255,.14); }
+  .qs .q span { color: var(--sand); font-weight: 600; }
+  .lrows .lr { font: 500 40px/1.15 'Poppins'; letter-spacing: -.015em; padding: 13px 0; border-top: 1px solid rgba(16,33,42,.13); }
+  .lrows .lr.last { border-bottom: 1px solid rgba(16,33,42,.13); }
+  .light .gone { color: rgba(16,33,42,.45); }
+</style>
+</head>
+<body>
+
+<!-- Each frame is one framework from the Sultanic skill (FF Swipe File); the ad it pairs with is in AD-COPY.md -->
+
+<!-- ===================== 1 · TWO-TYPES OPENER (skill: openers 1) · pairs with Static 2 ===================== -->
+<section class="frame" id="sul1-1-two-types">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:196px"><div class="svc">Physio for back pain · Williamstown</div></div>
+  <div class="pad" style="top:250px"><div class="h x150">Two dads.<br>Same <span class="sand">bad back.</span></div></div>
+  <div class="pad types" style="top:530px">
+    <div class="ty"><small>Dad 1</small><p>Still resting it. Still taking something. Still saying <b>“next weekend, mate.”</b></p></div>
+    <div class="ty win"><small>Dad 2</small><p>Knows what’s driving it. And has a plan built around the backyard.</p></div>
+  </div>
+  <div class="pad" style="top:928px"><div class="body b27">The difference isn’t toughness… or age… or how long he rests it. Most of the time, it’s <b>knowing what’s driving it.</b></div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Back &amp; hip tests</p></div><div class="ck3"><small>02</small><p>Hands-on treatment</p></div><div class="ck3"><small>03</small><p>Backyard plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 2 · NOT-YOUR-FAULT FRAME (skill: body 4) · pairs with Static 1 ===================== -->
+<section class="frame" id="sul1-2-not-your-fault">
+  <div class="band" data-photo="v5_b" style="height:530px; background-size:140%; background-position:100% 20%"></div>
+  <div class="shade" style="top:0; height:530px; background: linear-gradient(180deg, rgba(13,33,41,0) 45%, rgba(13,33,41,.65) 78%, var(--deep) 100%)"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:500px"><div class="h" style="font-size:84px">His back pain isn’t about…</div></div>
+  <div class="pad" style="top:590px">
+    <div class="row sm"><span class="dash">✕</span><span class="gone">Being soft</span></div>
+    <div class="row sm"><span class="dash">✕</span><span class="gone">Just getting older</span></div>
+    <div class="row sm last"><span class="dash">✕</span><span class="gone">Not resting it enough</span></div>
+  </div>
+  <div class="pad" style="top:868px"><div class="body" style="font-size:26px; color:rgba(255,255,255,.7)">Most of the time, it’s that</div><div class="h sand" style="font-size:116px; margin-top:10px">Nobody’s worked out<br>what’s driving it.</div></div>
+  <div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div>
+</section>
+
+<!-- ===================== 3 · THE AFTER CLOSE (skill: closes 2) · pairs with Static 1 (its ¶6) or Carousel 5 ===================== -->
+<section class="frame" id="sul1-3-thirty-days">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:190px"><div class="svc">Physio for back pain · Williamstown</div></div>
+  <div class="pad" style="top:238px"><div class="h" style="font-size:104px">30 days from now,<br>Dad’s <span class="sand">30 days older</span><br>either way.</div></div>
+  <div class="pad cal" style="top:540px"></div>
+  <div class="pad ways" style="top:826px">
+    <div class="w"><small>Either</small><p>Still saying “next weekend”…</p></div>
+    <div class="w on"><small>Or</small><p>A month into a plan, and knowing exactly what he’s working on.</p></div>
+  </div>
+  <div class="pad" style="top:1076px"><div class="body b27"><b>The only difference is one decision.</b></div></div>
+  <div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book the 60 minutes <i>→</i></div></div>
+</section>
+
+<!-- ===================== 4 · FROM-TO OPENER (skill: openers 3) · pairs with Static 2 (its ¶2) ===================== -->
+<section class="frame" id="sul1-4-from-to">
+  <div class="band" data-photo="v5_story" style="height:480px; background-size:108%; background-position:50% 22%"></div>
+  <div class="shade" style="top:0; height:480px; background: linear-gradient(180deg, rgba(13,33,41,0) 40%, rgba(13,33,41,.6) 75%, var(--deep) 100%)"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:496px"><div class="h x110">Dad’s back went from…</div></div>
+  <div class="pad ft" style="top:610px">
+    <div class="r"><p>One quiet weekend</p><i>→</i><p>The third time this year</p></div>
+    <div class="r"><p>“Rest it till Monday”</p><i>→</i><p>“It’s just my back”</p></div>
+    <div class="r end"><p>Footy till dark</p><i>→</i><p>Watching from the deck</p></div>
+  </div>
+  <div class="pad" style="top:950px"><div class="h sand" style="font-size:96px">And that’s the point<br>to stop guessing.</div></div>
+  <div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Open 6 days</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div>
+</section>
+
+<!-- ===================== 5 · THE X OPENER, AS A QUALIFIER (skill: openers 6) · pairs with Static 3 (its ¶5) ===================== -->
+<section class="frame light" id="sul1-5-not-for-everyone">
+  <div class="band" data-photo="s_onetoone" style="height:480px; background-size:106%; background-position:50% 66%"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="abs" style="left:76px; top:454px; background:var(--teal); color:#fff; border-radius:999px; padding:14px 24px; font:600 19px 'Poppins'; letter-spacing:.16em; text-transform:uppercase">Comprehensive initial assessment · 60 min · $220</div>
+  <div class="pad" style="top:546px"><div class="h inkc x110">This hour isn’t<br>for everyone.</div></div>
+  <div class="pad xs" style="top:760px">
+    <div class="x"><span class="mk no">✕</span>Not for someone after a quick fix.</div>
+    <div class="x"><span class="mk no">✕</span>Not for someone hoping one visit sorts it.</div>
+    <div class="x"><span class="mk no">✕</span>Not for someone who won’t do the home exercises.</div>
+  </div>
+  <div class="pad" style="top:1020px"><div style="font:600 36px/1.25 'Poppins'; color:#2f6b6a; letter-spacing:-.015em; text-wrap:balance">It’s for people who’d rather know than keep guessing.</div></div>
+  <div class="bar"><div class="fine">One-on-one: what’s driving it, hands-on<br>treatment and a step-by-step plan.<br>No GP referral · All private health funds</div><div class="cta teal">Book the 60 minutes <i>→</i></div></div>
+</section>
+
+<!-- ===================== 6 · HOW COME OPENER (skill: openers 2; library 16.01) · pairs with Static 1, hook B ===================== -->
+<section class="frame" id="sul1-6-how-come-dad">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <svg class="abs" style="right:60px; top:160px" width="330" height="242" viewBox="0 0 300 220" fill="none">
+    <g transform="rotate(-24 150 110)" stroke="#e7d3af" stroke-width="6" stroke-linecap="round"><ellipse cx="150" cy="110" rx="128" ry="74"/><path d="M24 110 C 80 64, 220 64, 276 110"/><path d="M24 110 C 80 156, 220 156, 276 110" stroke-opacity=".4"/><path d="M122 66 v18 M136 64 v18 M150 63 v18 M164 64 v18 M178 66 v18"/></g>
+  </svg>
+  <div class="pad" style="top:472px"><div class="h x100"><span class="sand">How come</span> a nine-year-old<br>stops asking Dad<br>to kick the footy?</div></div>
+  <div class="pad" style="top:786px"><div style="font:600 44px/1.2 'Poppins'; letter-spacing:-.02em; color:var(--sand)">Not because he’s outgrown it.</div></div>
+  <div class="pad" style="top:892px"><div class="body b27">Four Saturdays of “not today, mate.” Dad’s back keeps saying no, and most of the time nobody has worked out why. Our 60-minute assessment starts there, and plans around the backyard.</div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Back &amp; hip tests</p></div><div class="ck3"><small>02</small><p>Hands-on treatment</p></div><div class="ck3"><small>03</small><p>Kick-the-footy plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 7 · "WHAT DID IT COST" FRAME (skill: body 9) · pairs with Static 2 ===================== -->
+<section class="frame" id="sul1-7-what-it-cost">
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:196px"><div class="svc">Same back, three months on</div></div>
+  <div class="pad" style="top:244px"><div class="h x120">What has<br><span class="sand hang" style="margin-left:-.2em">“next weekend”</span><br>cost him?</div></div>
+  <div class="pad ledger" style="top:584px">
+    <div class="l"><b>12</b><p>Saturdays of “not today, mate.”</p></div>
+    <div class="l"><b>3</b><p>Times his back has “gone” this year.</p></div>
+    <div class="l"><b>1</b><p>Kid who’s stopped asking.</p></div>
+    <div class="l on"><b>60</b><p>Minutes to find out what’s driving it. $220, usually 30–50% back from health funds.*</p></div>
+  </div>
+  <div class="bar"><div class="fine">*All private health funds, depending on cover.<br>No GP referral needed · Open 6 days</div><div class="cta">Book the 60 minutes <i>→</i></div></div>
+</section>
+
+<!-- ===================== 8 · INVITING CLOSE (skill: closes 8) · pairs with 07 Shoulder ===================== -->
+<section class="frame" id="sul1-8-why-not-her">
+  <div class="band" data-photo="s_shoulder" style="height:720px; background-size:110%; background-position:45% 30%"></div>
+  <div class="shade" style="top:0; height:720px; background: linear-gradient(180deg, rgba(13,33,41,0) 50%, rgba(13,33,41,.6) 78%, var(--deep) 100%)"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:708px"><div class="svc">Physio for shoulder pain</div></div>
+  <div class="pad" style="top:756px"><div class="h x120">Time she gave herself<br><span class="sand">60 minutes.</span></div></div>
+  <div class="pad" style="top:992px"><div class="body b27">Not another heat pack. Not another month of resting it and waiting. 60 minutes of testing, and a strength plan. Because it’s not really about the shoulder. <b>It’s about the washing, her hair, and 2am.</b></div></div>
+  <div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div>
+</section>
+
+<!-- ===================== 9 · IDENTITY CLOSE (skill: closes 3; library 14.20) · pairs with 08 Elbow ===================== -->
+<section class="frame" id="sul1-9-tradie">
+  <div class="band" data-photo="s_lift" style="height:460px; background-size:112%; background-position:60% 0%"></div>
+  <div class="shade" style="top:0; height:460px; background: linear-gradient(180deg, rgba(13,33,41,0) 45%, rgba(13,33,41,.6) 76%, var(--deep) 100%)"></div>
+  <div class="topscrim left"></div>
+  <div class="pad" style="top:62px"><img class="logo w" data-logo></div>
+  <div class="pad" style="top:420px"><div class="svc">Physio for tennis &amp; golfer’s elbow</div></div>
+  <div class="pad" style="top:466px"><div class="h x120">He can’t take a week<br><span class="sand">off the tools.</span></div></div>
+  <div class="pad qs" style="top:712px">
+    <div class="q"><span>And</span> he’s already tried rest, a strap and waiting it out.</div>
+    <div class="q"><span>So</span> this is where the plan starts.</div>
+  </div>
+  <div class="pad" style="top:928px"><div class="body b27">A strap can help on the worst days. But tendons usually need the right load, not just a break from it.</div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Grip &amp; tendon tests</p></div><div class="ck3"><small>02</small><p>Hands-on treatment</p></div><div class="ck3"><small>03</small><p>Job or golf plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<!-- ===================== 10 · "THAT'S NOT HOW IT WORKS" BELIEF SHIFT (skill: belief shift 3) · pairs with 01 Meniscus ===================== -->
+<section class="frame light" id="sul1-10-not-how-it-works">
+  <div class="pad" style="top:62px"><img class="logo" data-logo="light"></div>
+  <div class="pad" style="top:190px"><div class="svc">Physio for meniscus tears</div></div>
+  <div class="pad" style="top:236px"><div class="h inkc x100">Plenty of people think<br>a meniscus tear means…</div></div>
+  <div class="pad lrows" style="top:430px">
+    <div class="lr"><span class="gone">Automatic surgery.</span></div>
+    <div class="lr"><span class="gone">Rest it and wait.</span></div>
+    <div class="lr last"><span class="gone">The same plan for every tear.</span></div>
+  </div>
+  <div class="pad" style="top:690px"><div class="h teal x100">That’s not always<br>how it works.</div></div>
+  <div class="pad" style="top:886px"><div class="body b27">For many tears, especially the wear-and-tear kind, guidelines start with exercise therapy. Some do need a surgeon’s opinion, which is why it starts with testing, not a guess.</div></div>
+  <div class="dock"><div><div class="checks"><div class="ck3"><small>01</small><p>Squat &amp; kneel tests</p></div><div class="ck3"><small>02</small><p>Quad &amp; hip strength</p></div><div class="ck3"><small>03</small><p>Floor &amp; garden plan</p></div></div></div><div class="bar"><div class="chips sm" style="flex-direction:column; align-items:flex-start"><span class="chip" data-rating></span><span class="chip"><span class="ck">✓</span>No GP referral · Health fund rebates</span></div><div class="cta teal">Book a 60-min assessment <i>→</i></div></div></div>
+</section>
+
+<script>
+  document.querySelectorAll('.cal').forEach((c) => { for (let d = 1; d <= 30; d++) { const i = document.createElement('i'); i.textContent = d === 30 ? 'Day 30' : d; if (d === 30) i.className = 'end'; c.appendChild(i); } });
+  const slots = window.SLOTS || {};
+  document.querySelectorAll('[data-photo]').forEach((el) => {
+    const src = slots[el.dataset.photo];
+    if (src) el.style.backgroundImage = `url("${src}")`;
+    else el.style.background = 'repeating-linear-gradient(135deg,#2a3a45 0 18px,#22313b 18px 36px)';
+  });
+  document.querySelectorAll('[data-logo]').forEach((el) => { const lg = el.dataset.logo === 'light' && slots.logo_light ? slots.logo_light : slots.logo; if (lg) el.src = lg; else el.replaceWith(Object.assign(document.createElement('b'), { textContent: 'Paramount Physiotherapy' })); });
+  const R = window.REVIEWS || null;
+  const ok = R && R.rating;
+  document.querySelectorAll('[data-rating]').forEach((el) => {
+    if (!ok) { el.remove(); return; }
+    el.innerHTML = `<span class="st">★★★★★</span>${R.rating} · ${R.count} Google reviews`;
+  });
+  document.querySelectorAll('[data-rating-short]').forEach((el) => { if (ok) el.textContent = `${R.rating} · ${R.count} Google reviews`; });
+  document.querySelectorAll('[data-rating-n]').forEach((el) => { if (ok) el.textContent = `${R.rating}★`; });
+  document.querySelectorAll('[data-rating-l]').forEach((el) => { if (ok) el.textContent = `${R.count} Google reviews`; });
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

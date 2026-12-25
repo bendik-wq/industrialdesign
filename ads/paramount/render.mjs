@@ -28,7 +28,7 @@ const reviews = existsSync(revFile) ? JSON.parse(readFileSync(revFile, 'utf8')) 
 await page.addInitScript(([s, r]) => { window.SLOTS = s; window.REVIEWS = r; }, [slots, reviews]);
 
 if (mode === 'stills') {
-  const v = /^(v|cond|tpl)\d+$/.test(process.argv[3] || '') ? process.argv[3] : '';
+  const v = /^(v|cond|tpl|sul)\d+$/.test(process.argv[3] || '') ? process.argv[3] : '';
   await page.goto(pathToFileURL(join(HERE, 'src', v ? `creatives-${v}.html` : 'creatives.html')).href);
   await page.waitForSelector('body[data-ready="1"]');
   await page.evaluate(() => document.fonts.ready);
