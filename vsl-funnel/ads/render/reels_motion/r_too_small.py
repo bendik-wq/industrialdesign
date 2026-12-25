@@ -43,7 +43,7 @@ def tiny(P, T, x=GX - 60, k0=0., sad=0., only_reach=0.):
     """it takes a run-up, jumps, does not reach it, looks up, tries again. T counts from the first frame, which is in the middle of a jump"""
     u = (T + .30 + k0) % JP; n = int((T + .30 + k0) // JP); big = 1. if n % 2 == 0 else .74; z = hop(u, 0, .60, 640 * big); sq = squash(u, 0, .60, .20) if u < .9 else .20 * ease((u - (JP - .16)) / .16); air = math.sin(math.pi * cl(u / .60)); up = cl(z / 200)
     legs = .13 * TH; f = [(-.20 * TW - 14 * air, -46 * air), (.20 * TW + 22 * air, -30 * air)]
-    return shop(P, x, z, TW, TH, 'gable', look=(-.1, .95), lid=0, sq=sq, feet=f, legs=legs + 22 * air, T=T, seed=1.2, arms=dict(l=(-.62 * TW, (.62 + .52 * up) * TH), r=(.60 * TW, (.62 + .55 * up) * TH)), turn=.4, door=.15 + .5 * air)
+    return shop(P, x, z, TW, TH, 'gable', look=(-.1, .95), lid=0, sq=sq, feet=f, legs=legs + 22 * air, T=T, seed=1.2, arms=dict(l=(-(.78 - .16 * up) * TW, (.24 + .90 * up) * TH), r=((.78 - .18 * up) * TW, (.24 + .93 * up) * TH)), turn=.4, door=.15 + .5 * air)
 def glove_idle(T): """the fingers of somebody who has all day"""; return [max(0., .20 * math.sin(T * 7.4 - i * .9)) * (1 if (T % 3.1) < 1.0 else 0) for i in range(4)]
 TB0, TB1 = at('10 mil') - .30, at('10 mil') + 2.15; BX = lambda T: M.keys(T, (TB0, 2750.), (TB0 + .9, 1900.), (TB1 - .7, 640.), (TB1, -500.))
 def ten(P, T):
@@ -91,34 +91,33 @@ def s_pockets(c, T):
         table(c, T)
 # ---------------------------------------------------------------- 4 and 5  the clinic: a doll's house with four rooms, then one that unfolds
 RW, RH, X0, Z0 = 371., 385., 304., 70.                                     # one room, lower left corner of the house
-def room(P, i, j, k=1., hinge='l', a=1.):
+def room(P, i, j, k=1., hinge='l', a=0.):
     """room in column i, row j. k 0..1 = how far it has been folded out"""
     x0, z0 = X0 + i * RW, Z0 + j * RH; x1, z1 = x0 + RW, z0 + RH
     if hinge == 'l': x1 = x0 + RW * k
     else: z1 = z0 + RH * k
-    d = 46 * (1 - k) if k < 1 else 0; q = [(x0, z0), (x0, z1), (x1 + (d if hinge == 'b' else 0), z1 + (d if hinge == 'l' else 0)), (x1, z0 - (d if hinge == 'l' else 0))]; P.shape(q, WH, 13, mix(CARD, WH, .10 + .10 * k), 300 + i * 7 + j)
+    d = 46 * (1 - k) if k < 1 else 0; q = [(x0, z0), (x0, z1), (x1 + (d if hinge == 'b' else 0), z1 + (d if hinge == 'l' else 0)), (x1, z0 - (d if hinge == 'l' else 0))]; P.shape(q, WH, 13, mix(CARD, WH, .10 + .10 * k + .45 * a), 300 + i * 7 + j)
 def s_clinic(c, T):
     P = P_(c); tc, tb, tf, tp = at('acquisition'), at('We bought a clinic'), at('had four practitioners'), at('practitioners'); tl, to, t4, tcan, tin = at('physically limited'), at('only four rooms'), at('We had four practitioners'), at("can't fit"), at('people in'); W2, H2 = 2 * RW, 2 * RH + 100
     tm, tlg, tpr, trs, tg = at('moved to a'), at('larger'), at('premises'), at('restructured'), at('room to grow')
     with c.front():
-        x, on_, v = walk(T, (tRec - .1, -560.), (tb - .5, X0 + RW)); op = ease((T - end('a clinic') - .35) / .8)
+        x, on_, v = walk(T, (tRec - .1, -160.), (tb - .5, X0 + RW)); op = ease((T - end('a clinic') - .35) / .8)
         # rooms that fold out, in this order: column to the right, then storey by storey
         N = [(2, 0, 'l', tm), (2, 1, 'l', tm + .22), (0, 2, 'b', tlg - .05), (1, 2, 'b', tlg + .10), (2, 2, 'b', tlg + .25), (0, 3, 'b', tpr), (1, 3, 'b', tpr + .13), (2, 3, 'b', tpr + .26), (0, 4, 'b', trs - .35), (1, 4, 'b', trs - .2), (2, 4, 'b', trs - .05)]
-        bul = .0
+        light = lambda n: math.sin(math.pi * cl((T - to - .16 - .22 * n) / .42))      # counted: one, two, three, four
         if op <= 0:
             g = gait(T, x, W2, H2, on_, 150.); z = g['z']; hs = squash(T, tb - .5, .01, .06) if T > tb - .5 else 0; [P.line([(x + fx, z + 70), (x + fx + 10, fz + 12), (x + fx + 50, fz + 12)], WH, 18, 1., 310 + i) for i, (fx, fz) in enumerate(g['feet'])]
             facade(P(mat(x, Z0 + z, -.010 * on_ * math.sin(x / 150 * math.pi), 1, 1 - hs)), W2, H2 - 0, T, 0.)
         else:
-            sq = seg(T, tcan - .3, .5) * (1 - ease((T - tin - .12) / .16)); bul = .030 * sq * (1 + .4 * math.sin(T * 31)); gone = cl((T - tm + .15) / .1)
+            sq = seg(T, tcan - .3, .5) * (1 - ease((T - tin - .12) / .16))
             roof(P, T, N)
-            Bp = P
             if sq > .02:                                                    # five in four rooms: the walls themselves give way
                 xl, xr, zb, zt = X0, X0 + 2 * RW, Z0, Z0 + 2 * RH; b_ = 62 * sq * (1 + .12 * math.sin(T * 33)); v_ = np.linspace(0, 1, 15); w_ = np.abs(np.sin(2 * math.pi * v_)); q = np.r_[np.c_[xl - b_ * w_, zb + (zt - zb) * v_], np.c_[xl + (xr - xl) * v_, zt + .4 * b_ * w_], np.c_[xr + b_ * w_[::-1], zt - (zt - zb) * v_]]; P.shape(q, WH, 14, mix(CARD, WH, .20), 300); P.line([((xl + xr) / 2, zb), ((xl + xr) / 2, zt)], WH, 13, 1., 301); P.line([(xl, zb + RH), (xr, zb + RH)], WH, 13, 1., 302)
-            else: [room(P, i, j) for j in (0, 1) for i in (0, 1)]
+            else: [room(P, i, j, a=light(n)) for n, (i, j) in enumerate(((0, 1), (1, 1), (0, 0), (1, 0)))]
             for i, j, h_, t_ in N:
                 k = M.back((T - t_) / .34, 1.1) if T > t_ else 0.
                 if k > .02: room(P, i, j, k, h_)
-            people(Bp if T < tm else P, T, dict(tf=tf, tp=tp, to=to, t4=t4, tcan=tcan, tin=tin, tm=tm, trs=trs, tg=tg), sq)
+            people(P, T, dict(tf=tf, tp=tp, to=to, t4=t4, tcan=tcan, tin=tin, tl=tl, tm=tm, trs=trs, tg=tg), sq)
             if op < 1: facade(P(mat(X0 + RW, Z0)), W2, H2, T, op)
         table(c, T)
 def roof(P, T, N):
@@ -138,6 +137,8 @@ def people(P, T, t, sq):
         ta = t['tf'] + .05 + n * .17; tr = t['t4'] + .08 + n * .22; x, z = fl(i, j); k = M.back((T - ta) / .22, 1.6) if T > ta else 0.
         if k <= .02: continue
         a = (-1.0, -1.0); up = ease((T - tr) / .16) * (1 - ease((T - t['t4'] - 1.4) / .3)); a = (-1.0 + .0 * up, -1.0 + 2.3 * up); s_ = 0.; ln = 0.; lg = (-.16, .16)
+        g = ease((T - t['tl'] - .1 * n) / .3) * (1 - ease((T - t['to'] + .35) / .3))      # limited: two steps, a wall, two steps, a wall
+        if g > 0: ph = (T - t['tl']) * 1.05 + n * .55; tr_ = 2 * abs(2 * (ph / 2 % 1) - 1) - 1; w_ = float(np.clip(tr_ * 1.45, -1, 1)); hit = max(0., abs(tr_) * 1.45 - 1) / .45; x += g * 88 * w_; s_ = .10 * hit * g; ln = -.16 * w_ * hit * g; lg = (-.16 + .12 * math.sin(T * 13 + n) * g * (hit <= 0), .16 - .12 * math.sin(T * 13 + n) * g * (hit <= 0))
         cr = sq * (1 if j == 0 else .8)
         if cr > 0: s_ = .10 * cr; x += (-1 if i == 0 else 1) * 62 * cr + 5 * math.sin(T * 40 + n); a = (-.2 * cr - 1. * (1 - cr), .3 * cr - 1. * (1 - cr)); ln = (1 if i == 0 else -1) * .10 * cr
         q = 0.
@@ -169,9 +170,9 @@ def s_need(c, T):
         table(c, T)
 # ---------------------------------------------------------------- 7  THE COAT
 tPlay, tBill, tLow, tWay, tPlay2, tBuild = at("really the play") + .36, at('billionaires'), at('low key'), at('via this'), at('play', 1), at('build')
-J1, J2 = tPlay, tBill - 1.45; COAT, HAT = J2 + .30, tBill + .06; XT = 985.; XG = 940.
+J1, J2 = tPlay, tBill - 1.45; COAT, HAT = J2 + .30, tBill + .06; XT = 960.; XG = 940.
 GO = at("that I'm"); OUT = at('the buy') - .05
-TWR = TC.Tower('main', C9 - 1.0, END + .1, HS, WS, [(C9, XA), (C9 + .7, XT), (C10 - .6, XT), (C10 + .3, XT - 10), (tWay + .1, XG), (GO + .1, XG), (OUT + .55, -760.)], on=(0, round(J1, 3), round(J2, 3)), coat=round(COAT, 3), kicks=[(round(J1, 3), 0, .30), (round(J1, 3) + .01, 1, -.5), (round(J2, 3), 0, -.35), (round(J2, 3), 1, .55), (round(J2, 3) + .01, 2, -.9), (round(HAT, 3), 2, .7), (round(GO, 3), 1, -.35)], hem=112., gain=36., damp=6.4)
+TWR = TC.Tower('main', C9 - 1.0, END + .1, HS, WS, [(C9, XA), (C9 + .7, XT), (C10 - .6, XT), (C10 + .3, XT - 10), (tWay + .1, XG), (GO + .1, XG), (OUT + .55, -760.)], on=(0, round(J1, 3), round(J2, 3)), coat=round(COAT, 3), kicks=[(round(J1, 3), 0, .30), (round(J1, 3) + .01, 1, -.5), (round(J2, 3), 0, -.35), (round(J2, 3), 1, .55), (round(J2, 3) + .01, 2, -.9), (round(HAT, 3), 2, .9), (round(at('out there') + .25, 3), 1, 1.7), (round(at('out there') + .27, 3), 0, .7), (round(at('the world'), 3), 1, -1.8), (round(at('the world') + .02, 3), 2, -1.2), (round(GO, 3), 1, -.35)], hem=112., gain=36., damp=6.4)
 def climber(j, T):
     """shop j while it runs, crouches and jumps onto the others"""
     tj, x0 = ((J1, XC_), (J2, XB))[j - 1]
@@ -203,9 +204,8 @@ def s_coat(c, T):
         board(P); H = dict(dz=hatz, ang=.0) if T > HAT - .5 else None
         tip = math.sin(math.pi * cl((T - GO + .05) / .9)); q = J[2] + (J[3] - J[2]) * .35; arms = None
         if up >= 1:
-            bal = float(np.clip(p['th'][2] * 3.2, -.8, .8)); sh = J[2]; aL = A_([sh[0] - 455 - 30 * bal, sh[1] - 110 + 230 * max(0, bal) + 34 * math.sin(T * 5)]); aR = A_([sh[0] + 400 - 30 * bal, sh[1] - 230 + 230 * max(0, -bal) + 34 * math.sin(T * 5 + 2)]); aR = aR * (1 - tip) + tip * (J[3] + (140, 60)); arms = dict(l=aL, r=aR); H is not None and H.update(ang=-.35 * tip, dz=H['dz'] + 50 * tip)
+            bal = float(np.clip(p['th'][2] * 3.2, -.8, .8)); sh = J[2]; aL = A_([sh[0] - 455 - 30 * bal, sh[1] - 110 + 230 * max(0, bal) + 34 * math.sin(T * 5)]); aR = A_([sh[0] + 400 - 30 * bal, sh[1] - 230 + 230 * max(0, -bal) + 34 * math.sin(T * 5 + 2)]); aR = aR * (1 - tip) + tip * (J[3] + (232, 40)); aR[0] = min(aR[0], 1395.); arms = dict(l=aL, r=aR); H is not None and H.update(ang=-.35 * tip, dz=H['dz'] + 50 * tip - 46 * low)
         TWR.draw(P, T, kinds=(KA, KC, KB), look=lk, coat=up, hat_=H, own=lambda j, t: climber(j, t) if j else None, arms=arms, smk=.0 if T > COAT and T < tWay else 1., low=low, peek=ease((T - COAT - .62) / .35), top=dict(glasses=1., tache=1.))
-        if GO < T: k = J[2] + (J[3] - J[2]) * .22; TC.smoke(P, k[0] + 130, k[1] + 40, T, 2, 1.1, .5, a=.9 * ease((T - GO) / .3))
         if T > OUT - .1:                                                  # and the next one is already there
             x, on_, v = walk(T, (OUT - .1, 2500.), (END - .74, GX - 60.)); t_ = T - END
             if t_ < -.72: g = gait(T, x, TW, TH, on_); shop(P, x, g['z'], TW, TH, 'gable', look=(-.6, .8), T=T - END, seed=1.2, turn=-.4, feet=g['feet'])

@@ -121,12 +121,12 @@ def person(P, x, z, h, arms=(-1.1, 1.1), T=0., seed=0., legs=(-.16, .16), col=WH
     for i, s_ in enumerate((-1, 1)): a = arms[i] if i else math.pi - arms[0]; e = A_([s_ * .13, sh]); m = e + .17 * A_([math.cos(a), math.sin(a)]); f = m + .16 * A_([math.cos(a + .25 * s_), math.sin(a + .25 * s_)]); [q.line(smooth([e, m, f], 2), cc, ww, 1., 163 + i) for cc, ww in ((CARD, w_ * 2.4), (col, w_))]
     q.shape(smooth([(-.15, .24), (-.14, .66), (-.05, .72), (.05, .72), (.14, .66), (.15, .24)], 1), col, w_, CARD, 166); q.shape(ell(0, .86, .125, .13, 20), col, w_, CARD, 167); q.fill(ell(-.045, .87, .017, n=8), col); q.fill(ell(.045, .87, .017, n=8), col)
 # ---------------------------------------------------------------- the tower
-LIM = A_([.085, .125, .16])
+LIM = A_([.095, .15, .20])
 class Tower:
     N, HZ, NX, NY = 3, 240, 9, 18
     def __init__(s, name, t0, t1, hs, ws, X, on, coat, kicks=(), hem=70., gain=30., damp=5.2, delay=.17, seed=3, stride=70., wide=1.):
         s.t0, s.t1, s.hs, s.ws, s.X, s.on, s.coat, s.hem = t0, t1, A_(hs, float), A_(ws, float), X, on, coat, hem; s.par = dict(gain=gain, damp=damp, delay=delay, seed=seed, stride=stride, wide=wide); s.kicks = kicks
-        key = hashlib.md5(repr((6, t0, t1, list(hs), list(ws), X, on, coat, kicks, hem, sorted(s.par.items()), M.F)).encode()).hexdigest()[:10]; f = f'{M.LF}/sims/tc_{name}_{key}.npz'
+        key = hashlib.md5(repr((7, t0, t1, list(hs), list(ws), X, on, coat, kicks, hem, sorted(s.par.items()), M.F)).encode()).hexdigest()[:10]; f = f'{M.LF}/sims/tc_{name}_{key}.npz'
         if not os.path.exists(f): os.makedirs(os.path.dirname(f), exist_ok=True); d = s.solve(); np.savez_compressed(f + f'.{os.getpid()}.npz', **d); os.replace(f + f'.{os.getpid()}.npz', f)
         s.d = {k: v for k, v in np.load(f).items()}
     def Xt(s, t): return float(M.keys(t, *s.X))
