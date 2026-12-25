@@ -64,7 +64,7 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
             q = w * (.7 if p.u > 260 else .4) if p.u > 105 else 0          # small and far: silver without an edge, or the edge eats the silver
             if kind == 1: p.shape(ring(-.02, .285, .062, n=10), WH, q, CARD)
             if kind == 3: [p.dot(.125 * cs(t), .15 + .125 * sn(t), .062) for t in np.linspace(-.35, pi + .35, 9)]
-            p.shape(ring(0, .13, .118, n=16, rz=.13), SKIN, w, CARD)
+            p.shape(ring(0, .13, .118, n=16, rz=.13), SKIN, w * (1 if p.u > 125 else .35), CARD)
             if kind == 0: [p.shape(sides(sg), WH, q, CARD) for sg in (-1, 1)]
             if kind in (1, 3): p.shape(np.vstack([ring(0, .135, .13, -5, 185, 10), [(-.09, .17), (-.02, .21), (.09, .18)]]), WH, q, CARD)
             if kind == 2: p.shape(np.vstack([ring(0, .135, .13, -8, 188, 12), [(-.1, .17), (.02, .2), (.1, .16)]]), WH, q, CARD)

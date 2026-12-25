@@ -128,9 +128,9 @@ def lifestyle(c, T):
         with p.at(X - 38 * kx - 30, top - 26 * v, 240, r, -1): roofman(p, T, look=.7, mouth=1 - 2 * v, open_=v, brow=v, arms=((-.2 - up_ * .3, .75 - up_), (.4 + up_ * .6, 1.6 + up_ * .5)), head=-.35 + .25 * v)
         if T > t1 - .5:
             u = cl((T - t1 + .5) / .5); y = top - 700 * (1 - u * u)
-            with p.at(X + 62, y, 290, r): S.parasol(p, open_=ease((T - t1 - .02) / .35), sway=-.12 + .02 * sn(T * 2))
+            with p.at(X + 100, y, 268, r): S.parasol(p, open_=ease((T - t1 - .02) / .35), sway=-.12 + .02 * sn(T * 2))
         if T > t2 - .5:
-            u = cl((T - t2 + .5) / .5); y = top + 0 - 150 * sn(pi * u) ** 1 * (u < 1) + 0; x = lerp(980, X + 172, u)
+            u = cl((T - t2 + .5) / .5); y = top + 0 - 150 * sn(pi * u) ** 1 * (u < 1) + 0; x = lerp(980, X + 190, u)
             with p.at(x, lerp(Y0 - 60, top, ease(u * 1.4)) - 120 * sn(pi * u), 92, r - .5 * sn(2 * pi * u) * (u < 1), -1): S.dog(p, T)
         S.swell(p, -20, 1100, Y0 + 8, T, depth=70)
     board(c, f)
@@ -139,7 +139,7 @@ def roofside(p, T, y=560, sz=640, X=470, sign=0., tally=20):
     """his roof from near: the upper storey, below it everything sinks into the dark"""
     H = (.78 + .4 + .03) * sz; keep = p.im.copy()
     with p.at(X, y + H, sz): S.salon(p, T, 2., tally, w=5.2)
-    r0, r1 = int((y + 215) * p.q), int((y + 335) * p.q); a = np.clip(1 - np.arange(r1 - r0) / (r1 - r0), 0, 1)[:, None, None]; p.im[r0:r1] = (p.im[r0:r1] * a + keep[r0:r1] * (1 - a)).astype(np.uint8); p.im[r1:] = keep[r1:]
+    r0, r1 = int((y + .325 * sz) * p.q), int((y + .392 * sz) * p.q); a = np.clip(1 - np.arange(r1 - r0) / (r1 - r0), 0, 1)[:, None, None]; p.im[r0:r1] = (p.im[r0:r1] * a + keep[r0:r1] * (1 - a)).astype(np.uint8); p.im[r1:] = keep[r1:]
 @act(T_BEC, K4, dim=DIM, soft=True)
 def nomoney(c, T):
     a, n, m, mo, ri = T_BEC + .15, at('not necessarily'), at('motivated by'), at('money, right'), at('right?', 0, at('money, right'))
@@ -186,15 +186,17 @@ def gone(c, T):
         with p.at(X + 48, top, 205, 0, -1): S.deckchair(p, .17 * math.exp(-.75 * max(0, T - hop)) * cs(5.4 * max(0, T - hop)) * (T > hop) if T > hop else 0)
         with p.at(X + 160, top, 84, 0, -1): S.dog(p, T, asleep=.4)
         sign(p, c, X + 6, top + 40, 1., .03 * sn(T * 2), 210, 76)
-        x0, x1 = X - 110, 455
+        x0, x1 = X - 110, 455; dry = p.im.copy(); wl = int((Y0 + 16) * p.q)
         if T < lnd:
             u = cl((T - hop) / (lnd - hop)); cr = .1 * ease((T - hop + .3) / .25) * (1 - ease((T - hop + .02) / .1)); x = lerp(x0, x1, u); yy = lerp(top, Y0 + 20, u * u) - 190 * u * (1 - u) * 1.6
             with p.at(x, yy, 230, -.5 * u): S.old(p, hip=(0, .36 - cr), look=-1, hat=1, ring_=1, apron=0, mouth=1, legs=((-.12 - 7 * cr - .7 * u, -.02 + 7 * cr), (.12 + 7 * cr * .5 + .9 * u, .02 + .9 * u - 5 * cr)), arms=((-.3 - 2 * u, .1 - 2.4 * u), (.3 + 2 * u, -.1 + 2.4 * u)))
+            p.im[wl:] = dry[wl:]
         else:
             q = T - lnd; x = x1 - 34 * q; yy = Y0 + 62 + float(S.water(x, T)) + 40 * math.exp(-2.6 * q) * cs(6 * q); st = q * 5.5
             with p.at(x, yy, 230, -.1 + .04 * sn(T * 2)): S.old(p, look=-1, hat=1, ring_=1, apron=0, mouth=1, arms=((-1.4 + .5 * sn(st), -.9 + .8 * sn(st + .6)), (1.2 + .5 * sn(st + 2), 1.0 + .7 * sn(st + 2.6))))
+            p.im[wl:] = dry[wl:]
             S.swell(p, -20, 640, Y0 + 14, T, depth=90)
-            if q < .6: drops(p, x1, Y0 + 8, q)
+            if q < .6: dry = p.im.copy(); drops(p, x1, Y0 + 8, q); p.im[wl:] = dry[wl:]
         S.swell(p, 440, 1100, Y0 + 8, T, depth=70)
     board(c, f)
 def drops(p, x, y, q, n=9, v=420):
@@ -234,7 +236,7 @@ def palm(T):
         f = M.SRCF(T + k / F); v = M.VIEW(T); q = [h for h in _H[min(len(_H) - 1, max(0, f))] if np.isfinite(h).all() and h[:, 0].mean() > PX]
         if q: h = max(q, key=lambda h: h[:, 0].mean()); o.append((h * v[0, 0] + v[:2, 2]) / 2)
     return np.mean(o, 0) if o else None
-T_GONE = 63.42 + at('building something') - 64.31                              # his hand goes down again (measured in the footage, tied to his words)
+T_GONE = 63.40 + at('building something') - 64.31                              # his hand goes down again (measured in the footage, tied to his words)
 PX = 2000                                                                   # source pixels: everything right of this is that hand
 _L = {}
 def fall():
@@ -259,10 +261,10 @@ def breaks(c, T):
             an = lerp(ln, 0, ease(q)) + .5 * sn(q * (1.5 + r2) + 0) * (1 if r3 > .5 else -1); p.fog = max(1 - a, .35 * (1 - P[i, 4] / 5)); u = p.at(x + 26 * sn(q * 1.6 + r3 * 6) * min(1, q), yy, s, an); key(u, cs(q * (2 + r1 * 1.5) * (1 if r2 > .5 else -1))); u.__exit__(); p.fog = 0.
     board(c, f)
     h = T_HAND; T0 = b + .55; te = T_GONE
-    if T0 < T < te + .4 and (H := palm(min(max(T, h), te))) is not None:
+    if T0 < T < te + .25 and (H := palm(min(max(T, h), te))) is not None:
         def g(p, im):
             """the one key: it comes down between his thumb and his first finger; the fingers are in front of it, because they are"""
-            u = cl((T - T0) / (h - T0)); q = max(0, T - h); L = 150; ax = H[5] - (H[4] + H[8]) / 2; ang = math.atan2(ax[1], ax[0]); m = (H[4] + H[8]) / 2 - ax / np.linalg.norm(ax) * 26; z = 24 * abs(sn(9 * q)) * math.exp(-6 * q); d = ax / np.linalg.norm(ax); lv = max(0, T - te); o = m - d * z + (0, 2600 * lv * lv)
+            u = cl((T - T0) / (h - T0)); q = max(0, T - h); L = 150; ax = H[5] - (H[4] + H[8]) / 2; ang = math.atan2(ax[1], ax[0]); m = (H[4] + H[8]) / 2 - ax / np.linalg.norm(ax) * 26; z = 24 * abs(sn(9 * q)) * math.exp(-6 * q); d = ax / np.linalg.norm(ax); lv = max(0, T - te); o = m - d * z + (500 * lv, 1500 * lv + 3000 * lv * lv)
             xx, yy = lerp(880, o[0], ease(u) if u < 1 else 1), lerp(330, o[1], u ** 1.6); aa = lerp(-2.6, ang - pi / 2, ease(u)) + .10 * sn(11 * q) * math.exp(-4 * q)
             keep = im.copy()
             with p.at(xx, yy, L, aa): p.line(S.KEYB * (1, 1), 15, CARD, True); p.line(S.KEYH, 15, CARD, True); key(p, 1.)
