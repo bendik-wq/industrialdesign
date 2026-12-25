@@ -26,8 +26,16 @@ NIGHT, DAWN, DAY = A(.215, .150, .105), A(.50, .56, .80), A(.80, .815, .83)     
 WARM, NOON = A(.30, .62, 1.0), A(.80, .90, .96)
 def sun(d, season=0.):
     """day -> (ds, dt, dh) of the light, its colour gain, the room's gain, the sky's gain"""
-    p = d % 1.; u = (p - .25) / .5; up = math.sin(math.pi * u) if 0 < u < 1 else -abs(math.sin(math.pi * (p + .25) * 2)) if False else -math.sin(math.pi * ((p - .75) % 1.) / .5); hi = float(sst(up / .45 + .08)); r = lerp(2.5, .34, cl(u) ** .85); e = .10 + (.50 + .22 * season) * max(0., up); day = float(sst(up / .42 + .42)); tw = math.exp(-((up - .02) / .24) ** 2)
+    p = d % 1.; u = (p - .25) / .5; up = math.sin(math.pi * u) if 0 < u < 1 else -math.sin(math.pi * ((p - .75) % 1.) / .5); hi = float(sst(up / .45 + .08)); r = lerp(2.4, .80, cl(u) ** .8); e = .10 + (.50 + .22 * season) * max(0., up); day = float(sst(up / .42 + .42)); tw = math.exp(-((up - .02) / .24) ** 2)
     amb = NIGHT * (1 - day) + DAY * day; amb = amb * (1 - .55 * tw) + DAWN * (.55 * tw); col = (WARM * (1 - hi) + NOON * hi) * float(sst((up - .015) / .16)) * .62; sky = A(.30, .13, .07) * (1 - day) + A(1., 1., 1.) * day; sky = sky * (1 - .6 * tw) + A(.55, .72, 1.02) * .6 * tw; return A(r, -1., -e), col, amb, sky
+def clockwork(keys, d0, stop=None):
+    """keys [(T, days per second), ...] -> clock(T): the speed glides from key to key (evenly in its logarithm), the days are its sum. stop: [(T, time of day)]: at this moment the clock stands at that hour (the missing hours are hidden in the fastest stretch before it)"""
+    n = 96; T0, T1 = keys[0][0], keys[-1][0]; t = np.linspace(T0, T1, int((T1 - T0) * n) + 1); lv = np.log([max(v, 1e-3) for _, v in keys]); v = np.zeros(len(t))
+    for (a, _), (b, _), p, q in zip(keys, keys[1:], lv, lv[1:]): i = (t >= a) & (t <= b); u = (t[i] - a) / max(1e-6, b - a); v[i] = np.exp(p + (q - p) * u * u * (3 - 2 * u))
+    last = T0
+    for Ts, hour in stop or []:
+        i = (t > last) & (t <= Ts); D = d0 + np.sum(v[t <= Ts]) / n; miss = (hour - D) % 1.; w = v[i] ** 2; v[i] += w / w.sum() * miss * n; last = Ts
+    d = d0 + np.r_[0, np.cumsum(v[1:] + v[:-1]) / 2 / n]; return lambda T: float(np.interp(T, t, d) + min(0, T - T0) * keys[0][1])
 class Light:
     """the light of one frame, averaged over the open shutter"""
     def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter
