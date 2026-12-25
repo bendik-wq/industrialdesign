@@ -37,6 +37,9 @@ class Pad:
     def dot(s, x, z, r, c=WH): p = s.px((x, z))[0]; cv2.circle(s.im, tuple(int(v * 16) for v in p), int(max(.6 * s.q, r * s.u * s.q) * 16), s.col(c), -1, cv2.LINE_AA, 4)
 # ---------------------------------------------------------------- a key: bow, neck, bit. 1 = its length, hangs down from (0, 0)
 SKIN = (196, 210, 216)
+def sides(sg, k=1., dx=0.):
+    """what is left of his hair: a soft crescent from the temple round behind the ear"""
+    a = np.radians(np.linspace(-46, 34, 9)); r = np.array([.128, .148, .158, .164, .160, .158, .152, .144, .124]); o = np.stack([r * np.cos(a), .135 + r * 1.06 * np.sin(a)], 1); i = np.stack([.108 * np.cos(a[::-1]), .135 + .115 * np.sin(a[::-1])], 1); q = np.vstack([o, i]); q[:, 0] = .108 + (q[:, 0] - .108) * k; return q * (sg, 1) + (dx, 0)
 KEYH = ring(0, -.2, .2, 90, 450, 16); KEYB = np.array([(-.05, -.38), (.05, -.38), (.05, -.66), (.2, -.66), (.2, -.76), (.12, -.76), (.12, -.83), (.2, -.83), (.2, -.95), (.05, -.95), (.05, -1.), (-.05, -1.)])
 def key(p, turn=1., c=WH, w=3.4, solid=True):
     """turn = how much of its face we see (-1..1): it spins about its long axis"""
@@ -62,7 +65,7 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
             if kind == 1: p.shape(ring(-.02, .285, .062, n=10), WH, q, CARD)
             if kind == 3: [p.dot(.125 * cs(t), .15 + .125 * sn(t), .062) for t in np.linspace(-.35, pi + .35, 9)]
             p.shape(ring(0, .13, .118, n=16, rz=.13), SKIN, w, CARD)
-            if kind == 0: [p.shape(ring(sg * .115, .13, .042, n=8, rz=.06), WH, q, CARD) for sg in (-1, 1)]
+            if kind == 0: [p.shape(sides(sg), WH, q, CARD) for sg in (-1, 1)]
             if kind in (1, 3): p.shape(np.vstack([ring(0, .135, .13, -5, 185, 10), [(-.09, .17), (-.02, .21), (.09, .18)]]), WH, q, CARD)
             if kind == 2: p.shape(np.vstack([ring(0, .135, .13, -8, 188, 12), [(-.1, .17), (.02, .2), (.1, .16)]]), WH, q, CARD)
             if detail:
@@ -124,13 +127,13 @@ def old(p, hip=(0., .36), lean=0., head=0., look=0., lid=0., legs=((-.12, -.02),
         if ring_: p.line(ring(0, .03, .2 * ring_, rz=.075, n=22), .105 * p.u / p.lw, WH, True); [p.line(ring(0, .03, .2 * ring_, a, a + 24, 4, rz=.075), .09 * p.u / p.lw, CARD) for a in (195, 250, 305)]
         with p.sub(0, .36, 1., head):
             lk = look * .042; q = w * .75; p.shape(ring(0, .135, .122, n=22, rz=.135), SKIN, w, CARD); sd = (-1, 1) if look >= 0 else (1, -1)
-            for sg in sd: k = 1 - .45 * abs(look) * (sg == (1 if look >= 0 else -1)); p.shape(ring(sg * .118 - lk * .35, .13, .043 * k, n=10, rz=.066), WH, q, CARD)
+            for sg in sd: k = 1 - .45 * abs(look) * (sg == (1 if look >= 0 else -1)); p.shape(sides(sg, k, -lk * .3), WH, q, CARD)
             p.line(ring(-lk * .3, .17, .098, 62, 118, 5, rz=.098), q * .8, WH)
             for sg in (-1, 1):
                 x = sg * .046 + lk
                 if lid > .7: p.line(ring(x, .152, .02, 200, 340, 5, rz=.012), q, CARD)
                 else: p.dot(x, .15, .0165, CARD)
-                p.line([(x - .026, .19 + brow * .022 + .004 * sg), (x + .026, .19 + brow * .022 - .004 * sg)], w * 1.3, WH)
+                e_ = [(x - .026, .19 + brow * .022 + .004 * sg), (x + .026, .19 + brow * .022 - .004 * sg)]; p.line(e_, w * 2.3, CARD); p.line(e_, w * 1.25, WH)
             p.shape(ring(lk * 1.55, .112, .027, n=9), SKIN, q * .8, CARD)
             if open_ > .05: p.fill(ring(lk * 1.1, .033, .026, n=8, rz=.026 * open_), CARD)
             m = mouth * .016; p.shape(np.array([(-.096, .046 + m), (-.04, .094), (0, .084), (.04, .094), (.096, .046 + m), (.04, .05), (0, .062), (-.04, .05)]) + (lk * 1.1, 0), WH, q * .8, CARD)
@@ -220,7 +223,7 @@ class Sea:
         e = np.sin(L / 118. - T * .95 + v * 9.) * 9 + np.sin(L / 61. - T * 1.4 + v * 23.) * 3.5; e = e * amp * np.clip((L[-1] - L) / 260, 0, 1); return P + np.stack([d[:, 1], -d[:, 0]], 1) * -e[:, None] * -1, d, L
     def draw(s, p, g, T, up=lambda x: 0., door=lambda x: 0., fog=.5, foam=1., light=1., wave=lambda x: 0., v1=.87, w=3.2, gone=None, out=None):
         a, _, _ = s.line(0, g, T); b, _, _ = s.line(1, g, T); tip = cl(g - 1)
-        keep = p.im.copy() if tip > 0 else None; low = b[b[:, 0] < lerp(1300, 505, cl(g))]; p.fill(np.vstack([low, [(low[-1, 0], 1800), (-200, 1800)]]), mixc(CARD, DEEP, .6)); p.fill(np.vstack([a, b[::-1]]), DEEP)
+        keep = p.im.copy() if tip > 0 else None; low = b[b[:, 0] < lerp(1300, 505, cl(g))]; dn = lerp(6, 620, ease((g - .2) / 1.4)); p.fill(np.vstack([low, low[::-1] + (0, dn)]), mixc(CARD, DEEP, .6)); p.fill(np.vstack([a, b[::-1]]), DEEP)
         for j in range(s.rows):
             v = (j / (s.rows - 1)) ** .9 * v1; P, d, L = s.line(v, g, T); near = j / (s.rows - 1); sz = s.size * lerp(.62, 1.08, near); q = s.J[j]; p.fog = fog * (1 - near) ** 1.3
             x = (T * s.drift * lerp(.7, 1.2, near) + 37 * j) - 60; i = 0; R_, M_ = [], []

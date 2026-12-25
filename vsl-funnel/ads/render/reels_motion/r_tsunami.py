@@ -11,9 +11,17 @@ pi = math.pi; sn, cs = math.sin, math.cos; R = V.R; END = R['len']; key, Pad = S
 DIM = .5
 M.DRIFT = 0.                                                                # the camera stands: glass and frames stay to the pixel where they are filmed
 cut = lambda t: min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) - .0205                     # the cut in his footage nearest to second t, half a frame early
-def act(t0, t1, dim=.6, **k):
-    """a scene that begins and ends exactly there"""
-    def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45 if t0 > .5 else -1., t1, dim=dim, **k)(h); return f
+def act(t0, t1, dim=.5, soft=False, **k):
+    """a scene that begins and ends exactly there (soft: it fades in while the camera pulls back)"""
+    def d(f):
+        def h(c, t):
+            if not t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3: return
+            a = ease((c.T - t0 - .22) / .4) if soft else 1.; k = []
+            if a <= 0: return
+            if a < 1: c._do(lambda im: k.append(im.copy()))
+            f(c, c.T)
+            if a < 1: c._do(lambda im: im.__setitem__(slice(None), cv2.addWeighted(im, a, k[0], 1 - a, 0)))
+        h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45 if t0 > .5 else -1., t1, dim=dim, **k)(h); return f
     return d
 # ================================================================ the real glass wall, in pixels of the 1740 wide reference picture
 PANES = [[(-160, -60), (268, -60), (337, 591), (-160, 850)], [(306, -60), (313, 0), (335, 200), (345, 300), (358, 440), (363, 578), (537, 493), (522, 300), (503, 0), (499, -60)], [(507, -60), (511, 0), (530, 300), (546, 489), (626, 442), (616, 300), (601, 30), (597, -60)], [(615, -60), (620, 20), (636, 300), (642, 434), (680, 412), (672, 300), (652, 0), (649, -60)]]
@@ -60,18 +68,19 @@ def sea(p, im, c, T, g, tt=None, **k):
 def wave1(c, T):
     g = pose_(T); up = lambda x: 1.; w = lambda x: cl(spring((T - T_OWN - .1 - x / 1500.) / .8, .7, 7))
     def f(p, im): sea(p, im, c, T, g, up=up, wave=w, light=1.)
-    board(c, f); T > T_TRAD + .6 and board(c, lambda p, im: parade(p, T))
+    board(c, f); T > T_TRAD + .1 and board(c, lambda p, im: parade(p, T))
 def parade(p, T):
-    """the near swell brings them past, one after the other: barber, garage, bakery, then the clinic, and it stops in the middle"""
-    e = ease((T - T_TRAD - .6) / .9); y = Y0 + 120 * (1 - e) ** 2; S.swell(p, -20, 1100, y, T)
-    for i, (k, m) in enumerate((('barber', 0), ('garage', 2), ('bakery', 1), ('clinic', 3))):
-        X = 470 + 440 * (3 - i) - 440 * 4.6 * (1 - ease((T - T_TRAD - .6) / (T_HC + .2 - T_TRAD - .6)))
-        if -300 < X < 1400: z = float(S.water(X, T)); r = .05 * cs(X / 150. - T * 1.1); isle(p, X, y + z, 330, r, T, k, m)
-def isle(p, X, y, size, r, T, kind, man, wv=1.):
-    with p.at(X, y, size, r):
-        S.shop(p, kind, T, door=.9 if kind != 'garage' else 0, w=4.2)
-        with p.sub(.66, 0, .56): S.owner(p, man, .35 * sn(T * 3.4 + man), wv, look=.4, w=4.)
-    S.swell(p, X - size * .8, X + size * .95, y - float(S.water(X, T)), T, depth=60)
+    """three of them come up out of the water, each on its word: a barber, a garage, and over Josh's own head the clinic ("that I'm in")"""
+    e = ease((T - T_TRAD - .1) / .8); y = Y0 + 130 * (1 - e) ** 2; S.swell(p, -20, 1100, y, T); dry = p.im.copy(); any_ = False
+    for X, t0, k, m in ((180, at('industries') - .1, 'barber', 0), (527, at('service') - .05, 'garage', 2), (874, T_HC - .22, 'clinic', 3)):
+        u = (T - t0) / .75
+        if u <= 0: continue
+        z = float(S.water(X, T)); up = spring((T - t0) / 1.1, .85, 6.5); any_ = True
+        with p.at(X, y + z + 4 + 400 * (1 - up), 318, .03 * cs(X / 150. - T * 1.1)):
+            S.shop(p, k, T, door=0, w=4.4)
+            with p.sub(.33, 0, .56): S.owner(p, m, .35 * sn(T * 3.4 + m), ease((T - t0 - .45) / .4), look=-.3 if X > 800 else .3, w=4.2)
+    if any_: wl = int((Y0 + 26) * p.q); p.im[wl:] = dry[wl:]
+    any_ and S.swell(p, -20, 1100, y + 6, T, depth=70)
 # ================================================================ the barber's shop on its bit of street
 def street(p, x0, x1, w=5.): p.shape([(x0, 0), (x1, 0), (x1 + .04, -.075), (x0 + .04, -.075)], S.SLATE, w)
 def floatz(T, hits=()): return sum(a * math.exp(-1.9 * (T - t)) * sn((T - t) * 5.2) for t, a in hits if T > t)      # something heavy lands: the shop goes down in the water and comes up again
@@ -80,26 +89,26 @@ def bg(p, im, c, T, g=.12): sea(p, im, c, T, g, fog=.72, up=lambda x: 0.)
 def retire(c, T):
     t0 = at("There's a lot"); tw, tr, ts = at('owners', 0, t0), at('ready to'), at('retire'); tb = at('but', 0, ts); tf = at('fine')
     def f(p, im):
-        bg(p, im, c, T); S.swell(p, -20, 1100, Y0, T); X = 548; z = float(S.water(X, T)); r = .016 * cs(X / 150. - T * 1.1); sz = 415
+        bg(p, im, c, T); S.swell(p, -20, 1100, Y0, T); X = 556; z = float(S.water(X, T)); r = .016 * cs(X / 150. - T * 1.1); sz = 480
         with p.at(X, Y0 + z - 14, sz, r):
-            street(p, -1.36, 1.24); go = ease((T - tb - .35) / .5) - ease((T - tb - 1.15) / .4) + ease((T - tf - .05) / .4)
+            street(p, -1.2, 1.08); go = ease((T - tb - .35) / .5) - ease((T - tb - 1.15) / .4) + ease((T - tf - .05) / .4)
             S.salon(p, T, door=max(1 - ease((T - t0 - 1.) / .5), cl(go)), w=4.4)
-            q = [(ease((T - tb - .4) / .8), 0), (ease((T - tf - .1) / .8), 1), (0, 2)]; step = ease((T - tb - .6) / .7) + ease((T - tf - .3) / .7)
+            q = [(ease((T - tb - .4) / .8), 0), (0, 1)]; step = ease((T - tb - .6) / .7) + ease((T - tf - .3) / .7)
             for u, i in q:
                 x = .66 + .215 * i - .215 * min(i, step); wl = 6.5 * min(i, step)
                 if u > 0: x = lerp(x if i == 0 else .64, .31, u); wl += 7 * u
                 if u < .97:
                     with p.sub(x, .0, .5 * (1 - .06 * u)): S.customer(p, 0, wl, look=-1)
             # he: out of the door, a look at his watch, the chair, down
-            u = ease((T - t0 - .15) / (tw - t0 - .1)); x = lerp(.3, -.62, u); d = ease((T - tr + .25) / .3); s = spring((T - ts + .12) / 1., .55, 8) if T > ts - .12 else 0.
+            u = ease((T - t0 - .15) / (tw - t0 - .1)); x = lerp(.3, -.6, u); d = ease((T - tr + .25) / .3); s = spring((T - ts + .12) / 1., .55, 8) if T > ts - .12 else 0.
             if T < tr - .05: o = ease((T - tr + .45) / .3)
-            with p.sub(-.94, 0, .6, 0, -1): d > .02 and S.deckchair(p, .05 * math.exp(-2.2 * max(0, T - ts)) * sn(9 * max(0, T - ts)), fold=1 - back(d))
+            with p.sub(-.9, 0, .56, 0, -1): d > .02 and S.deckchair(p, .05 * math.exp(-2.2 * max(0, T - ts)) * sn(9 * max(0, T - ts)), fold=1 - back(d))
             if s <= .02:
                 watch = ease((T - tw + .05) / .25) * (1 - ease((T - tr + .3) / .25)); wk = u * 14 if u < 1 else 0
                 with p.sub(x - .28 * ease((T - tr) / .4), 0, .57): S.old(p, look=-1 + .3 * watch, head=-.12 * watch, legs=((.45 * sn(wk) - .06, .3 * sn(wk) - .1), (-.45 * sn(wk) + .06, -.3 * sn(wk))), arms=(lp((-.3, .1), (-.9, 1.7), watch), (.3, -.1)), front=0)
             else:
                 b = max(0, T - ts); P = S.SIT
-                with p.sub(-.94, .0, .6, 0, -1): S.old(p, **{**P, 'hip': (P['hip'][0], lerp(.42, P['hip'][1], cl(s) if s < 1 else s)), 'lean': P['lean'] * cl(s), 'arms': ((-.2, .75), lp((.6, 2.2), (.35, .9), ease((T - ts - .5) / .5)))}, look=.7, lid=ease((T - tb - .8) / .3) * (1 - ease((T - tf - .5) / .3)), mouth=ease((T - ts - .3) / .4))
+                with p.sub(-.9, .0, .56, 0, -1): S.old(p, **{**P, 'hip': (P['hip'][0], lerp(.42, P['hip'][1], cl(s) if s < 1 else s)), 'lean': P['lean'] * cl(s), 'arms': ((-.2, .75), lp((.6, 2.2), (.35, .9), ease((T - ts - .5) / .5)))}, look=.7, lid=ease((T - tb - .8) / .3) * (1 - ease((T - tf - .5) / .3)), mouth=ease((T - ts - .3) / .4))
         S.swell(p, -20, 1100, Y0 + 8, T, depth=70)
     board(c, f)
 lp = lambda a, b, u: tuple(lerp(x, y, u) for x, y in zip(a, b))
@@ -131,7 +140,7 @@ def roofside(p, T, y=560, sz=640, X=470, sign=0., tally=20):
     H = (.78 + .4 + .03) * sz; keep = p.im.copy()
     with p.at(X, y + H, sz): S.salon(p, T, 2., tally, w=5.2)
     r0, r1 = int((y + 215) * p.q), int((y + 335) * p.q); a = np.clip(1 - np.arange(r1 - r0) / (r1 - r0), 0, 1)[:, None, None]; p.im[r0:r1] = (p.im[r0:r1] * a + keep[r0:r1] * (1 - a)).astype(np.uint8); p.im[r1:] = keep[r1:]
-@act(T_BEC, K4, dim=DIM)
+@act(T_BEC, K4, dim=DIM, soft=True)
 def nomoney(c, T):
     a, n, m, mo, ri = T_BEC + .15, at('not necessarily'), at('motivated by'), at('money, right'), at('right?', 0, at('money, right'))
     def f(p, im):
@@ -145,7 +154,7 @@ def nomoney(c, T):
         with p.at(bx, -20, 1, sw * .45):
             with p.sub(0, -(by + 20), 215): S.bait(p, 5.)
     board(c, f)
-@act(T_MOT, T_AND + .35, dim=DIM)
+@act(T_MOT, T_AND + .35, dim=DIM, soft=True)
 def forsale(c, T):
     s, b, w0 = at('sell the'), at('business', 0, at('sell the')), at('wants to sell')
     def f(p, im):
@@ -192,7 +201,7 @@ def drops(p, x, y, q, n=9, v=420):
     g = np.random.default_rng(4)
     for i in range(n): a = lerp(.5, pi - .5, i / (n - 1)) + g.uniform(-.1, .1); k = v * g.uniform(.6, 1.1); o = lambda s: (x + cs(a) * k * s, y - sn(a) * k * s + 900 * s * s); p.line([o(max(0, q - .06)), o(q)], 6)
 # ================================================================ it is not failing
-@act(T_MEAN, K7, dim=DIM)
+@act(T_MEAN, K7, dim=DIM, soft=True)
 def failing(c, T):
     h = at('failing') + .10; t0 = T_MEAN
     def f(p, im):
@@ -207,13 +216,13 @@ def failing(c, T):
             with p.sub(-.12, H, .5, 0, -1): S.deckchair(p, .05 * sn(T * 2.2))
         sign(p, c, X, y - 1.18 * sz * sq + 22, 1., .02 * sn(T * 2) + .12 * math.exp(-2 * max(0, T - h)) * sn(9 * max(0, T - h)) * (T > h), 236, 84)
         # the stamp: from very near, hits, and has no effect
-        q = T - h
+        q = T - h; dry = p.im.copy()
         if q > -.5:
             if q < 0: s = 1 + 2.6 * (1 - ease((q + .5) / .5)) ** .8; cx, cy, a, al = X + 10, 640 - 120 * (s - 1), -.12, 1
             else: s = 1; cx = X + 10 + 560 * q; cy = 640 - 640 * q + 1500 * q * q; a = -.12 + 2.6 * q; al = 1
             W, H_ = 560 * s, 176 * s; cc, ss = cs(a), sn(a); box = lambda k: np.array([(cx + x * cc - v * ss, cy + x * ss + v * cc) for x, v in ((-W / 2 * k, -H_ / 2 * k), (W / 2 * k, -H_ / 2 * k), (W / 2 * k, H_ / 2 * k), (-W / 2 * k, H_ / 2 * k))]); B_ = box(1.)
             pp = Pad(p.im, p.q); cv2.fillPoly(p.im, [np.round(B_ * p.q * 16).astype(np.int32)], CARD, cv2.LINE_AA, 4); cv2.polylines(p.im, [np.round(B_ * p.q * 16).astype(np.int32)], True, RED, int(11 * p.q), cv2.LINE_AA, 4)
-            i = box(1.); m = np.array([(cx + x * cc - v * ss, cy + x * ss + v * cc) for x, v in ((-W * .43, -H_ * .36), (W * .43, -H_ * .36), (W * .43, H_ * .36), (-W * .43, H_ * .36))]); text(p, 'FAILING', m, RED)
+            i = box(1.); m = np.array([(cx + x * cc - v * ss, cy + x * ss + v * cc) for x, v in ((-W * .43, -H_ * .36), (W * .43, -H_ * .36), (W * .43, H_ * .36), (-W * .43, H_ * .36))]); text(p, 'FAILING', m, RED); wl = int((Y0 + 10) * p.q); p.im[wl:] = dry[wl:]
         S.swell(p, -20, 1100, Y0 + 8, T, depth=70)
     board(c, f)
 # ================================================================ it breaks, and one key is for him
