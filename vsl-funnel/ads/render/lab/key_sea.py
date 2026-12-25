@@ -36,6 +36,7 @@ class Pad:
     def shape(s, P, c=CARD, w=4., lc=WH): s.fill(P, c); w and s.line(P, w, lc, True)
     def dot(s, x, z, r, c=WH): p = s.px((x, z))[0]; cv2.circle(s.im, tuple(int(v * 16) for v in p), int(max(.6 * s.q, r * s.u * s.q) * 16), s.col(c), -1, cv2.LINE_AA, 4)
 # ---------------------------------------------------------------- a key: bow, neck, bit. 1 = its length, hangs down from (0, 0)
+SKIN = (196, 210, 216)
 KEYH = ring(0, -.2, .2, 90, 450, 16); KEYB = np.array([(-.05, -.38), (.05, -.38), (.05, -.66), (.2, -.66), (.2, -.76), (.12, -.76), (.12, -.83), (.2, -.83), (.2, -.95), (.05, -.95), (.05, -1.), (-.05, -1.)])
 def key(p, turn=1., c=WH, w=3.4, solid=True):
     """turn = how much of its face we see (-1..1): it spins about its long axis"""
@@ -57,17 +58,17 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
         elif detail: p.line([(0, .32), (0, .7)], w * .7); [p.dot(.035, z, .012) for z in (.42, .52, .62)]
         a = lerp(.35, 2.35, keyup); b = lerp(.1, 3.05, keyup) + wave; h = arm(p, .115, .645, a, b, w=w)
         with p.sub(look * .02, .72):
-            if kind == 1: p.dot(-.02, .285, .06); p.dot(-look * .03, .155, .135)
-            if kind == 3: [p.dot(.125 * cs(t), .15 + .125 * sn(t), .058) for t in np.linspace(-.35, pi + .35, 9)]
-            p.shape(ring(0, .13, .115, n=16, rz=.125), SLATE, w)
-            if kind == 0: [p.fill(ring(sg * .112, .14, .038, n=8, rz=.055), WH) for sg in (-1, 1)]
-            if kind == 1: p.fill(np.vstack([ring(0, .135, .122, 8, 172, 10), [(-.05, .17), (.05, .19)]]), WH)
-            if kind == 2: p.fill(np.vstack([ring(0, .135, .128, -8, 188, 12), [(-.1, .17), (.02, .2), (.1, .16)]]), WH)
+            q = w * .7
+            if kind == 1: p.shape(ring(-.02, .285, .062, n=10), WH, q, CARD)
+            if kind == 3: [p.dot(.125 * cs(t), .15 + .125 * sn(t), .062) for t in np.linspace(-.35, pi + .35, 9)]
+            p.shape(ring(0, .13, .118, n=16, rz=.13), SKIN, w, CARD)
+            if kind == 0: [p.shape(ring(sg * .115, .13, .042, n=8, rz=.06), WH, q, CARD) for sg in (-1, 1)]
+            if kind in (1, 3): p.shape(np.vstack([ring(0, .135, .13, -5, 185, 10), [(-.09, .17), (-.02, .21), (.09, .18)]]), WH, q, CARD)
+            if kind == 2: p.shape(np.vstack([ring(0, .135, .13, -8, 188, 12), [(-.1, .17), (.02, .2), (.1, .16)]]), WH, q, CARD)
             if detail:
-                for sg in (-1, 1): p.dot(sg * .042 + look * .03, .14, .0135 * (1 - .5 * lid)) if kind != 1 else p.line(ring(sg * .046 + look * .03, .135, .034, n=10), w * .6, WH, True)
-                p.dot(look * .045, .105, .02)
-                if kind in (0, 2): p.fill(np.array([(-.075, .055), (-.03, .09), (0, .08), (.03, .09), (.075, .055), (.03, .058), (0, .066), (-.03, .058)]) + (look * .035, 0), WH)
-                else: p.line(ring(look * .03, .078, .035, 205, 335, 6), w * .6)
+                for sg in (-1, 1): p.dot(sg * .042 + look * .03, .14, .0155 * (1 - .5 * lid), CARD); kind == 1 and p.line(ring(sg * .048 + look * .03, .138, .036, n=10), w * .55, CARD, True)
+                if kind in (0, 2): p.shape(np.array([(-.08, .05), (-.03, .095), (0, .085), (.03, .095), (.08, .05), (.03, .05), (0, .06), (-.03, .05)]) + (look * .035, 0), WH, q * .8, CARD)
+                else: p.line(ring(look * .03, .085, .038, 205, 335, 6), w * .7, CARD)
     return h + (0, bob)
 # ---------------------------------------------------------------- the shops. 1 = width of the front; they stand 3/4 to us, light falls from the left
 def awning(p, x0, x1, z0, z1, n=6, out=.05, w=3.4):
@@ -122,24 +123,26 @@ def old(p, hip=(0., .36), lean=0., head=0., look=0., lid=0., legs=((-.12, -.02),
         if apron: p.fill([(-.095, -.075), (-.095, .2), (.095, .2), (.095, -.075)], WH); p.line([(-.09, .2), (-.06, .345)], w * .8); p.line([(.09, .2), (.06, .345)], w * .8); p.line([(-.05, .06), (.05, .06)], w * .6, CARD); p.line([(.02, .06), (.02, .13)], w * .6, CARD)
         if ring_: p.line(ring(0, .03, .2 * ring_, rz=.075, n=22), .105 * p.u / p.lw, WH, True); [p.line(ring(0, .03, .2 * ring_, a, a + 24, 4, rz=.075), .09 * p.u / p.lw, CARD) for a in (195, 250, 305)]
         with p.sub(0, .36, 1., head):
-            lk = look * .04; p.shape(ring(0, .135, .118, n=20, rz=.13), SLATE, w); [p.fill(ring(sg * .116 - lk * .5, .135, .04, n=9, rz=.062), WH) for sg in (-1, 1)]
+            lk = look * .042; q = w * .75; p.shape(ring(0, .135, .122, n=22, rz=.135), SKIN, w, CARD); sd = (-1, 1) if look >= 0 else (1, -1)
+            for sg in sd: k = 1 - .45 * abs(look) * (sg == (1 if look >= 0 else -1)); p.shape(ring(sg * .118 - lk * .35, .13, .043 * k, n=10, rz=.066), WH, q, CARD)
+            p.line(ring(-lk * .3, .17, .098, 62, 118, 5, rz=.098), q * .8, WH)
             for sg in (-1, 1):
-                x = sg * .045 + lk
-                if lid > .7: p.line([(x - .018, .15), (x, .143), (x + .018, .15)], w * .7)
-                else: p.dot(x, .15, .0155)
-                p.line([(x - .022, .186 + brow * .02 + sg * 0), (x + .022, .186 + brow * .02)], w * .95)
-            p.dot(lk * 1.5, .112, .023)
-            if open_ > .05: p.fill(ring(lk * 1.1, .035, .024, n=8, rz=.024 * open_), WH)
-            m = mouth * .014; p.fill(np.array([(-.088, .05 + m), (-.035, .092), (0, .08), (.035, .092), (.088, .05 + m), (.035, .056), (0, .066), (-.035, .056)]) + (lk * 1.1, 0), WH)
+                x = sg * .046 + lk
+                if lid > .7: p.line(ring(x, .152, .02, 200, 340, 5, rz=.012), q, CARD)
+                else: p.dot(x, .15, .0165, CARD)
+                p.line([(x - .026, .19 + brow * .022 + .004 * sg), (x + .026, .19 + brow * .022 - .004 * sg)], w * 1.3, WH)
+            p.shape(ring(lk * 1.55, .112, .027, n=9), SKIN, q * .8, CARD)
+            if open_ > .05: p.fill(ring(lk * 1.1, .033, .026, n=8, rz=.026 * open_), CARD)
+            m = mouth * .016; p.shape(np.array([(-.096, .046 + m), (-.04, .094), (0, .084), (.04, .094), (.096, .046 + m), (.04, .05), (0, .062), (-.04, .05)]) + (lk * 1.1, 0), WH, q * .8, CARD)
             if hat > .02:
                 with p.sub(0, .215 + (1 - hat) * .5): p.shape(ring(0, 0, .245, n=22, rz=.045), WH, w, CARD); p.shape(np.vstack([ring(0, .01, .125, 0, 180, 12, rz=.13)]), WH, w, CARD); p.line([(-.12, .03), (.12, .03)], w * 1.6, CARD)
     arm_(front); return H_
-SIT = dict(hip=(-.03, .2), lean=-.62, head=-.35, legs=((1.75, .55), (1.95, .75)), arms=((-.2, .75), (.55, 1.55)))                      # in the deck chair, looking to the right
+SIT = dict(hip=(-.02, .235), lean=-.72, head=.38, legs=((1.5, .95), (1.72, 1.12)), arms=((-.1, .85), (.7, 1.45)))                      # in the deck chair, looking to the right
 def deckchair(p, a=0., w=5., fold=0.):
     """from the side, facing right. a = rocks (radians), fold 0..1 shut flat"""
     with p.sub(0, 0, 1., a):
-        f = 1 - .85 * fold; A, B, C_, D_ = (-.42 * f, .66 + .12 * fold), (.3 * f, 0), (.4 * f, .36 + .3 * fold), (-.3 * f, 0); p.line([A, B], w * 1.5); p.line([C_, D_], w * 1.5); q = spline([A, (-.22 * f, .3 + .2 * fold), (.02 * f, .17 + .25 * fold), C_], 6)
-        p.line(q, w * 3.4); p.line(q, w * 1.3, CARD)
+        f = 1 - .85 * fold; A, B, C_, D_ = (-.5 * f, .74 + .1 * fold), (.36 * f, 0), (.44 * f, .33 + .35 * fold), (-.36 * f, 0); p.line([A, B], w * 1.5); p.line([C_, D_], w * 1.5); q = spline([A, (-.28 * f, .33 + .2 * fold), (0 * f, .13 + .3 * fold), (.24 * f, .2 + .3 * fold), C_], 6)
+        p.line(q, w * 4.2); p.line(q, w * 1.9, SLATE)
 def bait(p, w=4.5, hook=9., open_=0.):
     """a bag of money on a fishing line. origin = the knot"""
     p.line([(0, 0), (0, hook)], w * .7); B_ = spline([(-.1, -.06), (-.33, -.3), (-.42, -.62), (-.3, -.86), (0, -.92), (.3, -.86), (.42, -.62), (.33, -.3), (.1, -.06)], 6); p.shape(B_, (40, 74, 24), w, GRN); p.shape([(-.1, -.06), (-.2, .13), (-.06, .08), (0, .15), (.06, .08), (.2, .13), (.1, -.06)], (40, 74, 24), w, GRN); p.line([(-.12, -.04), (.12, -.04)], w * 1.7, GRN)
@@ -215,7 +218,7 @@ class Sea:
         """row line v (0 back .. 1 hollow): points, tangent"""
         a, b = spline(pose(OUT, g), 12), spline(pose(IN, g), 12); P = a + (b - a) * v; d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         e = np.sin(L / 118. - T * .95 + v * 9.) * 9 + np.sin(L / 61. - T * 1.4 + v * 23.) * 3.5; e = e * amp * np.clip((L[-1] - L) / 260, 0, 1); return P + np.stack([d[:, 1], -d[:, 0]], 1) * -e[:, None] * -1, d, L
-    def draw(s, p, g, T, up=lambda x: 0., door=lambda x: 0., fog=.5, foam=1., light=1., wave=lambda x: 0., v1=.87, w=3.2, skip=None):
+    def draw(s, p, g, T, up=lambda x: 0., door=lambda x: 0., fog=.5, foam=1., light=1., wave=lambda x: 0., v1=.87, w=3.2, gone=None, out=None):
         a, _, _ = s.line(0, g, T); b, _, _ = s.line(1, g, T); tip = cl(g - 1)
         p.fill(np.vstack([a, b[::-1]]), DEEP)
         for j in range(s.rows):
@@ -227,7 +230,8 @@ class Sea:
             for x, i in R_:
                 X, Y = np.interp(x, L, P[:, 0]), np.interp(x, L, P[:, 1]); tx, ty = np.interp(x, L, d[:, 0]), np.interp(x, L, d[:, 1]); ang = math.atan2(ty, tx); lean = ang * (.42 if ang < 0 else .85); fade = ease((L[-1] - x - lerp(20, 90, tip)) / 160)
                 if X < -200 or X > 1280 or fade <= .05 or (j == s.rows - 1 and ang < -1.0): continue
-                k = sz * q['k'][i] * (.35 + .65 * fade); o = 1 - .0
+                k = sz * q['k'][i] * (.35 + .65 * fade); out is not None and out.append((X, Y, k, lean, j)); k *= 1 - gone(X, Y) if gone else 1.
+                if k < 6: continue
                 with p.at(X, Y + k * .05, k, lean): shop(p, KINDS[q['kind'][i]], T + q['ph'][i], door=door(X), light=light, w=w * lerp(.62, 1, near))
                 if up(X) > .02 and k > 50: M_.append((x + sz * .6, i, k))
             for x, i, k in M_:
