@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paramount Physiotherapy: call ads for the landline (call1)</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  /* v8 system: one photo, one headline, one line, one big button pointing down at Meta's CTA.
+     Paramount's own type and colours. 72px margins, nothing smaller than 18px. */
+  :root {
+    --deep: #0d2129; --deep2: #10303a; --teal: #4a8c8b; --teal2: #2f6b6a; --sand: #e7d3af; --sage: #c4d0cc;
+    --paper: #f1efeb; --ink: #10212a; --mid: #4a585f; --red: #e0605a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1b1d21; font-family: 'Poppins', sans-serif; display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; }
+  .frame { width: 1080px; height: 1350px; position: relative; overflow: hidden; flex: none; color: #fff; background: var(--deep); }
+  .frame.light { background: var(--paper); color: var(--ink); }
+  .frame.sage { background: var(--sage); color: var(--ink); }
+  .frame.sand { background: var(--sand); color: var(--ink); }
+  .sand .lab, .sand .h em, .sand .steps small, .sand .tel span, .sand .qa b span { color: var(--teal2); }
+  .sand .h .dim { color: rgba(16,33,42,.34); } .sand .p { color: #3b4a50; } .sand .p b { color: var(--ink); }
+  .sand .steps div { border-color: rgba(16,33,42,.16); } .sand .facts { color: #3b4a50; } .sand .rule { background: rgba(16,33,42,.16); }
+  .sand .go { background: var(--deep); color: #fff; box-shadow: 0 30px 60px -30px rgba(16,33,42,.6); } .sand .go i { background: var(--sand); } .sand .go i svg path { stroke: var(--deep); }
+  .sand .fine { color: rgba(16,33,42,.6); }
+  .abs { position: absolute; }
+
+  .photo { position: absolute; left: 0; right: 0; top: 0; background: #2a3b42 center/cover no-repeat; }
+  .fade { position: absolute; left: 0; right: 0; }
+  .scrim { position: absolute; left: 0; right: 0; top: 0; height: 210px; background: linear-gradient(180deg, rgba(13,33,41,.7), rgba(13,33,41,0)); }
+  .logo { position: absolute; left: 72px; top: 62px; height: 50px; }
+  .logo.w { filter: brightness(0) invert(1); }
+  .logo.k { filter: brightness(0); opacity: .85; }
+
+  /* content stacks upward from just above the button */
+  .stack { position: absolute; left: 72px; right: 72px; bottom: 322px; display: flex; flex-direction: column; gap: 28px; }
+  .stack.top { top: 168px; justify-content: center; }
+  .lab { font: 600 21px/1.2 'Poppins'; letter-spacing: .2em; text-transform: uppercase; color: var(--sand); }
+  .light .lab, .sage .lab { color: var(--teal2); }
+  .h { font-family: 'Bebas Neue'; font-weight: 400; text-transform: uppercase; line-height: .88; letter-spacing: .004em; }
+  .h em { font-style: normal; color: var(--sand); }
+  .light .h em, .sage .h em { color: var(--teal); }
+  .h .dim { color: rgba(255,255,255,.42); }
+  .light .h .dim, .sage .h .dim { color: rgba(16,33,42,.34); }
+  .x150 { font-size: 150px; } .x130 { font-size: 130px; } .x120 { font-size: 120px; } .x112 { font-size: 112px; } .x104 { font-size: 104px; } .x96 { font-size: 96px; }
+  .p { font: 400 30px/1.46 'Poppins'; letter-spacing: -.012em; color: rgba(255,255,255,.74); max-width: 860px; text-wrap: pretty; }
+  .p b { color: #fff; font-weight: 600; }
+  .light .p, .sage .p { color: var(--mid); } .light .p b, .sage .p b { color: var(--ink); }
+  .rule { height: 1px; background: rgba(255,255,255,.16); }
+  .light .rule, .sage .rule { background: rgba(16,33,42,.14); }
+
+  /* the button: full width, arrow pointing down at Meta's CTA */
+  .go { position: absolute; left: 72px; right: 72px; bottom: 64px; height: 156px; border-radius: 999px; background: var(--sand); color: var(--ink);
+        display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 60px;
+        font: 600 48px/1 'Poppins'; letter-spacing: -.02em; box-shadow: 0 30px 60px -30px rgba(0,0,0,.65); }
+  .go i { width: 112px; height: 112px; border-radius: 50%; background: var(--deep); display: grid; place-items: center; flex: none; }
+  .go i svg { width: 58px; height: 58px; }
+  .go i svg path { stroke: var(--sand); }
+  .light .go, .sage .go { background: var(--teal2); color: #fff; box-shadow: 0 30px 60px -30px rgba(16,33,42,.55); }
+  .light .go i, .sage .go i { background: #fff; } .light .go i svg path, .sage .go i svg path { stroke: var(--teal2); }
+  .go small { display: block; font: 500 24px/1 'Poppins'; letter-spacing: 0; opacity: .66; margin-bottom: 12px; }
+  .facts { position: absolute; left: 72px; right: 72px; bottom: 250px; display: flex; gap: 40px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.14); font: 500 22px/1 'Poppins'; letter-spacing: .01em; color: rgba(255,255,255,.62); }
+  .facts span { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .facts span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+  .light .facts, .sage .facts, .sand .facts { border-color: rgba(16,33,42,.14); }
+  .light .facts, .sage .facts { color: var(--mid); }
+  .fine { position: absolute; left: 72px; right: 72px; bottom: 26px; font: 400 18px/1.3 'Poppins'; color: rgba(255,255,255,.5); text-align: center; }
+  .light .fine, .sage .fine { color: rgba(16,33,42,.55); }
+
+  /* parts */
+  .steps { display: flex; flex-direction: column; }
+  .steps div { display: grid; grid-template-columns: 84px 1fr; align-items: baseline; padding: 22px 0; border-top: 1px solid rgba(255,255,255,.16); font: 500 38px/1.15 'Poppins'; letter-spacing: -.02em; }
+  .steps div:last-child { border-bottom: 1px solid rgba(255,255,255,.16); }
+  .steps small { font: 400 36px/1 'Bebas Neue'; color: var(--sand); letter-spacing: .04em; }
+  .steps.spec div { grid-template-columns: 164px 1fr; align-items: center; padding: 18px 0; font-size: 34px; }
+  .steps.spec small { font-size: 72px; line-height: .9; letter-spacing: .01em; }
+  .steps .now { color: var(--sand); }
+  .light .steps div, .sage .steps div { border-color: rgba(16,33,42,.14); } .light .steps small, .sage .steps small { color: var(--teal); }
+  .big { font: 400 300px/.8 'Bebas Neue'; letter-spacing: -.01em; }
+  .tel { font: 400 176px/.84 'Bebas Neue'; letter-spacing: .01em; white-space: nowrap; }
+  .tel span { color: var(--sand); } .light .tel span, .sage .tel span { color: var(--teal); }
+  .qa div { padding: 22px 0; border-top: 1px solid rgba(255,255,255,.16); }
+  .qa div:last-child { border-bottom: 1px solid rgba(255,255,255,.16); }
+  .qa q { display: block; font: 500 30px/1.25 'Poppins'; color: rgba(255,255,255,.66); quotes: '“' '”'; }
+  .qa b { display: block; font: 400 52px/.95 'Bebas Neue'; text-transform: uppercase; margin-top: 8px; letter-spacing: .01em; }
+  .qa b span { color: var(--sand); }
+  .light .qa div, .sage .qa div { border-color: rgba(16,33,42,.14); } .light .qa q, .sage .qa q { color: var(--mid); } .light .qa b span, .sage .qa b span { color: var(--teal); }
+  .pill { display: inline-flex; width: fit-content; align-items: center; gap: 12px; padding: 14px 24px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); font: 600 22px/1 'Poppins'; letter-spacing: .04em; }
+  .light .pill, .sage .pill { background: #fff; border-color: rgba(16,33,42,.08); color: var(--ink); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #5fd08a; box-shadow: 0 0 0 6px rgba(95,208,138,.2); }
+</style>
+</head>
+<body>
+
+<!-- Skill: Inviting close · insight: most patients, and most older patients, still prefer to book by phone (Phreesia, Zion & Zion surveys) -->
+<section class="frame " id="call1-1-ring"><div class="photo" data-photo="c_desk" style="height:720px; background-size:112%; background-position:30% 20%"></div><div class="fade" style="top:0; height:720px; background:linear-gradient(180deg, rgba(13,33,41,0) 50%, rgba(13,33,41,.72) 78%, rgb(13,33,41) 100%)"></div>
+<div class="stack">
+  <div class="h x112">Rather ring<br>than <em>click?</em></div>
+  <div class="tel"><span>(03)</span> 9989 0106</div>
+  <div class="p">Ask anything first: cost, referrals, times, or which physio to see.</div>
+</div><div class="facts"><span>Open 6 days</span><span>Till 7pm Mon–Thu</span><span>2/83 Stevedore St</span></div><div class="go"><div><small>Prefer to talk it through?</small>Call the clinic</div><i><svg viewBox="0 0 48 48" fill="none"><path d="M24 7v32M11 27l13 13 13-13" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div></section>
+
+<!-- Skill: Assumptive Questions · insight: people ring to ask "is this something physio can help with?" before booking -->
+<section class="frame sand" id="call1-2-ask"><img class="logo k" data-logo alt="Paramount Physiotherapy">
+<div class="stack top">
+  <div class="lab">Paramount Physiotherapy · Williamstown</div>
+  <div class="h x150">Not sure it’s<br>a physio thing?<br><em>Ring and ask.</em></div>
+  <div class="rule" style="margin-top:20px"></div>
+  <div class="tel"><span>(03)</span> 9989 0106</div>
+  <div class="p">Back, knee, heel or shoulder: one call to check times, who to see, and what it costs.</div>
+</div><div class="facts"><span>Open 6 days</span><span>Till 7pm Mon–Thu</span><span>2/83 Stevedore St</span></div><div class="go"><div><small>Prefer to talk it through?</small>Call the clinic</div><i><svg viewBox="0 0 48 48" fill="none"><path d="M24 7v32M11 27l13 13 13-13" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div></section>
+
+<!-- PDF 05.13 What the [avatar] Hears ("here's a better way") · insight: booking tools often push people back to the phone anyway -->
+<section class="frame " id="call1-3-out-loud"><div class="photo" data-photo="c_desk2" style="height:660px; background-size:cover; background-position:100% 0%"></div><div class="fade" style="top:0; height:660px; background:linear-gradient(180deg, rgba(13,33,41,0) 50%, rgba(13,33,41,.72) 78%, rgb(13,33,41) 100%)"></div>
+<div class="stack">
+  <div class="h x120">Some questions<br>are quicker to ask<br><em>out loud.</em></div>
+  <div class="p">What will it cost? Does she need a referral? Can she come after work? <b>One call usually sorts it.</b></div>
+  <div class="tel"><span>(03)</span> 9989 0106</div>
+</div><div class="facts"><span>Open 6 days</span><span>Till 7pm Mon–Thu</span><span>2/83 Stevedore St</span></div><div class="go"><div><small>Prefer to talk it through?</small>Call the clinic</div><i><svg viewBox="0 0 48 48" fill="none"><path d="M24 7v32M11 27l13 13 13-13" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div></section>
+
+<!-- Skill: Assumptive Questions · the three questions people ring about: referral, rebate, hours -->
+<section class="frame light" id="call1-4-three-questions"><img class="logo" data-logo alt="Paramount Physiotherapy">
+<div class="stack">
+  <div class="h x120">Three things<br><em>people ring to ask.</em></div>
+  <div class="qa">
+    <div><q>Do I need a GP referral?</q><b>No. <span>Book direct.</span>†</b></div>
+    <div><q>What will I get back?</q><b>Usually <span>30–50% from health funds.</span>*</b></div>
+    <div><q>Can I come after work?</q><b>Till 7pm Mon–Thu. <span>Open 6 days.</span></b></div>
+  </div>
+  <div class="tel"><span>(03)</span> 9989 0106</div>
+</div><div class="facts"><span>Open 6 days</span><span>Till 7pm Mon–Thu</span><span>2/83 Stevedore St</span></div><div class="go"><div><small>Got a fourth question?</small>Call the clinic</div><i><svg viewBox="0 0 48 48" fill="none"><path d="M24 7v32M11 27l13 13 13-13" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div><div class="fine">*All private funds, depending on cover. †Medicare and DVA need a GP referral.</div></section>
+
+<!-- PDF 02.21 Everyone Came First · insight: older adults prefer phone booking, and adult children often book for them -->
+<section class="frame " id="call1-5-for-dad"><div class="photo" data-photo="c_dad" style="height:680px; background-size:118%; background-position:70% 0%"></div><div class="fade" style="top:0; height:680px; background:linear-gradient(180deg, rgba(13,33,41,0) 45%, rgba(13,33,41,.72) 72%, rgb(13,33,41) 100%)"></div><div class="scrim"></div><img class="logo w" data-logo alt="Paramount Physiotherapy">
+<div class="stack">
+  <div class="h x112">Booking for<br>Mum or Dad?<br><em>Ring the clinic.</em></div>
+  <div class="p">Questions about his knee, his health fund or the best time to come in are easier on the phone.</div>
+  <div class="tel"><span>(03)</span> 9989 0106</div>
+</div><div class="facts"><span>Open 6 days</span><span>Till 7pm Mon–Thu</span><span>2/83 Stevedore St</span></div><div class="go"><div><small>Prefer to talk it through?</small>Call the clinic</div><i><svg viewBox="0 0 48 48" fill="none"><path d="M24 7v32M11 27l13 13 13-13" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div></section>
+
+<script>
+  const slots = window.SLOTS || {};
+  document.querySelectorAll('[data-photo]').forEach((el) => {
+    const src = slots[el.dataset.photo];
+    if (src) el.style.backgroundImage = `url("${src}")`;
+    else el.style.background = 'repeating-linear-gradient(135deg,#2a3a45 0 18px,#22313b 18px 36px)';
+  });
+  document.querySelectorAll('[data-logo]').forEach((el) => { if (slots.logo) el.src = slots.logo; else el.replaceWith(Object.assign(document.createElement('b'), { textContent: 'Paramount Physiotherapy' })); });
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

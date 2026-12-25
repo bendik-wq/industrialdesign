@@ -630,3 +630,136 @@ The design critic hit a usage limit before reporting on this round, so the layou
 - Paid-use consent from the client in the "Dad" photos and the client in the shoulder photos.
 - $220 and $125 to match the fees page.
 - Feed-only placements.
+
+---
+
+# Round v8: research moments, Sultanic templates, big book button
+
+**What's new:**
+- **Research:** eight new pain moments from patient forums and published research.
+- **Copy:** each ad uses one Sultanic template not used before (PDF IDs or skill framework names below).
+- **Layout:** one photo or one idea, one headline, one supporting line.
+- **Button:** a full-width on-image button with an arrow pointing down at Meta's own button.
+- **Call ads:** five ads (`call1`) for the landline.
+
+**Images:** `out/v8/` and `out/call1/`. **Sources:** `src/creatives-v8.html` and `src/creatives-call1.html`.
+
+**Where the moments came from:**
+- **Sources read:** patient forums (Mayo Clinic Connect, HealthUnlocked, Mumsnet, Patient.info, allnurses, scoliosis.org, QVC community, Bike Forums, Australian Frequent Flyer), Care Opinion and Healthwatch England reports on physio visits, and patient booking surveys (Phreesia, Zion & Zion, Reengage).
+- **Reddit:** blocked from this environment again (direct access, and research that leaned on it, were both refused), so nothing here comes from Reddit.
+- **Use of the quotes:** they're insight only. The ads paraphrase and never present a quote as a patient's voice.
+
+| Ad | Moment | Template | Source pattern |
+|---|---|---|---|
+| v8-1 socks | Putting socks on sitting on the edge of the bed | PDF 02.05 Something Happens | QVC community and Bike Forums sciatica threads |
+| v8-2 sneeze | Bracing before a sneeze; bending at the knees for the dishwasher | Skill: How Come opener | scoliosis.org, HealthUnlocked (Pain Concern) |
+| v8-3 car seat | Lean in, twist, lift into the car seat, six times a day | PDF 02.11 Two Types of [symptom] | Mumsnet car-seat and lifting threads; CSP research on car-seat lifting |
+| v8-4 stairs | One step at a time, gripping the rail; down is worse | PDF 03.06 "Wouldn't it be nice…?" | Mayo Clinic Connect, Creaky Joints |
+| v8-5 seatbelt | Reaching back for the seatbelt, then the top shelf, then her hair | PDF 05.22 A Few Key Changes | Clinic blogs on frozen shoulder; Patient.info tips thread |
+| v8-6 kettle | Morning hobble that eases, then returns after a long shift | PDF 02.10 "By the time…" chain | allnurses plantar fasciitis threads |
+| v8-7 watched | Wanting exercises shown, then watched, not just handed over | PDF 05.16 Designed for Someone Else | Healthwatch England (2026), Care Opinion, HealthUnlocked |
+| v8-8 first visit | Extras cover only stretches to a few visits a year | Skill: BAC Pre-Close (investment frame) | Australian Frequent Flyer forum |
+| call1-1…5 | Most patients, and far more older patients, prefer to book by phone; people ring to ask "is this a physio thing?", cost and referrals | Inviting close; Assumptive Questions; PDF 05.13 What the [avatar] Hears; PDF 02.21 Everyone Came First | Phreesia patient surveys, Zion & Zion (2019), Reengage "Care on hold" |
+
+## Meta copy: v8 (Book now)
+
+All v8 ads use **CTA: Book now**, linking to the comprehensive initial assessment.
+
+**v8-1 socks.**
+- **Primary:** He sits down just to put his socks on now. Then it was the shoelaces. Something changes when a back goes, a little at a time. It isn't always age. Usually nobody has worked out what's driving it yet. Our 60-minute assessment starts there: testing, hands-on treatment and a plan built around his weekends. No GP referral needed.
+- **Headline:** Back pain physio in Williamstown
+- **Description:** 60 minutes, one-on-one
+
+**v8-2 sneeze.**
+- **Primary:** How come a sneeze makes him grab the bench? He braces before every one. Bends at the knees for the dishwasher. Hasn't lifted the esky since last summer. Backs are usually stronger than they feel, and the plan starts with what's driving it. 60 minutes, one-on-one, in Williamstown.
+- **Headline:** Find what's driving it
+- **Description:** No GP referral needed
+
+**v8-3 car seat.**
+- **Primary:** Some back pain comes and goes. Some waits for her at the car seat: lean in, twist, lift 12 kilos into the back seat, six times a day. When it's still there after a few weeks, it's worth finding out what's driving it. Our 60-minute assessment works it out, then builds strength around the lifting she can't avoid.
+- **Headline:** Back pain physio for busy parents
+- **Description:** Open 6 days, till 7pm Mon–Thu
+
+**v8-4 stairs.**
+- **Primary:** One step at a time, handrail the whole way down. Wouldn't it be nice to know where to start? For knee arthritis, Australia's care standard puts education and exercise first. So her plan starts with strength, measured, and a program built around the stairs she takes every day.
+- **Headline:** Knee arthritis physio, Williamstown
+- **Description:** Education and exercise first
+
+**v8-5 seatbelt.**
+- **Primary:** Her shoulder didn't go all at once. First, reaching back for the seatbelt. Then the top shelf. Now, doing up her hair. A shoulder that slowly stops reaching is worth checking, not just resting. Our 60-minute assessment works out what's stuck and why, then builds the plan.
+- **Headline:** Shoulder physio in Williamstown
+- **Description:** Testing, hands-on, a plan
+
+**v8-6 kettle.**
+- **Primary:** Hobble to the kettle. Walk it off. Repeat. By the time the kettle's boiled, it's eased. By the end of the shift, it's back. That pattern often points to plantar heel pain, and care usually starts with education, calf strength, taping and load advice, built around her shifts.
+- **Headline:** Heel pain physio, Williamstown
+- **Description:** Worst first thing? Book in
+
+**v8-7 watched.**
+- **Primary:** Shown. Watched. Adjusted. Her plan is built around her body, her week and her goals. At her first visit, every exercise is shown, watched and adjusted before she leaves, and the plan is built around what she wants back. That's why the first visit is 60 minutes, one-on-one.
+- **Headline:** The 60-minute first visit
+- **Description:** One-on-one, no GP referral
+
+**v8-8 first visit.**
+- **Primary:** Her extras cover only stretches so far, so the first visit has to count. 60 minutes, one-on-one: testing to find what's driving it, treatment, and a plan to take home. $220, usually 30–50% back from private health funds.*
+- **Headline:** Make the first visit count
+- **Description:** *Depending on fund and cover
+
+## Meta copy: call1 (Call now)
+
+All call ads run with **CTA: Call now** on a call objective, so the button dials the landline.
+
+**call1-1 ring.**
+- **Primary:** Rather ring than click? Call Paramount Physiotherapy on (03) 9989 0106. Ask anything first: what it costs, whether a referral's needed, appointment times, or which physio to see. Open 6 days, till 7pm Mon–Thu. 2/83 Stevedore St, Williamstown.
+- **Headline:** Call (03) 9989 0106
+- **Description:** Open 6 days
+
+**call1-2 ask.**
+- **Primary:** Not sure it's a physio thing? Ring and ask. Back, knee, heel or shoulder: one call to check times, who to see and what it costs. (03) 9989 0106.
+- **Headline:** Not sure? Ring and ask
+- **Description:** (03) 9989 0106
+
+**call1-3 out loud.**
+- **Primary:** Some questions are quicker to ask out loud. What will it cost? Is a referral needed? Can she come after work? One call usually sorts it: (03) 9989 0106. Open till 7pm Mon–Thu.
+- **Headline:** Questions? Call the clinic
+- **Description:** Williamstown physio
+
+**call1-4 three questions.**
+- **Primary:** The three things people ring to ask. Is a GP referral needed? No, book direct (Medicare and DVA need one). What comes back from health funds? Usually 30–50%, depending on fund and cover. Appointments after work? Till 7pm Mon–Thu, open 6 days. Anything else, ring (03) 9989 0106.
+- **Headline:** Call (03) 9989 0106
+- **Description:** No GP referral needed
+
+**call1-5 for Dad.**
+- **Primary:** Booking for Mum or Dad? Ring the clinic. Questions about a knee, a health fund or the best time to come in are easier on the phone. Paramount Physiotherapy, 2/83 Stevedore St, Williamstown. (03) 9989 0106.
+- **Headline:** Booking for a parent?
+- **Description:** Call (03) 9989 0106
+
+**Check with the clinic before the call ads run:**
+- Who answers the phone, and during which hours. The ads say only "Call the clinic" and give the clinic's opening hours.
+- That the reception staff in photos 078 and 027 are current staff, and consent to paid ads.
+- Whether a missed call goes to voicemail. If it does, say so in the primary text, or run the call ads in staffed hours only (Meta ad scheduling).
+
+## Review of v8 and call1
+
+**Direct-response and compliance critic:** REVISE. Its fixes are applied:
+- **Socks headline:** the doubled "on" is gone, and "Most of the time it isn't age" became "It isn't always age".
+- **Stairs:** "let go of the handrail" implied an outcome, so the line now asks where to start.
+- **Shoulder:** "needs more than rest" overstated it, because frozen shoulder often improves on its own.
+- **Watched:** the "plan written for anyone" line could read as a dig at other clinics, so it's out.
+- **Call ads:** they no longer promise clinical triage over the phone.
+- **"No GP referral" chip:** it now carries the Medicare and DVA footnote.
+
+Its expected leaders: the kettle ad (v8-6), the car seat ad (v8-3) and "Booking for Mum or Dad?" (call1-5).
+
+**Design critic:** its patch is applied.
+- **Button:** bigger, 156px tall with a 58px arrow, which comes out at about 52px on a phone.
+- **Spacing:** a hairline above the fact chips and a steady gap under the story.
+- **Layout:** type-only frames are centred, and the body copy is lighter.
+- **Feed mix:** two frames are now on sand, to break up the run of navy.
+- **Figures:** bigger on the first-visit ad.
+- **Call ads:** the phone number is now the hero.
+
+**Before launch:**
+- The same client appears in v8-1 and call1-5 (photos 023 and 024), so don't run those two in one ad set.
+- Confirm that every initial visit is 60 minutes, one-on-one.
+- The phone checks listed above.
