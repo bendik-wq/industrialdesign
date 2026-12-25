@@ -14,7 +14,7 @@ h, _ = C.head_items(mouth=.3, lid=(1, 1)); G.ink(c, C.bed_items() + h + C.feet_i
 | `Sim.hold(row, col, point, k)`, `free()` | hands: a fist that pulls it up, the hem that is tucked under |
 | `sleeper(breath)`, `feet_pose()` | what it lies on. Feet for the cloth and feet for the pen come from the same numbers |
 | `feet_items(curl_l, curl_r, fan, rub, lift)` | two big soles with ten toes that act |
-| `head_items(lid, gaze, brow, browz, mouth, ...)` | the banker of giant_ink in bed: night cap, monocle, all his face words |
+| `head_items(lid, gaze, brow, browz, mouth, ...)` | the banker of giant_ink in bed: bowler (`hat_up` 0 = slipped over his eyes, 1 = it sits), thin curled moustache, monocle, all his face words |
 | `moth_items(X)` | holes that lie in the cloth and go where it goes |
 | `stripes(length)` | one line per tenth of the sleeper, counted from the hem: you see how long it is |
 
@@ -47,13 +47,15 @@ Read from search extracts, not from the full pages.
 | they want monthly payments | the giant behind the real head opens one eye, a hand comes out: principal, interest |
 | (because if) | closer: the hand shuts and goes home with the money, the eye falls shut. It also covers .7 s of the garage take in which an old burned-in title is still fading out |
 | pay back the bank, every month | his face |
-| the asset has the cash flow that can pay for itself | **the picture of the reel**: a little shop between the feet knits the blanket itself, throws it over his toes and jumps off the bed |
+| the asset has the cash flow that can pay for itself | **the picture of the reel**: a little shop at the foot of the bed knits the blanket itself, throws it over his toes and jumps off the bed |
 | we cannot afford to buy sh*t businesses | his face |
-| going down the toilet | a blanket full of holes, a plug hole in the bed |
+| going down the toilet | a blanket full of holes, a plug hole in the bed beside his feet |
 | businesses that we need to save | the shop with plasters: two rows, then the wool runs out, the bank watches |
 | non-profitable, non-cash-flowing | nothing on the needles, bare feet, he shivers |
-| golden rule with debt acquisition | a tape measure over the sleeper: 1, and on to 1.5 |
+| golden rule with debt acquisition | a tape measure on the mattress beside him: 1 at his soles, over the edge and on along the carpet to 1.5 |
 | free cash flow covering debt service, 1.5 times | the long blanket lands, tucks itself in, green tick on the watch. Same camera as frame 1 |
 
 ## Tried and dropped
-He turns over on his side (a dark heap, no feet to read): pulling it up to his nose says the same with two bare soles. Nailing the giant to the concrete wall of the garage takes: another place, no bed. A cap with a roll of fur and a ball (Father Christmas). A tape that follows one leg. Holes as missing threads (square, ragged). Hands on his belly (they lay in front of his mouth).
+He turns over on his side (a dark heap, no feet to read): pulling it up to his nose says the same with two bare soles. Nailing the giant to the concrete wall of the garage takes: another place, no bed. A night cap with a big white moustache (Father Christmas, with or without the ball): now the bowler of the series, slipped over his eyes. Legs apart with things standing, running or draining between them (rude at first glance): both feet are together, everything else lies beside or in front of them. A tape that follows one leg. Holes as missing threads (square, ragged). Hands on his belly (they lay in front of his mouth).
+
+`$LF` needs, in this order: `platebuild.py` in `$LF/alt`, `coverlet_stage.py`, `$BPY coverlet_parts.py`, `coverlet_two_sec.py`. `TALL` changes the stripes: run the last two again.

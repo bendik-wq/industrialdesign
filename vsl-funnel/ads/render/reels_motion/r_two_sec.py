@@ -79,7 +79,7 @@ def look(c, push=0., up=0., back=0.):
 def stand(c, T):
     """the bed stands on the real carpet: a soft shadow and two short legs"""
     y0, z0 = -.45, -2.05
-    for k in range(16): e = 1.22 - .035 * k; a = np.linspace(0, 2 * math.pi, 40); c.fill(c.px(np.stack([2.95 * e * np.cos(a), .25 + 1.15 * e * np.sin(a), 0 * a + z0], 1)), (22, 20, 18), .055)
+    for k in range(16): e = 1.22 - .035 * k; a = np.linspace(0, 2 * math.pi, 40); c.fill(c.px(np.stack([2.6 * e * np.cos(a), .15 + 1.15 * e * np.sin(a), 0 * a + z0], 1)), (22, 20, 18), .055)
     for s in (-1, 1): c.cube((s * 2.35, y0, (z0 - 1.0) / 2), (.34, .34, -z0 - 1.0 + .25), w=10, seed=int(3 + s))
 def face(T, **kw):
     b = breath(T); d = dict(mouth=.12 + .42 * b, jaw=.10 + .30 * b, must=.9 + .5 * (1 - b), smile=.1); d.update(kw); return d
