@@ -39,16 +39,27 @@ def clockwork(keys, d0, stop=None):
     d = d0 + np.r_[0, np.cumsum(v[1:] + v[:-1]) / 2 / n]; return lambda T: float(np.interp(T, t, d) + min(0, T - T0) * keys[0][1])
 class Light:
     """the light of one frame, averaged over the open shutter"""
-    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter; s.mood = lambda T: (0., 1., 1.)
-    def map(s, T, H, size, S=None, shelf=None, ghosts=(), delta=.15, wall=None):
+    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter; s.mood = lambda T: (0., 1., 1.); s._o = None
+    def open(s, T):
+        """0..1: how far the shutter is on its way to a whole day (it opens and closes softly, over about a third of a second)"""
+        if s._o is None: import vert as V; t = np.arange(V.R['n'] + 1) / F; v = np.array([s.clock(x) - s.clock(x - s.sh) for x in t]); k = np.float32(v > .42); q = np.hanning(int(.52 * F) | 1); s._o = np.convolve(np.pad(k, len(q) // 2, 'edge'), q / q.sum(), 'valid')
+        return float(sst(np.interp(T * F, np.arange(len(s._o)), s._o)))
+    def map(s, T, *a, **k):
+        o = s.open(T); x = s._map(T, 1, *a, **k) if o > .004 else None; y = s._map(T, 0, *a, **k) if o < .996 else None
+        return x if y is None else y if x is None else tuple(p * o + q * (1 - o) for p, q in zip(x, y))
+    def _map(s, T, whole, H, size, S=None, shelf=None, ghosts=(), delta=.15, wall=None):
         """gain picture (h, w, 3) for the room at this size; H: reference pixels -> this picture. S: silhouette 0..1 of everything standing `delta` in front of the wall. ghosts: [(polygon list in (s, t, h))] throw a shadow only"""
-        w, h = size; d1 = s.clock(T); d0 = s.clock(T - s.sh); span = d1 - d0; n = 1 if span < .004 else int(np.clip(math.ceil(span * 26), 4, 26)); pr = lambda P: cv2.perspectiveTransform(np.float32(s.G.px(P))[None], H)[0]
-        if span > 1: span = max(1., round(span)); ds = d1 - (np.arange(n) + .5) / n * 1. ; se = [s.season(d1 - span * (k + .5) / n) for k in range(n)]      # many days: every hour of the day once
+        w, h = size; d1 = s.clock(T); d0 = s.clock(T - s.sh); span = d1 - d0; span = max(1., span) if whole else min(.45, span);      # as soon as days get too short to follow, the shutter stays open for a whole one: no flicker
+        n = 1 if span < .004 else int(np.clip(math.ceil(span * 26), 4, 26)); pr = lambda P: cv2.perspectiveTransform(np.float32(s.G.px(P))[None], H)[0]
+        if whole: span = max(1., round(span)); ds = d1 - (np.arange(n) + .5) / n * 1. ; se = [s.season(d1 - span * (k + .5) / n) for k in range(n)]      # many days: every hour of the day once
         else: ds = d1 - (np.arange(n) + .5) / n * span; se = [s.season(d) for d in ds]
         amb = np.zeros(3); sky = np.zeros(3); acc = np.zeros((h, w, 3), np.float32); G = s.G; tt = [(G.t0, G.bar[0]), (G.bar[1], 2.9)]; Q = [(-.2, 0, -1.6), (2.4, 0, -1.6), (2.4, 0, 1.), (-.2, 0, 1.)]
-        high, gs, ga = s.mood(T); many = cl((span - .8) / 2.); br = math.sin(2 * math.pi * 1.45 * T); gs *= 1 + 1.5 * many; tint = 1 + many * (.24 + .10 * br * A(.55, .95, 1.25) - .05 * A(-1., 0., 1.) * -br)      # days that melt together: an open shutter gathers light, and it breathes from winter to summer
-        for d, sn in zip(ds, se):
-            v, col, a, k = sun(d, sn); col = col * gs; a = a * ga * tint; amb += a / n; sky += k / n
+        high, gs, ga = s.mood(T); many = float(whole); br = math.sin(2 * math.pi * 1.45 * T); gs *= 1 + 1.5 * many; tint = 1 + many * (.24 + .10 * br * A(.55, .95, 1.25) - .05 * A(-1., 0., 1.) * -br)      # days that melt together: an open shutter gathers light, and it breathes from winter to summer
+        go = [(d, sn, 1.) for d, sn in zip(ds, se)] + ([((.27 + .46 * ((T * 1.9) % 1.)) + math.floor(d1), 0., n * .42)] if whole else [])      # inside the blur one sun keeps running, so the shadows still sweep
+        for d, sn, ex in go:
+            v, col, a, k = sun(d, sn); col = col * gs * (ex if ex != 1. else 1. if not whole else .62); a = a * ga * tint
+            if ex == 1.: amb += a / n; sky += k / n
+            else: col = col / 2.5
             if col.max() < .01: continue
             m = np.zeros((h, w), np.uint8); r, _, e = v; e = -e
             for a_, b_ in tt: P = A([(G.sw + t * r, 0, z - t * e) for t, z in ((a_, 0.02), (b_, 0.02), (b_, G.hc * .93 + high), (a_, G.hc * .93 + high))]); cv2.fillPoly(m, [np.int32(pr(P) * 16)], 255, cv2.LINE_AA, 4)
@@ -139,7 +150,7 @@ def compose(im, m, T, K, raw=None):
     h, w = im.shape[:2]; G = CFG['G']; busy = M.VERT and M.WIDE(T) > 0 or any(s['t0'] <= T <= s['t1'] + .45 for s in M.SHOTS); a = CFG['mix'](T)
     if not busy or m is None: return im
     bg = (im if raw is None else raw).copy(); D = np.diag([K, K, 1.]); V = D @ M.VIEW(T); H = D @ place(T); above(bg, V, H, G); lw, lh = 540, 960; L = np.diag([lw / w, lh / h, 1.]) @ H; cx = CFG
-    S = silhouette(T, None, (lw, lh)) if cx['cast'] else None
+    S = silhouette(T, None, (lw, lh)) * max([ease((T - s['t0'] + .03) / .34) for s in M.SHOTS if s['t0'] <= T <= s['t1']] or [0.]) if cx['cast'] else None      # shadows come with the ink, not before it
     if a > .003:
         wm = np.zeros((lh, lw), np.uint8); P = cv2.perspectiveTransform(np.float32(cx['wall'])[None], L)[0]; cv2.fillPoly(wm, [np.int32(P * 16)], 255, cv2.LINE_AA, 4); wm = cv2.GaussianBlur(wm, (0, 0), 1.2).astype(np.float32) / 255; g, sky, amb = cx['light'].map(T, L, (lw, lh), S, cx['shelf'], cx['ghosts'](T), cx['delta'], wm); pane = glass(G, L, (lw, lh))[..., None]; g = g * (1 - pane) + np.float32(sky) * pane
         g = 1 + (g - 1) * a if a < 1 else g

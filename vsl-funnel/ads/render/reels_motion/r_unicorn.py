@@ -324,16 +324,16 @@ def sceneD(c, T):
         a = sgm(T, u0 + .20 * i, u0 + .20 * i + .6); s = .20; h = HS + i * .172; over = h - (G.hc - .175); b = A((CS, TF, h)) if over < 0 else A((CS, TF + over, G.hc - .175)); e = A((.70 + .275 * i, TF + .03, HS)); q = b + (e - b) * a; q[2] += .12 * sn(pi * a); jolt = pulse(T, tToday - .05, .55); q[2] += .012 * abs(sn((T - tToday) * 22)) * jolt * (i > 0) * (1 - a); ticket(c, q, s, .10 * sn(pi * a) + .05 * jolt * sn(T * 30 + i) * (1 - a), GRN if a > .5 else WH)
     g = sgm(T, u0 + .5, u0 + 1.2); owner(c, (.27, TF, HS), {**STAND, 'look': (-1., lerp(1., -.3, g)), 'turn': -.9, 'mouth': lerp(-.5, .9, g), 'brow': lerp(.0, -.4, g), 'hl': (-.17, .36), 'hr': (.17, .36)})
 # ---- E: and next door
-tPull = tSur + .75; tNew = tLike - .15
+tPull = tLast + .95; tNew = tLike + .30
 def sceneE(c, T):
     """he retires: the old horse pulls the deck chair out of the picture, he does not look up. Next door moves in with the same tag, and it all begins again"""
-    shelf(c); g = max(0., T - tPull); dx = .30 * g * g if g < 1. else .30 + .60 * (g - 1.) + .25 * (g - 1.) ** 2; new = sgm(T, tNew, tNew + .75); s = 1.22 + dx; hs = s + .86; br = sgm(T, tPull - .35, tPull)
-    if T > tNew: shop(c, ds=1.25 * (1 - new)); n = np.interp(T, [tNew + .85, tEnd - .45], [0, 9]); n > .5 and tag(c, int(n + .5))
+    shelf(c); g = max(0., T - tPull); dx = .30 * g * g if g < 1. else .30 + .60 * (g - 1.) + .25 * (g - 1.) ** 2; new = sgm(T, tNew, tNew + .75); s = 1.12 + dx; hs = s + .77; br = sgm(T, tPull - .35, tPull)
+    if T > tNew: shop(c, ds=1.9 * (1 - new)); n = np.interp(T, [tNew + .80, tNew + 1.95], [0, 9]); n > .5 and tag(c, int(n + .5))
     if s < 2.8:
-        jar(c, (s - .36, TF, HS), 10); horse(c, (hs, TF - .02, HS), .54, dx / .23 * .5, .04, lid=.4 if not pulse(T, tLast + .9, .2) else .1, walk=br)
+        jar(c, (s - .36, TF, HS), 10); horse(c, (hs, TF - .02, HS), .48, dx / .23 * .5, .04, lid=.4 if not pulse(T, tLast + .9, .2) else .1, walk=br)
         a, b = P(c, (hs - .16, TF, HS + .33))[0], P(c, (s + .20, TF + .01, HS + .20))[0]; c.pen(curve([a, (a + b) / 2 + A(0, 70 * (1 - br) + 6), b], n=8), CARD, 16, seed=3); c.pen(curve([a, (a + b) / 2 + A(0, 70 * (1 - br) + 6), b], n=8), WH, 7, seed=3); deck(c, s, T)
     if T > tNew:
-        q = cl((T - tNew) / .95); sp = lerp(OW + 1.25 - .0, OW, ease(q)); p = walkpose(q * 3); si = sgm(T, tNew + .95, tNew + 1.25); p = mixp(p, {**SIT, 'fold': 0., 'sit': 0.}, si); p['sit'] = 1. if si > .5 else 0.; p['fold'] = 1. if T > tNew + 1.3 else 0.; stool(c, (sp if q < 1 else OW, TF - .02, HS)); owner(c, (sp, TF, HS), p)
+        q = cl((T - tNew) / .95); sp = lerp(OW + 1.9, OW, ease(q)); p = walkpose(q * 3); si = sgm(T, tNew + .95, tNew + 1.25); p = mixp(p, {**SIT, 'fold': 0., 'sit': 0.}, si); p['sit'] = 1. if si > .5 else 0.; p['fold'] = 1. if T > tNew + 1.3 else 0.; stool(c, (sp if q < 1 else OW, TF - .02, HS)); owner(c, (sp, TF, HS), p)
 def everything(c):
     T = c.T; c.X = Y.place(T)
     if T < tFace1 - 1e-6: sceneA(c, T)
@@ -348,7 +348,7 @@ def reg(a, b, nm):
 reg(-1., tFace1, 'wait'); reg(tOpen, tFace2, 'scissors'); reg(tOpen2 - .45, tFace3, 'over_time'); reg(tFace3 - .45, tFace3b, 'what_he_deserves'); reg(tFace3b - .45, tLast, 'row'); reg(tLast - .45, tEnd + 1, 'deck_chair')      # everything() itself starts and stops them on the cut
 # ---- the camera: in every wide picture the room stands still, at the same place on the frame (only he moves in it); close up it is the bench's own framing of his face
 S1, L1, L3, L4 = 1.35, 1150., 850., 640.                                   # L3: he leans over there, the stage follows him
-LOCK = [(-1., S1, L1, 0), (HS0[2] - .1, 1.62, 1420., .8), (tDown + .1, S1, L1, .9), (tFace1, 0, 0, 0), (tOpen, S1, L1, .9), (tFace2, 0, 0, 0), (tOpen2, S1, L1, 0), (tFace3, S1, L3, 0), (tLast, S1, L4, 0), (tNew - .35, S1, L1, 1.5)]
+LOCK = [(-1., S1, L1, 0), (HS0[2] - .1, 1.62, 1420., .8), (tDown + .1, S1, L1, .9), (tFace1, 0, 0, 0), (tOpen, S1, L1, .9), (tFace2, 0, 0, 0), (tOpen2, S1, L1, 0), (tFace3, S1, L3, 0), (tLast, S1, L4, 0), (tNew - .55, S1, L1, 1.6)]
 cam(0, V.S0, .5, 0); _view = V.view
 def lens_(T):
     """(size, left column, 0..1 how much of it instead of the face framing)"""
