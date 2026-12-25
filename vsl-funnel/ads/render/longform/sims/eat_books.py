@@ -8,10 +8,10 @@ def flow(b, t, a, d, n):
     """n letters, evenly from a to a+d"""
     k = b.__dict__.setdefault('_k', {}); want = int(n * min(1, max(0, (t - a) / d))); got = k.get(a, 0); want > got and b.gulp(want - got); k[a] = max(got, want)
 def a():
-    b = E.Belly(B.NA, 150, 1900, -250, 330, 23., 74, seat=(B.NA[0], -250))
+    b = E.Belly(B.NA, 150, 1900, -250, 330, 21., 74, seat=(B.NA[0], -250))
     def each(b, t):
-        if t < -1.2: flow(b, t, -2.6, 1.2, 70)
-        for x in B.BITES: flow(b, t, x + .38, .30, 42)
+        if t < -1.2: flow(b, t, -2.6, 1.2, 40)
+        for x in B.BITES: flow(b, t, x + .38, .30, 21)
         b.gx = 1500 * math.sin(t * 26) * any(pulse(t, x + .1, .5) for x in B.BITES)
     b.run(B.tB + .1, each, 'eat_a', 2.8)
 def c():

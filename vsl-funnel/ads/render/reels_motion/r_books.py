@@ -39,7 +39,7 @@ def daylight(bg, ctx):
     m = cv2.GaussianBlur(q, (0, 0), max(1, w / 14)) / np.maximum(cv2.GaussianBlur(up[-2:-1], (0, 0), max(1, w / 14)), 1); bg = bg.copy(); t = np.clip(np.arange(n) - y0 - .4, 0, 1)[:, None, None].astype(np.float32); bg[:n] = ((up * np.clip(m, .8, 1.25)) * (1 - t) + bg[:n] * t).clip(0, 255).astype(np.uint8); return bg
 M.HOOKS['room'].append(daylight)
 # ================================================================ a caption ends with its shot
-import type_ink as _ti; _caps = _ti.captions; _ti.KEEP.append('digest it')
+import type_ink as _ti; _caps = _ti.captions; _ti.KEEP += ['digest it', 'filled with my notes']
 def _own(V_):
     f = _caps(V_)
     def caption(im, T, K):
@@ -172,18 +172,18 @@ def bubble(s, i, T, mouth):
     if pop >= 1: return
     o = smooth(np.c_[w / 2 * np.sign(np.cos(a := np.linspace(0, 2 * pi, 40, endpoint=False))) * np.abs(np.cos(a)) ** .45, h / 2 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .45], 2) * z + (x, y + 6 * math.sin(T * 2 + i)); m = A(mouth) + (-70, -40 * i); d = m - A((x, y)); e = o[np.argmax((o - (x, y)) @ d / math.hypot(*d))]; n = A((-d[1], d[0])) / math.hypot(*d); tl = [e + n * 46 - d * .08, e + d * (.34, .30, .22)[i] * u, e - n * 46 - d * .08]
     s.shape(tl, PAPER, 14); s.shape(o, PAPER, 15); s.fill(A([tl[0] - d * .03, tl[0] * .75 + tl[1] * .25, tl[2] * .75 + tl[1] * .25, tl[2] - d * .03]), PAPER)
-    g = np.random.default_rng(20 + i); L_ = []; P_ = 72; per = (w - 250) / P_; k = 0; tot = rows * per
+    g = np.random.default_rng(20 + i); L_ = []; P_ = 72; per = (w - 290) / P_; k = 0; tot = rows * per
     for r_ in range(rows):
         n_ = int(per * (1 if r_ < rows - 1 else .62)); gap = set(np.cumsum(g.integers(3, 8, 12)))
         for j in range(n_):
-            gl = g.integers(26); p1 = A((x - (w - 250) / 2 + P_ * (j + .5), y + (r_ - (rows - 1) / 2) * (h - 90) / rows)); t0 = tSay[i] + .10 + .55 * k / tot; k += 1
+            gl = g.integers(26); p1 = A((x - (w - 290) / 2 + P_ * (j + .5), y + (r_ - (rows - 1) / 2) * (h - 90) / rows)); t0 = tSay[i] + .10 + .55 * k / tot; k += 1
             if j in gap: continue
             q = cl((T - t0) / .26); 
             if q <= 0: continue
             v = ease(q); p = bezier(mouth, (A(mouth) + p1) / 2 + (0, -160), p1, 21)[int(round(v * 20))] if q < 1 else p1; L_.append((*p, (1 - v) * g.uniform(-3, 3), 58, gl, 1 - pop))
     s.letters(L_)
     for sd in (-1, 1):
-        q_ = A((x + sd * (w / 2 - 66), y - h / 2 + 92 if sd < 0 else y + h / 2 - 92)); uu = back((T - tSay[i] - .15) / .25)
+        q_ = A((x + sd * (w / 2 - 92), y - h / 2 + 96 if sd < 0 else y + h / 2 - 96)); uu = back((T - tSay[i] - .15) / .25)
         for dx in (-23, 23): p = q_ + (dx, 0); a_ = smooth(A([(0, -34), (19, -22), (17, 2), (-6, 32), (-13, 26), (0, 4), (-17, -4), (-17, -24)]) * (-sd * -1, -sd * -1), 2) * uu + p; s.fill(a_, INK)
 def eater_2(s, T, k, t, N, S, **kw): pass
 @scene(tD, tF)
@@ -191,7 +191,7 @@ def quotes(c, t):
     T = c.T; s = Set(c, V); k = take('eat_d'); L, S_, N = k.at(t); S = SD_; eat = ease((T - tEat0) / .2) * (1 - ease((T - tEat1) / .25)); e = cl((T - tEat0 - .1) / (tEat1 - tEat0 - .1)); left = 100 - int(100 * e); PD.draw(s, [left], 6, (0, 0))
     say = max(pulse(T, x + .04, .14, .34, .25) for x in tSay); sh = ease((T - tShake[0]) / .2) * (1 - ease((T - tShake[1]) / .25)); w_ = math.sin((T - tShake[0]) * 14); q = s.belly(k, t, 16)[0]; proud = ease((T - tE - .1) / .4); ch = eat * (math.sin(T * 40) * .5 + .5)
     pf = max(ease((T - x + .32) / .28) * (1 - ease((T - x) / .1)) for x in tSay)
-    hd = N + A((0 + 22 * eat, -S * 1.0 - 20 * say + 12 * pf + 8 * eat * math.sin(T * 40)))
+    hd = N + A((-26 * sh * w_ + 22 * eat, -S * 1.0 - 20 * say + 12 * pf + 8 * eat * math.sin(T * 40)))
     for i in (2, 1, 0): bubble(s, i, T, hd + (-60, .5 * S))
     x_l, x_r = q[:, 0].min(), q[:, 0].max(); ly = lerp(800, 760, sh); near = lambda sd, y: q[np.argmin(np.abs(q[:, 1] - y) + (1e4 * ((q[:, 0] - N[0]) * sd < 0)))]
     E.tie(s, N + (0, 22), S * .9)

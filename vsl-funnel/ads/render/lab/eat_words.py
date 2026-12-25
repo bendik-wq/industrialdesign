@@ -58,9 +58,15 @@ class Belly:
             s.t = f / F; each(s, s.t); s.step()
             if f >= 0: L.append(s.g[:, [0, 1, 4]].copy()); K.append(np.c_[s.skin[:, :2]].copy()); S.append(s.stv[:, 0].astype(np.uint8).copy()); N.append(s.neck.copy())
         ok = np.isfinite(L[-1]).all(); np.savez(f'{LF}/sims/{name}.npz', L=A(L, np.float32), K=A(K, np.float32), S=A(S), N=A(N), r=s.r0, gl=s.gl); print(name, len(L), 'frames', 'in him', int((s.stv == 1).sum()), 'out', int((s.stv == 2).sum()), 'ok' if ok else 'BROKEN')
+def _rest(L, S, n=5, near=5.):
+    """what lies, lies still: every letter is averaged with its own next frames, but only with those where it is in nearly the same place"""
+    o, w = L.astype(np.float32).copy(), np.ones(L.shape[:2] + (1,), np.float32); N = len(L)
+    for d in [d for d in range(-n, n + 1) if d]:
+        j = np.clip(np.arange(N) + d, 0, N - 1); D = L[j] - L; k = np.exp(-((D[..., :2] ** 2).sum(2) / near ** 2 + (D[..., 2] / .5) ** 2))[..., None] * (S[j] == S)[..., None]; o += D * k + L * k; w += k
+    return o / w
 _TK = {}
 class Take:
-    def __init__(s, n): d = np.load(f'{LF}/sims/{n}.npz'); s.L, s.K, s.S, s.N, s.r, s.gl = (d[k] for k in ('L', 'K', 'S', 'N', 'r', 'gl')); s.K = _calm(s.K)
+    def __init__(s, n): d = np.load(f'{LF}/sims/{n}.npz'); s.L, s.K, s.S, s.N, s.r, s.gl = (d[k] for k in ('L', 'K', 'S', 'N', 'r', 'gl')); s.K = _calm(s.K); s.L = _rest(s.L, s.S)
     def at(s, t, st=1):
         """letters (x y angle r glyph alpha) in state st, the skin, the collar"""
         f = min(len(s.L) - 1.001, max(0., t * F)); a = int(f); u = f - a; q = (s.S[a] == st); o = np.zeros((int(q.sum()), 6), np.float32); same = (s.S[a + 1][q] == st)[:, None]; o[:, :3] = s.L[a][q] * (1 - u * same) + s.L[a + 1][q] * u * same; o[:, 3] = s.r[q] * 1.62; o[:, 4] = s.gl[q]; o[:, 5] = 1; return o, s.K[a] * (1 - u) + s.K[a + 1] * u, s.N[a] * (1 - u) + s.N[a + 1] * u
@@ -154,7 +160,7 @@ def hand(s, p, S, ang=0., flip=1, point=0., grip=0., w=13):
     s.shape(T(arc(.05, 0, .42, .42, 60, 300, 20)), PAPER, w); s.fill(T(arc(.12, 0, .33, .36, 0, 360, 20)), PAPER)
 def arm(s, a, b, S, bend=.5, flip=1, w=15, thick=.17, **k):
     """a rubber hose from shoulder a to hand b"""
-    a, b = A(a, float), A(b, float); d = b - a; n = A([-d[1], d[0]]) * bend * flip; p = bezier(a, (a + b) / 2 + n, b, 20); t = p[-1] - p[-4]; o = tube(p, thick * S, thick * .85 * S); u = p[0] - p[2]; u = math.degrees(math.atan2(u[1], u[0])); o = np.r_[o, arc(*p[0], thick * S, thick * S, u - 90, u + 90, 10)[1:-1]]
+    a, b = A(a, float), A(b, float); d = b - a; n = A([-d[1], d[0]]) * bend * flip; p = bezier(a, (a + b) / 2 + n, b, 20); t = p[-1] - p[-4]; o = tube(p, thick * S, thick * .85 * S); u = p[0] - p[2]; u = math.degrees(math.atan2(u[1], u[0])); o = np.r_[o, arc(*p[0], thick * S, thick * S, u + 90, u - 90, 10)[1:-1]]
     s.shape(o, PAPER, w); an = k.pop('ang', None); hand(s, b, S * .54, math.atan2(t[1], t[0]) if an is None else an, w=w * .85, **k)
 def shoe(s, p, S, flip=1, w=13): s.shape(A(p, float) + smooth(A([(-.30, -.16), (.05, -.20), (.42, -.02), (.46, .16), (-.30, .16)]) * (flip, 1), 4) * S, INK, w)
 # ---------------------------------------------------------------- the other one: small, solid, says nothing
