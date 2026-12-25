@@ -103,14 +103,16 @@ def fit(a, b):
     ma, mb = a.mean(0), b.mean(0); x, y = a - ma, b - mb; d = (x * x).sum(); c = (x * y).sum() / d; k = (x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]).sum() / d; R_ = A([[c, -k], [k, c]]); return np.vstack([np.c_[R_, mb - R_ @ ma], [0, 0, 1]])
 def above(bg, V, H, G, split=2205.):
     """the room goes on above the picture: wall, ceiling and window frame are continued along their true lines from the picture's own top rows. bg is changed in place; V: source -> bg, H: reference -> bg"""
-    h, w = bg.shape[:2]; y0 = V[1, 2] + max(0., V[1, 0]) * 3840; n = int(math.ceil(y0)) + 1
+    h, w = bg.shape[:2]; k = float(np.hypot(V[0, 0], V[1, 0])); L_, R_ = (np.linalg.inv(V) @ (x, V[1, 2], 1) for x in (-8, w + 8)); y0 = max((V @ (q[0], 10, 1))[1] for q in (L_, R_)); n = int(math.ceil(y0)) + 2
     if n <= 1: return bg
-    n = min(n, h); Hi = np.linalg.inv(H); xx, yy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(n, dtype=np.float32)); zz = Hi[2, 0] * xx + Hi[2, 1] * yy + Hi[2, 2]; rx = ((Hi[0, 0] * xx + Hi[0, 1] * yy + Hi[0, 2]) / zz).astype(np.float32); ry = ((Hi[1, 0] * xx + Hi[1, 1] * yy + Hi[1, 2]) / zz).astype(np.float32); seam = bg[min(h - 1, n + 1):min(h, n + 5)].astype(np.float32).mean(0); q_ = [Hi @ (x, y0 + 2, 1) for x in (0, w - 1)]; q_ = [q / q[2] for q in q_]; sy = float((q_[0][1] + q_[1][1]) / 2)
+    n = min(n, h); xx, yy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(n, dtype=np.float32)); Vi = np.linalg.inv(V); sy = Vi[1, 0] * xx + Vi[1, 1] * yy + Vi[1, 2]; Hi = np.linalg.inv(H); zz = Hi[2, 0] * xx + Hi[2, 1] * yy + Hi[2, 2]; rx, ry = (((Hi[i, 0] * xx + Hi[i, 1] * yy + Hi[i, 2]) / zz).astype(np.float32) for i in (0, 1))
+    N = w; xs = np.linspace(L_[0], R_[0], N); seam = np.zeros((N, 3), np.float32)                                # the picture's top rows, read along its own (slightly tilted) edge
+    for r in (5, 9, 13): q = V[:2, :2] @ np.stack([xs, np.full(N, float(r))]) + V[:2, 2:]; seam += cv2.remap(bg, np.float32(q[0].clip(0, w - 1))[None], np.float32(q[1])[None], cv2.INTER_LINEAR)[0].astype(np.float32) / 3
+    a_, b_ = (lambda q: (q / q[:, 2:])[:, :2])((Hi @ V @ np.stack([[L_[0], 8, 1], [R_[0], 8, 1]], 1).astype(float)).T); d = b_ - a_; nn = A(-d[1], d[0]); c0 = nn @ a_; par = lambda X, Y_: (((X - a_[0]) * d[0] + (Y_ - a_[1]) * d[1]) / (d @ d) * (N - 1)).clip(0, N - 1).astype(np.float32); take = lambda src, u: cv2.remap(np.repeat(src[None], 3, 0), u, np.ones_like(u), cv2.INTER_LINEAR)
     e = G.px(A([(G.sw, 0, G.hc), (3., 0, G.hc)])); edge = e[0][1] + (rx - e[0][0]) * (e[1][1] - e[0][1]) / (e[1][0] - e[0][0]); ce = 1 / (1 + np.exp(np.clip((ry - edge) / 5., -30, 30)))      # 1 = ceiling
-    tox = lambda r: np.clip((r - q_[0][0]) / (q_[1][0] - q_[0][0]) * (w - 1), 0, w - 1).astype(np.float32); up = np.clip((sy - ry) / 700., 0, 1)
-    wx = np.minimum(rx, split - 60.); wall = cv2.GaussianBlur(seam[None], (0, 0), max(1., w / 40)); wall = cv2.remap(np.repeat(wall, 3, 0), tox(wx), np.ones_like(rx, np.float32), cv2.INTER_LINEAR) * (1 - .05 * np.exp(-np.abs(ry - edge) / 60.))[..., None]
-    k = (ry - G.vpb[1]) / (sy - G.vpb[1]); xs = G.vpb[0] + (rx - G.vpb[0]) / k; c = cv2.remap(np.repeat(seam[None], 3, 0), tox(np.maximum(xs, split + 60.)), np.ones_like(rx, np.float32), cv2.INTER_LINEAR); c = c * (1 - .10 * np.clip((split + 60 - xs) / 900., 0, 1) - .03 * up)[..., None]
-    o = wall * (1 - ce[..., None]) + c * ce[..., None]; o += np.random.default_rng(3).normal(0, .8, (n, w, 1)); bg[:n] = o.clip(0, 255).astype(np.uint8); return bg
+    wx = np.minimum(rx, split - 60.); wall = take(cv2.GaussianBlur(seam[None], (0, 0), max(1., w / 40))[0], par(wx, a_[1] + (wx - a_[0]) * d[1] / d[0])) * (1 - .05 * np.exp(-np.abs(ry - edge) / 60.))[..., None]
+    vx, vy = G.vpb; lam = (c0 - nn[0] * rx - nn[1] * ry) / (nn[0] * (vx - rx) + nn[1] * (vy - ry)); X, Y_ = rx + lam * (vx - rx), ry + lam * (vy - ry); lim = split + 60.; Xc = np.maximum(X, lim); c = take(seam, par(Xc, a_[1] + (Xc - a_[0]) * d[1] / d[0])) * (1 - .10 * np.clip((lim - X) / 900., 0, 1) - .03 * np.clip(-ry / 700., 0, 1))[..., None]
+    o = wall * (1 - ce[..., None]) + c * ce[..., None]; o += np.random.default_rng(3).normal(0, .8, (n, w, 1)); t = np.clip((9 - sy) / 7., 0, 1)[..., None]; bg[:n] = (o * t + bg[:n] * (1 - t)).clip(0, 255).astype(np.uint8); return bg
 def glass(G, H, size):
     """the panes, 0..1, at this size"""
     m = np.zeros((size[1], size[0]), np.uint8)

@@ -304,7 +304,7 @@ def deck(c, s, T, u=1., lying=True):
     hd = A(.30, .70 + br); a = np.linspace(0, 2 * pi, 18, endpoint=False); f.blob([limb([(.16, .50 + br), (.10, .36 + br), (-.10, .37 + br)], .07, .06)], w, seed=8); f.blob([curve(A(-.12, .375 + br) + .034 * np.stack([np.cos(a), np.sin(a)], 1)[::2], True, 2)], w * .7, CARD, WH, seed=14); f.blob([np.stack([hd[0] + .145 * np.cos(a), hd[1] + .15 * np.sin(a)], 1)], w * .75, CARD, WH, seed=7); bq = lambda q: (f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * .8, 1, 48), f.fill(q, WH)); bq(curve([hd + A(-.10, -.10), hd + A(-.19, -.17), hd + A(-.02, -.20), hd + A(.10, -.09), hd + A(.0, -.06)], True, 4)); bq(curve([hd + A(-.14, -.035), hd + A(-.05, -.01), hd + A(0, -.05), hd + A(-.08, -.075), hd + A(-.17, -.075)], True, 4))
     f.fill(curve([hd + A(-.155, .055), hd + A(-.035, .05), hd + A(-.05, -.01), hd + A(-.135, -.012)], True, 3), CARD); f.line([hd + A(-.05, .045), hd + A(.10, .035)], w * .8, CARD, seed=9)
     hat = curve([hd + A(-.23, .075), hd + A(-.10, .10), hd + A(-.09, .20), hd + A(.02, .235), hd + A(.12, .19), hd + A(.13, .09), hd + A(.22, .05), hd + A(0, .055)], True, 4); f.blob([hat], w, seed=10); f.line([hd + A(-.095, .115), hd + A(.128, .105)], w * 1.1, seed=11); return f
-DK, tCh, tLie = 1.22, at('what they think'), at('what they do')
+DK, tCh, tLie = 1.34, at('what they think'), at('what they do')
 def sceneC2(c, T):
     """what he does deserve: a deck chair. It takes two tries, as it always does"""
     shelf(c); jar(c, (JW, TF, HS), 10); u = float(keys(T, (tCh - .25, 0.), (tCh + .40, .92), (tCh + .60, .92), (tCh + .78, .05), (tCh + 1.35, .05), (tCh + 1.95, 1.))); j = seg(T, tLie - .12, .62); land = j >= 1
