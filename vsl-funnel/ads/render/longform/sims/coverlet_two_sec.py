@@ -10,7 +10,7 @@ breath = lambda T: .5 - .5 * math.cos(2 * math.pi * T / BR)
 def times(): import vert as V; V.load('two_sec', design=False); return times_now()
 def times_now():
     import vert as V; at, end = V.at, V.end; n = V.R['len']
-    return dict(turn0=at('EBITDA', 1) - .30, covers=at('covers'), turn=at('service') - .10, falls=at('1.5') - .62, long1=at('when you go') + .1, knit0=at('we best damn') - .1, knit1=end('for itself') + .30, hole0=at('we cannot afford', 1) - .25, drain=at('going down'), hole1=end('toilet') + .2, last=at('free cash flow covering') - .1, tuck=at('1.5', 1) - .1, end=n)
+    return dict(turn0=at('EBITDA', 1) - .30, covers=at('covers'), turn=at('debt') - .22, falls=at('1.5') - .62, long1=at('when you go') + .1, knit0=at('we best damn') - .1, knit1=end('for itself') + .30, hole0=at('we cannot afford', 1) - .25, drain=at('going down'), hole1=end('toilet') + .2, last=at('free cash flow covering') - .1, tuck=at('1.5', 1) - .1, end=n)
 def between(s, k=1.):
     """the cloth sinks in between his feet and beside them, so that you see that there are feet under it"""
     X = s.X; y, z = X[..., 1], X[..., 2]; g = (y > -.35) & (y < 2.0) & (z > .55) & (np.abs(X[..., 0]) < .62); s.V[..., 2][g] -= 4.2 * k; s.V[..., 2][:] = np.maximum(s.V[..., 2], -14.)

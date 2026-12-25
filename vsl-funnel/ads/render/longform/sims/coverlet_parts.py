@@ -14,7 +14,7 @@ def foot(side=1, curl=(0,) * 5, fan=0.):
     for i, (x, zz, r, l, lean) in enumerate(TOES):
         a = curl[i]; t = lean * -1 + fan * (i - 1) * .10; P = [V3(x, .30, zz - .20), V3(x, .30, zz)]; d0 = V3(math.sin(t), math.sin(a) * .6, math.cos(t) * math.cos(a * .6)); d1 = V3(math.sin(t), math.sin(a * 1.5) * .8, math.cos(t) * math.cos(a * 1.3)); P += [P[-1] + d0 * l * .5, P[-1] + d0 * l * .5 + d1 * l * .5]
         n = 18; u = np.linspace(0, 1, n); R = r * np.interp(u, (0, .35, .55, .80, 1), (.92, .86, .92, 1.05, .9)); e = np.clip((u - .80) / .20, 0, 1); R = R * np.sqrt(np.maximum(1 - e ** 2, .0012)); o.append((f'toe{i}', tube(curve(P, n), R, 16, up=(1, 0, 0))))
-    o.append(('shin', tube(curve([V3(0, .30, .34), V3(0, .7, .36), V3(-.02, 1.7, .42), V3(-.08, 3.4, .50)], 16), np.interp(np.linspace(0, 1, 16), (0, .15, .5, 1), (.30, .27, .33, .46)), 20)))
+    o.append(('shin', tube(curve([V3(0, .30, .34), V3(0, .7, .36), V3(-.02, 1.7, .42), V3(-.08, 3.4, .50)], 16), np.interp(np.linspace(0, 1, 16), (0, .15, .5, 1), (.30, .27, .30, .30)), 20)))
     f = lambda x, z: _on(B, x, z)
     a = np.linspace(0, 1, 14); o.append(('l_ball', f(-.34 + .62 * a, 1.13 - .16 * np.sin(a * pi * .9) + .10 * a))); o.append(('l_heel', f(-.22 + .46 * a, .52 + .07 * np.sin(a * pi)))); o.append(('l_arch', f(-.17 + .02 * a - .05 * np.sin(a * pi), .66 + .26 * a)))
     return [(n, P * V3(side, 1, 1)) for n, P in o]
