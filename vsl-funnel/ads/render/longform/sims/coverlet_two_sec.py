@@ -53,21 +53,15 @@ if __name__ == '__main__':
                 for r in range(r0, NV, 2):
                     for b in range(1, NU - 1, 2): p = st['X'][r, b]; w = min(1., max(0., u * 1.35 - .35 * (NV - 1 - r) / max(1, NV - 1 - r0))); x = max(-2.9, min(2.9, p[0])); s.hold(r, b, (p[0] * (1 - w) + x * w, p[1] * (1 - w) + (-.60 + min(3., (r - r0) * s.Lv[0])) * w - .35 * math.sin(math.pi * w), p[2] * (1 - w) - 1.13 * w), .7)
         done('last', s.run(T1 - T0, lambda T: C.sleeper(breath(T)), each, 'cv_last', t0=T0), t)
-    if 'knit' in w:                                                         # the little shop knits it: row by row it goes up over him, all by itself. When the last row is done it lets go and the blanket falls over his feet
-        t = time.time(); T0, T1 = q['knit0'], q['knit1'] + 1.2; s = C.Sim(1.0, drag=2.2, air=1., g=20., mu=.25); P, D = path(*NEEDLE[:2]); TE = q['knit1'] - 1.15; top = D[-1]; X0 = s.X[..., 0].copy()
+    if 'knit' in w:                                                         # the little shop knits it: row by row it goes up over him, all by itself. (the last throw over his feet is done in the reel: cast_off)
+        t = time.time(); T0, T1 = q['knit0'], q['knit1'] - .8; s = C.Sim(1.0, drag=2.2, air=1., g=20., mu=.25); P, D = path(*NEEDLE[:2]); TE = q['knit1'] - .87; top = D[-1]; X0 = s.X[..., 0].copy()
         def out(T): x = (T - T0) / (TE - T0); x = min(1., max(0., x)); return s.L * (.10 + .90 * x)                           # how much is finished
         up = lambda d: (np.interp(d, D, P[:, 0]), np.interp(d, D, P[:, 1])); s.W[:] = 0; s.act[:] = 0
         def each(s, T):
-            d = out(T); lv = s.Lv[0]; k = int(min(NV - 1, d / lv)); u = np.linspace(-1, 1, NU); need = np.stack([u * NEEDLE[2], np.full(NU, NEEDLE[0]), np.full(NU, NEEDLE[1])], 1); go = ez((T - TE) / .5)
-            if go <= 0:
-                new = (s.act[:, 0] == 0) & (np.arange(NV) <= k); s.X[new] = need[None]; s.V[new] = 0; s.act[:k + 1] = 1; s.act[k + 1:] = 0; s.W[:k] = 1; s.W[k:] = 0; s.X[k:] = need[None] + np.array((0, 0, -.02))
-            else: s.W[:] = 1; s.act[:] = 1
+            d = out(T); lv = s.Lv[0]; k = int(min(NV - 1, d / lv)); u = np.linspace(-1, 1, NU); need = np.stack([u * NEEDLE[2], np.full(NU, NEEDLE[0]), np.full(NU, NEEDLE[1])], 1)
+            new = (s.act[:, 0] == 0) & (np.arange(NV) <= k); s.X[new] = need[None]; s.V[new] = 0; s.act[:k + 1] = 1; s.act[k + 1:] = 0; s.W[:k] = 1; s.W[k:] = 0; s.X[k:] = need[None] + np.array((0, 0, -.02))
             h = min(d, top); y, z = up(h); wd = 1.0 + (3.5 - 1.0) * ez(h / 5.2); s.free()
             for b in range(0, NU, 2): s.hold(0, b, (u[b] * wd, y + .0, max(.1, z - (.22 + .75 * ez(h / 6)) * u[b] ** 2 * (wd / 3.5) ** 2 * 1.6)), .8)
-            if go > 0:                                                      # cast off: the last row opens, goes over his toes and hangs down
-                for b in range(0, NU, 2):
-                    if T < TE + .62: g = ez((T - TE) / .6); s.hold(NV - 1, b, (u[b] * (NEEDLE[2] + (3.6 - NEEDLE[2]) * g), NEEDLE[0] - .95 * math.sin(math.pi * .62 * g), NEEDLE[1] + .75 * math.sin(math.pi * g) - 1.3 * g ** 3), .7)
-            s.mu = .25 if go <= 0 else .35
         done('knit', s.run(T1 - T0, lambda T: C.sleeper(breath(T)), each, 'cv_knit', t0=T0), t)
     if 'drain' in w:                                                        # full of holes; it leaves through the plug hole in his bed
         t = time.time(); T0, T1 = q['hole0'], q['hole1'] + .5; s = C.Sim(1.0, z=3.6, drag=2., mu=.3); m = np.hypot((np.arange(NV)[:, None] - (NV - 1)) * s.Lv[0], (np.arange(NU)[None] - NU // 2) * s.Lu); far = m.max(); a0, a1 = q['drain'] - .55, q['hole1'] - .05

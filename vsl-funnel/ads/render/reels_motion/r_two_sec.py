@@ -69,7 +69,7 @@ def look(c, push=0., up=0.):
 def stand(c, T):
     """the bed stands on the real carpet: a soft shadow and two short legs"""
     y0, z0 = -.45, -2.05
-    for k in range(5): e = 1.10 - .06 * k; a = np.linspace(0, 2 * math.pi, 40); c.fill(c.px(np.stack([3.15 * e * np.cos(a), 1.2 + 2.0 * e * np.sin(a), 0 * a + z0], 1)), (18, 16, 15), .16)
+    for k in range(16): e = 1.22 - .035 * k; a = np.linspace(0, 2 * math.pi, 40); c.fill(c.px(np.stack([3.15 * e * np.cos(a), 1.2 + 2.0 * e * np.sin(a), 0 * a + z0], 1)), (22, 20, 18), .055)
     for s in (-1, 1): c.cube((s * 2.35, y0, (z0 - 1.0) / 2), (.34, .34, -z0 - 1.0 + .25), w=10, seed=int(3 + s))
 def face(T, **kw):
     b = breath(T); d = dict(mouth=.12 + .42 * b, jaw=.10 + .30 * b, must=.9 + .5 * (1 - b), smile=.1, cap_swing=.05 * math.sin(T * 1.1)); d.update(kw); return d
@@ -154,14 +154,19 @@ def loops(c, ph, n=7):
         for i in range(n):
             x = -w * .92 + 1.84 * w * (i + .5) / n; on = 1. if i < k else f if i == k else 0.; h = r * .26 + .26 * (1 - on) * 0; zz = z + .10 + .27 * r + (.30 * math.sin(math.pi * f) if i == k and r == 0 else 0); a = np.linspace(-.35 * math.pi, 1.35 * math.pi, 16); d = w * 1.05 / n
             c.path(np.stack([x + d * 1.15 * np.cos(a), 0 * a + y - .24 + .05 * r, zz + .20 * np.sin(a)], 1), GRN, 8 if r == 0 else 6, seed=i + 20 * r)
+def cast_off(X, u):
+    """the last row leaves the needles: the cloth opens like a sail over his feet and lands as the blanket that is exactly as long as he is (both ends are computed cloth, the way between them is a throw: the hem last and in the highest arc)"""
+    Z = C.take('cv_turn').at(.8); v = np.linspace(0, 1, C.NV)[:, None]; w = np.clip(u * 1.45 - .45 * v, 0, 1); w = w * w * (3 - 2 * w); o = X * (1 - w[..., None]) + Z * w[..., None]; arc = np.sin(math.pi * w) * v ** 1.5; o[..., 2] += 1.5 * arc; o[..., 1] -= .9 * arc; return o
 @scene(T_KNIT, T_SHIT)
 def knit(c, t):
-    T = c.T; q = QT; look(c, push=.8 * ease(t / 7), up=.25); X = C.take('cv_knit').at(T - q['knit0']); TE = q['knit1'] - 1.15; go = ease((T - TE) / .5); st = 3.1 * (T - T_KNIT) if go <= 0 else 3.1 * (TE - T_KNIT); x = min(1., max(0., (T - q['knit0']) / (TE - q['knit0']))); n = (.10 + .90 * x) * (C.NV - 1)
-    cov = ease((T - TE - .25) / .4); fe = dict(curl_l=toes(T, -1, 1 - .8 * x), curl_r=toes(T, 1, 1 - .8 * x), fan=.3); hop = .10 * abs(math.sin(st * math.pi)) * (go <= 0) + .55 * math.sin(math.pi * cl((T - TE) / .5)); sh = shop_items(T, .05 * math.sin(st * math.pi), hop)
-    if go > 0: sh[0]['M'][:, 1, 3] -= 1.9 * go; sh[0]['M'][:, 2, 3] -= 2.42 * ease((T - TE - .1) / .45)
-    Y = X.copy(); k = int(math.ceil(n)); Y[k:] = Y[min(k, C.NV - 1)]; h, fr = C.head_items(**face(T, smile=.2 + .8 * cov, mouth=(.12 + .42 * breath(T)) * (1 - .6 * cov)))
-    body = lie(only=('torso', 'front', 'button0'), belly=.70, breath=2 * breath(T)); stand(c, T); G.ink(c, C.bed_items() + h + body + ([] if cov > .9 else C.feet_items(**fe)) + sh + [C.cloth_item(Y, 1., smooth=1 if go > 0 else 2)], w=11.)
-    if go <= 0: yarn(c, T, st); needles(c, T, st); loops(c, st)
+    T = c.T; q = QT; TE = KN_END; go = ease((T - TE) / .5); look(c, push=.8 * ease(t / 7), up=.25); c.pp = (0, c.pp[1] - 210 * ease((T - TE + .1) / .8)); X = C.take('cv_knit').at(min(T, TE - .06) - q['knit0']); st = 3.1 * (min(T, TE) - T_KNIT); x = min(1., max(0., (T - q['knit0']) / (TE - q['knit0']))); n = (.10 + .90 * x) * (C.NV - 1)
+    lay = cl((T - TE - .02) / .62); cov = ease((lay - .8) / .2); fe = dict(curl_l=toes(T, -1, 1 - .8 * x), curl_r=toes(T, 1, 1 - .8 * x), fan=.3); j = cl((T - TE) / .46); hop = .10 * abs(math.sin(st * math.pi)) * (go <= 0); sh = shop_items(T, .05 * math.sin(st * math.pi) * (1 - j), hop)
+    if j > 0: sh[0]['M'][:, 1, 3] -= 1.55 * j; sh[0]['M'][:, 2, 3] += 1.9 * math.sin(math.pi * j) * (1 - j * .3) - 2.0 * j ** 2
+    Y = X.copy(); k = int(math.ceil(n)); Y[min(k, C.NV - 1):] = Y[min(k, C.NV - 1)]; Y = cast_off(Y, lay) if lay > 0 else Y; h, fr = C.head_items(**face(T, smile=.2 + .8 * cov, mouth=(.12 + .42 * breath(T)) * (1 - .6 * cov)))
+    body = lie(only=('torso', 'front'), belly=.70, breath=2 * breath(T)) if lay < .6 else []; stand(c, T); G.ink(c, C.bed_items() + h + body + ([] if cov > .5 else C.feet_items(**fe)) + sh + [C.cloth_item(Y, 1., smooth=1 if go > 0 else 2)], w=11.)
+    if j <= 0: yarn(c, T, st); needles(c, T, st); loops(c, st)
+    else: cov > .5 and bumps(c, ease((T - TE - .62) / .3))
+KN_END = QT['knit1'] - 1.15 + .28
 # ---------------------------------------------------------------- 4. down the toilet
 @scene(T_HOLE, T_SAVE)
 def drain(c, t):
