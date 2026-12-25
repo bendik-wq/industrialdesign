@@ -8,13 +8,13 @@ from trenchcoat import shop, glove, sign, person, mat, ell, box, smooth, A_
 F, R = V.F, V.R; U = 260.; MARK = 5 * U; END = R['len']; HX = 1850.; BASE = 2960.       # canvas row of the table's edge while the stage is open
 CUT = lambda phrase, nth=0, after=0.: max(n0 / F for n0, *_ in R['seg'] if n0 / F <= at(phrase, nth, after) + .1)
 # ---------------------------------------------------------------- camera: the table edge keeps its height, the room keeps its place through all cuts
-S1, S2, CL = .95, .86, V.S0; HF = .5 / F
+S1, S2, CL = 1.04, 1.04, V.S0; HF = .5 / F
 C2, C3, C4, C5, C6, C7, C8, C9, C10, C11 = CUT('The opportunity'), CUT("So you're dealing"), CUT('which is what'), CUT("It's physically"), CUT("Now we've"), CUT("And that's", 0, 40), CUT("they've kind of"), CUT("And that's really"), CUT('a lot of the low'), END
 tMoney, tRec = at("but they're"), at('recently done')
 XQ, XC = .20, .765
-for t_, s_, x_, d_ in ((-9, S1, XC, 0), (at('to look at') - .25, S1, XQ, 1.5), (C3 - HF, S1, .5, 0), (tMoney - .1, CL, .5, .75), (tRec - .5, S1, XC, 1.0), (C7 - HF, CL, .5, 0), (C8 - HF, S1, XC, 0), (C10 - HF, S2, .725, 0), (END - .95, S1, XC, .8)): cam(t_, s_, x_, d_)
+for t_, s_, x_, d_ in ((-9, S1, XC, 0), (at('to look at') - .25, S1, XQ, 1.5), (C3 - HF, S1, .5, 0), (tMoney - .1, CL, .5, .75), (tRec - .5, S1, XC, 1.0), (C7 - HF, CL, .5, 0), (C8 - HF, S1, XC, 0), (C10 - HF, S2, XC, 0)): cam(t_, s_, x_, d_)
 def view(T):
-    s, x = V.camera(T); k = ease((s - 1.) / (V.S0 - 1.)) if s > 1 else 0.; i = V._i(T); n0 = R['seg'][R['cl'][i]][0]; hx = lerp(HX, R['md'][i] + (R['hx'][i] - R['md'][i]) * .8, k); z = 1 + k * .0035 * (i - n0) / F; s = s * z; yb = lerp(BASE, 3840. + 60 * (z - 1), k); return A_([[s, 0, x * 2160 - hx * s], [0, s, yb - 2160 * s], [0, 0, 1.]])
+    s, x = V.camera(T); k = ease((s - S1) / (V.S0 - S1)) if s > S1 else 0.; i = V._i(T); n0 = R['seg'][R['cl'][i]][0]; hx = lerp(HX, R['md'][i] + (R['hx'][i] - R['md'][i]) * .8, k); z = 1 + k * .0035 * (i - n0) / F; s = s * z; yb = lerp(BASE, 3840. + 60 * (z - 1), k); return A_([[s, 0, x * 2160 - hx * s], [0, s, yb - 2160 * s], [0, 0, 1.]])
 V.view = view; M.VIEW = view; M.VIEWR = view; V.viewr = view
 V.CAPY.append((-1, 999, 3150.))
 def stage(T): return view(T) @ A_([[1, 0, 0], [0, -1, 2160], [0, 0, 1.]])       # (source x, height above the edge) -> canvas
@@ -34,9 +34,9 @@ def table(c, T):
     P = P_(c); y = 3840 + 40; q = P.px([(-900, 12), (4700, 12)]); c.fill([(-60, q[0, 1]), (2220, q[1, 1]), (2220, y), (-60, y)], (17, 14, 12)); g = q[0, 1]
     c.pen([(-60, g), (2220, g)], WH, 14, 1., 200, wob=.5); c.pen([(-60, g + 62), (2220, g + 62)], mix(CARD, WH, .38), 8, 1., 201, wob=.5)
 # ---------------------------------------------------------------- the board, the glove and the smallest shop
-PX, PW, POST = 110, 960, 240
+PX, PW, POST = 262, 960, 370
 def board(P): sign(P, PX, MARK + 95, PW, 800, POST - PX, [('YOU MUST', 0, 262, 800, 215, WH), ('BE THIS TALL', 0, 26, 880, 215, WH), ('5M', 0, -235, 520, 250, RED)], U, tilt=.012)
-GX = 1080.                                                                 # fingertips, and the middle of whoever stands below them
+GX = 1190.                                                                 # fingertips, and the middle of whoever stands below them
 TW, TH = 330., 1.62 * U
 JP = 1.02                                                                  # one jump, a rest, one jump
 def tiny(P, T, x=GX - 60, k0=0., sad=0., only_reach=0.):
@@ -45,12 +45,23 @@ def tiny(P, T, x=GX - 60, k0=0., sad=0., only_reach=0.):
     legs = .13 * TH; f = [(-.20 * TW - 14 * air, -46 * air), (.20 * TW + 22 * air, -30 * air)]
     return shop(P, x, z, TW, TH, 'gable', look=(-.1, .95), lid=0, sq=sq, feet=f, legs=legs + 22 * air, T=T, seed=1.2, arms=dict(l=(-.62 * TW, (.62 + .52 * up) * TH), r=(.60 * TW, (.62 + .55 * up) * TH)), turn=.4, door=.15 + .5 * air)
 def glove_idle(T): """the fingers of somebody who has all day"""; return [max(0., .20 * math.sin(T * 7.4 - i * .9)) * (1 if (T % 3.1) < 1.0 else 0) for i in range(4)]
+TB0, TB1 = at('10 mil') - .30, at('10 mil') + 2.15; BX = lambda T: M.keys(T, (TB0, 2750.), (TB0 + .9, 1900.), (TB1 - .7, 640.), (TB1, -500.))
+def ten(P, T):
+    """ten millions: exactly twice the mark. It walks past behind him, and it does not have to ask"""
+    x = BX(T); w, h = 620., 10 * U; g = gait(T, x, w, h, 1., 330.); Q = P(mat(x, g['z'] * 2.2, -.012 * math.sin(x / 330 * math.pi))); Q.shape(box(-w / 2, 0, w / 2, h - 90), WH, 15, CARD, 400); Q.shape(box(w / 2, 0, w / 2 + 90, h - 120), WH, 13, mix(CARD, WH, .10), 401); Q.shape(box(-150, h - 90, 90, h), WH, 13, CARD, 402)
+    for j in range(8):
+        for i in range(3): zz = h - 300 - 262 * j; Q.shape(box(-230 + 170 * i, zz, -110 + 170 * i, zz + 140), WH, 10, TC.PALE if (i * 5 + j * 3) % 7 not in (0, 3) else mix(CARD, WH, .16), 410)
+def tiny_b(P, T):
+    if TB0 + .25 < T < TB1 + .25: x = GX - 60; d = BX(T) - x; shop(P, x, 0, TW, TH, 'gable', look=(float(np.clip(d / 500, -.95, .95)), .95 - .5 * cl((T - TB1 + .4) / .4)), T=T, seed=1.2, turn=.4 if d > 0 else -.4, lean=-.05 * float(np.clip(d / 500, -1, 1)), door=.6)
+    else: tiny(P, T)
 def s_board(c, T):
-    P = P_(c); tF, tT, tP = at('five mil'), at('10 mil'), at('plus')
+    P = P_(c); tF = at('five mil'); up = ease((T - TB0 - .25) / .5) * (1 - ease((T - TB1 + .30) / .4)); T_ = T < TB0 + .3 or T > TB1 - .1
+    if TB0 < T < TB1: ten(P, T)
     with c.front():
-        board(P); tiny(P, T); dip = 26 * math.sin(math.pi * cl((T - tF) / .30)) * (T > tF)
-        P.line([(GX - 330, MARK), (GX + 250, MARK)], RED, 13, 1., 210)
-        glove(P, GX, MARK + 4 - dip, -.0, curl=glove_idle(T))
+        dip = 26 * math.sin(math.pi * cl((T - tF) / .30)) * (T > tF); gl = lambda: barrier(P, GX, MARK + 4 - dip, up, curl=glove_idle(T) if up < .01 else [0.] * 4)
+        if up > .12: gl()
+        board(P); tiny_b(P, T); P.line([(GX - 330, MARK), (GX + 210, MARK)], RED, 13, 1. - up, 210)
+        if up <= .12: gl()
         table(c, T)
 # ---------------------------------------------------------------- 2  the queue
 Q_ = [(1530, 1.1, 'flat', 300), (1960, 2.15, 'gable', 360), (2440, 3.0, 'step', 380), (2870, 1.9, 'round', 350), (3240, 3.9, 'flat', 340), (3640, 4.8, 'gable', 380)]       # x, value in millions, build, width
@@ -66,7 +77,7 @@ def pocket(P, x, z, s_, a):
     """turned inside out: a small white bag at the hip"""
     if a > .02: q = smooth([(0, 24), (s_ * 26 * a, 34), (s_ * 74 * a, 4), (s_ * 58 * a, -46), (s_ * 16 * a, -26), (0, -14)], 2, True) + (x, z); P.shape(q, WH, 10, TC.PALE, 230 + s_)
 def s_pockets(c, T):
-    P = P_(c); D = [(990, 1.75, 'gable', 380, at('100'), 1), (1790, 2.0, 'step', 390, at('200'), 2), (2560, 2.35, 'flat', 390, at('500'), 5)]; tw = at("It's not a lot"); te = end('wiggle room')
+    P = P_(c); D = [(1065, 1.75, 'gable', 370, at('100'), 1), (1775, 2.0, 'step', 380, at('200'), 2), (2430, 2.35, 'flat', 380, at('500'), 5)]; tw = at("It's not a lot"); te = end('wiggle room')
     with c.front():
         for i, (x, v, kd, w, tj, n) in enumerate(D):
             h = v * U; a = ease((T - tj + .22) / .22); u = T - tj; sh = 9 * math.sin(u * 34) * math.exp(-5 * max(0, u)) * (u > 0); I = (0., 0.); ln = 0.; lids = None; lk = (.9 * (1 if u > .1 else 0), -.75 * (1 if u > .1 else 0)) if T < tw else (0, 0)
@@ -76,17 +87,16 @@ def s_pockets(c, T):
             for s_ in (-1, 1): pocket(B['B'], s_ * w * .46, .22 * B['H'], s_, a)
             for j in range(n):
                 tl = tj + .06 + j * (.62 / n if n > 2 else .22); y = 62 + 124 * j if n < 6 else 0; q = cl((T - tl) / .26)
-                if q > 0: X = x + w / 2 + 128; xx = lerp(x + w * .46, X, q); zz = lerp(150, y, q) + 4 * 130 * q * (1 - q) * (1 + .25 * j); coin(P, xx, zz + 14 * math.exp(-8 * max(0, T - tl - .26)) * abs(math.sin(22 * (T - tl - .26))) * (q >= 1))
+                if q > 0: X = x + w / 2 + 122; xx = lerp(x + w * .46, X, q); zz = lerp(150, y, q) + 4 * 130 * q * (1 - q) * (1 + .25 * j); coin(P, xx, zz + 14 * math.exp(-8 * max(0, T - tl - .26)) * abs(math.sin(22 * (T - tl - .26))) * (q >= 1))
         table(c, T)
 # ---------------------------------------------------------------- 4 and 5  the clinic: a doll's house with four rooms, then one that unfolds
-RW, RH, X0, Z0 = 430., 385., 150., 70.                                     # one room, lower left corner of the house
+RW, RH, X0, Z0 = 383., 385., 268., 70.                                     # one room, lower left corner of the house
 def room(P, i, j, k=1., hinge='l', a=1.):
     """room in column i, row j. k 0..1 = how far it has been folded out"""
     x0, z0 = X0 + i * RW, Z0 + j * RH; x1, z1 = x0 + RW, z0 + RH
     if hinge == 'l': x1 = x0 + RW * k
     else: z1 = z0 + RH * k
     d = 46 * (1 - k) if k < 1 else 0; q = [(x0, z0), (x0, z1), (x1 + (d if hinge == 'b' else 0), z1 + (d if hinge == 'l' else 0)), (x1, z0 - (d if hinge == 'l' else 0))]; P.shape(q, WH, 13, mix(CARD, WH, .10 + .10 * k), 300 + i * 7 + j)
-    if k > .97: P.line([(x0 + 30, z0 + 58), (x0 + 66, z0 + 58), (x0 + 66, z0 + 6)], mix(CARD, WH, .0), 1, 1., 1)
 def s_clinic(c, T):
     P = P_(c); tc, tb, tf, tp = at('acquisition'), at('We bought a clinic'), at('had four practitioners'), at('practitioners'); tl, to, t4, tcan, tin = at('physically limited'), at('only four rooms'), at('We had four practitioners'), at("can't fit"), at('people in'); W2, H2 = 2 * RW, 2 * RH + 100
     tm, tlg, tpr, trs, tg = at('moved to a'), at('larger'), at('premises'), at('restructured'), at('room to grow')
@@ -117,7 +127,7 @@ def facade(Q, w, h, T, op):
     k = math.cos(op * 2.2); r = 26; op <= 0 and (Q.shape(box(-105, h - 66, 105, h + 106), WH, 11, CARD, 321), [Q.fill(b, GRN) for b in (box(-r * 2.5, h + 20 - r * .85, r * 2.5, h + 20 + r * .85), box(-r * .85, h + 20 - r * 2.5, r * .85, h + 20 + r * 2.5))], Q.shape(box(-w / 2 - 26, h - 100, w / 2 + 26, h - 66), WH, 12, CARD, 320))
     for s_ in (-1, 1):
         G = lambda p: [(s_ * (w / 2 - (w / 2 - u) * k), z + (w / 2 - u) * math.sin(op * 2.2) * .10 * (1 if z > h / 2 else -1)) for u, z in p]; bk = k < 0; Q.shape(G([(0, 0), (0, h - 100), (w / 2, h - 100), (w / 2, 0)]), WH, 14, mix(CARD, WH, .14 if bk else 0), 330 + s_)
-        if not bk: l = blink(T); q = [(.20 * w, .52 * h), (.20 * w, .74 * h), (.36 * w, .74 * h), (.36 * w, .52 * h)]; Q.shape(G(q), WH, 12, TC.PALE, 333); lx = .30 * w if s_ > 0 else .22 * w; Q.fill(G([(lx - 26, .58 * h), (lx - 26, .69 * h), (lx + 26, .69 * h), (lx + 26, .58 * h)]), CARD); Q.shape(G([(0, 0), (0, .34 * h), (.10 * w, .34 * h), (.10 * w, 0)]), WH, 11, None, 335)
+        if not bk: l = blink(T); q = [(.13 * w, .50 * h), (.13 * w, .72 * h), (.31 * w, .72 * h), (.31 * w, .50 * h)]; Q.shape(G(q), WH, 12, TC.PALE, 333); lx = .22 * w + s_ * 24; Q.fill(G([(lx - 28, .55 * h), (lx - 28, .66 * h), (lx + 28, .66 * h), (lx + 28, .55 * h)]), CARD); Q.shape(G([(0, 0), (0, .34 * h), (.10 * w, .34 * h), (.10 * w, 0)]), WH, 11, None, 335)
 blink = TC.blink
 HOME = [(0, 1), (1, 1), (0, 0), (1, 0)]
 def people(P, T, t, sq):
@@ -140,12 +150,12 @@ def people(P, T, t, sq):
         if T < T1: u = ease((T - T0) / .5); x = lerp(xd + 620, xd + 24 - 44 * sq, u); person(P, x, Z0 + 8 - 62 * (1 - sq), H, (.15 * u - 1. * (1 - u), .9 * math.sin(T * 16) * u - 1. * (1 - u)), T, 7, (-.16 + .22 * math.sin(T * 14), .20), col=WH, lean=.20 * u)
         else: u = (T - T1) / .9; person(P, xd + 60 + 1500 * u, Z0 - 60 + 4 * 210 * u * (1 - u) + 40, H, (1., 1.), T, 7, (-.25, .25), lean=-1.2 * u - .4)
 # ---------------------------------------------------------------- 6  the ceiling, and what they need
-KA, KB, KC = 'flat', 'gable', 'step'; WS, HS = [400., 385., 370.], [470., 470., 470.]; HT = 470 * 1.13; XA, XB, XC_ = 1050., 1590., 2110.
+KA, KB, KC = 'flat', 'gable', 'step'; WS, HS = [400., 385., 370.], [470., 470., 470.]; HT = 470 * 1.13; XA, XB, XC_ = 1090., 1610., 2110.
 TCB = end('ceiling') - .14                                                  # its chimney meets the glove
 def s_need(c, T):
     P = P_(c); tsm, th_, tbr, tam, tn = at('smart'), at('handsome'), at('bright'), at('ambitious'), at('need someone')
     with c.front():
-        board(P); a = T - TCB; gz = 34 * math.exp(-7 * max(0, a)) * math.sin(20 * max(0, a)) if a > 0 else 0.; out_ = ease((T - tn + .2) / .7); P.line([(GX - 330, MARK), (GX + 250, MARK)], RED, 13, 1. - out_, 210)
+        board(P); a = T - TCB; gz = 34 * math.exp(-7 * max(0, a)) * math.sin(20 * max(0, a)) if a > 0 else 0.; out_ = ease((T - tn + .2) / .7); P.line([(GX - 330, MARK), (GX + 210, MARK)], RED, 13, 1. - out_, 210)
         # A jumps against the ceiling, comes down on its bottom
         d = .56; z = hop(T, TCB - d / 2, d, MARK - HT * 1.13 - 6); sd = ease((a - d / 2) / .2) * (1 - ease((T - tn) / .4)); lk = (0, .95) if T < TCB + .3 else ((0, -.8) if T < tn else (.95, .1)); sm = ease((T - tsm + .28) / .26); ha = ease((T - th_ + .28) / .26); am = ease((T - tam - .05) / .3)
         reach = lambda e, p, q: (lerp(p[0], q[0], e), lerp(p[1], q[1], e))
@@ -154,13 +164,13 @@ def s_need(c, T):
         if tbr < T: g = cl((T - tbr) / .3); e_ = B['eyes']; [B['B'].line([(ex + 1.0 * WS[2] * .24 * math.cos(q), ez + WS[2] * .24 * math.sin(q)), (ex + WS[2] * (.24 + .13 * g) * math.cos(q), ez + WS[2] * (.24 + .13 * g) * math.sin(q))], WH, 11, 1., 340) for (ex, ez), Q in zip(e_, ((2.0, 2.6, 3.14), (1.14, .54, 0.))) for q in Q if T < tbr + .75]
         shop(P, XA + sd * 0, z - 40 * sd, WS[0], HT, KA, look=lk if T < tsm else (.95, .3), lid=.45 * sd, sq=squash(T, TCB - d / 2, d, .18), T=T, seed=.4, turn=.35, feet=[(-.24 * WS[0] - 70 * sd, 40 * sd), (.24 * WS[0] + 70 * sd, 40 * sd)] if sd > .01 else None, arms=dict(r=reach(ea, (WS[0] * .62, 150), (WS[0] * .5 + 170, 300))) if ea > .01 else None)
         shop(P, XC_, 0, WS[1], HT, KC, look=(-.95, .1), T=T, seed=1.7, turn=-.35, arms=dict(l=reach(ec, (-WS[1] * .62, 150), (-WS[1] * .5 - 170, 250))) if ec > .01 else None)
-        glove(P, GX - 900 * out_, MARK + 4 + gz + 120 * out_, .10 * (gz / 34) + .1 * out_, curl=glove_idle(T) if a < 0 or a > 1 else [.0] * 4)
+        barrier(P, GX - 1250 * out_, MARK + 4 + gz, 0., curl=glove_idle(T) if a < 0 or a > 1 else [.0] * 4)
         table(c, T)
 # ---------------------------------------------------------------- 7  THE COAT
 tPlay, tBill, tLow, tWay, tPlay2, tBuild = at("really the play") + .36, at('billionaires'), at('low key'), at('via this'), at('play', 1), at('build')
-J1, J2 = tPlay, tBill - 1.45; COAT, HAT = J2 + .30, tBill + .06; XT = 1010.; XG = 860.
+J1, J2 = tPlay, tBill - 1.45; COAT, HAT = J2 + .30, tBill + .06; XT = 1000.; XG = 850.
 GO = at("that I'm"); OUT = tBuild + .05
-TWR = TC.Tower('main', C9 - 1.0, END + .1, HS, WS, [(C9, XA), (C9 + .7, XT), (C10 - .6, XT), (C10 + .3, XT + 60), (tWay + .1, XG), (GO, XG), (OUT + .5, -760.)], on=(0, round(J1, 3), round(J2, 3)), coat=round(COAT, 3), kicks=[(round(J1, 3), 0, .30), (round(J1, 3) + .01, 1, -.5), (round(J2, 3), 0, -.35), (round(J2, 3), 1, .55), (round(J2, 3) + .01, 2, -.9), (round(HAT, 3), 2, .7), (round(GO, 3), 1, -.35)], hem=78.)
+TWR = TC.Tower('main', C9 - 1.0, END + .1, HS, WS, [(C9, XA), (C9 + .7, XT), (C10 - .6, XT), (C10 + .3, XT - 10), (tWay + .1, XG), (GO, XG), (OUT + .5, -760.)], on=(0, round(J1, 3), round(J2, 3)), coat=round(COAT, 3), kicks=[(round(J1, 3), 0, .30), (round(J1, 3) + .01, 1, -.5), (round(J2, 3), 0, -.35), (round(J2, 3), 1, .55), (round(J2, 3) + .01, 2, -.9), (round(HAT, 3), 2, .7), (round(GO, 3), 1, -.35)], hem=112., gain=36., damp=6.4)
 def climber(j, T):
     """shop j while it runs, crouches and jumps onto the others"""
     tj, x0 = ((J1, XC_), (J2, XB))[j - 1]
@@ -169,11 +179,15 @@ def climber(j, T):
     if T < ta: x, on_, v = walk(T, (t0, x0), (ta - .06, xr)); g = gait(T, x, w, HT, on_); return dict(x=x, z=g['z'], feet=g['feet'], look=(-.9, .5), sq=squash(T, ta, d, .2), turn=-.4, **ex(j, T))
     u = (T - ta) / d; h = 230.; x = lerp(xr, float(J[0]), ease(u * 1.02) ** 1.3); z = lerp(0, float(J[1]), u) + 4 * h * u * (1 - u); air = math.sin(math.pi * u); return dict(x=x, z=z, look=(-.9, -.6 if u > .5 else .8), sq=-.10 * air, turn=-.4, feet=[(-.22 * w - 40 * air, -30 * air), (.22 * w + 40 * air, -50 * air)], arms=dict(l=(-.7 * w, .9 * HT), r=(.7 * w, .95 * HT)), **ex(j, T))
 def ex(j, T): return dict(glasses=1., tache=1.) if j == 2 else {}
+ARM = 1420.                                                                # from his elbow, far outside on the left, to the fingertips
+def barrier(P, x, z, up, **kw):
+    """the whole arm turns about the elbow like the barrier of a car park"""
+    ex_, a = x - ARM, 1.02 * up; glove(P, ex_ + ARM * math.cos(a), z + ARM * math.sin(a), a, **kw)
 def glove_pose(T):
-    """the measuring: flat at the mark, meets a chest, goes up, up, over the hat, rests on it, thinks, and turns over: after you"""
-    top = MARK + 330; t0 = C10 + .55; k = lambda *a: M.keys(T, *a); e = 700.
-    x = k((t0, -500.), (tWay - .35, XG - 200.), (tWay + .02, XG - 175.), (tWay + .25, XG - 270.), (tWay + .75, XG - 230.), (tPlay2 - .55, XG + 130.), (GO - .15, XG + 130.), (GO + .35, XG - 330.), (OUT + .1, XG - 420.), (OUT + .9, GX), (END, GX))
-    z = k((t0, MARK), (tWay + .25, MARK), (tWay + .85, top + 60), (tPlay2 - .55, top + 60), (tPlay2 - .3, top), (tPlay2 - .12, top + 40), (tPlay2 + .06, top), (GO - .15, top), (GO + .35, MARK + 330.), (OUT + .1, MARK + 330.), (OUT + .9, MARK + 4), (END, MARK + 4)); over = ease((T - GO + .05) / .35) * (1 - ease((T - OUT - .3) / .4)); a = .20 * over + .05 * math.sin(math.pi * cl((T - tWay - .25) / .6)); return x, z, a, over
+    """the measuring: flat at the mark, meets a chest, goes up, up, over the hat, pats it, thinks: and the barrier opens"""
+    top = MARK + 345; t0 = C10 + .55; k = lambda *a: M.keys(T, *a)
+    x = k((t0, -500.), (tWay - .35, XG - 190.), (tWay + .02, XG - 165.), (tWay + .25, XG - 270.), (tWay + .75, XG - 230.), (tPlay2 - .55, XG + 130.), (GO - .15, XG + 130.), (GO + .45, GX), (END, GX))
+    z = k((t0, MARK + 4), (tWay + .25, MARK + 4), (tWay + .85, top + 60), (tPlay2 - .55, top + 60), (tPlay2 - .3, top), (tPlay2 - .12, top + 40), (tPlay2 + .06, top), (GO - .15, top), (GO + .45, MARK + 4), (END, MARK + 4)); up = ease((T - GO + .10) / .55) * (1 - ease((T - OUT - .62) / .45)); return x, z, up
 def s_coat(c, T):
     P = P_(c); up = ease((T - COAT) / .62); p = TWR.pose(T); J = p['J']; low = ease((T - tLow) / .4) * (1 - ease((T - tWay) / .4)); hatz = 620 * (1 - cl((T - HAT + .5) / .5) ** 2)
     if T < J1 - .5: lk = (.9, .3)
@@ -183,18 +197,20 @@ def s_coat(c, T):
     elif T < GO: lk = (-.8, .5 if T < tPlay2 else .9)
     else: lk = (-.95, 0.)
     with c.front():
+        x, z, gu = glove_pose(T); gl = lambda: T > C10 + .5 and barrier(P, x, z, gu)
+        if gu > .25: gl()
         board(P); H = dict(dz=hatz, ang=.0) if T > HAT - .5 else None
         tip = math.sin(math.pi * cl((T - GO + .05) / .9)); q = J[2] + (J[3] - J[2]) * .35; arms = None
         if up >= 1:
-            bal = float(np.clip(p['th'][2] * 3.2, -.8, .8)); sh = J[2]; aL = A_([sh[0] - 330 - 60 * bal, sh[1] - 190 + 260 * max(0, bal) + 40 * math.sin(T * 5)]); aR = A_([sh[0] + 340 - 60 * bal, sh[1] - 190 + 260 * max(0, -bal) + 40 * math.sin(T * 5 + 2)]); aR = aR * (1 - tip) + tip * (J[3] + (140, 60)); arms = dict(l=aL, r=aR); H is not None and H.update(ang=-.35 * tip, dz=H['dz'] + 50 * tip)
-        TWR.draw(P, T, kinds=(KA, KC, KB), look=lk, coat=up, hat_=H, own=lambda j, t: climber(j, t) if j else None, arms=arms, smk=.0 if T > COAT and T < tWay else 1., low=low, top=dict(glasses=1., tache=1.))
+            bal = float(np.clip(p['th'][2] * 3.2, -.8, .8)); sh = J[2]; aL = A_([sh[0] - 455 - 30 * bal, sh[1] - 110 + 230 * max(0, bal) + 34 * math.sin(T * 5)]); aR = A_([sh[0] + 400 - 30 * bal, sh[1] - 230 + 230 * max(0, -bal) + 34 * math.sin(T * 5 + 2)]); aR = aR * (1 - tip) + tip * (J[3] + (140, 60)); arms = dict(l=aL, r=aR); H is not None and H.update(ang=-.35 * tip, dz=H['dz'] + 50 * tip)
+        TWR.draw(P, T, kinds=(KA, KC, KB), look=lk, coat=up, hat_=H, own=lambda j, t: climber(j, t) if j else None, arms=arms, smk=.0 if T > COAT and T < tWay else 1., low=low, peek=ease((T - COAT - .62) / .35), top=dict(glasses=1., tache=1.))
         if tBuild - .4 < T: k = J[2] + (J[3] - J[2]) * .22; TC.smoke(P, k[0] + 130, k[1] + 40, T, 2, 1.1, .5, a=.9 * ease((T - tBuild + .4) / .3))
         if T > OUT - .35:                                                  # and the next one is already there
             x, on_, v = walk(T, (OUT - .35, 2400.), (END - .72, GX - 60.)); t_ = T - END
             if t_ < -.72: g = gait(T, x, TW, TH, on_); shop(P, x, g['z'], TW, TH, 'gable', look=(-.6, .8), T=T - END, seed=1.2, turn=-.4, feet=g['feet'])
             else: tiny(P, t_)
-        if T > OUT + .3: P.line([(GX - 330, MARK), (GX + 250, MARK)], RED, 13, ease((T - OUT - .5) / .5), 210)
-        x, z, a, ov = glove_pose(T); T > C10 + .5 and glove(P, x, z, a, curl=[.10 * ov] * 4, thumb=.35 + .5 * ov, palm=1 - 2 * ov if abs(1 - 2 * ov) > .12 else .12)
+        if T > OUT + .8: P.line([(GX - 330, MARK), (GX + 210, MARK)], RED, 13, ease((T - OUT - .85) / .3), 210)
+        if gu <= .25: gl()
         table(c, T)
 # ---------------------------------------------------------------- one shot, all in daylight
 @shot(-1., END + .5, dim=0.)
