@@ -162,13 +162,13 @@ BAND = (.13, .30)                                                            # t
 def stripes(length, gap=1.03):
     """where the blanket has a stripe (0..1 along): one for every tenth of the sleeper, counted from the hem. So you can see how long it is"""
     L = length * TALL; return [1 - v / L for v in (*BAND[1:], *np.arange(1, 40) * gap) if v < L - .3]
-def cloth_item(P, length=1., name=None, col=None, w=1.1, dim=1., paper=(34, 40, 24), smooth=1, thin=.5, **kw):
-    B, G, _, Q, M = _tools(); P = soft(P, smooth); n = name or f'cv_b{round(length * 100)}'; up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .035; o = [P.reshape(-1, 3)]
+def cloth_item(P, length=1., name=None, col=None, w=1.1, dim=1., paper=(34, 40, 24), smooth=1, thin=.5, off=0., **kw):
+    B, G, _, Q, M = _tools(); P = soft(P, smooth); n = name or f'cv_b{round(length * 100)}'; up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); P = P + up * off; H = P + up * .035; o = [P.reshape(-1, 3)]
     for v in stripes(length): f = min(NV - 1.001, v * (NV - 1)); a = int(f); o.append(H[a] * (1 - f + a) + H[a + 1] * (f - a))
     return B.item(n, verts=np.concatenate(o), col=col or M.GRN, w=w, dim=dim, paper=paper, **kw)
-def moth_items(P, length=1., only=None, col=None, dim=1.):
+def moth_items(P, length=1., only=None, col=None, dim=1., off=0.):
     """holes in the cloth: dark rounds that lie in it and go wherever it goes"""
-    B, G, _, Q, M = _tools(); P = soft(P, 1); up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .13; o = []
+    B, G, _, Q, M = _tools(); P = soft(P, 1); up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * (.13 + off); o = []
     for i in range(len(Q.HOLES)):
         q = Q.moth(i, length * TALL, WIDE); f, g = q[:, 0] * (NU - 1), q[:, 1] * (NV - 1); a, b = np.minimum(f.astype(int), NU - 2), np.minimum(g.astype(int), NV - 2); u, v = (f - a)[:, None], (g - b)[:, None]; o.append((H[b, a] * (1 - u) + H[b, a + 1] * u) * (1 - v) + (H[b + 1, a] * (1 - u) + H[b + 1, a + 1] * u) * v)
     return [B.item('cv_moths', verts=np.concatenate(o), col=col or M.GRN, dim=dim, w=.9)]

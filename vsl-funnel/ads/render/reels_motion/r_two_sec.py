@@ -83,9 +83,9 @@ def stand(c, T):
     for s in (-1, 1): c.cube((s * 2.35, y0, (z0 - 1.0) / 2), (.34, .34, -z0 - 1.0 + .25), w=10, seed=int(3 + s))
 def face(T, **kw):
     b = breath(T); d = dict(mouth=.12 + .42 * b, jaw=.10 + .30 * b, must=.9 + .5 * (1 - b), smile=.1); d.update(kw); return d
-def bed(c, T, cloth=None, length=1., name=None, feet=None, head=None, extra=(), body=False, plug=False, w=11., dim=1.):
+def bed(c, T, cloth=None, length=1., off=0., name=None, feet=None, head=None, extra=(), body=False, plug=False, w=11., dim=1.):
     h, fr = C.head_items(**face(T, **(head or {}))); I = C.bed_items() + h + (C.feet_items(shin=not body, **(feet or {})) if feet is not False else [])
-    if cloth is not None: I.append(C.cloth_item(cloth, length, name=name))
+    if cloth is not None: I.append(C.cloth_item(cloth, length, name=name, off=off))
     if plug: I.append(B.item('cv_plug', pos=(BK.DRAIN[0], BK.DRAIN[1] - .62, 0), paper=(6, 5, 4)))
     if body: I += lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88)
     stand(c, c.T); G.ink(c, I + list(extra), w=w); return fr
@@ -116,8 +116,9 @@ def short(c, t):
 def turn(c, t):
     T = c.T; q = QT; look(c, push=.5 * ease(t / 6)); u = ease((T - q['turn']) / .8); f = q['falls']; hide = T > f + .9; bare = ease((T - q['turn'] - .45) / .3)
     X = C.even_hem(C.take('cv_turn').at(T - q['turn0'])); hd = dict(turn=.20 * u, tilt=.14 * u, mouth=(.12 + .42 * breath(T)) * (1 - .6 * u)); h, fr = C.head_items(**face(T, **hd)); I = C.bed_items() + h
-    if T > q['turn'] + .25 and not hide: I += C.feet_items(curl_l=toes(T, -1, 1., 0), curl_r=toes(T, 1, 1., 0), fan=.6 * bare * math.sin(T * 3))
-    if not hide: I.append(C.cloth_item(X, 1.))
+    duck = ease((T - q['turn'] - .15) / .2) * (1 - ease((T - q['turn'] - .74) / .12))      # while the cloth is torn over his toes they duck a little, so that none comes through it
+    if T > q['turn'] + .25 and not hide: I += C.feet_items(tug=.22 * duck, lift=(-.34 * duck,) * 2, curl_l=toes(T, -1, 1., 0), curl_r=toes(T, 1, 1., 0), fan=.6 * bare * math.sin(T * 3))
+    if not hide: I.append(C.cloth_item(X, 1., off=.42 * duck))
     if T > f: I.append(C.cloth_item(C.take('cv_long').at(T - f), 1.5))
     stand(c, T); G.ink(c, I, w=11.); T < q['turn'] + .06 and bumps(c); T > f + 1.15 and bumps(c, ease((T - f - 1.15) / .35))
 QT = BK.times_now()
@@ -181,7 +182,7 @@ def knit(c, t):
     lay = cl((T - TE - .02) / .62); cov = ease((lay - .8) / .2); fe = dict(curl_l=toes(T, -1, 1 - .8 * x), curl_r=toes(T, 1, 1 - .8 * x), fan=.3); j = cl((T - TE) / .46); hop = .10 * abs(math.sin(st * math.pi)) * (go <= 0); sh = shop_items(T, .05 * math.sin(st * math.pi) * (1 - j), hop)
     if j > 0: sh[0]['M'][:, 1, 3] -= 1.55 * j; sh[0]['M'][:, 2, 3] += 1.9 * math.sin(math.pi * j) * (1 - j * .3) - 2.0 * j ** 2
     Y = X.copy(); k = int(math.ceil(n)); Y[min(k, C.NV - 1):] = Y[min(k, C.NV - 1)]; Y = cast_off(Y, lay) if lay > 0 else Y; h, fr = C.head_items(**face(T, smile=.2 + .8 * cov, mouth=(.12 + .42 * breath(T)) * (1 - .6 * cov)))
-    body = lie(only=('torso', 'front'), belly=.70, breath=2 * breath(T)) if lay < .6 else []; stand(c, T); G.ink(c, C.bed_items() + h + body + ([] if cov > .5 else C.feet_items(**fe)) + sh + [C.cloth_item(Y, 1., smooth=1 if go > 0 else 2)], w=11.)
+    body = lie(only=('torso', 'front'), belly=.70, breath=2 * breath(T)) if lay < .6 else []; stand(c, T); G.ink(c, C.bed_items() + h + body + ([] if cov > .5 else C.feet_items(**fe)) + sh + [C.cloth_item(Y, 1., smooth=1 if go > 0 else 2, off=.14 * math.sin(math.pi * lay))], w=11.)
     if j <= 0: yarn(c, T, st); needles(c, T, st); loops(c, st)
     else: cov > .5 and bumps(c, ease((T - TE - .62) / .3))
 KN_END = QT['knit1'] - 1.15 + .28
@@ -189,7 +190,7 @@ KN_END = QT['knit1'] - 1.15 + .28
 @scene(T_HOLE, T_SAVE)
 def drain(c, t):
     T = c.T; q = QT; look(c, push=.7 * ease(t / 4), up=.3); X = C.take('cv_drain').at(T - q['hole0']); e_ = 1 - ease((T - q['drain'] + .60) / .35); X = X * (1 - e_) + C.even_hem(X) * e_; g = ease((T - at('going down') + .1) / .5); end_ = ease((T - end('toilet') + .15) / .3); fe = dict(curl_l=toes(T, -1, .7, g), curl_r=toes(T, 1, .7, g), fan=.5)
-    fr = bed(c, T, X if end_ < 1 else None, 1., feet=fe, body=True, plug=True, extra=C.moth_items(X) if end_ < 1 else (), head=dict(hat_up=.9 * end_, lid=(1 - .75 * end_, 1 - .75 * end_), gaze=(0, .9), brow=(.8 * end_,) * 2, browz=(.6 * end_,) * 2, mouth=.12 + .42 * breath(T) * (1 - end_)))
+    fr = bed(c, T, X if end_ < 1 else None, 1., off=.20 * (1 - e_), feet=fe, body=True, plug=True, extra=C.moth_items(X, off=.20 * (1 - e_)) if end_ < 1 else (), head=dict(hat_up=.9 * end_, lid=(1 - .75 * end_, 1 - .75 * end_), gaze=(0, .9), brow=(.8 * end_,) * 2, browz=(.6 * end_,) * 2, mouth=.12 + .42 * breath(T) * (1 - end_)))
 @scene(T_ILL, T_PICK)
 def ill(c, t):
     T = c.T; look(c, push=.6 * ease(t / 5)); s0, s1 = at('to save') - .15, at('using debt') + .2; done = ease((T - s0) / .5); st = .5 * done; dry = ease((T - s1) / .9); cough = math.sin(max(0, T - T_ILL - .5) * 26) * math.exp(-max(0, T - T_ILL - .5) * 5) * (T > T_ILL + .5)
