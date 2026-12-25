@@ -166,7 +166,7 @@ TCB = end('ceiling') - .14                                                  # it
 def s_need(c, T):
     P = P_(c); tsm, th_, tbr, tam, tn = at('smart'), at('handsome'), at('bright'), at('ambitious'), at('need someone')
     with c.front():
-        board(P); a = T - TCB; gz = 34 * math.exp(-7 * max(0, a)) * math.sin(20 * max(0, a)) if a > 0 else 0.; out_ = ease((T - tn + .2) / .7); P.line([(GX - 330, MARK), (GX + 210, MARK)], RED, 13, (1. - out_) * (out_ < .97), 210)
+        board(P); a = T - TCB; gz = 34 * math.exp(-7 * max(0, a)) * math.sin(20 * max(0, a)) if a > 0 else 0.; out_ = ease((T - tn + .2) / .7); P.line([(GX - 330, MARK), (GX + 40, MARK)], RED, 13, (1. - out_) * (out_ < .97), 210)
         # A jumps against the ceiling, comes down on its bottom
         d = .56; z = hop(T, TCB - d / 2, d, MARK - HT * 1.13 - 6); sd = ease((a - d / 2) / .2) * (1 - ease((T - tn) / .4)); lk = (0, .95) if T < TCB + .3 else ((0, -.8) if T < tn else (.95, .1)); sm = ease((T - tsm + .28) / .26); ha = ease((T - th_ + .28) / .26); am = ease((T - tam - .05) / .3)
         reach = lambda e, p, q: (lerp(p[0], q[0], e), lerp(p[1], q[1], e))
