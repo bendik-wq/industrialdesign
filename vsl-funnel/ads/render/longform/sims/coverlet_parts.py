@@ -44,7 +44,7 @@ def monocle():
 def grid(n, m, closed=True): F_ = [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(n - 1) for i in range(m if closed else m - 1)]; return F_ + ([tuple(range(m))[::-1], tuple(range((n - 1) * m, n * m))] if closed else [])
 def round_box(w, d, h, p=6., n=13, m=56):
     """a cushion: half sizes w, d, h"""; u = np.linspace(-1, 1, n); s = (1 - np.abs(u) ** p) ** (1 / p); s = np.maximum(s, .02); return rings(np.stack([w * (1 - .16 * (1 - s)), d * (1 - .16 * (1 - s)), u * h, 0 * u], 1) * V3(1, 1, 1, 1) if 0 else np.stack([w * np.maximum(.86 + .14 * s, .0) * (np.abs(u) < 1) + .02 * (np.abs(u) >= 1), d * (.94 + .06 * s) * (np.abs(u) < 1) + .02 * (np.abs(u) >= 1), u * h, 0 * u], 1), m, 7.)
-HOLES = [(.47, .20, .075), (.22, .40, .07), (.76, .46, .085), (.42, .60, .10), (.84, .76, .06), (.16, .80, .065), (.60, .84, .055)]      # across, along, radius (of the width)
+HOLES = [(.36, .15, .06), (.62, .30, .06), (.84, .44, .05), (.13, .52, .05), (.24, .60, .05), (.40, .80, .085), (.74, .905, .045)]      # across, along, radius (of the width)
 def moth(i, L, wide, n=26):
     """hole i as a ragged round in the cloth: (n + 1, 2) = across, along (0..1), its middle last"""
     x, y, r = HOLES[i]; a = np.arange(n) * 2 * pi / n; k = r * (1 + .10 * np.sin(a * 3 + i * 2) + .06 * np.sin(a * 7 + i)); return np.r_[np.stack([x + k * np.cos(a), y + k * np.sin(a) * wide / L], 1), [(x, y)]]

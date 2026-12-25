@@ -163,7 +163,7 @@ def cloth_item(P, length=1., name=None, col=None, w=1.1, dim=1., paper=(34, 40, 
     return B.item(n, verts=np.concatenate(o), col=col or M.GRN, w=w, dim=dim, paper=paper, **kw)
 def moth_items(P, length=1., only=None, col=None, dim=1.):
     """holes in the cloth: dark rounds that lie in it and go wherever it goes"""
-    B, G, _, Q, M = _tools(); P = soft(P, 1); up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .05; o = []
+    B, G, _, Q, M = _tools(); P = soft(P, 1); up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .13; o = []
     for i in range(len(Q.HOLES)):
         q = Q.moth(i, length * TALL, WIDE); f, g = q[:, 0] * (NU - 1), q[:, 1] * (NV - 1); a, b = np.minimum(f.astype(int), NU - 2), np.minimum(g.astype(int), NV - 2); u, v = (f - a)[:, None], (g - b)[:, None]; o.append((H[b, a] * (1 - u) + H[b, a + 1] * u) * (1 - v) + (H[b + 1, a] * (1 - u) + H[b + 1, a + 1] * u) * v)
     return [B.item('cv_moths', verts=np.concatenate(o), col=col or M.GRN, dim=dim, w=.9)]

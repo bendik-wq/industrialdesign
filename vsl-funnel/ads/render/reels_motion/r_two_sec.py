@@ -188,7 +188,7 @@ KN_END = QT['knit1'] - 1.15 + .28
 # ---------------------------------------------------------------- 4. down the toilet
 @scene(T_HOLE, T_SAVE)
 def drain(c, t):
-    T = c.T; q = QT; look(c, push=.7 * ease(t / 4), up=.3); X = C.take('cv_drain').at(T - q['hole0']); g = ease((T - at('going down') + .1) / .5); end_ = ease((T - end('toilet') + .15) / .3); fe = dict(curl_l=toes(T, -1, .7, g), curl_r=toes(T, 1, .7, g), fan=.5)
+    T = c.T; q = QT; look(c, push=.7 * ease(t / 4), up=.3); X = C.take('cv_drain').at(T - q['hole0']); e_ = 1 - ease((T - q['drain'] + .60) / .35); X = X * (1 - e_) + C.even_hem(X) * e_; g = ease((T - at('going down') + .1) / .5); end_ = ease((T - end('toilet') + .15) / .3); fe = dict(curl_l=toes(T, -1, .7, g), curl_r=toes(T, 1, .7, g), fan=.5)
     fr = bed(c, T, X if end_ < 1 else None, 1., feet=fe, body=True, plug=True, extra=C.moth_items(X) if end_ < 1 else (), head=dict(hat_up=.9 * end_, lid=(1 - .75 * end_, 1 - .75 * end_), gaze=(0, .9), brow=(.8 * end_,) * 2, browz=(.6 * end_,) * 2, mouth=.12 + .42 * breath(T) * (1 - end_)))
 @scene(T_ILL, T_PICK)
 def ill(c, t):
