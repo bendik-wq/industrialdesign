@@ -34,7 +34,7 @@ def under(c, i, g, kind='fork', L=820., w=150., sink=.80, side=0.):
     """the tool that carries wedge i: it comes in under the crust -> (x, y) of the place where the hand holds it, direction"""
     a = PIE.tip_at(i, g, 1.18, -60.); b = PIE.tip_at(i, g, sink, -60.); u = (b - a) / (np.hypot(*(b - a)) + 1e-6); ca, sa = math.cos(side), math.sin(side); u = np.array((u[0] * ca - u[1] * sa, u[0] * sa + u[1] * ca)); tool(c, kind, b[0], b[1], u, L=L, w=w); h = b - u * L * .84; return h, u
 def steam(c, T, a=1., x=(700, 1080, 1460), y=1850., h=620.):
-    for i, x_ in enumerate(x):
+    for i, x_ in enumerate(x if a > .12 else ()):
         u = np.linspace(0, 1, 26); ph = T * 1.7 + i * 2.1; q = np.stack([x_ + 60 * np.sin(u * 5.5 - ph) * (.25 + u), y - 40 * (i % 2) - h * (.75 + .25 * (i == 1)) * u], 1)
         for k in range(3): c.pen(q[8 * k:8 * k + 10], mix(PAPER, WH, a * (.50, .36, .18)[k]), (15, 13, 10)[k], seed=i, wob=.4)
 def coin(c, x, y, r=62., sq=1., col=GRN):
@@ -115,7 +115,7 @@ SPOT = [(500., 2370., 0., None, .92), (1330., 2100., 1., None, .92), (830., 2170
 def flags(c, T, last=9.):
     for i, (x, y, sd, tx, s) in enumerate(SPOT): u = 1. if T > last else s01(T, FL_[i] - .10, .12); T > FL_[i] - .10 and flag(c, x, y, u, tx, s, int(sd) + 3, T * 2.2 + i + 6 * bump(T, FL_[i], .6))
 def act2(c, T):
-    t = T - B0; hx, hy = keys(T, (B0, (1080., 700.)), (B0 + .75, (1080., 1130.)), (FL_[0] - .4, (1080., 1130.)), (FL_[0], (1040., 1090.)), (FL_[2], (1060., 1080.))); m = Man(c, hx, hy + 5 * math.sin(T * 1.9), 345); lens = s01(T, OV - .55, .5) * (1 - s01(T, FL_[0] - .45, .3)); pose = {}
+    t = T - B0; hx, hy = keys(T, (B0, (1080., 880.)), (B0 + .75, (1080., 1130.)), (FL_[0] - .4, (1080., 1130.)), (FL_[0], (1040., 1090.)), (FL_[2], (1060., 1080.))); m = Man(c, hx, hy + 5 * math.sin(T * 1.9), 345); lens = s01(T, OV - .55, .5) * (1 - s01(T, FL_[0] - .45, .3)); pose = {}
     gl = keys(T, (B0, (1750., 1900.)), (OV - .55, (1750., 1850.)), (OV - .02, (hx + 130., hy - 50.)), (FL_[0] - .45, (hx + 130., hy - 50.)), (FL_[0] - .1, (1800., 1950.))); gx = .9 * math.sin((T - OV) * 2.4) if T > OV else 0.
     pick = None; ph = 0.
     for i, (x, y, sd, tx, s) in enumerate(SPOT):
@@ -196,12 +196,12 @@ def act4(c, T):
         elif T > a - .55: dz = 1.; q = (x + o[0] * 700, y + o[1] * 700 - 260); air.append((i, fly(T, i, (a - .55, *q, 420., .5 if i != LS else -.5, .4, 0, 1.0), (a - .14, x + o[0] * 60, y + o[1] * 60 - 60, 110., 0, .06, 0, 1.), (a, x, y, 0, 0, 0, 0, 1.), r=.5)))
     vis = None; give = T < INT - .12
     if give:
-        x = keys(T, (D0 - .25, -200.), (D0 + .55, 800.), (BK - .2, 800.), (BK + .4, 860.)); bob = 14 * abs(math.sin((T - D0) * 11)) * (T < D0 + .5); y = 1000. - bob
+        x = keys(T, (D0 - .25, -200.), (D0 + .55, 965.), (BK - .2, 965.), (BK + .4, 975.)); bob = 14 * abs(math.sin((T - D0) * 11)) * (T < D0 + .5); y = 1000. - bob
         dn = s01(T, GIVE - .35, .45); got = T > BK - .1; bx, by = lerp(x + 330, 640., dn), lerp(1560., 2150., dn); let = T > DROP; hh = (bx + 120, by - 70) if not let and got else (lerp(x + 330, bx + 120, s01(T, BK - .5, .4)), lerp(1650., by - 70, s01(T, BK - .5, .4))) if not got else tuple(keys(T, (DROP, (bx + 120, by - 70)), (DROP + .5, (x + 330, 1600.))))
         vis = bankman(c, T, x, y, hand=hh, bow=.8 * bump(T, GIVE - .4, 1.1), gaze=(.9 if T < BACK[1] else 1. if T < BACK[1] + .25 else .2, .75 if T < BACK[1] + .1 else 1.) if T < BK - .3 else (.5, .9) if T < WANT + .1 else (-.9, -.35), lid=(.12 + .5 * (T > WANT + .15),) * 2, brow=(.9, .9) if T > WANT + .1 else (.5, .5)), None
     elif not give:
         for a, z in ((INT - .12, BCK - .02), (BCK, BCK + .72), (BCK + .74, D1 + .12)): vis = vis or visit(c, T, a, z, first=a == INT - .12)
-    vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, have); steam(c, T, .9 * s01(T, BACK[2] + .1, .6), x=(1480, 1760), y=1930.)
+    vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, have); steam(c, T, .9 * s01(T, BACK[2] + .1, .6), x=(1500, 1770), y=1850.)
     for i, g in air: PIE.piece(c, i, g)
     if vis and give and BK - .1 < T <= DROP: bundle(c, bx, by, .06 * math.sin(T * 5) * (1 - dn), 1.05)
     elif DROP < T < LOSE + .5:
@@ -211,7 +211,7 @@ def act4(c, T):
 # ================================================================ 5  the napkin, and pied
 TK, NAP, DICT, EAT, GOV, PIED = at('piece', after=E0), end('pie', after=E0) + .06, at('dictate'), at('eaten,'), at('governed'), at('pied.'); PEEL = at('going', after=PIED) - .05
 def act5(c, T):
-    beat = lambda f: math.sin(T * f); hx, hy = keys(T, (E0, (1080., 560.)), (E0 + .5, (1000., 790.)), (DICT, (960., 780.)), (GOV, (920., 760.)), (PIED - .1, (900., 780.)), (PIED + .05, (890., 750.)), (PIED + .4, (890., 790.))); hy += 60.; m = Man(c, hx, hy + 5 * beat(2.), 320); nap = s01(T, NAP + .10, .42); sw = 1.1 * math.exp(-max(0, T - NAP - .5) * 3.2) * math.cos((T - NAP - .5) * 9) if T > NAP + .4 else 1.
+    beat = lambda f: math.sin(T * f); hx, hy = keys(T, (E0, (1080., 680.)), (E0 + .5, (1000., 790.)), (DICT, (960., 780.)), (GOV, (920., 760.)), (PIED - .1, (900., 780.)), (PIED + .05, (890., 750.)), (PIED + .4, (890., 790.))); hy += 60.; m = Man(c, hx, hy + 5 * beat(2.), 320); nap = s01(T, NAP + .10, .42); sw = 1.1 * math.exp(-max(0, T - NAP - .5) * 3.2) * math.cos((T - NAP - .5) * 9) if T > NAP + .4 else 1.
     con = cl((T - DICT + .2) / .3) * (T < PIED - .5); wild = s01(T, GOV - .3, .5); have = [1] * 8; g0 = None; L = 780.; x, y = rest_xy(0, .4)
     face = np.array((hx, hy + 40.)); th0 = PIED - .46                          # the slice leaves the fork
     if T > TK - .05 and T < PEEL + .55:
