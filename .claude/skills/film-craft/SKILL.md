@@ -11,6 +11,18 @@ Worked example: `vsl-funnel/ads/render/depth/sellers_film.scene.js` (24.6 s cold
 ## Standing taste rules (Bendik, Dec 2026: these beat any film principle)
 Natural colour on Josh from first frame to last: no black and white, no drawing effect. No white outline. No flashes, speed lines or camera kicks. No sound effects or music unless asked: his voice and the room. No gold, no big bloated type. "Too messy" is the failure to fear most.
 
+## The look from now on: aura (Bendik, 25 Dec 2026: "need more aura in the next edits, more immersive, smooth and professional")
+Applies to every new edit; where an older rule or an older reel is busier, this wins. The ten business reels of December 2026 were made before it.
+- **He is the picture.** Josh calm, big, in beautiful natural light. The world moves around him, he does not compete with it. Choose takes where he is still, looks into the lens and means it. Keep his silences.
+- **One world per edit.** One real place that grows and changes, not a new gag every five seconds. At most three or four big pictures a minute, each developing out of the last without a visible seam.
+- **Slow and certain.** Camera moves last 2 to 6 seconds, one direction at a time, eased at both ends, never two moves in a row without rest. No snaps, pops, bounces or wobble. If a drawing enters, it was already there and the light or the camera finds it.
+- **Hold.** The strongest picture of the reel stays at least 2.5 seconds, and at least once nothing but he and the room is on screen for 4 seconds.
+- **Depth on every wide shot:** something close to the lens and soft, him sharp, a deep background that fades. Real perspective, real contact shadows, light that belongs to the place. Ink takes the light of the room.
+- **Less drawn, better drawn.** One object with weight and scale instead of five symbols. Figures are elegant, never clownish. At most one label in the whole reel, small and well set. No cartoon jokes unless he makes the joke himself.
+- **Grade like film, not like an app:** natural skin, deep but open blacks, quiet colour, one accent. The old bans stay: no black and white, no gold, no flashes, no outline round him, no music or effects.
+- **Test:** pause anywhere. Is it a frame you would hang on a wall? Play it without sound: do you feel calm and pulled in? If it feels busy, take the weakest thing out and look again.
+- **No faces that can be read as a caricature of a people.** Drawn people get paper-white faces and hands with dark lines, never a face filled black with white eyes and mouth.
+
 ## 1. Story before pictures (write this down first, six lines)
 1. **Who wants what, and what is in the way?** Seller wants their price. Nobody pays it.
 2. **Join every beat with BUT or THEREFORE, never AND THEN** (Parker and Stone). "No one pays your price" BUT "I might, if the structure changes" THEREFORE "$10M over 10 years" BUT "there are 23,000 of these" THEREFORE "I only need 150" THEREFORE "here is how to contact and negotiate". A beat that only fits "and then" gets cut.

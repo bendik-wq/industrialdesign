@@ -37,6 +37,9 @@ It slides, turns and is hidden by him exactly like the real walls. **This has ne
 
 **Sizes.** 1.78 fills the frame with his picture. On sit-down shots 1.0 is wide. On selfies his head is already big: .75 to .9 is the working size, 1.78 is a brutal close-up (use it once or twice, for a line that deserves it).
 
+## New direction since 25 Dec 2026: aura
+Read "The look from now on: aura" at the top of the film-craft skill before you design anything. Calm, deep, slow, one world, few drawings, long holds. It beats every example reel you will look at.
+
 ## Taste (the owner's words; these beat everything)
 - White marker line, green = yes and money, red = no and loss, dark paper fill. Same style as before: **"I don't want to compromise on the previous style."** Blender builds and moves, the pen draws.
 - Natural colour on him and on the place. No black and white, no outline round him, no flashes, no speed lines, no camera kicks, no gold, no glossy plastic 3D, no big bloated type. No sound effects, no music.
