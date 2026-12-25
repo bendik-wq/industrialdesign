@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/../l
 import motion as M; from motion import shot, ease, out, into, seg, spring, keys, lerp, cl, WH, GRN, RED, CARD
 import slice as SL
 from slice import V3, G, Man, tool, hands, bar, mix, PAPER
-from vert import cam, at, end, CAPY, R as RL, S0, _i
+from vert import cam, at, end, CAPY, CEN, R as RL, S0, _i; CEN['bullshit'] = 'bullsh*t'      # as in the other reels
 P = SL.P; pi = math.pi; F = M.F; SL.install(); END = RL['len']
 PIE = SL.Pie(1080., 2830., 930., a0=math.radians(10), crust=(168, 192, 208)); LS = 4; W = .90              # the size of his picture while it is a pie
 CUT = lambda k: RL['seg'][k][0] / F                                          # where footage cut k begins (reel seconds)
@@ -200,7 +200,7 @@ def act4(c, T):
         dn = s01(T, GIVE - .35, .45); got = T > BK - .1; bx, by = lerp(x + 330, 640., dn), lerp(1560., 2150., dn); let = T > DROP; hh = (bx + 120, by - 70) if not let and got else (lerp(x + 330, bx + 120, s01(T, BK - .5, .4)), lerp(1650., by - 70, s01(T, BK - .5, .4))) if not got else tuple(keys(T, (DROP, (bx + 120, by - 70)), (DROP + .5, (x + 330, 1600.))))
         vis = bankman(c, T, x, y, hand=hh, bow=.8 * bump(T, GIVE - .4, 1.1), gaze=(.9 if T < BACK[1] else 1. if T < BACK[1] + .25 else .2, .75 if T < BACK[1] + .1 else 1.) if T < BK - .3 else (.5, .9) if T < WANT + .1 else (-.9, -.35), lid=(.12 + .5 * (T > WANT + .15),) * 2, brow=(.9, .9) if T > WANT + .1 else (.5, .5)), None
     elif not give:
-        for a, z in ((INT - .12, BCK - .02), (BCK, BCK + .72), (BCK + .74, D1 + .12)): vis = vis or visit(c, T, a, z, first=a == INT - .12)
+        for a, z in ((INT - .12, BCK - .02), (BCK, D1 + .02)): vis = vis or visit(c, T, a, z, first=a == INT - .12)
     vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, have); steam(c, T, .9 * s01(T, BACK[2] + .1, .6), x=(1500, 1770), y=1850.)
     for i, g in air: PIE.piece(c, i, g)
     if vis and give and BK - .1 < T <= DROP: bundle(c, bx, by, .06 * math.sin(T * 5) * (1 - dn), 1.05)
@@ -226,7 +226,7 @@ def act5(c, T):
     elif T < TK: rz = PIE.prj(PIE.pol(PIE.R * .80, PIE.ang(0) + PIE.da / 2, -80.)[None])[0]; z = s01(T, E0 + .05, TK - E0 - .15); tf = np.array((1900., 1250.)) * (1 - z) + rz * z; uf = np.array((-.707, .707))
     else: z = out((T - th0) / .25, 2); q = s01(T, PIED + .15, .6); tf = np.array((lerp(lerp(1520., 1420., z), 1560., q), lerp(lerp(1010., 640., z), 1200., q))); uf = np.array((-1., lerp(lerp(.15, -.9, z), -.2, q))); uf /= np.hypot(*uf)
     hd = tf - uf * L * .84; pose = m.hold(hd[0], hd[1], (uf[0], 0, -uf[1]), 1); fg = s01(T, NAP + .55, .35) * (1 - s01(T, th0 - .1, .3)); lx, ly = keys(T, (E0, (430., 1640.)), (NAP - .1, (560., 1500.)), (NAP + .12, (1220., 1330.)), (NAP + .50, (560., 1300.)), (NAP + .85, (300., 980.)))
-    if T > NAP + .5: sw2 = con * (70 + 60 * wild); lx += sw2 * beat(5.2); ly += sw2 * math.sin(T * 10.4)
+    if T > NAP + .5: sw2 = con * 34; lx += sw2 * beat(5.2); ly += sw2 * math.sin(T * 10.4)
     if T > PIED - .1: z = s01(T, PIED - .02, .25); lx, ly = lerp(lx, 250., z), lerp(ly, 1180., z)
     pose |= dict(hr=m.at(lx, ly + 150, -1.5), hr_R=P.grip((.12, 0, 1), (0, -1. if T > NAP + .5 else 1., 0)), thumb_r=(.4, .9) if fg > .5 else (.8, .3), curl_r=tuple(tuple(a * (1 - fg) + b * fg for a, b in zip((.4, .6, .4) if T < PIED else (.05, .15, .1), q)) for q in ((.05, .06, .05), (1.4, 1.5, .8), (1.45, 1.5, .8), (1.45, 1.5, .8))), spread=.25 if T > PIED else .1)
     talk = con * (.25 + .5 * abs(math.sin(T * 8.3))); hit = T >= PIED; up = th0 - .05 < T < PIED; tie = bump(T, NAP, .9)

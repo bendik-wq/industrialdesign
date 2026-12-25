@@ -139,7 +139,7 @@ class Pie:
     def piece(s, c, i, g, bite=0., lum=1., back=False):
         """one wedge anywhere in space"""
         mv = s.mover(i, g); a0, a1 = s.ang(i), s.ang(i + 1); q = s.prj(mv(np.array([s.pol(0, a0), s.pol(s.R, a0), s.pol(s.R, a1)]))); up = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[1, 1] - q[0, 1]) * (q[2, 0] - q[0, 0]) < 0
-        def bottom(): b = np.linspace(a0, a1, 24); L = s.pol(s.R + s.w * .8, b, -s.th); q = s.prj(mv(np.r_[s.pol(s.R * bite, (a0 + a1) / 2, -s.th)[None], L])); c.fill(q, s.crust); c.pen(np.r_[q, q[:1]], WH, 13, seed=3); am = (a0 + a1) / 2; [c.fill(s.prj(mv(np.array([s.pol(r_ * s.R, am + d_, -s.th)[None][0] + (13 * math.cos(z), 13 * math.sin(z), 0) for z in np.linspace(0, 6.283, 11)]))), CARD) for r_, d_ in ((.42, 0), (.62, -.13), (.62, .13), (.82, -.2), (.82, 0), (.82, .2))]
+        def bottom(): b = np.linspace(a0, a1, 24); L = s.pol(s.R + s.w * .8, b, -s.th); q = s.prj(mv(np.r_[s.pol(s.R * bite, (a0 + a1) / 2, -s.th)[None], L])); c.fill(q, s.crust); c.pen(np.r_[q, q[:1]], WH, 13, seed=3)
         up or s.top(c, mv, a0, a1, i, bite, lum)
         if up: bottom() if False else None
         if bite > 0: b = np.linspace(a0, a1, 16); r = s._bite(i, b, bite); q0, q1 = s.prj(mv(s.pol(r, b))), s.prj(mv(s.pol(r, b, -s.th))); c.fill(np.r_[q0, q1[::-1]], CARD); c.pen(q1, WH, 9, seed=2)

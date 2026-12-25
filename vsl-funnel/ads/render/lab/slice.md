@@ -35,7 +35,7 @@ m = SL.Man(c, x, y, half_head_px); m.pose(napkin=1, **m.hold(x, y, direction, si
 | 31.4 | the reason why we like lending | his face |
 | 35.0 | you don't have to dilute yourself | the slices come home one by one, the bank waits politely, hat in hand |
 | 38.0 | a bank can just give you the money | over the edge of the picture, into **his own real hand**; the candle burns again and the bank looks the other way |
-| 41.6 | interest, pay them back every month | one crumb into the hat, hat up, gone: three months, each quicker |
+| 41.6 | interest, pay them back every month | one crumb into the hat, hat up, gone; next month again |
 | 44.6 | at least you don't have someone | his face |
 | 46.4 | who's taken a piece of the pie | he takes it, ties the napkin in the pause, dictates with a finger, red portion lines on "eaten" |
 | 54.6 | pied | his own slice, in his own face. Silence. It drops back into its gap, a coin stays where the monocle was |
@@ -53,6 +53,7 @@ One label (MY IDEA), no numbers. Nobody throws the pie: he does it to himself, t
 - Wedge over his head missing: black behind his hair and no filling to be seen.
 - Dark crust: reads as a lace doily. The pale crust has the tone of his own real wall, with dark crimps.
 - Filling that drips from the face: a necklace. Coins that stick: a joke.
+- Fork holes in the bottom of the slice: a watermelon at phone size. It stays plain.
 - The bank man walking on the rim, a tie round the pie, the pie cut by a knife that glints: one thing too many each.
 - The hat held open while he waits: a mixing bowl. It is now the right way up until he collects.
 
