@@ -494,7 +494,7 @@ def feet(c, S, q, turn=0.):
     for j, (n, g) in enumerate((('bellyL', -1), ('bellyR', 1))): a, b = q[n], q['bellyC']; d = np.hypot(*(a[:, None] - b[None]).transpose(2, 0, 1)); co, si = cs(turn), sn(turn); low = (a @ A(si, -co)) - 40 * (d.min(1) > .16); i = int(np.argmax(low)); shoe(c, S, a[i] + A(g * .02 * co + .10 * si, -.10 * co), g, 1450 + j, turn)
 def turn_of(q): return I.rigid(HEAD, q['head'])[2]
 def sign_no(c, S, P, w, h, seed):
-    import inflate_security as D; f0 = turned(D.plate(w, h), P); f = lambda X: S(f0(X)); q = f(I.round_(D.plate(w, h))); c.fill(q, CARD); line(c, closed(q), 17, RED, seed); m = .62; c.words('NO', f([(-w * m / 2, h * .37), (w * m / 2, h * .37), (w * m / 2, -h * .37), (-w * m / 2, -h * .37)]), 1, RED, fit=True)
+    import inflate_security as D; f0 = turned(D.plate(w, h), P); f = lambda X: S(f0(X)); q = f(I.round_(D.plate(w, h))); c.fill(q, CARD); line(c, closed(q), 17, RED, seed); m = .62; X = A([(-w * m / 2, h * .37), (w * m / 2, h * .37), (w * m / 2, -h * .37), (-w * m / 2, -h * .37)]); e = f([(-1, 0), (1, 0)]); X = -X if w < 3 and e[1][0] < e[0][0] else X; c.words('NO', f(X), 1, RED, fit=True)      # upside down a NO reads ON: the first block tumbles over, its word is printed the other way up then
 @shot(B_['w5'] - .5, B_['lookat'] - .25, dim=DIMS)
 @flow.shutter(3)
 def no_(c, t):
