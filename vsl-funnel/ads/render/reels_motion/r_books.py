@@ -161,7 +161,7 @@ def feast(c, t):
     if pe > .05: d = A((math.cos(2.3 - 1.2 * (1 - wr)), math.sin(2.3 - 1.2 * (1 - wr)))) * A((1, 1 if wr > .5 else -1)); q = hr + d * 110 * pe; s.shape(tube([hr - d * 230 * pe, q], 17), PAPER, 11); s.shape(A([q + A((-d[1], d[0])) * 17, q + d * 52, q - A((-d[1], d[0])) * 17]), INK, 6)
 def E_mem(T): return ease((T - tMe + .02) / .7)
 # ================================================================ 4  a hundred books in, quotes out   5  the snow globe
-ND = A((2765., 120.)); SD_ = 400.; PD = E.Pile(3560, 1, (100,), 2160, 26., 230., seed=9)
+ND = A((2765., 120.)); SD_ = 400.; PD = E.Pile(3525, 1, (100,), 2160, 26., 230., seed=9)
 tEat0, tEat1 = at('read a hundred'), at('right, and') + .02; tSay = [at('say all'), at('say the quotes'), at('say the names')]; tFull = [at('the things'), at('the quotes'), at('the names')]
 BUB = [((1700, -40), 660, 330, 2), ((1880, -640), 1000, 480, 3), ((2130, -1430), 1500, 640, 4)]
 tPop = tE + .02; tShake = at('digested all'), at('and has all') + .1
@@ -196,7 +196,7 @@ def quotes(c, t):
     x_l, x_r = q[:, 0].min(), q[:, 0].max(); ly = lerp(800, 760, sh); near = lambda sd, y: q[np.argmin(np.abs(q[:, 1] - y) + (1e4 * ((q[:, 0] - N[0]) * sd < 0)))]
     E.tie(s, N + (0, 22), S * .9)
     if eat > .3 and left > 0:                                                       # books on their way into his mouth
-        for i in range(3): u = (T * 9 + i / 3) % 1; a_ = bezier((3560, 2160 - 26 * left), (3560, -700 + 5 * (100 - left)), hd + (120, .5 * S), 41)[int(u * 40)]; W_ = 200 * (1 - .55 * u); an = -.2 - 1.0 * u; d = A((math.cos(an), math.sin(an))); s.shape(tube([a_ - d * W_ / 2, a_ + d * W_ / 2], 17), INK if i % 2 else PAPER, 10)
+        for i in range(3): u = (T * 6 + i / 3) % 1; a_ = bezier((3525, 2160 - 26 * left), (3525, -700 + 5 * (100 - left)), hd + (120, .5 * S), 41)[int(u * 40)]; W_ = 270 * (1 - .55 * u); an = -.2 - 1.0 * u; d = A((math.cos(an), math.sin(an))); s.shape(tube([a_ - d * W_ / 2, a_ + d * W_ / 2], 23), INK if i % 2 else PAPER, 10)
     H_ = E.head(s, hd, S, turn=.75 * eat - .40 * ease((T - tSay[0] + .4) / .4) * (1 - proud), tilt=.05 * eat - .05 * say + .05 * sh * w_, jaw=max(.75 * eat * (.45 + .55 * ch), .62 * say), cheek=(max(.5 * eat, .7 * pf), max(.6 * eat, .7 * pf)), lid=max(.10 + .38 * say + .15 * proud, blink(T, tEat1 + .5, tShake[1] + .5)), gaze=(.8 * eat - .7 * (1 - eat) * (1 - proud), .1), brow=(.3 + .8 * say + .5 * proud, 0), smile=.5 + .5 * proud, w=16)
     ra, la = N + A((235, 120)), N + A((-235, 120)); fng = ease((T - tSay[0] + .3) / .3) * (1 - proud)
     hl = lerp(near(-1, 900) + (20, 0), near(-1, 1000) + (30, 0), sh) + A((26 * w_ * sh, 0)); hr = lerp(np.minimum(near(1, 900) + (-30, 0), (3540, 9999)), hd + A((560, -140 - 60 * say)), fng) + A((26 * w_ * sh, 0))
