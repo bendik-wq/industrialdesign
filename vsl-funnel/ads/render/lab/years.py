@@ -7,6 +7,7 @@ clock(T) -> days since the start (fraction = time of day, .25 sunrise, .5 noon, 
 How-to and numbers: years.md"""
 import math, os, sys
 import cv2, numpy as np
+sys.path[:0] = [p for p in [os.path.dirname(os.path.abspath(__file__)) + '/../longform'] if p not in sys.path]
 import motion as M
 from motion import cl, ease, lerp
 LF, F = M.LF, M.F; A = lambda *v: np.array(v[0] if len(v) == 1 else v, float); sst = lambda x: (lambda u: u * u * (3 - 2 * u))(np.clip(x, 0, 1))
@@ -22,12 +23,12 @@ class Room:
     def k(s, *p): """reference pixels per metre at that place"""; return s.f / float((A(*p) @ s.E.T + s.O)[2])
     def hit(s, p, axis, v): """the point behind a pixel where coordinate `axis` (0 s, 1 t, 2 h) is v"""; r = s.E.T @ s.ray(p); o = s.E.T @ s.O; u = (v + o[axis]) / r[axis]; return r * u - o
 # ---------------------------------------------------------------- the sun
-NIGHT, DAWN, DAY = A(.215, .150, .105), A(.50, .56, .80), A(.80, .815, .83)      # BGR gain of the whole room
+NIGHT, DAWN, DAY = A(.235, .165, .115), A(.55, .62, .82), A(.875, .885, .895)      # BGR gain of the whole room
 WARM, NOON = A(.30, .62, 1.0), A(.80, .90, .96)
 def sun(d, season=0.):
     """day -> (ds, dt, dh) of the light, its colour gain, the room's gain, the sky's gain"""
     p = d % 1.; u = (p - .25) / .5; up = math.sin(math.pi * u) if 0 < u < 1 else -math.sin(math.pi * ((p - .75) % 1.) / .5); hi = float(sst(up / .45 + .08)); r = lerp(2.4, .80, cl(u) ** .8); e = .10 + (.50 + .22 * season) * max(0., up); day = float(sst(up / .42 + .42)); tw = math.exp(-((up - .02) / .24) ** 2)
-    amb = NIGHT * (1 - day) + DAY * day; amb = amb * (1 - .55 * tw) + DAWN * (.55 * tw); col = (WARM * (1 - hi) + NOON * hi) * float(sst((up - .015) / .16)) * .62; sky = A(.30, .13, .07) * (1 - day) + A(1., 1., 1.) * day; sky = sky * (1 - .6 * tw) + A(.55, .72, 1.02) * .6 * tw; return A(r, -1., -e), col, amb, sky
+    amb = NIGHT * (1 - day) + DAY * day; amb = amb * (1 - .55 * tw) + DAWN * (.55 * tw); col = (WARM * (1 - hi) + NOON * hi) * float(sst((up - .015) / .16)) * .60; sky = A(.30, .13, .07) * (1 - day) + A(1., 1., 1.) * day; sky = sky * (1 - .6 * tw) + A(.55, .72, 1.02) * .6 * tw; return A(r, -1., -e), col, amb, sky
 def clockwork(keys, d0, stop=None):
     """keys [(T, days per second), ...] -> clock(T): the speed glides from key to key (evenly in its logarithm), the days are its sum. stop: [(T, time of day)]: at this moment the clock stands at that hour (the missing hours are hidden in the fastest stretch before it)"""
     n = 96; T0, T1 = keys[0][0], keys[-1][0]; t = np.linspace(T0, T1, int((T1 - T0) * n) + 1); lv = np.log([max(v, 1e-3) for _, v in keys]); v = np.zeros(len(t))
@@ -38,20 +39,21 @@ def clockwork(keys, d0, stop=None):
     d = d0 + np.r_[0, np.cumsum(v[1:] + v[:-1]) / 2 / n]; return lambda T: float(np.interp(T, t, d) + min(0, T - T0) * keys[0][1])
 class Light:
     """the light of one frame, averaged over the open shutter"""
-    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter
+    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter; s.mood = lambda T: (0., 1., 1.)
     def map(s, T, H, size, S=None, shelf=None, ghosts=(), delta=.15, wall=None):
         """gain picture (h, w, 3) for the room at this size; H: reference pixels -> this picture. S: silhouette 0..1 of everything standing `delta` in front of the wall. ghosts: [(polygon list in (s, t, h))] throw a shadow only"""
         w, h = size; d1 = s.clock(T); d0 = s.clock(T - s.sh); span = d1 - d0; n = 1 if span < .004 else int(np.clip(math.ceil(span * 26), 4, 26)); pr = lambda P: cv2.perspectiveTransform(np.float32(s.G.px(P))[None], H)[0]
         if span > 1: span = max(1., round(span)); ds = d1 - (np.arange(n) + .5) / n * 1. ; se = [s.season(d1 - span * (k + .5) / n) for k in range(n)]      # many days: every hour of the day once
         else: ds = d1 - (np.arange(n) + .5) / n * span; se = [s.season(d) for d in ds]
         amb = np.zeros(3); sky = np.zeros(3); acc = np.zeros((h, w, 3), np.float32); G = s.G; tt = [(G.t0, G.bar[0]), (G.bar[1], 2.9)]; Q = [(-.2, 0, -1.6), (2.4, 0, -1.6), (2.4, 0, 1.), (-.2, 0, 1.)]
+        high, gs, ga = s.mood(T)
         for d, sn in zip(ds, se):
-            v, col, a, k = sun(d, sn); amb += a / n; sky += k / n
+            v, col, a, k = sun(d, sn); col = col * gs; a = a * ga; amb += a / n; sky += k / n
             if col.max() < .01: continue
             m = np.zeros((h, w), np.uint8); r, _, e = v; e = -e
-            for a_, b_ in tt: P = A([(G.sw + t * r, 0, z - t * e) for t, z in ((a_, 0.02), (b_, 0.02), (b_, G.hc * .93), (a_, G.hc * .93))]); cv2.fillPoly(m, [np.int32(pr(P) * 16)], 255, cv2.LINE_AA, 4)
+            for a_, b_ in tt: P = A([(G.sw + t * r, 0, z - t * e) for t, z in ((a_, 0.02), (b_, 0.02), (b_, G.hc * .93 + high), (a_, G.hc * .93 + high))]); cv2.fillPoly(m, [np.int32(pr(P) * 16)], 255, cv2.LINE_AA, 4)
             m = m.astype(np.float32) / 255
-            if S is not None: q = A(Q); B = cv2.getPerspectiveTransform(pr(q), pr(q + A(-r * delta, delta, e * delta))); m *= 1 - cv2.warpPerspective(S, B, (w, h), flags=cv2.INTER_LINEAR)
+            if S is not None: q = A(Q); B = cv2.getPerspectiveTransform(pr(q), pr(q + A(-r * delta, delta, e * delta))); m *= 1 - cv2.warpPerspective(S, B, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
             if shelf is not None:
                 s0, s1, z0, z1, dp = shelf; P = np.concatenate([A([(x, 0, z), (x + r * dp, 0, z - e * dp)]) for x in (s0, s1) for z in (z0, z1)]); sm = np.zeros((h, w), np.uint8); cv2.fillPoly(sm, [np.int32(cv2.convexHull(pr(P))[:, 0] * 16)], 255, cv2.LINE_AA, 4); m *= 1 - sm.astype(np.float32) / 255
             for polys in ghosts:                                             # something outside, on the sill: polygons with their own t
@@ -61,20 +63,51 @@ class Light:
         bounce = acc.mean((0, 1)) * .5; return acc + np.float32(amb + bounce), sky, amb
 # ---------------------------------------------------------------- the picture
 STATE = {}
-def track():
-    if 'M' not in STATE:
-        p = LF + '/room/track.npz'; STATE['M'] = np.load(p)['M'] if os.path.exists(p) else None
-    return STATE['M']
+def solve(W, N, G, ref, step=4):
+    """the stand's head turns after him: how the camera was turned in every 4th frame, from the room's own details (three angles, he is masked) -> years_W.npz"""
+    import pv; from scipy.optimize import least_squares; sift = cv2.SIFT_create(3000, contrastThreshold=.008); bf = cv2.BFMatcher(); total = __import__('json').load(open(LF + '/story.json'))['total']; Kq = A([[G.f / 4, 0, G.c[0] / 4], [0, G.f / 4, G.c[1] / 4], [0, 0, 1]]); Ki = np.linalg.inv(Kq)
+    def feat(im, a): g = cv2.createCLAHE(3., (8, 8)).apply(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)); return sift.detectAndCompute(g, np.uint8(cv2.dilate(np.uint8(a > .05), np.ones((13, 13), np.uint8)) == 0) * 255)
+    r0 = next(iter(pv.frames(ref / F, 1))); kr, dr = feat(r0[1], r0[2]); o = []; fs = list(range(0, total, step)); fs = fs[len(fs) * W // N:len(fs) * (W + 1) // N]; x0 = np.zeros(3)
+    for f in fs:
+        _, im, m = next(iter(pv.frames(f / F, 1))); k, d = feat(im, m); g = [p for p, q in bf.knnMatch(d, dr, k=2) if p.distance < .8 * q.distance] if d is not None and len(k) > 12 else []
+        if len(g) < 12: o.append((f, *[np.nan] * 4)); continue
+        a, b = np.float32([k[z.queryIdx].pt for z in g]), np.float32([kr[z.trainIdx].pt for z in g]); X, i = cv2.findHomography(a, b, cv2.USAC_MAGSAC, 2.5)
+        if X is None or i.sum() < 10: o.append((f, *[np.nan] * 4)); continue
+        i = i.ravel() > 0; a, b = a[i], b[i]; h = np.c_[a, np.ones(len(a))] @ Ki.T
+        def e(v): q = h @ cv2.Rodrigues(np.float64(v))[0].T @ Kq.T; return (q[:, :2] / q[:, 2:] - b).ravel()
+        z = least_squares(e, x0, loss='soft_l1', f_scale=.5); o.append((f, *z.x, float(np.median(np.abs(z.fun)))))
+    np.savez(f'{LF}/room/years_{W}.npz', o=np.array(o)); print(W, len(o), 'frames, median error', np.nanmedian(np.array(o)[:, 4]), flush=True)
+def turns():
+    """source pixels of frame f -> reference pixels, as a turn of the camera"""
+    if 'V' not in STATE:
+        import glob, json; p = sorted(glob.glob(LF + '/room/years_*.npz'))
+        if not p: STATE['V'] = None; return None
+        from scipy.signal import savgol_filter; from scipy.ndimage import median_filter; o = np.concatenate([np.load(x)['o'] for x in p]); o = o[np.argsort(o[:, 0])]; st = json.load(open(LF + '/story.json')); v = np.zeros((st['total'], 3))
+        for a, b, d in st['src']:
+            a, b = a + d, b + d; k = (o[:, 0] >= a) & (o[:, 0] < b) & np.isfinite(o[:, 1]) & (o[:, 4] < 1.2)
+            for j in range(3): y = np.interp(np.arange(a, b), o[k, 0], median_filter(o[k, 1 + j], 3, mode='nearest')); v[a:b, j] = savgol_filter(y, 13, 2) if b - a > 13 else y
+        STATE['V'] = v
+    return STATE['V']
+def turn(T):
+    G = CFG['G']; v = turns(); f = int(M.SRCF(T))
+    if v is None: return np.eye(3)
+    K = A([[G.f, 0, G.c[0]], [0, G.f, G.c[1]], [0, 0, 1]]); H = K @ cv2.Rodrigues(np.float64(v[min(f, len(v) - 1)]))[0] @ np.linalg.inv(K); return H / H[2, 2]
 def place(T):
     """reference pixels -> canvas pixels (3840 high) at this moment"""
-    m = track(); f = M.SRCF(T); X = np.eye(3) if m is None else np.linalg.inv(np.vstack([m[int(np.clip(f, 0, len(m) - 1))], [0, 0, 1]])); D = np.diag([4., 4., 1.]); return M.VIEW(T) @ D @ X @ np.linalg.inv(D)
+    return M.VIEW(T) @ np.linalg.inv(turn(T))
+def locked(T, s, left, bottom=2125.):
+    """source pixels -> canvas pixels so that the room itself stands still (the turning of the camera is taken out): s canvas pixels per reference pixel, `left` the reference column at the frame's left edge"""
+    H = turn(T); r = A([(left + x * 1600, y) for x in (0, .25, .5, .75, 1.) for y in (60, 350, 700, 1100)]); q = cv2.perspectiveTransform(r[None], np.linalg.inv(H))[0]; X = cv2.estimateAffinePartial2D(q, r, method=cv2.LMEDS)[0] if False else fit(q, r); return A([[s, 0, -left * s], [0, s, 3840 - bottom * s], [0, 0, 1.]]) @ X
+def fit(a, b):
+    """best similarity a -> b"""
+    ma, mb = a.mean(0), b.mean(0); x, y = a - ma, b - mb; d = (x * x).sum(); c = (x * y).sum() / d; k = (x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]).sum() / d; R_ = A([[c, -k], [k, c]]); return np.vstack([np.c_[R_, mb - R_ @ ma], [0, 0, 1]])
 def above(bg, V, H, G, split=2205.):
     """the room goes on above the picture: wall, ceiling and window frame are continued along their true lines from the picture's own top rows. bg is changed in place; V: source -> bg, H: reference -> bg"""
-    h, w = bg.shape[:2]; y0 = V[1, 2]; n = int(math.ceil(y0)) + 1
+    h, w = bg.shape[:2]; y0 = V[1, 2] + max(0., V[1, 0]) * 3840; n = int(math.ceil(y0)) + 1
     if n <= 1: return bg
-    n = min(n, h); Hi = np.linalg.inv(H); xx, yy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(n, dtype=np.float32)); rx = Hi[0, 0] * xx + Hi[0, 1] * yy + Hi[0, 2]; ry = Hi[1, 0] * xx + Hi[1, 1] * yy + Hi[1, 2]; seam = bg[min(h - 1, n + 1):min(h, n + 5)].astype(np.float32).mean(0); sy = float((Hi @ (0, y0 + 2, 1))[1])
+    n = min(n, h); Hi = np.linalg.inv(H); xx, yy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(n, dtype=np.float32)); zz = Hi[2, 0] * xx + Hi[2, 1] * yy + Hi[2, 2]; rx = ((Hi[0, 0] * xx + Hi[0, 1] * yy + Hi[0, 2]) / zz).astype(np.float32); ry = ((Hi[1, 0] * xx + Hi[1, 1] * yy + Hi[1, 2]) / zz).astype(np.float32); seam = bg[min(h - 1, n + 1):min(h, n + 5)].astype(np.float32).mean(0); q_ = [Hi @ (x, y0 + 2, 1) for x in (0, w - 1)]; q_ = [q / q[2] for q in q_]; sy = float((q_[0][1] + q_[1][1]) / 2)
     e = G.px(A([(G.sw, 0, G.hc), (3., 0, G.hc)])); edge = e[0][1] + (rx - e[0][0]) * (e[1][1] - e[0][1]) / (e[1][0] - e[0][0]); ce = 1 / (1 + np.exp(np.clip((ry - edge) / 5., -30, 30)))      # 1 = ceiling
-    tox = lambda r: np.clip((r - Hi[0, 2] - Hi[0, 1] * y0) / Hi[0, 0], 0, w - 1).astype(np.float32); up = np.clip((sy - ry) / 700., 0, 1)
+    tox = lambda r: np.clip((r - q_[0][0]) / (q_[1][0] - q_[0][0]) * (w - 1), 0, w - 1).astype(np.float32); up = np.clip((sy - ry) / 700., 0, 1)
     wx = np.minimum(rx, split - 60.); wall = cv2.GaussianBlur(seam[None], (0, 0), max(1., w / 40)); wall = cv2.remap(np.repeat(wall, 3, 0), tox(wx), np.ones_like(rx, np.float32), cv2.INTER_LINEAR) * (1 - .05 * np.exp(-np.abs(ry - edge) / 60.))[..., None]
     k = (ry - G.vpb[1]) / (sy - G.vpb[1]); xs = G.vpb[0] + (rx - G.vpb[0]) / k; c = cv2.remap(np.repeat(seam[None], 3, 0), tox(np.maximum(xs, split + 60.)), np.ones_like(rx, np.float32), cv2.INTER_LINEAR); c = c * (1 - .10 * np.clip((split + 60 - xs) / 900., 0, 1) - .03 * up)[..., None]
     o = wall * (1 - ce[..., None]) + c * ce[..., None]; o += np.random.default_rng(3).normal(0, .8, (n, w, 1)); bg[:n] = o.clip(0, 255).astype(np.uint8); return bg
@@ -85,7 +118,7 @@ def glass(G, H, size):
     return m.astype(np.float32) / 255
 CFG = {}
 def install(G, clock, mix, cast=None, shelf=None, ghosts=lambda T: (), wall=None, delta=.15, night=None, season=None):
-    """clock(T): days. mix(T) 0..1: how much of the computed light is on (0 = the untouched picture). cast(c): draws everything that stands on the shelf (its silhouette becomes the shadow); shelf = (s0, s1, h low, h high, depth)"""
+    """CFG['light'].mood = T -> (how much taller the window counts, sun gain, room gain) for one special hour. clock(T): days. mix(T) 0..1: how much of the computed light is on (0 = the untouched picture). cast(c): draws everything that stands on the shelf (its silhouette becomes the shadow); shelf = (s0, s1, h low, h high, depth)"""
     CFG.update(G=G, clock=clock, mix=mix, cast=cast, shelf=shelf, ghosts=ghosts, wall=wall, delta=delta, light=Light(G, clock, **({} if season is None else dict(season=season))))
     if 'old' not in CFG: CFG['old'] = M.compose; CFG['lit'] = M.lit
     M.compose = compose; M.lit = lambda t: max(CFG['lit'](t), dark(t))
@@ -113,3 +146,5 @@ def compose(im, m, T, K, raw=None):
     g = cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR); x = bg.astype(np.float32) * g; hi = np.maximum(x - 225, 0); bg = np.where(x > 225, 225 + 30 * (1 - np.exp(-hi / 30)), x).clip(0, 255).astype(np.uint8) if a > .003 else x.clip(0, 255).astype(np.uint8)
     cx['bg'] = bg; tips, fx = [], []; probe = M._small(T); ma, mb = (np.uint8(M._small(T + d / F).max(2) > 60) for d in (-.25, .25)); fast = (mb & (1 - cv2.dilate(ma, np.ones((3, 3), np.uint8)))).sum() / max(60, mb.sum()); TS = [T + ((k + .5) / 6 - .5) * .5 / F for k in range(6)] if fast > .05 else None
     later = M.draw(bg, T, K, TS); im = cv2.blendLinear(im, bg, m, 1 - m); M.over(im, later); return im
+if __name__ == '__main__':
+    W_, N_ = map(int, sys.argv[2].split('/')); import importlib.util as iu; g = eval(open(os.path.dirname(os.path.abspath(__file__)) + '/../reels_motion/r_' + sys.argv[3] + '.py').read().split('G = Y.')[1].split('\n')[0]); solve(W_, N_, g, int(sys.argv[4]))     # python3 years.py track W/N REEL REFFRAME
