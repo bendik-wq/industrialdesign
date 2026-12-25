@@ -1,8 +1,13 @@
 {
-  "rating": "5.0",
-  "count": 79,
-  "source": "Google",
-  "as_of": "2026-12-07",
-  "source_note": "Google Maps rating and count from the 7 Dec 2026 pull in Drive ('Top 5 physio videos - SEO + AI search package'). Re-check on Google Maps before the ads go live.",
+  "rating": null,
+  "count": null,
+  "status": "Pulled from every ad on 2026-12-25 until the clinic signs off on showing a star rating (AHPRA can treat an aggregate of reviews about clinical care as a testimonial). To restore, copy the values from 'pulled' back into rating and count, after re-checking them on Google Maps.",
+  "pulled": {
+    "rating": "5.0",
+    "count": 79,
+    "source": "Google",
+    "as_of": "2026-12-07",
+    "source_note": "Google Maps rating and count from the 7 Dec 2026 pull in Drive ('Top 5 physio videos - SEO + AI search package'). Re-check on Google Maps before the ads go live."
+  },
   "quotes": []
 }

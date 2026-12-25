@@ -626,7 +626,7 @@ The design critic hit a usage limit before reporting on this round, so the layou
 - **Copy:** one line it proposed ("just wants a rubdown") was not used, because it knocks massage.
 
 **Still open before launch:**
-- The clinic's sign-off on the rating chips. Setting `"rating": null` in reviews.json removes them from all four sets, tested.
+- **Rating chips: pulled (25 Dec).** `"rating": null` in reviews.json, so no image or the animation shows a star rating or review count. The last figures (5.0 from 79, 7 Dec) are kept under `pulled`. Restore them only after the clinic signs off and the figures are re-checked on Google Maps.
 - Paid-use consent from the client in the "Dad" photos and the client in the shoulder photos.
 - $220 and $125 to match the fees page.
 - Feed-only placements.

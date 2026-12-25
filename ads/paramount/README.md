@@ -13,7 +13,7 @@ The Meta text fields for all 15 ads (primary text, hook variants, headline, desc
 ```
 scrape.py             pulls every image off paramountphysiotherapy.com.au -> assets/scraped/
 slots.json            which photo goes in which ad slot
-reviews.json          Google rating shown on the ads (+ optional non-clinical review quotes)
+reviews.json          Google rating for the ads: currently null (pulled pending clinic sign-off; old values kept under "pulled")
 assets/fonts/         Bebas Neue + Poppins (OFL, self-hosted so renders are deterministic)
 assets/edited/        locally retouched photo copies: logos / a background arm removed (git-ignored)
 src/creatives-v7.html the 13 core frames with the templates-library copy (v2–v6 kept for the review history)
