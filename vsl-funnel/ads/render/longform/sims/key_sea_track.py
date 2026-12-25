@@ -4,7 +4,7 @@ import sys, os; sys.path[:0]=[''+os.path.dirname(os.path.abspath(__file__))+'/..
 import cv2, numpy as np, json, os, pv; cv2.setNumThreads(1)
 LF=os.environ['LF']
 if sys.argv[1]=='join': import glob; np.savez(LF+'/track_glass.npz',M=np.concatenate([np.load(f) for f in sorted(glob.glob(LF+'/tmp/dense_*.npy'))])); sys.exit()
- a_,b_=os.environ.get('FPS','24000/1001').split('/'); F=int(a_)/int(b_); st=json.load(open(LF+'/story.json')); N=st['total']; RUN=[(a+o,b+o) for a,b,o in st['src']]
+a_,b_=os.environ.get('FPS','24000/1001').split('/'); F=int(a_)/int(b_); st=json.load(open(LF+'/story.json')); N=st['total']; RUN=[(a+o,b+o) for a,b,o in st['src']]
 M=np.concatenate([np.load(f'{LF}/room/tk_{i}.npz')['M'] for i in range(4)]); ok=np.isfinite(M[:,0,0]); S=M.copy()
 r=max(RUN,key=lambda r:r[1]-r[0]); REF=r[0]+(r[1]-r[0])//2
 for a,b in RUN:

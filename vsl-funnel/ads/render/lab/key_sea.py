@@ -140,7 +140,7 @@ def old(p, hip=(0., .36), lean=0., head=0., look=0., lid=0., legs=((-.12, -.02),
             if hat > .02:
                 with p.sub(0, .215 + (1 - hat) * .5): p.shape(ring(0, 0, .245, n=22, rz=.045), WH, w, CARD); p.shape(np.vstack([ring(0, .01, .125, 0, 180, 12, rz=.13)]), WH, w, CARD); p.line([(-.12, .03), (.12, .03)], w * 1.6, CARD)
     arm_(front); return H_
-SIT = dict(hip=(-.02, .235), lean=-.72, head=.38, legs=((1.5, .95), (1.72, 1.12)), arms=((-.1, .85), (.7, 1.45)))                      # in the deck chair, looking to the right
+SIT = dict(hip=(-.02, .235), lean=-.72, head=-.42, legs=((1.5, .95), (1.72, 1.12)), arms=((-.1, .85), (.7, 1.45)))                      # in the deck chair, looking to the right
 def deckchair(p, a=0., w=5., fold=0.):
     """from the side, facing right. a = rocks (radians), fold 0..1 shut flat"""
     with p.sub(0, 0, 1., a):

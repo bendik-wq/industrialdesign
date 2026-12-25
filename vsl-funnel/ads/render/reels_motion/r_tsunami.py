@@ -90,9 +90,9 @@ def bg(p, im, c, T, g=.12): sea(p, im, c, T, g, fog=.72, up=lambda x: 0.)
 def retire(c, T):
     t0 = at("There's a lot"); tw, tr, ts = at('owners', 0, t0), at('ready to'), at('retire'); tb = at('but', 0, ts); tf = at('fine')
     def f(p, im):
-        bg(p, im, c, T); S.swell(p, -20, 1100, Y0, T); X = 556; z = float(S.water(X, T)); r = .016 * cs(X / 150. - T * 1.1); sz = 480
+        bg(p, im, c, T); S.swell(p, -20, 1100, Y0, T); X = 584; z = float(S.water(X, T)); r = .016 * cs(X / 150. - T * 1.1); sz = 465
         with p.at(X, Y0 + z - 14, sz, r):
-            street(p, -1.2, 1.08); go = ease((T - tb - .35) / .5) - ease((T - tb - 1.15) / .4) + ease((T - tf - .05) / .4)
+            street(p, -1.24, 1.02); go = ease((T - tb - .35) / .5) - ease((T - tb - 1.15) / .4) + ease((T - tf - .05) / .4)
             S.salon(p, T, door=max(1 - ease((T - t0 - 1.) / .5), cl(go)), w=4.4)
             q = [(ease((T - tb - .4) / .8), 0), (0, 1)]; step = ease((T - tb - .6) / .7) + ease((T - tf - .3) / .7)
             for u, i in q:
@@ -103,13 +103,13 @@ def retire(c, T):
             # he: out of the door, a look at his watch, the chair, down
             u = ease((T - t0 - .15) / (tw - t0 - .1)); x = lerp(.3, -.6, u); d = ease((T - tr + .25) / .3); s = spring((T - ts + .12) / 1., .55, 8) if T > ts - .12 else 0.
             if T < tr - .05: o = ease((T - tr + .45) / .3)
-            with p.sub(-.9, 0, .56, 0, -1): d > .02 and S.deckchair(p, .05 * math.exp(-2.2 * max(0, T - ts)) * sn(9 * max(0, T - ts)), fold=1 - back(d))
+            with p.sub(-.92, 0, .54, 0, -1): d > .02 and S.deckchair(p, .05 * math.exp(-2.2 * max(0, T - ts)) * sn(9 * max(0, T - ts)), fold=1 - back(d))
             if s <= .02:
                 watch = ease((T - tw + .05) / .25) * (1 - ease((T - tr + .3) / .25)); wk = u * 14 if u < 1 else 0
                 with p.sub(x - .28 * ease((T - tr) / .4), 0, .57): S.old(p, look=-1 + .3 * watch, head=-.12 * watch, legs=((.45 * sn(wk) - .06, .3 * sn(wk) - .1), (-.45 * sn(wk) + .06, -.3 * sn(wk))), arms=(lp((-.3, .1), (-.9, 1.7), watch), (.3, -.1)), front=0)
             else:
                 b = max(0, T - ts); P = S.SIT
-                with p.sub(-.9, .0, .56, 0, -1): S.old(p, **{**P, 'hip': (P['hip'][0], lerp(.42, P['hip'][1], cl(s) if s < 1 else s)), 'lean': P['lean'] * cl(s), 'arms': ((-.2, .75), lp((.6, 2.2), (.35, .9), ease((T - ts - .5) / .5)))}, look=.7, lid=ease((T - tb - .8) / .3) * (1 - ease((T - tf - .5) / .3)), mouth=ease((T - ts - .3) / .4))
+                with p.sub(-.92, .0, .54, 0, -1): S.old(p, **{**P, 'hip': (P['hip'][0], lerp(.42, P['hip'][1], cl(s) if s < 1 else s)), 'lean': P['lean'] * cl(s), 'arms': ((-.2, .75), lp((.6, 2.2), (.35, .9), ease((T - ts - .5) / .5)))}, look=.7, lid=ease((T - tb - .8) / .3) * (1 - ease((T - tf - .5) / .3)), mouth=ease((T - ts - .3) / .4))
         S.swell(p, -20, 1100, Y0 + 8, T, depth=70)
     board(c, f)
 lp = lambda a, b, u: tuple(lerp(x, y, u) for x, y in zip(a, b))
