@@ -138,6 +138,7 @@ def head_items(turn=0., nod=0., tilt=0., back=.70, at_=HEAD, cap_swing=0., cap_s
     """his head on the pillow. back = how far he lies back (pi / 2 = looks at the ceiling); face = the banker's own face words (lid, mouth, smile, brow, browz, gaze, lidc, jaw)"""
     B, G, P, Q, M = _tools(); face = {**dict(lid=(1., 1.), mouth=0., smile=.2), **face}; R = P.banker(**face); mid = P.headframe(R['q'])[1]; X = P.rz(turn * .0) @ P.rx(-back + nod) @ P.rz(turn) @ P.ry(tilt); at_ = np.asarray(at_, float)
     o = G.body(R, pos=tuple(at_ - X @ mid), rot=X, only=lambda n: n.split('_')[0] in (_H + ('hat', 'band0', 'band1') if bowler else _H), dim=dim); c = Q.cap(cap_swing, cap_side)
+    o.append(B.item('cv_monocle', pos=tuple(at_), rot=X, verts=np.concatenate(Q.monocle()), dim=dim))
     if bowler: return o, (X, at_)
     o.append(B.item('cv_cap', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in c]), dim=dim, pc=dict(band=band) if band else {})); return o, (X, at_)
 def feet_items(spread=.34, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1.):
@@ -153,5 +154,10 @@ def stripes(length, gap=.97):
 def cloth_item(P, length=1., name=None, col=None, w=1.1, dim=1., paper=(34, 40, 24), smooth=1, thin=.5, **kw):
     B, G, _, Q, M = _tools(); P = soft(P, smooth); n = name or f'cv_b{round(length * 100)}'; up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .035; o = [P.reshape(-1, 3)]
     for v in stripes(length): f = min(NV - 1.001, v * (NV - 1)); a = int(f); o.append(H[a] * (1 - f + a) + H[a + 1] * (f - a))
-    kw = {'hide': [f'stripe{i:02d}' for i in range(1, 40)], **kw} if n == 'cv_holes' else kw      # (a stripe may not run across a hole)
     return B.item(n, verts=np.concatenate(o), col=col or M.GRN, w=w, dim=dim, paper=paper, **kw)
+def moth_items(P, length=1., only=None, col=None, dim=1.):
+    """holes in the cloth: dark rounds that lie in it and go wherever it goes"""
+    B, G, _, Q, M = _tools(); P = soft(P, 1); up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .05; o = []
+    for i in range(len(Q.HOLES)):
+        q = Q.moth(i, length * TALL, WIDE); f, g = q[:, 0] * (NU - 1), q[:, 1] * (NV - 1); a, b = np.minimum(f.astype(int), NU - 2), np.minimum(g.astype(int), NV - 2); u, v = (f - a)[:, None], (g - b)[:, None]; o.append((H[b, a] * (1 - u) + H[b, a + 1] * u) * (1 - v) + (H[b + 1, a] * (1 - u) + H[b + 1, a + 1] * u) * v)
+    return [B.item('cv_moths', verts=np.concatenate(o), col=col or M.GRN, dim=dim, w=.9)]

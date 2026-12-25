@@ -9,14 +9,24 @@ from vert import at, end, cam, CAPY, S0
 F = M.F; ar = lambda *a: np.array(a, float)
 cut = lambda T: round(T * F) / F                                             # a cut belongs to a whole frame
 # ---- the cut list: (from, to, what). hero = the bed in the empty studio, him = he and the bed, face = the untouched picture
-E1 = cut(at('right') + .02)
-T_TURN = cut(at('EBITDA', 1) - .30); T_BANK = cut(at('when you go') - .19); T_PAY = cut(at('Because') - .11); T_KNIT = cut(at('we best damn') - .1); T_SHIT = cut(at('we cannot afford') - .27); T_HOLE = cut(at('we cannot afford', 1) - .25)
+E1 = cut(at('net') - .04)
+T_TURN = cut(at('EBITDA', 1) - .30); T_BANK = cut(at('when you go') - .19); T_PAY = cut(at('Because') - .11); T_KNIT = cut(at('we best damn') - .1); T_SHIT = cut(at('afford') - .05); T_HOLE = cut(at('we cannot afford', 1) - .25)
 T_SAVE = cut(at("We can't afford") - .15); T_ILL = cut(at('businesses that we need') - .1); T_PICK = cut(at('we cannot afford to pick') + .0); T_COLD = cut(at('even consider') - .12); T_RULE = cut(at('That is a golden') - .11); T_LAST = cut(at('free cash flow covering') - .1); T_END = V.R['len']
 HERO = [(0., E1), (T_TURN, T_BANK), (T_KNIT, T_SHIT), (T_HOLE, T_SAVE), (T_ILL, T_PICK), (T_COLD, T_END + 1)]
 hero = lambda T: any(a - .02 <= T < b - .02 for a, b in HERO)
 _v0, _w0 = V.view, V.viewr
-SR, SX = 1.22, 1930.                                                          # the empty studio: size of the picture, which source x is in the middle
-def _set(T): u = T; s = SR * (1 + .004 * math.sin(u * .5)); return ar((s, 0, 1080 - SX * s), (0, s, 3840 - 2160 * s), (0, 0, 1.))
+SR, SX, SY = 1.30, 1930., 560.                                               # the empty studio: size of the picture, which source x is in the middle, where its top edge lies
+def zoom(T):
+    """how near the camera is to the thing it looks at (0 = the whole bed)"""
+    if T < T_TURN: return 1 - ease((T + .15) / 2.3)
+    if T_KNIT <= T < T_SHIT: return 1 - ease((T - T_KNIT - 1.0) / 3.4)
+    if T_ILL <= T < T_PICK: return 1. - .10 * ease((T - T_ILL) / 4)
+    if T_COLD <= T < T_RULE: return .5 + .2 * ease((T - T_COLD) / 2.5)
+    return 0.
+def near(T):
+    """(what it looks at, how large) for that"""
+    z = zoom(T); a, k = ((0, .4, 1.45), .30) if T < T_TURN else ((0, .0, 1.75), .46) if T < T_PICK else ((0, 3.4, 1.7), .45); return z, ar(*a), k
+def _set(T): z, _, k = near(T) if hero(T) else (0, 0, 0); s = SR * (1 + k * z) ** .5; y = 2060.; return ar((s, 0, 1080 - SX * s), (0, s, y - (y - SY) / SR * s), (0, 0, 1.))
 V.view = M.VIEW = lambda T: _set(T) if hero(T) else _v0(T)
 V.viewr = M.VIEWR = lambda T: _set(T) if hero(T) else _w0(T)
 def gone(im, ctx):
@@ -28,7 +38,7 @@ def daylight(img, ctx):
     """no extra light effects in full daylight"""; return img
 cam(0, 1., d=0)
 for t, s, x in ((E1, S0, .5), (T_TURN, 1., .5), (T_BANK, 1., .40), (T_PAY, S0, .5), (T_KNIT, 1., .5), (T_SHIT, S0, .5), (T_HOLE, 1., .5), (T_SAVE, S0, .5), (T_ILL, 1., .5), (T_PICK, S0, .5), (T_COLD, 1., .5)): cam(t, s, x, 0)
-CAPY += [(a, b, 640.) for a, b in HERO] + [(0., 999., 3010.)]
+CAPY += [(a, b, 520.) for a, b in HERO] + [(T_PAY, T_KNIT, 3380.), (0., 999., 3010.)]
 def scene(a, b, dim=0):
     """a hard cut in and out: the engine's soft beginnings and ends happen outside"""
     def d(f):
@@ -41,18 +51,21 @@ breath = BK.breath
 def lie(**kw):
     """his body in the bed: the banker without his suit -> items (only the parts named)"""
     only = kw.pop('only'); dim = kw.pop('dim', 1.); R = P.banker(**kw); return G.body(R, pos=(0, 2.0, .68), rot=P.rx(-math.pi / 2), only=lambda n: n.split('_')[0] in only, dim=dim)
+def bumps(c, p=1., up=0.):
+    """where the cloth lies on his toes: a round fold over each foot"""
+    for j, (x, y, z, t) in enumerate(C.feet_pose()):
+        s = (-1, 1)[j]; st, ct = math.sin(t), math.cos(t); f = lambda u, v: (x + C.FS * (ct * u + st * v), -.16 - .10 * (2.05 - v), z + C.FS * (-st * u + ct * v) + up)
+        a = np.linspace(math.pi * 1.14, -.10 * math.pi, 34); v = 1.46 + .52 * np.sin(a) - .14 * (np.cos(a) + 1) * .9; c.path([f(*q) for q in zip(s * (-.03 + .56 * np.cos(a)), v)], GRN, 8.5, p=p, seed=60 + j)
 def sig(t, a, b, d=.18): return ease((t - a) / d) * (1 - ease((t - b) / d))
 def toes(T, side, amp=1., cold=0.):
     """toes that look for warmth: a wave through the five, then a rest, then they curl"""
     w = .5 + .5 * math.sin(T * 2 * math.pi / 1.9 + (.9 if side > 0 else 0)); o = []
-    for i in range(5): o.append(amp * (.42 * math.sin(2 * math.pi * 1.45 * T - i * .75 + (1.3 if side > 0 else 0)) * w + .10) + cold * (-.75 + .10 * math.sin(T * 37 + i * 2)))
+    for i in range(5): o.append(amp * (.42 * math.sin(2 * math.pi * 1.45 * T - i * .75 + (1.3 if side > 0 else 0)) * w + .10) + cold * (-.42 + .10 * math.sin(T * 37 + i * 2)))
     return tuple(o)
-def look(c, push=0., up=0., side=0., near=0., px=(0, 0)):
+def look(c, push=0., up=0.):
     """the one camera of this reel: from the foot of the bed"""
-    k = 1 - .05 * push - near; B.look(c, (side * 1.0 + .02 * math.sin(c.T * .7), -7.6 * k, 6.0 * k + up), (side * .25, 2.6, 1.05), fov=1.06); c.pp = (px[0], px[1] + 110)
-def monocle(c, fr):
-    """he sleeps with his monocle in: a bank, not Father Christmas"""
-    X, o = fr; a = np.linspace(0, 2 * math.pi, 40); f = lambda p: np.asarray(p, float) @ X.T + o; e = P.onhead(-.345, .09, .22)[None] + np.stack([.36 * np.cos(a), 0 * a, .38 * np.sin(a)], 1); c.path(f(e), WH, 9, seed=5); u = np.linspace(0, 1, 16)[:, None]; c.path(f(M.bez((-.70, e[20, 1], .02), (-1.02, -.55, -.35), (-.98, -.35, -.75), u)), WH, 5, seed=6)
+    k = 1 - .05 * push; z, at_, m = near(c.T); B.look(c, (.02 * math.sin(c.T * .7), -7.6 * k, 6.0 * k + up), ar(0, 2.6, 1.05) * (1 - z) + at_ * z, fov=1.06 * (1 + m * z)); c.pp = (0, 110 + 60 * z); c.pp = (0, c.pp[1] + max(0., 700 - c.px([(0, 9.75, 3.55)])[0, 1]))      # his cap never reaches the caption
+    if c.T >= T_RULE: c.pp = (0, c.pp[1] - 150 * (1 - .0))
 def stand(c, T):
     """the bed stands on the real carpet: a soft shadow and two short legs"""
     y0, z0 = -.45, -2.05
@@ -64,18 +77,19 @@ def bed(c, T, cloth=None, length=1., name=None, feet=None, head=None, extra=(), 
     h, fr = C.head_items(**face(T, **(head or {}))); I = C.bed_items() + h + (C.feet_items(**(feet or {})) if feet is not False else [])
     if cloth is not None: I.append(C.cloth_item(cloth, length, name=name))
     if plug: I.append(B.item('cv_plug', paper=(6, 5, 4)))
-    if body: I += lie(only=('torso', 'arm', 'cuff', 'palm', 'f0', 'f1', 'f2', 'f3', 'thumb', 'nail0', 'nail1', 'nail2', 'nail3', 'front', 'button0', 'button1'), hl=(1.95, -.35, 2.7), hr=(-1.95, -.35, 2.7), hl_R=P.grip((-.1, -.1, -1), (0, 1, 0)), hr_R=P.grip((.1, -.1, -1), (0, 1, 0)), pole_l=(1, .2, -.3), pole_r=(-1, .2, -.3), breath=2 * breath(T), belly=.88)
-    stand(c, c.T); G.ink(c, I + list(extra), w=w); monocle(c, fr); return fr
+    if body: I += lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88)
+    stand(c, c.T); G.ink(c, I + list(extra), w=w); return fr
 def label(c, text, pos, size, col=WH, **k): c.say(text, pos, size, col=col, **k)
 def bank(c, p=1.):
     """his name on the front of the mattress"""; q = c.px([(-1.35, -.64, -.22), (1.35, -.64, -.22), (1.35, -.64, -.86), (-1.35, -.64, -.86)]); c.words('BANK', q, p, WH, fit=True)
-def watch(c, at_, r, u, T, verdict=0.):
+def watch(c, at_, r, u, T, verdict=0., ok=False):
     """a stop watch on a cord round his big toe. u = seconds it has run"""
-    a, b = at_; col = M.mix(WH, RED, ease(verdict * 1.5)); sw = .05 * math.sin(T * 2.1) * (1 - verdict) + .10 * math.sin(verdict * 9) * math.exp(-verdict * 3); m = a + ar(math.sin(sw) * np.hypot(*(b - a)), math.cos(sw) * np.hypot(*(b - a))); c.pen(M.bez(a + (-34, -10), a * .5 + m * .5 + (-26, 0), m - (0, r + 34), np.linspace(0, 1, 14)[:, None]), WH, 8); c.pen(M.bez(a + (34, -10), a * .5 + m * .5 + (26, 0), m - (0, r + 34), np.linspace(0, 1, 14)[:, None]), WH, 8)
+    a, b = at_; col = M.mix(WH, GRN if ok else RED, ease(verdict * 1.5)); sw = .05 * math.sin(T * 2.1) * (1 - verdict) + .10 * math.sin(verdict * 9) * math.exp(-verdict * 3); m = a + ar(math.sin(sw) * np.hypot(*(b - a)), math.cos(sw) * np.hypot(*(b - a))); c.pen(M.bez(a, a * .5 + m * .5 + (14, 0), m - (0, r + 34), np.linspace(0, 1, 14)[:, None]), WH, 9)
     th = np.linspace(0, 2 * math.pi, 60); ring = lambda k: np.stack([m[0] + k * r * np.sin(th), m[1] - k * r * np.cos(th)], 1); c.fill([m + (x, y) for x, y in ((-22, -r - 34), (22, -r - 34), (22, -r + 8), (-22, -r + 8))]); c.outline([m + (x, y) for x, y in ((-22, -r - 34), (22, -r - 34), (22, -r + 4), (-22, -r + 4))], col, 9); c.fill(ring(1.)); c.pen(ring(1.), col, 17, seed=3)
     if verdict <= 0:
         for k in range(12): d = ar(math.sin(k * math.pi / 6), -math.cos(k * math.pi / 6)); c.pen([m + d * r * .72, m + d * r * .86], WH, 8, seed=k)
         d = lambda x: ar(math.sin(x), -math.cos(x)); g = u * math.pi; n = max(2, int(g / .1)); c.fill([m] + [m + d(x) * r * .60 for x in np.linspace(0, g, n + 1)], RED, .55) if g > .1 else None; c.pen([m - d(g) * r * .16, m + d(g) * r * .66], WH, 13, seed=4, wob=.3)
+    elif ok: c.pen(m + ar((-.48, .02), (-.14, .38), (.52, -.40)) * r, GRN, 30, cl(verdict * 5), seed=5)
     else:
         for j, (p, q) in enumerate((((-.42, -.42), (.42, .42)), ((.42, -.42), (-.42, .42)))): c.pen([m + ar(*p) * r, m + ar(*q) * r], RED, 26, cl(verdict * 9 - j), seed=5 + j)
 def bigtoe(c, side=-1): return c.px([(side * (C.FX + C.FS * (-.30 + .34 * 1.75)) * 1., .3, C.FS * 1.95)])[0]
@@ -93,7 +107,7 @@ def turn(c, t):
     if T > q['turn'] + .25 and not hide: I += C.feet_items(curl_l=toes(T, -1, 1., 0), curl_r=toes(T, 1, 1., 0), fan=.6 * bare * math.sin(T * 3))
     if not hide: I.append(C.cloth_item(X, 1.))
     if T > f: I.append(C.cloth_item(C.take('cv_long').at(T - f), 1.5))
-    stand(c, T); G.ink(c, I, w=11.); monocle(c, fr)
+    stand(c, T); G.ink(c, I, w=11.); T < q['turn'] + .06 and bumps(c); T > f + 1.15 and bumps(c, ease((T - f - 1.15) / .35))
 QT = BK.times_now()
 
 _PO = np.load(V.LF + '/room/track.npz')['M']
@@ -114,14 +128,14 @@ def pays(c, t):
     T = c.T; B.look(c, (-.4, -4.6, 5.6 + .1 * t), (0, 8.0, 1.6), fov=1.16); c.pp = (190, -880); c.pp = tuple(ar(*c.pp) + drift(T)); a, m, p, i = at('the bank', 0, T_BANK), at('they want', 0, T_BANK), at('principal'), at('interest')
     op = ease((T - a) / .30); u = out((T - m) / .55, 3); I, W = hand_out(T, u, close=.75 * ease((T - i - .30) / .16), beck=sig(T, at('monthly', 0, T_BANK) - .1, end('payments', 0, T_BANK) - .1, .15))
     X = C.take('cv_long').at(9.); hd = dict(lid=(1. - .80 * op, 1.), gaze=(-.5, .55), brow=(.5 * op, 0), mouth=.05 + .3 * breath(T) * (1 - op), jaw=.1, turn=-.12 * op)
-    h, fr = C.head_items(**face(T, **hd)); G.ink(c, C.bed_items() + h + [C.cloth_item(X, 1.5)] + left_only(I), w=11.); monocle(c, fr)
+    h, fr = C.head_items(**face(T, **hd)); G.ink(c, C.bed_items() + h + [C.cloth_item(X, 1.5)] + left_only(I), w=11.)
     for t0, r, k in ((p, .52, 0), (i, .30, 1)):
         x = (T - t0 + .10) / .30
         if x > 0: z = W[2] + .42 + .26 * k + (3.4 * (1 - min(1, x) ** 2)) + .22 * abs(math.sin(max(0, x - 1) * 5)) * math.exp(-max(0, x - 1) * 3); c.coin((W[0] + .22 - .18 * k, W[1] - .95, z), r, .16, M.rot(pitch=.95 - .25 * min(1, x), roll=.2 - .5 * k), GRN, 11, seed=k)
 # ---------------------------------------------------------------- the little shop
-SHOP = .66
+SHOP, LEAN = .78, -.52                                                      # it leans back a little, so that you see its door and not only its roof
 def shop_items(T, tilt=0., hop=0., ill=0., dim=1.):
-    o = B.item('gi_shop', pos=(0, -.42, .02 + hop), rot=(0, tilt, 0), scale=(SHOP, SHOP, SHOP * (1 + .05 * hop)), dim=dim); return [o]
+    o = B.item('gi_shop', pos=(0, -.42, .02 + hop), rot=P.rx(LEAN) @ P.ry(tilt), scale=(SHOP, SHOP, SHOP * (1 + .05 * hop)), dim=dim); return [o]
 def rod(c, a, b, w=15, col=WH, knob=True):
     q, y = c._p([a, b]); k = float(M.D / y.mean() * c.cf); c.pen(q, CARD, w * 2.4 * k, seed=1, wob=.1); c.pen(q, col, w * k, seed=2, wob=.25)
     if knob: q, y = c._p([a]); r = w * 1.5 * float(M.D / y[0] * c.cf); th = np.linspace(0, 2 * math.pi, 20); k = np.stack([q[0, 0] + r * np.cos(th), q[0, 1] + r * np.sin(th)], 1); c.fill(k, col)
@@ -131,7 +145,7 @@ def needles(c, T, ph, w=1.05, lift=0., tilt=0.):
     for s in (-1, 1): rod(c, (s * (w + .22), y - .42, z - 1.55 + s * e * .7 + lift), (-s * (w + .02) , y - .14 - .05 * s, z + .10 - s * e + lift + tilt * s), 13)
 def yarn(c, T, ph, p=1., slack=0.):
     """the wool is the money that comes out of its own door"""
-    y, z, _ = BK.NEEDLE; u = np.linspace(0, 1, 40)[:, None]; a, b = ar(.39 * SHOP / .66 * .66, -.52, .42), ar(1.0 * math.sin(ph * math.pi), y - .2, z + .03); m1, m2 = ar(1.5, -1.25 - slack, .1), ar(1.7, -.9, 1.8 - slack); L = (1 - u) ** 3 * a + 3 * u * (1 - u) ** 2 * m1 + 3 * u * u * (1 - u) * m2 + u ** 3 * b
+    y, z, _ = BK.NEEDLE; u = np.linspace(0, 1, 40)[:, None]; a, b = ar(.59 * SHOP, -.62, .42), ar(1.0 * math.sin(ph * math.pi), y - .2, z + .03); m1, m2 = ar(1.5, -1.25 - slack, .1), ar(1.7, -.9, 1.8 - slack); L = (1 - u) ** 3 * a + 3 * u * (1 - u) ** 2 * m1 + 3 * u * u * (1 - u) * m2 + u ** 3 * b
     L[:, 0] += .05 * np.sin(u[:, 0] * 22 - T * 12) * np.sin(u[:, 0] * math.pi); c.path(L, GRN, 10, p=p, seed=7)
 def loops(c, ph, n=7):
     """on the needles you see the wool become loops: every stitch lifts one more over"""
@@ -146,47 +160,43 @@ def knit(c, t):
     cov = ease((T - TE - .25) / .4); fe = dict(curl_l=toes(T, -1, 1 - .8 * x), curl_r=toes(T, 1, 1 - .8 * x), fan=.3); hop = .10 * abs(math.sin(st * math.pi)) * (go <= 0) + .55 * math.sin(math.pi * cl((T - TE) / .5)); sh = shop_items(T, .05 * math.sin(st * math.pi), hop)
     if go > 0: sh[0]['M'][:, 1, 3] -= 1.9 * go; sh[0]['M'][:, 2, 3] -= 2.42 * ease((T - TE - .1) / .45)
     Y = X.copy(); k = int(math.ceil(n)); Y[k:] = Y[min(k, C.NV - 1)]; h, fr = C.head_items(**face(T, smile=.2 + .8 * cov, mouth=(.12 + .42 * breath(T)) * (1 - .6 * cov)))
-    body = lie(only=('torso', 'arm', 'cuff'), hl=(1.9, -.2, 3.2), hr=(-1.9, -.2, 3.2), belly=.70, breath=2 * breath(T)); stand(c, T); G.ink(c, C.bed_items() + h + body + ([] if cov > .9 else C.feet_items(**fe)) + sh + [C.cloth_item(Y, 1., smooth=1 if go > 0 else 2)], w=11.)
-    monocle(c, fr)
+    body = lie(only=('torso', 'front', 'button0'), belly=.70, breath=2 * breath(T)); stand(c, T); G.ink(c, C.bed_items() + h + body + ([] if cov > .9 else C.feet_items(**fe)) + sh + [C.cloth_item(Y, 1., smooth=1 if go > 0 else 2)], w=11.)
     if go <= 0: yarn(c, T, st); needles(c, T, st); loops(c, st)
 # ---------------------------------------------------------------- 4. down the toilet
 @scene(T_HOLE, T_SAVE)
 def drain(c, t):
     T = c.T; q = QT; look(c, push=.7 * ease(t / 4), up=.3); X = C.take('cv_drain').at(T - q['hole0']); g = ease((T - at('going down') + .1) / .5); end_ = ease((T - end('toilet') + .15) / .3); fe = dict(curl_l=toes(T, -1, .7, g), curl_r=toes(T, 1, .7, g), fan=.5)
-    fr = bed(c, T, X if end_ < 1 else None, 1., 'cv_holes', feet=fe, body=True, plug=True, head=dict(lid=(1 - .75 * end_, 1 - .75 * end_), gaze=(0, .9), brow=(.8 * end_,) * 2, browz=(.6 * end_,) * 2, mouth=.12 + .42 * breath(T) * (1 - end_)))
+    fr = bed(c, T, X if end_ < 1 else None, 1., feet=fe, body=True, plug=True, extra=C.moth_items(X) if end_ < 1 else (), head=dict(lid=(1 - .75 * end_, 1 - .75 * end_), gaze=(0, .9), brow=(.8 * end_,) * 2, browz=(.6 * end_,) * 2, mouth=.12 + .42 * breath(T) * (1 - end_)))
 @scene(T_ILL, T_PICK)
 def ill(c, t):
-    T = c.T; look(c, push=.6 * ease(t / 5), near=.10, px=(0, -60)); s0, s1 = at('to save') - .15, at('using debt') + .2; done = ease((T - s0) / .5); st = .5 * done; dry = ease((T - s1) / .9); cough = math.sin(max(0, T - T_ILL - .5) * 26) * math.exp(-max(0, T - T_ILL - .5) * 5) * (T > T_ILL + .5)
+    T = c.T; look(c, push=.6 * ease(t / 5)); s0, s1 = at('to save') - .15, at('using debt') + .2; done = ease((T - s0) / .5); st = .5 * done; dry = ease((T - s1) / .9); cough = math.sin(max(0, T - T_ILL - .5) * 26) * math.exp(-max(0, T - T_ILL - .5) * 5) * (T > T_ILL + .5)
     fe = dict(curl_l=toes(T, -1, .3, 1.), curl_r=toes(T, 1, .3, 1.), fan=-.4); sh = shop_items(T, .07 + .02 * cough + .05 * dry, 0); X = rag(T, 5 + 2 * done); hd = dict(lid=(.35, .35), gaze=(.0, .95), brow=(.6, .6), browz=(.8, .8), mouth=.06, jaw=0.)
     bed(c, T, None, feet=fe, body=True, head=hd, extra=sh + [C.cloth_item(X, .6, smooth=0)]); yarn(c, T * .15, st, p=1 - dry, slack=.5 * dry) if dry < .97 else None; needles(c, T, st, tilt=-.12 * dry, lift=-.10 * dry); plaster(c, .07 + .02 * cough + .05 * dry)
 def rag(T, n):
     """all it ever made: a few rows that hang from the needles"""
     y, z, w = BK.NEEDLE; v = np.linspace(0, 1, C.NV)[:, None]; u = np.linspace(-1, 1, C.NU)[None]; L = .13 * n; return np.stack([np.repeat(u * w * .8, C.NV, 0) * (1 + .06 * v), y - .20 - .10 * np.sin(u * 7) * v - .02 * np.ones_like(v * u), z - .02 - L * (1 - v) + .05 * np.sin(u * 5 + 1) * (1 - v) + .02 * math.sin(T * 2) * (1 - v)], -1)[::-1]
 def plaster(c, tilt):
-    for (x, z), a in (((-.42, 1.02), .6), ((-.42, 1.02), -.6), ((.55, .22), .35)):
-        a += tilt; w, h = .30, .085; q = c.px([(x * 1 + dx * math.cos(a) - dz * math.sin(a), -.98, z + dx * math.sin(a) + dz * math.cos(a)) for dx, dz in ((-w, h), (w, h), (w, -h), (-w, -h))]); c.fill(q, WH); c.outline(q, CARD, 5)
+    for (x, z), a in (((-.45, 1.24), .6), ((-.45, 1.24), -.6), ((.52, 1.30), .35)):
+        a += tilt; w, h = .34, .095; R_ = P.rx(LEAN); q = c.px([R_ @ ar(x + dx * math.cos(a) - dz * math.sin(a), -.56 if z < .95 else -.10, z + dx * math.sin(a) + dz * math.cos(a)) + ar(0, -.42, .02) for dx, dz in ((-w, h), (w, h), (w, -h), (-w, -h))]); c.fill(q, WH); c.outline(q, CARD, 5)
 @scene(T_COLD, T_RULE)
 def cold(c, t):
-    T = c.T; look(c, push=.5 * ease(t / 3), side=.0); sh = shop_items(T, .20, 0); fe = dict(curl_l=toes(T, -1, .2, 1.), curl_r=toes(T, 1, .2, 1.), rub=.75, lift=(.22 * abs(math.sin(T * 9)), 0)); look_ = ease((T - at('non-cash') + .1) / .4); sv = .03 * math.sin(T * 43)
+    T = c.T; look(c, push=.5 * ease(t / 3)); c.pp = (5 * math.sin(T * 47), c.pp[1]); sh = shop_items(T, .20, 0); fe = dict(curl_l=toes(T, -1, .2, 1.), curl_r=toes(T, 1, .2, 1.), rub=.75, lift=(.22 * abs(math.sin(T * 9)), 0)); look_ = ease((T - at('non-cash-flowing') + .1) / .4); sv = .03 * math.sin(T * 43)
     bed(c, T, None, feet=fe, body=True, head=dict(lid=(.25, .25), gaze=(sv, .9 - 1.0 * look_), brow=(.4 + .3 * look_,) * 2, browz=(.9, .9), mouth=.10 + .05 * math.sin(T * 40), jaw=.05, must=sv * 6, turn=sv, smile=-.4))
 # ---------------------------------------------------------------- 5. the rule
-def tape_path():
-    z = [(C.CHIN, 1.62, 0.), (6.4, 2.05, .25), (5.2, 1.86, .6), (4.0, 1.60, .9), (2.2, 2.0, 1.2), (.75, 2.66, 1.42), (.10, 2.58, 1.46), (-.35, 1.9, 1.44), (-.60, .8, 1.40), (-.80, -.2, 1.40), (-.86, -1.2, 1.40), (-.95, -2.0, 1.40), (-1.2, -2.32, 1.40), (-1.9, -2.36, 1.40)]; return P.curve([(x, y, zz) for y, zz, x in z], 160)
-_TP = tape_path(); _TL = np.r_[0, np.cumsum(np.linalg.norm(np.diff(_TP, axis=0), axis=1))]; _ONE = float(np.interp(.10, _TP[:80][::-1, 1], _TL[:80][::-1])) if 0 else float(_TL[np.argmin(np.abs(_TP[:, 1] - .10))])
+_TP = P.curve([(0, y, z) for y, z in ((C.CHIN, 1.62), (6.6, 2.05), (5.6, 2.16), (4.6, 1.75), (3.5, .75), (2.6, .25), (1.4, .06), (.2, .05), (-.45, .03), (-.70, -.25), (-.72, -.95), (-.80, -1.7), (-1.15, -2.02), (-1.9, -2.04), (-3.4, -2.04))], 200); _TL = np.r_[0, np.cumsum(np.linalg.norm(np.diff(_TP, axis=0), axis=1))]; _ONE = float(np.interp(.15, _TP[::-1, 1], _TL[::-1]))
 def tape(c, L):
-    """a tape measure over the sleeper, L = how far it is out (1 = his toes)"""
-    f = lambda l: np.array([np.interp(l * _ONE, _TL, _TP[:, k]) for k in range(3)]); w = .30; n = max(2, int(L * 90)); u = np.linspace(0, L, n); P_ = np.array([f(v) for v in u]); A, B_ = c.px(P_ - (w, 0, 0)), c.px(P_ + (w, 0, 0)); c.fill(np.r_[A, B_[::-1]], WH)
-    for k in range(1, int(L * 10 + 1e-6) + 1):
-        p = f(k / 10); big = k in (10, 15); a, b = c.px([p - (w, 0, 0), p + (w * (1. if big else -.1), 0, 0)]); c.pen([a, b], CARD if not big else (GRN if k == 15 else CARD), 12 if big else 7, seed=k)
-    c.pen(A, CARD, 4, seed=1); c.pen(B_, CARD, 4, seed=2); return f
+    """a tape measure straight down the middle of the sleeper, L = how far it is out (1 = the soles of his feet)"""
+    f = lambda l: np.array([np.interp(l * _ONE, _TL, _TP[:, k]) for k in range(3)]); w = .36; n = max(2, int(L * 90)); u = np.linspace(0, L, n); P_ = np.array([f(v) for v in u]); A, B_ = c.px(P_ - (w, 0, 0)), c.px(P_ + (w, 0, 0)); q = np.r_[A, B_[::-1]]; c.fill(q, WH); c.outline([A[-1], B_[-1]], CARD, 6)
+    for k in range(1, int(L * 10 + 1e-6) + 1): p = f(k / 10); big = k in (10, 15); a, b = c.px([p - (w, 0, 0), p + (w * (1. if big else .0), 0, 0)]); c.pen([a, b], CARD, 15 if big else 8, seed=k, wob=.3)
+    return f
 @scene(T_RULE, T_LAST)
 def rule(c, t):
-    T = c.T; look(c, push=.3 * ease(t / 3)); L = 1.0 * ease((T - at('golden') + .15) / .75) + .5 * ease((T - at('debt acquisition') + .05) / .6); fe = dict(curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)); bed(c, T, None, feet=fe, body=True, head=dict(lid=(.8, .8))); bank(c); L > .02 and tape(c, L); marks(c, T)
+    T = c.T; look(c, push=.3 * ease(t / 3)); L = 1.0 * ease((T - at('golden') + .20) / .70) + .5 * ease((T - at('with debt') + .02) / .55); fe = dict(curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)); bed(c, T, None, feet=fe, body=True, head=dict(lid=(.8, .8))); L > .02 and tape(c, L); marks(c, T)
 def marks(c, T, fade=1.):
-    p = cl((T - end('rule') - .05) / .25); g = cl((T - at('acquisition') - .30) / .3); p > 0 and c.say('1', (2.55, -.2, 2.75), .85, p=p, col=WH); g > 0 and c.say('1.5', (2.75, -1.2, -1.95), 1.05, p=g, col=GRN)
+    p = cl((T - at('rule')) / .25); g = cl((T - at('with debt') - .45) / .3); p > 0 and c.say('1', (.95, -.70, -.28), .8, p=p, col=WH); g > 0 and c.say('1.5', (1.45, -2.2, -1.75), 1.0, p=g, col=GRN)
 @scene(T_LAST, T_END + 1)
 def last(c, t):
     T = c.T; q = QT; look(c, push=.3 * (1 - ease(t / 3.4))); f = T - q['last']; X = C.take('cv_last').at(f); on = f > 1.0; h, fr = C.head_items(**face(T, smile=.2 + .8 * ease((f - .8) / .5)))
     stand(c, T); I = C.bed_items() + h
-    if not on: I += C.feet_items(curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)) + lie(only=('torso', 'arm', 'cuff', 'palm', 'f0', 'f1', 'f2', 'f3', 'thumb', 'front'), hl=(1.95, -.35, 2.7), hr=(-1.95, -.35, 2.7), hl_R=P.grip((-.1, -.1, -1), (0, 1, 0)), hr_R=P.grip((.1, -.1, -1), (0, 1, 0)), pole_l=(1, .2, -.3), pole_r=(-1, .2, -.3), breath=2 * breath(T), belly=.88); G.ink(c, I, w=11.); f < .5 and bank(c); f < .75 and tape(c, 1.5); I = []
-    G.ink(c, I + [C.cloth_item(X, 1.5)], w=11.); monocle(c, fr); f < 1.6 and marks(c, T)
+    if not on: marks(c, T); I += C.feet_items(curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)) + lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88); G.ink(c, I, w=11.); f < .8 and tape(c, 1.5); I = []
+    G.ink(c, I + [C.cloth_item(X, 1.5)], w=11.); f > 1.15 and bumps(c, ease((f - 1.15) / .35)); v = T - at('1.5', 1); v > -.2 and watch(c, (bigtoe(c, 1) + ar(-95, 40), ar(1080, 2480)), 178, 0., T, max(.001, v + .1), ok=True)

@@ -32,12 +32,16 @@ def cap(swing=0., side=1.):
     o = [('cone', T), ('band', band), ('pom', tas)]
     for j, i in enumerate((6, 10, 14, 18, 22, 26)): c = G[i].mean(0); o.append((f'l_ring{j}', np.r_[G[i], G[i][:1]] * 1.0 + (np.r_[G[i], G[i][:1]] - c) * .02))
     return o
+def monocle():
+    """ring and cord, head space"""
+    from giant_ink_parts import onhead; a = np.linspace(0, 2 * pi, 40); e = onhead(-.345, .09, .24)[None] + np.stack([.35 * np.cos(a), 0 * a, .37 * np.sin(a)], 1); u = np.linspace(0, 1, 16)[:, None]; p, q, r = V3(-.695, e[20, 1], .06), V3(-1.05, -.60, -.35), V3(-1.02, -.45, -.80); return e, (1 - u) ** 2 * p + 2 * u * (1 - u) * q + u * u * r
 def grid(n, m, closed=True): F_ = [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(n - 1) for i in range(m if closed else m - 1)]; return F_ + ([tuple(range(m))[::-1], tuple(range((n - 1) * m, n * m))] if closed else [])
 def round_box(w, d, h, p=6., n=13, m=56):
     """a cushion: half sizes w, d, h"""; u = np.linspace(-1, 1, n); s = (1 - np.abs(u) ** p) ** (1 / p); s = np.maximum(s, .02); return rings(np.stack([w * (1 - .16 * (1 - s)), d * (1 - .16 * (1 - s)), u * h, 0 * u], 1) * V3(1, 1, 1, 1) if 0 else np.stack([w * np.maximum(.86 + .14 * s, .0) * (np.abs(u) < 1) + .02 * (np.abs(u) >= 1), d * (.94 + .06 * s) * (np.abs(u) < 1) + .02 * (np.abs(u) >= 1), u * h, 0 * u], 1), m, 7.)
-HOLES = [(.50, .24, .10), (.24, .42, .085), (.74, .50, .11), (.40, .66, .095), (.80, .80, .07), (.17, .82, .075), (.58, .90, .06)]      # across, along, radius (of the width)
-def holed(a, b):
-    """is this point of the blanket (0..1 across, 0..1 along, 1.0 long) a hole?"""; return any((a - x) ** 2 + ((b - y) * 1.35) ** 2 < r * r for x, y, r in HOLES)
+HOLES = [(.47, .20, .075), (.22, .40, .07), (.76, .46, .085), (.42, .60, .10), (.84, .76, .06), (.16, .80, .065), (.60, .84, .055)]      # across, along, radius (of the width)
+def moth(i, L, wide, n=26):
+    """hole i as a ragged round in the cloth: (n + 1, 2) = across, along (0..1), its middle last"""
+    x, y, r = HOLES[i]; a = np.arange(n) * 2 * pi / n; k = r * (1 + .10 * np.sin(a * 3 + i * 2) + .06 * np.sin(a * 7 + i)); return np.r_[np.stack([x + k * np.cos(a), y + k * np.sin(a) * wide / L], 1), [(x, y)]]
 if __name__ == '__main__':
     ft = foot(); cp = cap()
     from blend_ink_make import *
@@ -51,7 +55,10 @@ if __name__ == '__main__':
     V = [(x, y, 0) for y in np.linspace(0, -9.6, NV) for x in np.linspace(-3.7, 3.7, NU)]; 
     import types; sys.modules['numba'] = types.SimpleNamespace(njit=lambda **k: lambda f: f); import coverlet as C      # (Blender's Python has no numba and needs none)
     for L in (.6, 1., 1.5): new(); O = [mesh('cloth', V, grid(NV, NU, False), crease=180, k=1.)]; O += [wire(f'stripe{i:02d}', [[(x, 0, i) for x in np.linspace(-3, 3, NU)]], k=.8 if i == 0 else .5, lod=.0) for i, v in enumerate(C.stripes(L))]; export(f'cv_b{round(L * 100)}', O)
-    Q = [f for f in grid(NV, NU, False) if not holed(((f[0] % NU) + .5) / (NU - 1), ((f[0] // NU) + .5) / (NV - 1))]; new(); O = [mesh('cloth', V, Q, crease=180, k=1.)] + [wire(f'stripe{i:02d}', [[(x, 0, i) for x in np.linspace(-3, 3, NU)]], k=.8 if i == 0 else .5, lod=.0) for i, v in enumerate(C.stripes(1.))]; export('cv_holes', O)
+    new(); O = []
+    for i in range(len(HOLES)): q = moth(i, C.TALL, C.WIDE); O.append(mesh(f'moth{i}', [(x * 7, -y * 9, 0) for x, y in q], [(j, (j + 1) % 26, 26) for j in range(26)], crease=180, k=1.))
+    export('cv_moths', O)
     new(); th = np.linspace(0, 2 * pi, 30, endpoint=False); O = [mesh(n, [(r * math.cos(a), .62 + r * math.sin(a), z) for a in th], [tuple(range(30))], crease=180, k=k) for n, r, z, k in (('ring', .52, .03, 1.), ('hole', .36, .045, .8))]; export('cv_plug', O)
+    new(); export('cv_monocle', [wire('ring', [monocle()[0]], k=.8, lod=0.), wire('cord', [monocle()[1]], k=.45, lod=0.)])
     new(); B_ = round_box(3.05, 5.75, .52); mesh('mattress', B_ + np.array((0, 5.15, -.53)), grid(13, 56), crease=180); export('cv_mattress')
     new(); P_ = round_box(2.3, 1.15, .42, 3.); mesh('pillow', P_ + np.array((0, 9.5, .30)), grid(13, 56), crease=180); export('cv_pillow')
