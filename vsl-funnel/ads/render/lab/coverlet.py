@@ -1,4 +1,4 @@
-"""cover: a cloth whose length is a number. Real cloth (points and threads, many small steps) falls over a sleeper, drags, slides off, goes down a drain or is knitted row by row; the pen draws it. How-to: cover.md
+"""coverlet: a cloth whose length is a number. Real cloth (points and threads, many small steps) falls over a sleeper, drags, slides off, goes down a drain or is knitted row by row; the pen draws it. How-to: coverlet.md
 
     S = Sim(length=1.5)                      # 1 = exactly as long as the sleeper
     S.run(3, body=lambda t: sleeper(t), each=lambda s, t: ..., name='cv_fall')      -> $LF/sims/cv_fall.npz
@@ -8,7 +8,7 @@ import math, os, sys
 import numpy as np
 from numba import njit
 LF = os.environ.get('LF', '.'); HERE = os.path.dirname(os.path.abspath(__file__)); F = (lambda a, b: int(a) / int(b))(*os.environ.get('FPS', '24000/1001').split('/'))
-TALL = 10.9; NU, NV = 49, 113; WIDE = 7.4; CHIN = 7.45; FS, FX = 1.25, .98                         # TALL = from his chin over belly and feet to the tips of his toes. FS = size of his feet. The grid: NU threads across, NV rows from chin to hem
+TALL = 9.7; NU, NV = 49, 113; WIDE = 7.4; CHIN = 7.45; FS, FX = 1.25, .98                         # TALL = from his chin over belly and feet to the tips of his toes. FS = size of his feet. The grid: NU threads across, NV rows from chin to hem
 BED = (3.05, -.62, 10.9, -1.05)                                               # mattress: half width, front, back, underside (its top is 0)
 
 def capsules(parts):
@@ -83,7 +83,7 @@ def _step(X, V, W, C0, C1, sub, dt, g, drag, Lu, Lv, bed, floor, mu, th, stiffb,
 
 class Sim:
     """a blanket. length: 1 = as long as he is. Rows run from the chin edge (row 0) to the hem (row NV - 1)"""
-    def __init__(s, length=1., g=26., drag=1.2, mu=.35, bend=.06, sag=.12, air=2., floor=-2.4, sub=14, top=CHIN, z=3.2):
+    def __init__(s, length=1., g=26., drag=1.2, mu=.35, bend=.06, sag=.12, air=2., floor=-3.3, sub=14, top=CHIN, z=3.2):
         s.L = length * TALL; s.Lu, s.Lv = WIDE / (NU - 1), np.full(NV, s.L / (NV - 1)); s.g, s.drag, s.mu, s.bend, s.sag, s.air, s.floor, s.sub = g, drag, mu, bend, sag, air, floor, sub
         u = np.linspace(-WIDE / 2, WIDE / 2, NU); v = np.linspace(0, s.L, NV); s.X = np.stack([np.repeat(u[None], NV, 0), top - np.repeat(v[:, None], NU, 1), np.full((NV, NU), float(z))], -1); s.V = s.X * 0; s.W = np.ones((NV, NU)); s.act = np.ones((NV, NU), np.int8); s.pin = {}; s.th = .045
     def hold(s, a, b, p, k=1.): """this point is held at p (k < 1 softly)"""; s.pin[a, b] = (*map(float, p), k)
@@ -98,19 +98,25 @@ class Sim:
             _step(s.X, s.V, s.W, c0, c1, s.sub, dt, s.g, s.drag, s.Lu, s.Lv, np.array(BED), s.floor, s.mu, s.th, s.bend, s.act, pin, px, s.sag, s.air); c0 = c1
             if t >= t0 - 1e-6 and i % rate == 0: o.append(s.X.astype(np.float32).copy())
         o = np.array(o)
-        if name: os.makedirs(LF + '/sims', exist_ok=True); np.savez_compressed(f'{LF}/sims/{name}.npz', X=o.astype(np.float16))
+        if name: s.name = name; os.makedirs(LF + '/sims', exist_ok=True); np.savez_compressed(f'{LF}/sims/{name}.npz', X=o.astype(np.float16))
         return o
 
-def sleeper(breath=0., roll=0., slide=0., spread=.34, feet=True, tug=0., cold=0.):
-    """what the cloth lies on: feet, legs, belly, chest, shoulders. roll 0 = on his back, 1 = on his side (he turns to the right of the picture). tug: how far he has pulled his feet up"""
-    b = .07 * breath; a = roll * 1.35; ca, sa = math.cos(a), math.sin(a); o = []; k = FS
-    def R(p): x, y, z = p; z -= .62; return (ca * x + sa * z + slide, y, -sa * x + ca * z + .62 + .30 * roll)
-    def add(p, q, ra, rb): o.append((R(p), R(q), ra, rb))
-    for s in (-1, 1):
-        x = s * FX; t = s * spread * (1 - .6 * roll); st, ct = math.sin(t), math.cos(t); f = lambda u, v: (x + k * (ct * u + st * v), tug + .33 * k, .04 + k * (-st * u + ct * v))
-        if feet: add(f(0, .40), f(s * -.02, 1.3), .33 * k, .33 * k); add(f(s * -.28, 1.62), f(s * -.02, 1.62), .30 * k, .26 * k); add(f(s * -.3, 1.78), f(s * -.3, 1.80), .27 * k, .27 * k); add(f(s * .0, 1.40), f(s * .36, 1.18), .26 * k, .24 * k)
-        add((x, tug + .55, .42), (x * .92, 2.9, .50), .30, .46); add((x * .92, 2.9, .50), (x * .72, 5.0, .62), .46, .66)
-    add((-.35, 5.3, .70 + b), (.35, 5.3, .70 + b), .95, .95); add((-.2, 6.1, .80 + b), (.2, 6.1, .80 + b), 1.12 + b, 1.12 + b); add((0, 7.0, .60), (0, 7.4, .50), .90, .74); add((-1.25, 7.6, .45), (1.25, 7.6, .45), .46, .46)
+def ez(x): x = min(1., max(0., x)); return x * x * (3 - 2 * x)
+def feet_pose(roll=0., spread=.34, rub=0., tug=0., lift=(0., 0.)):
+    """where each foot stands: [(x, y, z of the heel, lean)], left of the picture first. roll 1 = he lies on his side, one foot on the other, toes to the right"""
+    o = []
+    for j, s in enumerate((-1, 1)):
+        a = np.array((s * FX * (1 - .35 * rub), tug, .04 + lift[j], s * spread - s * .30 * rub)); b = np.array(((-1.15, -.05, 1.12, 1.16), (-1.05, .12, .24, 1.36))[j], float); o.append(a * (1 - roll) + b * roll + np.array((0, 0, .75 * math.sin(math.pi * roll) * (j == 0), 0)))
+    return o
+def sleeper(breath=0., roll=0., spread=.34, feet=True, tug=0., skin=.03):
+    """what the cloth lies on: feet, legs, belly, chest, shoulders. roll 0 = on his back, 1 = on his side (he turns to the right of the picture)"""
+    b = .07 * breath; k = FS; o = []; r = roll; L = lambda p, q: tuple(np.array(p, float) * (1 - r) + np.array(q, float) * r)
+    def add(p, q, ra, rb): o.append((p, q, ra + skin, rb + skin))
+    for j, (s, (fx, fy, fz, t)) in enumerate(zip((-1, 1), feet_pose(r, spread, tug=tug))):
+        st, ct = math.sin(t), math.cos(t); f = lambda u, v, w=.33: (fx + k * (ct * u + st * v), fy + w * k, fz + k * (-st * u + ct * v))
+        if feet: add(f(0, .40), f(s * -.02, 1.3), .34 * k, .36 * k); add(f(s * -.31, 1.55), f(s * -.29, 1.82), .24 * k, .24 * k); add(f(s * -.10, 1.70), f(s * .16, 1.66), .22 * k, .20 * k); add(f(s * .28, 1.52), f(s * .47, 1.30), .18 * k, .17 * k); add(f(s * .30, 1.05), f(s * .43, 1.20), .20 * k, .20 * k)
+        kn = L((s * FX * .92, 2.9, .50), ((-.5, 3.1, 1.35), (-.2, 2.9, .5))[j]); hp = L((s * FX * .72, 5.0, .62), ((-.1, 5.2, 1.35), (0., 5.2, .7))[j]); add((fx, fy + .55, fz + .38), kn, .30, .46); add(kn, hp, .46, .66)
+    add(L((-.35, 5.0, .66 + b), (-.1, 5.4, .95 + b)), L((.35, 5.0, .66 + b), (.1, 5.4, 1.2 + b)), .92, .92); add(L((-.2, 5.7, .78 + b), (-.1, 6.0, .95 + b)), L((.2, 5.7, .78 + b), (.1, 6.0, 1.15 + b)), 1.13 + b, 1.13 + b); add(L((0, 6.7, .60), (0, 6.8, 1.0)), L((0, 7.3, .50), (0, 7.4, 1.0)), .95, .78); add(L((-1.25, 7.5, .45), (-.25, 7.6, 1.55)), L((1.25, 7.5, .45), (.0, 7.6, .5)), .46, .46)
     return capsules(o)
 class Take:
     def __init__(s, name): s.X = np.load(f'{LF}/sims/{name}.npz')['X']; s.n = len(s.X); s.len = (s.n - 1) / F
@@ -127,25 +133,25 @@ def soft(P, n=1):
 _H = ('head', 'ear', 'nose', 'eye', 'pupil', 'lid', 'lidline', 'shut', 'brow', 'must', 'mline', 'mouth', 'tongue'); HEAD = np.array((0, 8.72, 1.62))
 def _tools():
     for p in ('/../longform', '/../longform/sims', '/../reels_motion'): sys.path.append(HERE + p) if HERE + p not in sys.path else None
-    import blend_ink as B, giant_ink as G, giant_ink_parts as P, cover_parts as Q, motion as M; return B, G, P, Q, M
+    import blend_ink as B, giant_ink as G, giant_ink_parts as P, coverlet_parts as Q, motion as M; return B, G, P, Q, M
 def head_items(turn=0., nod=0., tilt=0., back=.70, at_=HEAD, cap_swing=0., cap_side=1., bowler=False, dim=1., col=None, band=None, **face):
     """his head on the pillow. back = how far he lies back (pi / 2 = looks at the ceiling); face = the banker's own face words (lid, mouth, smile, brow, browz, gaze, lidc, jaw)"""
     B, G, P, Q, M = _tools(); face = {**dict(lid=(1., 1.), mouth=0., smile=.2), **face}; R = P.banker(**face); mid = P.headframe(R['q'])[1]; X = P.rz(turn * .0) @ P.rx(-back + nod) @ P.rz(turn) @ P.ry(tilt); at_ = np.asarray(at_, float)
     o = G.body(R, pos=tuple(at_ - X @ mid), rot=X, only=lambda n: n.split('_')[0] in (_H + ('hat', 'band0', 'band1') if bowler else _H), dim=dim); c = Q.cap(cap_swing, cap_side)
     if bowler: return o, (X, at_)
     o.append(B.item('cv_cap', pos=tuple(at_), rot=X, verts=np.concatenate([v for _, v in c]), dim=dim, pc=dict(band=band) if band else {})); return o, (X, at_)
-def feet_items(x=FX, spread=.34, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., slide=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1.):
+def feet_items(spread=.34, curl_r=(0,) * 5, curl_l=(0,) * 5, fan=0., rub=0., roll=0., lift=(0., 0.), tug=0., dim=1., col=None, w=1.):
     """both feet, soles to us. rub > 0: the left one lies over the right one"""
-    B, G, P, Q, M = _tools(); o = []; a = roll * 1.35; Ry = P.ry(a)
-    for j, (s, cu) in enumerate(((-1, curl_l), (1, curl_r))):
-        V = np.concatenate([p for _, p in Q.foot(s, cu, fan)]) * FS; T = s * spread * (1 - .6 * roll) + (-s * .30 * rub); Rr = P.ry(T); pos = np.array((s * x * (1 - .35 * rub), tug, .04 + lift[j])); q = pos - np.array((0, 0, .62)); q = Ry @ q + np.array((slide, 0, .62 + .30 * roll)); o.append(B.item('cv_foot', pos=tuple(q), rot=Ry @ Rr, verts=V, dim=dim, col=col, w=w))
+    B, G, P, Q, M = _tools(); o = []
+    for (s, cu), (x, y, z, t) in zip(((-1, curl_l), (1, curl_r)), feet_pose(roll, spread, rub, tug, lift)): o.append(B.item('cv_foot', pos=(x, y, z), rot=P.ry(t), verts=np.concatenate([p for _, p in Q.foot(s, cu, fan)]) * FS, dim=dim, col=col, w=w))
     return o
 def bed_items(dim=1., paper=None): B = _tools()[0]; return [B.item('cv_mattress', dim=dim, paper=paper), B.item('cv_pillow', dim=dim, paper=paper)]
 BAND = (.13, .30)                                                            # the hem and its band, in units from the hem
-def stripes(length, gap=1.09):
+def stripes(length, gap=.97):
     """where the blanket has a stripe (0..1 along): one for every tenth of the sleeper, counted from the hem. So you can see how long it is"""
     L = length * TALL; return [1 - v / L for v in (*BAND[1:], *np.arange(1, 40) * gap) if v < L - .3]
 def cloth_item(P, length=1., name=None, col=None, w=1.1, dim=1., paper=(34, 40, 24), smooth=1, thin=.5, **kw):
     B, G, _, Q, M = _tools(); P = soft(P, smooth); n = name or f'cv_b{round(length * 100)}'; up = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0)); up = up / (np.linalg.norm(up, axis=-1, keepdims=True) + 1e-9); H = P + up * .035; o = [P.reshape(-1, 3)]
     for v in stripes(length): f = min(NV - 1.001, v * (NV - 1)); a = int(f); o.append(H[a] * (1 - f + a) + H[a + 1] * (f - a))
+    kw = {'hide': [f'stripe{i:02d}' for i in range(1, 40)], **kw} if n == 'cv_holes' else kw      # (a stripe may not run across a hole)
     return B.item(n, verts=np.concatenate(o), col=col or M.GRN, w=w, dim=dim, paper=paper, **kw)

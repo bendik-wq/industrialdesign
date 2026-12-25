@@ -1,5 +1,5 @@
-"""The things of cover.py that are not cloth: big bare feet, night cap, bed, pillow, shop with needles, coin, stop watch, plaster. Points in numpy (so any pose can be drawn), topology once from Blender.
-    $BPY cover_parts.py        -> $LF/sims/bi_cv_*.npz"""
+"""The things of coverlet.py that are not cloth: big bare feet, night cap, bed, pillow, shop with needles, coin, stop watch, plaster. Points in numpy (so any pose can be drawn), topology once from Blender.
+    $BPY coverlet_parts.py        -> $LF/sims/bi_cv_*.npz"""
 import math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../../lab']
@@ -49,8 +49,9 @@ if __name__ == '__main__':
         export(name, O)
     out('cv_foot', ft, dict(sole=28, toe=16, shin=20)); out('cv_cap', cp, dict(cone=30, band=40, pom=18))
     V = [(x, y, 0) for y in np.linspace(0, -9.6, NV) for x in np.linspace(-3.7, 3.7, NU)]; 
-    import types; sys.modules['numba'] = types.SimpleNamespace(njit=lambda **k: lambda f: f); import cover as C      # (Blender's Python has no numba and needs none)
+    import types; sys.modules['numba'] = types.SimpleNamespace(njit=lambda **k: lambda f: f); import coverlet as C      # (Blender's Python has no numba and needs none)
     for L in (.6, 1., 1.5): new(); O = [mesh('cloth', V, grid(NV, NU, False), crease=180, k=1.)]; O += [wire(f'stripe{i:02d}', [[(x, 0, i) for x in np.linspace(-3, 3, NU)]], k=.8 if i == 0 else .5, lod=.0) for i, v in enumerate(C.stripes(L))]; export(f'cv_b{round(L * 100)}', O)
-    Q = [f for f in grid(NV, NU, False) if not holed(((f[0] % NU) + .5) / (NU - 1), ((f[0] // NU) + .5) / (NV - 1))]; new(); mesh('cloth', V, Q, crease=180, k=1.); export('cv_holes')
+    Q = [f for f in grid(NV, NU, False) if not holed(((f[0] % NU) + .5) / (NU - 1), ((f[0] // NU) + .5) / (NV - 1))]; new(); O = [mesh('cloth', V, Q, crease=180, k=1.)] + [wire(f'stripe{i:02d}', [[(x, 0, i) for x in np.linspace(-3, 3, NU)]], k=.8 if i == 0 else .5, lod=.0) for i, v in enumerate(C.stripes(1.))]; export('cv_holes', O)
+    new(); th = np.linspace(0, 2 * pi, 30, endpoint=False); O = [mesh(n, [(r * math.cos(a), .62 + r * math.sin(a), z) for a in th], [tuple(range(30))], crease=180, k=k) for n, r, z, k in (('ring', .52, .03, 1.), ('hole', .36, .045, .8))]; export('cv_plug', O)
     new(); B_ = round_box(3.05, 5.75, .52); mesh('mattress', B_ + np.array((0, 5.15, -.53)), grid(13, 56), crease=180); export('cv_mattress')
     new(); P_ = round_box(2.3, 1.15, .42, 3.); mesh('pillow', P_ + np.array((0, 9.5, .30)), grid(13, 56), crease=180); export('cv_pillow')
