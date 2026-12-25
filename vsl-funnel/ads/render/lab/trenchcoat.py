@@ -35,13 +35,13 @@ def caps(p, q, r0, r1=None, n=9):
 def ik(p, q, l, side=1.):
     """two equal bones of total length l from p to q -> middle joint"""
     p, q = A_(p, float), A_(q, float); d = q - p; L = float(np.hypot(*d)) + 1e-6; h = math.sqrt(max(0., (l / 2) ** 2 - (L / 2) ** 2)); return (p + q) / 2 + side * h * A_([-d[1], d[0]]) / L
-def limb(P, p, q, l, side=1., col=WH, w=15., seed=3): m = ik(p, q, l, side); P.line(smooth([p, m, q], 3), col, w, 1., seed)
+def limb(P, p, q, l, side=1., col=WH, w=15., seed=3): m = ik(p, q, l, side); k = smooth([p, m, q], 3); P.line(k, CARD, w * 2.3, 1., seed); P.line(k, col, w, 1., seed)      # a dark core: white limbs have to be seen on a white jumper too
 def noise(t, seed=0.): return .5 * math.sin(1.7 * t + seed * 2.1) + .3 * math.sin(2.9 * t + seed * 5.3 + 1) + .2 * math.sin(4.7 * t + seed * 1.3 + 2)
 def blink(T, seed=0.): u = (T + seed * 1.37) % (2.7 + (seed * .73) % 1.4); return math.sin(math.pi * u / .16) if u < .16 else 0.
 def smoke(P, x, z, T, seed=0., k=1., wind=0., col=WH, a=.75):
-    """three soft puffs that climb out of the chimney"""
-    for j in range(3):
-        u = (T * .42 + j / 3 + seed * .37) % 1.; r = (8 + 20 * u) * k; al = a * min(1., u * 6) * (1 - u) ** .8; al > .06 and P.line(ell(x + (wind * u + .22 * math.sin(u * 5 + seed + j)) * 90 * k, z + (14 + 120 * u) * k, r, r * .86, 16, .5 + j, .5 + j + 5.2), mix(CARD, col, al), 9, 1., 60 + j)
+    """one curl of smoke that climbs, swings wider and thins out"""
+    if a < .06: return
+    u = np.linspace(0, 1, 26); g = 6.2 * u - T * 2.6 + seed * 2.; q = np.c_[x + k * (30 * u ** .8 * np.sin(g) + 44 * wind * u + 8 * u * np.sin(T * .9 + seed)), z + k * 118 * u]; P.line(q, CARD, 25, 1., 61, wob=0); P.line(q, mix(CARD, col, a), 11, 1., 61, wob=0)
 # ---------------------------------------------------------------- a shop
 def shop(P, x, z, w, h, kind='gable', look=(0., 0.), lid=0., lids=None, legs=None, feet=None, lean=0., sq=0., turn=.35, door=0., arms=None, T=0., seed=0., lit=1., smk=1., margin=0., col=WH, lw=13., spin=0., inside=(0., 0.), only=None, ang=0., awning=True, glasses=0., tache=0., wind=0., bare=False):
     """x = middle between its feet, z = the ground it stands on, w wide, h from the ground to the ridge. sq > 0 squashed, < 0 stretched (volume stays). lean = tan of its slant, ang = turns as a whole about the feet.
@@ -77,7 +77,7 @@ def shop(P, x, z, w, h, kind='gable', look=(0., 0.), lid=0., lids=None, legs=Non
         if door > .03: q = A_([(dx - dw, 0), (dx - dw, dh), (dx - dw - 2 * dw * min(1, door) * .8, dh * .93), (dx - dw - 2 * dw * min(1, door) * .8, -dh * .07)]); I.shape(q, col, lw * .7, CARD, 28)
         else: I.fill(ell(dx + dw * .55, dh * .48, 4.5), col)
         if kind == 'clinic': cz = .90 * H; r = .055 * w; [I.fill(b, GRN) for b in (box(bias - r * 3, cz - r, bias + r * 3, cz + r), box(bias - r, cz - r * 3, bias + r, cz + r * 3))]
-        if awning and kind != 'clinic':
+        if awning and kind != 'clinic' and tache < .3:
             az, ah, aw = (.335 if kind == 'step' else .345) * H + .03 * H * (kind in ('flat', 'clinic')), .08 * H, .43 * w; n = 5; top = [(bias - aw * .92, az + ah * .6), (bias + aw * .92, az + ah * .6)]; ed = []
             for k in range(n): a = bias - aw + 2 * aw * k / n; b = a + 2 * aw / n; ed += [(a, az), *[(lerp(a, b, u), az - ah * .7 * math.sin(math.pi * u)) for u in (.25, .5, .75)]]
             q = [top[0], *ed, (bias + aw, az), top[1]]; I.shape(q, col, lw * .7, CARD, 31); [I.fill([(lerp(top[0][0], top[1][0], k / n), top[0][1]), (bias - aw + 2 * aw * k / n, az), *[(bias - aw + 2 * aw * (k + u) / n, az - ah * .7 * math.sin(math.pi * u)) for u in (.25, .5, .75)], (bias - aw + 2 * aw * (k + 1) / n, az), (lerp(top[0][0], top[1][0], (k + 1) / n), top[0][1])], PALE) for k in (1, 3)]
@@ -116,15 +116,17 @@ def sign(P, x, z0, w, h, post, rows, U, n=5, lw=14., tilt=0.):
 def person(P, x, z, h, arms=(-1.1, 1.1), T=0., seed=0., legs=(-.16, .16), col=WH, lw=11., lean=0., squash=0.):
     """a practitioner: a head, a coat, four limbs. arms = angle of each arm (0 = straight out, 1.2 = up, -1.2 = down)"""
     q = P(mat(x, z, lean, h * (1 + squash * .5), h * (1 - squash))); sh = .66; w_ = lw
-    for i, s_ in enumerate((-1, 1)): q.line([(s_ * .07, .30), (legs[i], 0), (legs[i] + s_ * .06, 0)], col, w_, 1., 160 + i)
-    for i, s_ in enumerate((-1, 1)): a = arms[i] if i else math.pi - arms[0]; e = A_([s_ * .13, sh]); m = e + .17 * A_([math.cos(a), math.sin(a)]); f = m + .16 * A_([math.cos(a + .25 * s_), math.sin(a + .25 * s_)]); q.line(smooth([e, m, f], 2), col, w_, 1., 163 + i)
+    for cc, ww in ((CARD, w_ * 2.4), (col, w_)):
+        for i, s_ in enumerate((-1, 1)): q.line([(s_ * .07, .30), (legs[i], 0), (legs[i] + s_ * .06, 0)], cc, ww, 1., 160 + i)
+    for i, s_ in enumerate((-1, 1)): a = arms[i] if i else math.pi - arms[0]; e = A_([s_ * .13, sh]); m = e + .17 * A_([math.cos(a), math.sin(a)]); f = m + .16 * A_([math.cos(a + .25 * s_), math.sin(a + .25 * s_)]); [q.line(smooth([e, m, f], 2), cc, ww, 1., 163 + i) for cc, ww in ((CARD, w_ * 2.4), (col, w_))]
     q.shape(smooth([(-.15, .24), (-.14, .66), (-.05, .72), (.05, .72), (.14, .66), (.15, .24)], 1), col, w_, CARD, 166); q.shape(ell(0, .86, .125, .13, 20), col, w_, CARD, 167); q.fill(ell(-.045, .87, .017, n=8), col); q.fill(ell(.045, .87, .017, n=8), col)
 # ---------------------------------------------------------------- the tower
+LIM = A_([.085, .125, .16])
 class Tower:
     N, HZ, NX, NY = 3, 240, 9, 18
     def __init__(s, name, t0, t1, hs, ws, X, on, coat, kicks=(), hem=70., gain=30., damp=5.2, delay=.17, seed=3, stride=70., wide=1.):
         s.t0, s.t1, s.hs, s.ws, s.X, s.on, s.coat, s.hem = t0, t1, A_(hs, float), A_(ws, float), X, on, coat, hem; s.par = dict(gain=gain, damp=damp, delay=delay, seed=seed, stride=stride, wide=wide); s.kicks = kicks
-        key = hashlib.md5(repr((3, t0, t1, list(hs), list(ws), X, on, coat, kicks, hem, sorted(s.par.items()), M.F)).encode()).hexdigest()[:10]; f = f'{M.LF}/sims/tc_{name}_{key}.npz'
+        key = hashlib.md5(repr((6, t0, t1, list(hs), list(ws), X, on, coat, kicks, hem, sorted(s.par.items()), M.F)).encode()).hexdigest()[:10]; f = f'{M.LF}/sims/tc_{name}_{key}.npz'
         if not os.path.exists(f): os.makedirs(os.path.dirname(f), exist_ok=True); d = s.solve(); np.savez_compressed(f + f'.{os.getpid()}.npz', **d); os.replace(f + f'.{os.getpid()}.npz', f)
         s.d = {k: v for k, v in np.load(f).items()}
     def Xt(s, t): return float(M.keys(t, *s.X))
@@ -135,10 +137,11 @@ class Tower:
             late, lo = hist[-dl - 1], ho[-dl - 1]; nz += (-nz * 1.6 + g.normal(0, 1, 3) * 5.0) * dt * 6; acc = ab; al = np.zeros(3)
             for j in range(3):
                 if not up[j]: om[j] = 0; continue
-                Lj = L[j]; fix = p['gain'] * math.tanh((late[j] + .5 * (late[j - 1] if j else 0) * 0) / .16) * .16 + p['damp'] * math.tanh(lo[j] / 1.2) * 1.2; al[j] = 9.5 * math.sin(a_old[j]) - fix - acc / Lj * .55 + nz[j] * .30 - 1.1 * om[j] - 260 * max(0, abs(a_old[j]) - .20) * np.sign(a_old[j]); acc = acc + Lj * al[j] * .8
+                Lj = L[j]; fix = p['gain'] * math.tanh((late[j] + .5 * (late[j - 1] if j else 0) * 0) / .16) * .16 + p['damp'] * math.tanh(lo[j] / 1.2) * 1.2; al[j] = 9.5 * math.sin(a_old[j]) - fix - acc / Lj * .55 + nz[j] * .30 - 1.1 * om[j] - 420 * max(0, abs(a_old[j]) - .13) * np.sign(a_old[j]); acc = acc + Lj * al[j] * .8
             for (tk, j, f_) in K:
                 if t - dt < tk <= t: om[j] += f_
             om += al * dt; th[i] = a_old + om * dt; hist.append(th[i].copy()); ho.append(om.copy())
+        th = LIM * np.tanh(th / LIM)                                         # nobody leans further than he could (and nobody comes near a real face)
         # feet: they run after the middle of the weight, one at a time
         st = p['stride']; half = s.ws[0] * .20; F = A_([xb[0] - half, xb[0] + half]); fr, to, fly = F.copy(), F.copy(), [-1., -1.]; feet = np.zeros((n, 2, 2)); last = 0
         for i in range(n):
@@ -167,13 +170,13 @@ class Tower:
         for i in range(k0, n):
             G = goal(i)
             if X is None: X = G.copy(); Xo = X.copy()
-            Xv = np.clip((X - Xo) * .965, -6, 6); Xo = X.copy(); X = X + Xv; X[..., 1] -= 900 * dt * dt * 8; X += (G - X) * (.030 - .024 * v[:, None, None] ** .6); X[:2] = G[:2]
+            Xv = np.clip((X - Xo) * .965, -6, 6); Xo = X.copy(); X = X + Xv; X[..., 1] -= 900 * dt * dt * 8; X += (G - X) * (.034 - .020 * v[:, None, None] ** .6); X[:2] = G[:2]
             for _ in range(2):
                 d = X[1:] - X[:-1]; L0 = np.abs(G[1:, :, 1] - G[:-1, :, 1]) + 1; l = np.hypot(d[..., 0], d[..., 1]) + 1e-6; cor = d * ((l - L0) / l)[..., None]; X[1:] -= cor * .7; X[2:-1] += cor[1:-1, ...] * .0 if ny > 3 else 0
                 e = X[:, 1:] - X[:, :-1]; W0 = G[:, 1:, 0] - G[:, :-1, 0]; ce = (e[..., 0] - W0) * .35; X[:, 1:, 0] -= ce * .5; X[:, :-1, 0] += ce * .5
             for r in range(2, ny):
                 z = float(X[r, :, 1].mean()); m, w = body(i, z); X[r, 0, 0] = min(X[r, 0, 0], m - w - 14); X[r, -1, 0] = max(X[r, -1, 0], m + w + 14)
-            X[:2] = G[:2]; C[i] = X
+            X[:2] = G[:2]; dv = X - G; dv[:, 1:-1] = (dv[:, :-2] + dv[:, 1:-1] * 2 + dv[:, 2:]) / 4; dv[2:-1] = (dv[1:-2] + dv[2:-1] * 2 + dv[3:]) / 4; X = G + dv; C[i] = X      # stiff wool: no crumpled corners
         q = np.arange(0, n, hz / 60).astype(int); return dict(J=J[q].astype(np.float32), th=th[q].astype(np.float32), feet=feet[q].astype(np.float32), C=C[q], v=np.gradient(xb)[q].astype(np.float32) * hz)
     def g(s, k, T): a = s.d[k]; f = float(np.clip((T - s.t0) * 60, 0, len(a) - 1.001)); i = int(f); return a[i] * (1 - (f - i)) + a[i + 1] * (f - i)
     def pose(s, T): return dict(J=s.g('J', T), th=s.g('th', T), feet=s.g('feet', T), C=s.g('C', T), v=float(s.g('v', T)))
@@ -183,11 +186,11 @@ class Tower:
         def one(j, **kw):
             o = own(j, T) if own else None
             if o: o = dict(o); return shop(P, o.pop('x'), o.pop('z'), s.ws[j], s.hs[j] * 1.13, kinds[j], T=T, seed=j * 1.7 + .4, turn=o.pop('turn', turn), look=o.pop('look', look), **{**kw, **o})
-            ft = [(feet[k, 0] - J[0, 0], feet[k, 1] - J[0, 1]) for k in (0, 1)] if j == 0 else [(-.30 * s.ws[j], -6.), (.30 * s.ws[j], -6.)]; return shop(P, J[j, 0], J[j, 1], s.ws[j], s.hs[j] * 1.13, kinds[j], T=T, seed=j * 1.7 + .4, turn=turn, look=look, lid=lid, feet=ft, ang=0. if j == 0 else -th[j] * .8, lean=math.tan(th[0]) if j == 0 else 0, smk=smk if j == 2 else (0 if coat < .5 else None), **{**kw, **(top or {} if j == 2 else {})})
+            ft = [(feet[k, 0] - J[0, 0], feet[k, 1] - J[0, 1]) for k in (0, 1)] if j == 0 else [(-.30 * s.ws[j], -6.), (.30 * s.ws[j], -6.)]; return shop(P, J[j, 0], J[j, 1], s.ws[j], s.hs[j] * 1.13, kinds[j], T=T, seed=j * 1.7 + .4, turn=turn, look=look, lid=lid, feet=ft, ang=0. if j == 0 else -th[j] * (1.15 if j == 2 else .8), lean=math.tan(th[0]) if j == 0 else 0, smk=smk if j == 2 else (0 if coat < .5 else None), **{**kw, **(top or {} if j == 2 else {})})
         order = (0, 1, 2)
         if coat <= .01: [res.__setitem__(j, one(j)) for j in order]; res['p'] = p; hat_ is not None and s._hat(P, res[2], hat_, T); return res
         if coat < 1: [res.__setitem__(j, one(j)) for j in order]
-        else: one(0, only='legs'); res[2] = one(2)
+        else: one(0); res[2] = one(2)
         s.cloak(P, C, T, coat, arms, peek, look, lid, J, lw, p, turn, low); res['p'] = p; hat_ is not None and s._hat(P, res[2], hat_, T); return res
     def _hat(s, P, r, h, T): r['B'](mat(0, 0)); hat(r['B'], r['hw'] * .0 + h.get('x', 0.), r['H'] * h.get('on', .86) + h.get('dz', 0.), s.ws[2] * 1.12, h.get('ang', 0.))
     def cloak(s, P, C, T, up, arms, peek, look, lid, J, lw, p, turn, low):
