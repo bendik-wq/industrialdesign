@@ -8,6 +8,7 @@ from motion import *
 from vert import at, end                                                   # reel second he says something (motion has its own at)
 from vert import MUTE as vert_mute
 import motion as M, blend_ink as B, giant_ink as G, giant_ink_parts as P, real_door as RD, world, flow
+import vert as _vert; _vert._mt.hair_gaps = lambda im, m, f, *a: (im, m)                              # his hair is lit from behind in this street: the splitting took the bright strands for sky and cut a hole; whole hair looks right on every wall here
 pi = math.pi; W = world.get(); G.install(); V3 = P.V3; fr = M.SRCF; END = R['len']; seg_ = lambda T, a, b: ease((T - a) / (b - a))
 SH = (R['seg'][0][1] - 16) / F                       # the reel starts at "remember this" (the take before it hides the house and cuts his hair): typed seconds below are those of the first cut
 o = lambda t: t - SH
