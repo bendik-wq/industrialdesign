@@ -38,7 +38,7 @@ def board(c, f): c._do(lambda im: f(Pad(im, im.shape[1] / 1080.), im))
 T_TS, T_LOT, T_OWN, T_TRAD, T_HC, T_IN = at('Silver'), at('lot of owners'), at('owners,'), at('traditional industries'), at('healthcare'), at("that I'm")
 K1, K2, K3, K4, K5, K6, K7, K8 = (cut(t) for t in (at("There's a lot"), at('businesses', 1), at('This is the type'), at('Money is always'), at('It could be they'), at('Right, so'), at('Selling your') - .2, END))
 T_BEC, T_MOT, T_AND, T_MEAN = at("because they're") - .08, at('motivated seller') - .1, at('And it could'), at("doesn't mean") - .25
-T_BREAK, T_HAND, T_UP = at('Selling your') + .25, end('business is') + .55, at('building something')
+T_BREAK, T_HAND, T_UP = at('Selling your') + .25, end('business is') + .4, at('building something')
 # ================================================================ camera: 1.0 = wide with the wave above him, he sits on the right, the glass is on the left
 X_ = .70
 cam(0, 1., X_, 0); cam(T_IN - .25, V.S0, .5, .7); cam(K1, 1., X_, 0); cam(K3, V.S0, .5, 0); cam(T_BEC, 1., X_, .7); cam(K4, V.S0, .5, 0); cam(T_MOT, 1., X_, .7); cam(T_AND - .1, V.S0, .5, .6); cam(K5, 1., X_, 0); cam(K6, V.S0, .5, 0); cam(T_MEAN, 1., X_, .7); cam(K7, 1., X_, 0)
@@ -46,8 +46,8 @@ CAPY.append((0, END + 1, 3130))
 SEA = S.Sea(rows=6, size=150.); Y0 = 884                                    # Y0: the water the near shops float on
 def pose_(T):
     """the wave through the whole reel. The end runs into the beginning"""
-    if T < 20: return keys(T, (-3.2, .0), (2.4, 2.3), (T_LOT + .5, 2.42), (T_TRAD - .5, 2.45), (T_TRAD + 2.2, .15))
-    return keys(T - END, (-3.2, .0), (2.4, 2.3))
+    if T < 20: return keys(T, (-4.2, .0), (2.5, 2.3), (T_LOT + .5, 2.42), (T_TRAD - .5, 2.45), (T_TRAD + 2.2, .15))
+    return keys(T - END, (-4.2, .0), (2.5, 2.3))
 def sea(p, im, c, T, g, tt=None, **k):
     tt = T if tt is None else tt
     with outside(c, im, T): SEA.draw(p, g, tt, **k)

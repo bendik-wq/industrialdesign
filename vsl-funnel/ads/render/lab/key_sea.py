@@ -58,7 +58,7 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
         elif detail: p.line([(0, .32), (0, .7)], w * .7); [p.dot(.035, z, .012) for z in (.42, .52, .62)]
         a = lerp(.35, 2.35, keyup); b = lerp(.1, 3.05, keyup) + wave; h = arm(p, .115, .645, a, b, w=w)
         with p.sub(look * .02, .72):
-            q = w * .7
+            q = w * .7 if p.u > 105 else 0          # small and far: silver without an edge, or the edge eats the silver
             if kind == 1: p.shape(ring(-.02, .285, .062, n=10), WH, q, CARD)
             if kind == 3: [p.dot(.125 * cs(t), .15 + .125 * sn(t), .062) for t in np.linspace(-.35, pi + .35, 9)]
             p.shape(ring(0, .13, .118, n=16, rz=.13), SKIN, w, CARD)
@@ -68,7 +68,7 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
             if detail:
                 for sg in (-1, 1): p.dot(sg * .042 + look * .03, .14, .0155 * (1 - .5 * lid), CARD); kind == 1 and p.line(ring(sg * .048 + look * .03, .138, .036, n=10), w * .55, CARD, True)
                 if kind in (0, 2): p.shape(np.array([(-.08, .05), (-.03, .095), (0, .085), (.03, .095), (.08, .05), (.03, .05), (0, .06), (-.03, .05)]) + (look * .035, 0), WH, q * .8, CARD)
-                else: p.line(ring(look * .03, .085, .038, 205, 335, 6), w * .7, CARD)
+                else: p.line(ring(look * .03, .085, .038, 205, 335, 6), w * .6, CARD)
     return h + (0, bob)
 # ---------------------------------------------------------------- the shops. 1 = width of the front; they stand 3/4 to us, light falls from the left
 def awning(p, x0, x1, z0, z1, n=6, out=.05, w=3.4):
@@ -241,7 +241,7 @@ class Sea:
             # the water in front of their feet: a dark band with one strong white edge and two pulled lines, like a print
             e = np.array([[0, 0]]); Q = P + np.stack([-d[:, 1], d[:, 0]], 1) * 0; n = np.stack([-d[:, 1], d[:, 0]], 1); c = np.sin(L / 24. - T * 1.1 + j) * 2.2; Q = P + n * (c + sz * .02)[:, None]; p.fill(np.vstack([Q, b[::-1]]), mixc(CARD, DEEP, near)); p.line(Q, 7.5 * lerp(.55, 1, near) * foam)
             wd = sz * .62
-            for f, ww in ((.22, 2.4), (.4, 1.6)): r = slice(int(len(Q) * (.06 + .1 * f)), int(len(Q) * (.93 - .3 * f))); p.line((Q + n * wd * f)[r], ww * lerp(.7, 1, near), GREY)
+            for f, ww in ((.22, 2.4), (.4, 1.6)): r = slice(int(len(Q) * (.04 + .1 * f)), int(len(Q) * (.93 - .3 * f - .42 * tip))); p.line((Q + n * wd * f)[r], ww * lerp(.7, 1, near), GREY)
         p.fog = 0.; s.crest(p, g, T, a, b, foam)
     def crest(s, p, g, T, a, b, foam=1.):
         """the white of the wave: a heavy rope of foam along the crest that opens into claws, and every claw lets go of keys"""
