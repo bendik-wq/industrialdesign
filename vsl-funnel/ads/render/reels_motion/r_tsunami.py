@@ -237,7 +237,9 @@ def palm(T):
         f = M.SRCF(T + k / F); v = M.VIEW(T); q = [h for h in _H[min(len(_H) - 1, max(0, f))] if np.isfinite(h).all() and h[:, 0].mean() > PX]
         if q: h = max(q, key=lambda h: h[:, 0].mean()); o.append((h * v[0, 0] + v[:2, 2]) / 2)
     return np.mean(o, 0) if o else None
+cam(T_HAND - .1, 1., .60, .9)
 T_GONE = float(np.nonzero(R['fr'] == 1758)[0][0]) / F                         # source frame in which his hand goes down again
+cam(T_GONE + .1, 1., X_, 1.3)                                               # the picture gives his hand room while it holds the key, and is back in place for frame 1
 PX = 2000                                                                   # source pixels: everything right of this is that hand
 _L = {}
 def fall():
