@@ -28,7 +28,7 @@ WARM, NOON = A(.30, .62, 1.0), A(.80, .90, .96)
 def sun(d, season=0.):
     """day -> (ds, dt, dh) of the light, its colour gain, the room's gain, the sky's gain"""
     p = d % 1.; u = (p - .25) / .5; up = math.sin(math.pi * u) if 0 < u < 1 else -math.sin(math.pi * ((p - .75) % 1.) / .5); hi = float(sst(up / .45 + .08)); r = lerp(2.4, .80, cl(u) ** .8); e = .10 + (.50 + .22 * season) * max(0., up); day = float(sst(up / .42 + .42)); tw = math.exp(-((up - .02) / .24) ** 2)
-    amb = NIGHT * (1 - day) + DAY * day; amb = amb * (1 - .55 * tw) + DAWN * (.55 * tw); col = (WARM * (1 - hi) + NOON * hi) * float(sst((up - .015) / .16)) * .60; sky = A(.30, .13, .07) * (1 - day) + A(1., 1., 1.) * day; sky = sky * (1 - .6 * tw) + A(.55, .72, 1.02) * .6 * tw; return A(r, -1., -e), col, amb, sky
+    amb = NIGHT * (1 - day) + DAY * day; amb = amb * (1 - .55 * tw) + DAWN * (.55 * tw); col = (WARM * (1 - hi) + NOON * hi) * float(sst((up - .015) / .16)) * .60; sky = A(.27, .17, .12) * (1 - day) + A(1., 1., 1.) * day; sky = sky * (1 - .6 * tw) + A(.55, .72, 1.02) * .6 * tw; return A(r, -1., -e), col, amb, sky
 def clockwork(keys, d0, stop=None):
     """keys [(T, days per second), ...] -> clock(T): the speed glides from key to key (evenly in its logarithm), the days are its sum. stop: [(T, time of day)]: at this moment the clock stands at that hour (the missing hours are hidden in the fastest stretch before it)"""
     n = 96; T0, T1 = keys[0][0], keys[-1][0]; t = np.linspace(T0, T1, int((T1 - T0) * n) + 1); lv = np.log([max(v, 1e-3) for _, v in keys]); v = np.zeros(len(t))
@@ -114,7 +114,8 @@ def above(bg, V, H, G, split=2205.):
 def glass(G, H, size):
     """the panes, 0..1, at this size"""
     m = np.zeros((size[1], size[0]), np.uint8)
-    for a, b in ((G.t0, G.bar[0]), (G.bar[1], 3.4)): P = G.px(A([(G.sw, a, 0), (G.sw, b, 0), (G.sw, b, G.hc * .86), (G.sw, a, G.hc * .86)])); cv2.fillPoly(m, [np.int32(cv2.perspectiveTransform(np.float32(P)[None], H)[0] * 16)], 255, cv2.LINE_AA, 4)
+    l0, l1 = G.px(0, 0, 0), G.px(0, 1.5, 0)
+    for a, b in ((G.t0, G.bar[0]), (G.bar[1], 3.4)): P = G.px(A([(G.sw, a, 0), (G.sw, b, 0), (G.sw, b, G.hc * .86), (G.sw, a, G.hc * .86)])); P[:2, 1] = l0[1] + (P[:2, 0] - l0[0]) * (l1[1] - l0[1]) / (l1[0] - l0[0]); cv2.fillPoly(m, [np.int32(cv2.perspectiveTransform(np.float32(P)[None], H)[0] * 16)], 255, cv2.LINE_AA, 4)      # the ledge in front hides the sill
     return m.astype(np.float32) / 255
 CFG = {}
 def install(G, clock, mix, cast=None, shelf=None, ghosts=lambda T: (), wall=None, delta=.15, night=None, season=None):

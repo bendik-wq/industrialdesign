@@ -66,26 +66,26 @@ def owner(c, pos, p, size=.50, beard=0., old=0., sway=0., flip=1, hold=None, nea
     arm = lambda sd, h: (lambda a: limb([a, ik(a, h, .155, .145, -sd * 1.), h], .072, .058))(ch + A(sd * .125, .025))
     def beard_():
         if beard <= .01: return
-        L = .10 + beard * (hd[1] - .02); root = hd + A(tn * .6, -.045); n = 9; u = np.linspace(0, 1, n); mid = np.stack([root[0] + sway * u ** 1.6 * .5 + .018 * np.sin(u * 7 + c.T * 1.3) * u, root[1] - .03 - L * u], 1); wd = (.128 * (1 - u ** 2.6 * .86) + .012 * np.sin(u * 9)) * (1 if beard > .3 else .75 + beard * .8); q = np.vstack([mid + np.stack([-wd, 0 * u], 1), (mid + np.stack([wd, 0 * u], 1))[::-1]]); q = curve(q, True, 4); f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * 2.2, 1, 9); f.fill(q, WH)
-        for j, x in enumerate((-.55, -.05, .45)): a = .12 + .07 * j; k = (u > a) & (u < .93 - .1 * abs(x)); f.line(mid[k] + np.stack([wd[k] * x, 0 * u[k]], 1), w * .5, CARD, seed=20 + j)
+        L = .10 + beard * (hd[1] - .02); root = hd + A(tn * .6, -.045); n = 9; u = np.linspace(0, 1, n); mid = np.stack([root[0] + sway * u ** 1.6 * .5 + .018 * np.sin(u * 7 + c.T * 1.3) * u, root[1] - .03 - L * u], 1); wd = (.128 * (1 - u ** 2.6 * .86) + .012 * np.sin(u * 9)) * (1 if beard > .3 else .75 + beard * .8); q = np.vstack([mid + np.stack([-wd, 0 * u], 1), (mid + np.stack([wd, 0 * u], 1))[::-1]]); q = curve(q, True, 4); f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * 2.2, 1, 9); hr_ = mix(CARD, WH, cl(old * 1.6)); f.fill(q, hr_)
+        for j, x in enumerate((-.55, -.05, .45)): a = .12 + .07 * j; k = (u > a) & (u < .93 - .1 * abs(x)); f.line(mid[k] + np.stack([wd[k] * x, 0 * u[k]], 1), w * .5, CARD if old > .35 else (150, 154, 152), seed=20 + j)
     if p['fold'] > .5:
-        q = p['fold']; f.blob([limb([ch + A(-.128, .02), ch + A(-.165, -.115), ch + A(.065, -.075)], .072, .058)], w, seed=11); f.blob([limb([ch + A(.128, .02), ch + A(.165, -.125), ch + A(-.075, -.105)], .072, .058)], w, seed=12); beard_()
-    else: beard_(); f.blob([arm(-1, p['hl'])], w, seed=11); f.blob([arm(1, p['hr'])], w, seed=12); [f.blob([curve(A(h) + .036 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], w * .9, seed=14) for h in (p['hl'], p['hr'])]
+        q = p['fold']; f.blob([limb([ch + A(-.128, .02), ch + A(-.165, -.115), ch + A(.065, -.075)], .072, .058)], w, seed=11); f.blob([limb([ch + A(.128, .02), ch + A(.165, -.125), ch + A(-.075, -.105)], .072, .058)], w, seed=12); f.blob([curve(ch + A(-.082, -.104) + .034 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], w * .7, CARD, WH, seed=14); beard_()
+    else: beard_(); f.blob([arm(-1, p['hl'])], w, seed=11); f.blob([arm(1, p['hr'])], w, seed=12); [f.blob([curve(A(h) + .036 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], w * .7, CARD, WH, seed=14) for h in (p['hl'], p['hr'])]
     # head
-    r = .142; ears = [hd + A(sd * (r + .004) + tn * .3, -.005) + .034 * np.stack([np.cos(np.linspace(0, 2 * pi, 10)), np.sin(np.linspace(0, 2 * pi, 10))], 1) for sd in (-1, 1)]; skull = curve([hd + A(-r, .02), hd + A(-.10, .125), hd + A(0, .16), hd + A(.10, .125), hd + A(r, .02), hd + A(.108, -.105), hd + A(0, -.150), hd + A(-.108, -.105)], True, 5); f.blob(ears + [skull], w, seed=30)
-    hair = mix(CARD, WH, cl(old * 1.1)); top = curve([hd + A(-r - .004, .015), hd + A(-.118, .13), hd + A(-.02, .187), hd + A(.10, .150), hd + A(r + .004, .015), hd + A(.112, .062), hd + A(.02 + tn, .098), hd + A(-.07 + tn, .072), hd + A(-.118, .055)], True, 5); f.fill(top, hair); f.line(np.vstack([top, top[:1]]), w * .9, seed=31)
-    for j, x in enumerate((-.06, .0, .06)): f.line(curve([hd + A(x + .035, .098 - abs(x) * .3), hd + A(x + .01, .14), hd + A(x - .03, .160 - abs(x) * .3)]), w * .55, CARD if old > .5 else WH, seed=33 + j)
+    r = .142; ears = [hd + A(sd * (r + .004) + tn * .3, -.005) + .034 * np.stack([np.cos(np.linspace(0, 2 * pi, 10)), np.sin(np.linspace(0, 2 * pi, 10))], 1) for sd in (-1, 1)]; skull = curve([hd + A(-r, .02), hd + A(-.10, .125), hd + A(0, .16), hd + A(.10, .125), hd + A(r, .02), hd + A(.108, -.105), hd + A(0, -.150), hd + A(-.108, -.105)], True, 5); f.blob(ears + [skull], w * .75, CARD, WH, seed=30)
+    hair = mix(CARD, WH, cl(old * 1.1)); top = curve([hd + A(-r - .004, .015), hd + A(-.118, .13), hd + A(-.02, .187), hd + A(.10, .150), hd + A(r + .004, .015), hd + A(.112, .062), hd + A(.02 + tn, .098), hd + A(-.07 + tn, .072), hd + A(-.118, .055)], True, 5); f.c.pen(np.vstack([f(top), f(top)[:2]]), CARD, w * 1.3, 1, 31); f.fill(top, hair)
+    for j, x in enumerate((-.06, .0, .06)): f.line(curve([hd + A(x + .035, .098 - abs(x) * .3), hd + A(x + .01, .14), hd + A(x - .03, .160 - abs(x) * .3)]), w * .5, CARD if old > .5 else (150, 154, 152), seed=33 + j)
     e = hd + A(tn, .012); lx, lz = p['look']; op = cl(p['lid'])
-    if neat > .01: q = curve([hd + A(-.135, .0), hd + A(-.115, -.09), hd + A(0, -.165 - .05 * neat), hd + A(.115, -.09), hd + A(.135, .0), hd + A(.09, -.045), hd + A(tn, -.062), hd + A(-.09, -.045)], True, 4); f.fill(q, WH)
+    if neat > .01: q = curve([hd + A(-.135, .0), hd + A(-.115, -.09), hd + A(0, -.165 - .05 * neat), hd + A(.115, -.09), hd + A(.135, .0), hd + A(.09, -.045), hd + A(tn, -.062), hd + A(-.09, -.045)], True, 4); f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * .8, 1, 48); f.fill(q, hair)
     for sd in (-1, 1):
-        x, z = e + A(sd * .052, 0)
-        if op > .2: a = np.linspace(0, 2 * pi, 16, endpoint=False); f.fill(np.stack([x + .035 * np.cos(a), z + np.minimum(.037 * np.sin(a), .037 * (op * 2 - 1))], 1), WH); f.dot(x + lx * .015, z + min(lz * .015, .02 * (op * 2 - 1.1)), .0175, CARD, 10)
-        else: f.line(curve([(x - .032, z), (x, z - .012), (x + .032, z)]), w * .8, seed=40)
-        b = p['brow']; f.line([(x - .036, z + .060 + sd * -b * .018 + abs(b) * .004), (x + .036, z + .060 + sd * b * .018 + abs(b) * .004)], w * 1.25, seed=41 + sd)
+        x, z = e + A(sd * .052 + lx * .017, lz * .014)
+        if op > .2: a = np.linspace(0, 2 * pi, 14, endpoint=False); f.fill(np.stack([x + .0185 * np.cos(a), z + .0235 * (.35 + .65 * op) * np.sin(a)], 1), CARD)
+        else: f.line(curve([(x - .026, z), (x, z - .010), (x + .026, z)]), w * .7, CARD, seed=40)
+        b = p['brow']; x = (e + A(sd * .054 + lx * .008, 0))[0]; z = e[1] + .056 + max(0., -b) * .014; f.line([(x - .032, z - sd * b * .017), (x + .032, z + sd * b * .017)], w * 1.05, CARD if old < .6 else (110, 112, 110), seed=41 + sd)
     m = hd + A(tn * 1.25, -.062); mo = p['mouth']
-    if mo > 1: f.dot(m[0], m[1] - .036, .022 * min(2, mo), CARD if beard > .02 or neat > .01 else WH, 10)
-    else: f.line(curve([m + A(-.035, -.032 + mo * .012), m + A(0, -.038 - mo * .012), m + A(.035, -.032 + mo * .012)]), w * .8, CARD if beard > .02 or neat > .01 else WH, seed=45)
-    q = curve([m + A(0, .012), m + A(.045, .012), m + A(.092, -.018), m + A(.045, -.020), m + A(0, -.012), m + A(-.045, -.020), m + A(-.092, -.018), m + A(-.045, .012)], True, 4); f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * .9, 1, 46); f.fill(q, WH); f.blob([curve(m + A(0, .027) + .021 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], w * .7, seed=47)
+    if mo > 1: f.dot(m[0], m[1] - .034, .019 * min(2, mo), CARD, 10)
+    else: f.line(curve([m + A(-.032, -.034 + mo * .012), m + A(0, -.038 - mo * .012), m + A(.032, -.034 + mo * .012)]), w * .7, CARD, seed=45)
+    q = curve([m + A(0, .012), m + A(.045, .012), m + A(.092, -.018), m + A(.045, -.020), m + A(0, -.012), m + A(-.045, -.020), m + A(-.092, -.018), m + A(-.045, .012)], True, 4); f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * .8, 1, 46); f.fill(q, hair); f.blob([curve(m + A(0, .027) + .020 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], w * .5, CARD, WH, seed=47)
     return f, hd, ch
 def stool(c, pos, size=.50):
     f = Fig(c, pos, size); w = 7.; f.blob([limb([(sd * .05, .27), (sd * .10, 0)], .026) for sd in (-1, 1)] + [limb([(-.078, .10), (.078, .10)], .02)], w * .7); f.blob([curve([(-.125, .27), (-.125, .315), (0, .322), (.125, .315), (.125, .27), (0, .262)], True, 4)], w)
@@ -105,14 +105,14 @@ def horse_shapes(ph=0., head=0., cone=1., walk=1., step=.10):
 def horse(c, pos, size=.56, ph=0., head=0., walk=1., lid=.45, look=0., flip=1, cone=1.):
     H = horse_shapes(ph, head, walk=walk); f = Fig(c, pos, size, flip); w = 7.5 * float(np.clip(f.k / 500, .4, 1.5)); f.blob([H['tail']], w * .8, seed=3); f.blob(H['far'], w * .8, seed=5); f.blob([H['body'], H['neck'], H['head'], H['ear']] + H['near'], w, seed=11); f.fill(H['manef'], WH)
     x, z = H['eye']; a = np.linspace(0, 2 * pi, 14, endpoint=False); f.fill(np.stack([x + .026 * np.cos(a), z + np.minimum(.028 * np.sin(a), .028 * (lid * 2 - 1))], 1), WH); f.dot(x - .008 + look * .01, z - .009, .012, CARD, 8); f.line([(x - .034, z + .028 * (lid * 2 - 1) + .006), (x + .034, z + .028 * (lid * 2 - 1) - .002)], w * .8, seed=60); f.dot(*H['nos'], .009, WH, 8); f.line(H['mouth'], w * .6, seed=61); q = (H['body'][20] + H['body'][24]) / 2
-    if cone: f.line(H['strap'], w * .7, seed=62); f.blob([H['cone'], H['foot']], w * .9, RED, seed=63); f.fill(H['b1'], WH)
+    if cone: f.line(H['strap'], w * .7, seed=62); f.blob([H['cone'], H['foot']], w * .8, CARD, RED, seed=63); f.fill(H['b1'], WH)
     return f, H
 # ---------------------------------------------------------------- shelf, shop, tag
 def shelf(c):
     s0, s1, th = 0., 3.2, .032; B = lambda *q: P(c, A(q))
     for s in (.42, 1.62): q = B((s, .01, HS - th), (s, SD * .86, HS - th), (s, SD * .80, HS - th - .02), (s, .03, HS - .20), (s, .01, HS - .20)); c.fill(q); c.pen(np.vstack([q[2:5], q[:1]]), w=7, seed=s * 10)
     c.fill(B((s0, 0, HS - th), (s1, 0, HS - th), (s1, SD, HS - th), (s0, SD, HS - th))); f = B((s0, SD, HS), (s1, SD, HS), (s1, SD, HS - th), (s0, SD, HS - th)); c.fill(f); c.pen(f[:2], w=9, seed=1); c.pen(f[2:], w=9, seed=2); c.pen(B((s0, 0, HS - th), (s1, 0, HS - th)), w=5, seed=3); c.pen(B((s0, SD, HS), (s0, SD, HS - th)), w=8, seed=4)
-SH = (1.13, 1.55, .04, .23, .36)                                           # the shop: s right, s left, t back, t front, height
+SH = (1.13, 1.53, .04, .23, .32)                                           # the shop: s right, s left, t back, t front, height
 def shop(c, shut=0., lamp=0., ds=0., k=1.):
     s0, s1, t0, t1, h = SH; s0, s1, h = s0 + ds, s1 + ds, h * k; B = lambda *q: P(c, A(q)); w = 8.
     side = B((s1, t0, HS), (s1, t1, HS), (s1, t1, HS + h), (s1, t0, HS + h)); fr = lambda u, v, t=t1: (s1 + (s0 - s1) * u, t, HS + v * h); front = B(fr(0, 0), fr(1, 0), fr(1, 1), fr(0, 1)); c.fill(side); c.fill(front); c.outline(side, w=w, seed=1); c.outline(front, w=w, seed=2); q = B(fr(-.03, 1.), fr(1.03, 1.), fr(1.03, 1.10), fr(-.03, 1.10)); c.fill(q); c.outline(q, w=w, seed=3)
@@ -125,7 +125,7 @@ def shop(c, shut=0., lamp=0., ds=0., k=1.):
     n = 7; a = np.linspace(-.04, 1.04, n + 1)
     for i in range(n): x0, x1 = a[i], a[i + 1]; e = np.linspace(0, pi, 6); q = B(fr(x0, .82), fr(x1, .82), *[fr(x1 + (x0 - x1) * j / 5, .64 - .055 * sn(e[j]), t1 + .075) for j in range(6)]); c.fill(q, WH if i % 2 == 0 else CARD); c.pen(np.vstack([q, q[:1]]), w=w * .6, seed=90 + i)
 CELL, WT, TT, RB = .185, .24, .15, .06                                     # the tag: one piece, its width, its distance from the wall, how tightly it bends under the ceiling
-Z0 = HS + .47; UPL = G.hc - .012 - RB - Z0; ST = SH[0] + .15               # where its first piece begins; how much of it is upright; where it stands
+Z0 = HS + .485; UPL = G.hc - .012 - RB - Z0; ST = SH[0] + .15               # where its first piece begins; how much of it is upright; where it stands
 def tagpt(u, x):
     """a point of the tag: u metres along it from its lower end, x across (-.5 .. .5)"""
     if u < UPL: t, h = TT, Z0 + u
@@ -235,9 +235,6 @@ def ghosts(T):
     t = ghostpath(T); mv = 1. if T < tDream + .22 or T > tUni + .32 else .0; H = horse_shapes((2.75 - t) / .40, 1. + .16 * sn(pi * cl((T - tUni + .08) / .5)), walk=mv); k = .52; return ([[(G.sw + .01, t + (x + .22) * k * 1.12, z * k * 1.12 - .02) for x, z in q] for q in H['far'] + H['near'] + [H['body'], H['neck'], H['head'], H['tail'], H['cone'], H['ear']]],)
 def sceneA(c, T):
     y = yrs1(T); shelf(c); tag(c, 9); shop(c, shut=sgm(T, tShut + .05, tDown + .25) if T > tShut else 0., lamp=.0); ivy(c, y / 10); tally(c, y)
-    if HS0[0] - .4 < T:                                                    # the buyer
-        if T < HS0[1]: u = (T - HS0[0]) / (HS0[1] - HS0[0]); t = lerp(.80, .16, u); horse(c, (-.02, t, 0.), .50, (2.75 - t) / .40, .12)
-        else: u = cl((T - HS0[1]) / (HS0[2] - HS0[1])); v = sgm(T, HS0[2] - .05, HS0[2] + .5); p = (lerp(-.02, .10, u) + .06 * v, lerp(.16, TF, u), lerp(0, HS, u ** 1.6) + .07 * sn(pi * u) * (1 - u)); horse(c, p, lerp(.48, .52, u), v * .8, .05 - .05 * v, walk=1 - v * .9 if v < 1 else 0., lid=.45 if not 0 < pulse(T, HS0[2] + 1., .22) else .1, look=-.6)
     p = dict(SIT); s = OW
     p['look'] = tuple(keys(T, (0, (.0, .0)), (.35, (.0, .0)), (.55, (-1., 1.)), (1.15, (-1., 1.)), (1.4, (.0, .1)), (tWant + .1, (.0, .1)), (tWant + .4, (1., .3)), (tTry + .5, (1., .1)), (tTry + .8, (-1., .4)), (tBuy - .1, (.9, .4)), (HS0[2], (1., .1)), (HS0[2] + .5, (1., -.2)))); p['turn'] = keys(T, (0, 0.), (.35, 0.), (.55, -.8), (1.15, -.8), (1.4, 0.), (tWant + .1, 0.), (tWant + .4, .8), (tTry + .5, .8), (tTry + .8, -1.), (tBuy - .1, 1.), (HS0[2], 1.))
     p['hd'] = (0, -.012 * y / 10 * (T < tTry + .6)); p['lid'] = 0. if pulse(T, 1.5, .16) or pulse(T, tWant + .75, .18) or pulse(T, HS0[2] + .62, .16) else 1.; p['brow'] = keys(T, (0, .25), (tTry + .55, .1), (tTry + .75, -.9), (HS0[1], -.9), (HS0[2] + .2, 0.)); p['mouth'] = keys(T, (0, .2), (tTry + .6, .1), (tTry + .8, 1.8), (tUni, 1.), (HS0[1], 1.), (HS0[2] + .1, -.6))
@@ -246,7 +243,11 @@ def sceneA(c, T):
         comb = tUni - .05 < T < HS0[2]; q = dict(STAND); a = T * 2.6 * 2 * pi / 2; q['hr'] = (.10, lerp(.62, .34, .5 - .5 * cs(a))) if comb else (.17, .36); q['hl'] = (-.12, .52) if comb else (-.18, .35); q.update({k: p[k] for k in ('look', 'turn', 'hd', 'lid', 'brow', 'mouth')}); p = mixp({**p, 'fold': p['fold'] if st < .3 else 0.}, {**q, 'sit': 0. if st > .5 else 1.}, st); p['hip'] = (0, p['hip'][1] + .06 * sn(pi * st)); p['sit'] = 0. if st > .5 else 1.; p['fold'] = 1. if st < .3 else 0.
     wk = cl((T - (tDown + .0)) / (tFace1 - tDown)); sway = .02 * sn(T * 2); z = HS
     if wk > 0: s = OW + .15 + 1.0 * wk ** 1.15; q = walkpose(wk * 3.2); q.update(look=(-1., -.5), turn=-1., brow=.0, mouth=-.8, hd=(-.015, -.03), lid=.75, lean=-.02, hl=(-.17, .33), hr=(.17, .34)); p = mixp(p, q, sgm(T, tDown, tDown + .3)); p['fold'] = p['sit'] = 0.; sway = .20 * sgm(T, tDown, tDown + .5)
-    stool(c, (OW, TF - .02, HS)); f, hd, ch = owner(c, (s, TF, z + (.0 if st > 0 or True else 0)), p, beard=.02 + 1.12 * (y / 10) ** 1.1 if y > 0 else 0., old=y / 10, sway=sway)
+    stool(c, (OW, TF - .02, HS))
+    if HS0[0] - .4 < T:                                                    # the buyer
+        if T < HS0[1]: u = (T - HS0[0]) / (HS0[1] - HS0[0]); t = lerp(.80, .16, u); horse(c, (-.02, t, 0.), .50, (2.75 - t) / .40, .12)
+        else: u = cl((T - HS0[1]) / (HS0[2] - HS0[1])); v = sgm(T, HS0[2] - .05, HS0[2] + .5); hp = (lerp(-.02, .10, u) + .06 * v, lerp(.16, TF, u), lerp(0, HS, u ** 1.6) + .07 * sn(pi * u) * (1 - u)); horse(c, hp, lerp(.48, .52, u), v * .8, .05 + .42 * sgm(T, HS0[2] + .25, HS0[2] + .8) - .4 * sgm(T, tShut - .1, tShut + .5), walk=1 - v * .9 if v < 1 else 0., lid=.45 if not 0 < pulse(T, HS0[2] + 1., .22) else .1, look=-.6)
+    f, hd, ch = owner(c, (s, TF, z + (.0 if st > 0 or True else 0)), p, beard=.02 + 1.12 * (y / 10) ** 1.1 if y > 0 else 0., old=y / 10, sway=sway)
     if tUni - .05 < T < HS0[2] and st > .9: x, zz = p['hr']; f.blob([A([(x - .06, zz - .015), (x + .045, zz - .015), (x + .045, zz + .02), (x - .06, zz + .02)])], 5, seed=70); [f.line([(x - .05 + .02 * i, zz - .015), (x - .05 + .02 * i, zz - .05)], 4, seed=71) for i in range(5)]
     if wk > 0: suitcase(c, f, p['hl'][0], p['hl'][1], .10 * sn(wk * 3.2 * 4 * pi))
 # ---- B: the scissors
@@ -264,7 +265,7 @@ def sceneB(c, T):
     p['look'] = tuple(keys(T, (tOpen, (0., 0.)), (tPrice - .35, (-1., 1.)), (SN[2][0] + .5, (-1., .8)), (tSome + .4, (-.4, -1.)), (tNo2 + .1, (0., 0.)))); p['turn'] = keys(T, (tOpen, 0.), (tPrice - .35, -1.), (tSome + .4, -.4), (tNo2 + .1, 0.)); p['brow'] = keys(T, (tOpen, 0.), (tPrice, .0), (tPrice + .15, -1.), (tSo + .2, -.7), (tNeed, .3), (tSome + .5, -.2)); p['mouth'] = keys(T, (tOpen, .2), (tPrice, .1), (tPrice + .12, 1.8), (tAfter, 1.4), (tNeed, -.6), (tSome + .6, -.3), (tNo2 + .3, .5)); p['lid'] = 0. if pulse(T, tNeed - .4, .18) or pulse(T, tNo2 - .2, .16) else 1.
     p['hl'] = tuple(keys(T, (tPrice, (-.18, .35)), (tPrice + .2, (-.24, .80)), (tAfter + .5, (-.22, .78)), (tNeed, (-.18, .36)), (tSome, (-.20, .40)), (tSome + .45, (-.085, .44)))); p['hr'] = tuple(keys(T, (tPrice, (.18, .35)), (tPrice + .2, (.24, .80)), (tAfter + .5, (.22, .78)), (tNeed, (.18, .36)), (tSome, (.18, .36)), (tSome + .45, (.085, .44))))
     f, hd, ch = owner(c, (OW + .02, TF, HS), p)
-    if took >= .5 or took > 0: s0 = A(tagpt(.5 * CELL, 0)); s1 = A((OW + .02, TF + .01, HS + .150)); u = took; pos = s0 + (s1 - s0) * u; pos[2] += .10 * sn(pi * u); took >= .02 and ticket(c, pos, lerp(.21, .17, u), .25 * sn(pi * u), WH); [f.blob([curve(A(h) + .036 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], 6, seed=14) for h in (p['hl'], p['hr'])] if u > .9 else None
+    if took >= .5 or took > 0: s0 = A(tagpt(.5 * CELL, 0)); s1 = A((OW + .02, TF + .01, HS + .150)); u = took; pos = s0 + (s1 - s0) * u; pos[2] += .10 * sn(pi * u); took >= .02 and ticket(c, pos, lerp(.21, .17, u), .25 * sn(pi * u), WH); [f.blob([curve(A(h) + .036 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], 5, CARD, WH, seed=14) for h in (p['hl'], p['hr'])] if u > .9 else None
     # the scissors come, look for the line, bite
     tin = tOpen + .75
     if T > tin:
@@ -300,8 +301,8 @@ def deck(c, s, T, u=1., lying=True):
     f.blob([limb(q([(-.50, .0), (.34, .62)]), .035)], w * .7, seed=1); f.blob([limb(q([(.30, 0), (-.36, .36)]), .035)], w * .7, seed=2); sl = curve(q([(-.42, .34), (-.22, .20), (.02, .20), (.20, .38), (.34, .62)])); f.line(sl, w * 1.7, seed=3)
     if not lying: return f
     br = .006 * sn(T * 1.9); body = [limb([(.20, .50 + br), (.02, .31 + br), (-.12, .30)], .20, .16), limb([(-.10, .30), (-.36, .43), (-.62, .30)], .10, .075), limb([(-.10, .30), (-.30, .40), (-.60, .37)], .10, .075)]; f.blob(body, w, seed=5); f.fill(limb([(.13, .47 + br), (.02, .36 + br), (-.08, .345)], .10, .10), WH); f.blob([curve([(-.60, .33), (-.68, .34), (-.69, .45), (-.62, .45), (-.58, .39)], True, 4), curve([(-.62, .26), (-.70, .27), (-.71, .38), (-.64, .38), (-.60, .33)], True, 4)], w, seed=6)
-    hd = A(.30, .70 + br); a = np.linspace(0, 2 * pi, 18, endpoint=False); f.blob([limb([(.18, .54 + br), (.44, .56), (.40, .74)], .07)], w, seed=8); f.blob([np.stack([hd[0] + .145 * np.cos(a), hd[1] + .15 * np.sin(a)], 1)], w, seed=7); f.fill(curve([hd + A(-.10, -.10), hd + A(-.19, -.17), hd + A(-.02, -.20), hd + A(.10, -.09), hd + A(.0, -.06)], True, 4), WH); f.fill(curve([hd + A(-.14, -.035), hd + A(-.05, -.01), hd + A(0, -.05), hd + A(-.08, -.075), hd + A(-.17, -.075)], True, 4), WH)
-    f.fill(A([hd + A(-.15, .055), hd + A(-.03, .055), hd + A(-.04, -.015), hd + A(-.14, -.015)]), WH); f.fill(A([hd + A(-.135, .04), hd + A(-.045, .04), hd + A(-.055, .0), hd + A(-.125, .0)]), CARD); f.line([hd + A(-.03, .045), hd + A(.14, .03)], w * .7, seed=9)
+    hd = A(.30, .70 + br); a = np.linspace(0, 2 * pi, 18, endpoint=False); f.blob([limb([(.16, .50 + br), (.10, .36 + br), (-.10, .37 + br)], .07, .06)], w, seed=8); f.blob([curve(A(-.12, .375 + br) + .034 * np.stack([np.cos(a), np.sin(a)], 1)[::2], True, 2)], w * .7, CARD, WH, seed=14); f.blob([np.stack([hd[0] + .145 * np.cos(a), hd[1] + .15 * np.sin(a)], 1)], w * .75, CARD, WH, seed=7); bq = lambda q: (f.c.pen(np.vstack([f(q), f(q)[:2]]), CARD, w * .8, 1, 48), f.fill(q, WH)); bq(curve([hd + A(-.10, -.10), hd + A(-.19, -.17), hd + A(-.02, -.20), hd + A(.10, -.09), hd + A(.0, -.06)], True, 4)); bq(curve([hd + A(-.14, -.035), hd + A(-.05, -.01), hd + A(0, -.05), hd + A(-.08, -.075), hd + A(-.17, -.075)], True, 4))
+    f.fill(curve([hd + A(-.155, .055), hd + A(-.035, .05), hd + A(-.05, -.01), hd + A(-.135, -.012)], True, 3), CARD); f.line([hd + A(-.05, .045), hd + A(.10, .035)], w * .8, CARD, seed=9)
     hat = curve([hd + A(-.23, .075), hd + A(-.10, .10), hd + A(-.09, .20), hd + A(.02, .235), hd + A(.12, .19), hd + A(.13, .09), hd + A(.22, .05), hd + A(0, .055)], True, 4); f.blob([hat], w, seed=10); f.line([hd + A(-.095, .115), hd + A(.128, .105)], w * 1.1, seed=11); return f
 DK, tCh, tLie = 1.22, at('what they think'), at('what they do')
 def sceneC2(c, T):
