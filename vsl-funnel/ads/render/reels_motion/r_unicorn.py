@@ -154,6 +154,7 @@ def waddle(c, s0, s1, u, size=.15, steps=7, col=GRN, text='$', t=TF):
 # ---------------------------------------------------------------- things that grow and small props
 def tally(c, n, col=MK, s=1.56, h=-.52, L=.13, gap=.052):
     """years on the wall, five and five"""
+    if getattr(c, "shadow", False): return                                 # ink on the wall itself throws no shadow
     for i in range(int(math.ceil(n))):
         p = cl(n - i); r, j = divmod(i, 5); z = h - r * .19
         if j < 4: x = s - j * gap; q = [(x, 0, z), (x + .006 * sn(i * 7), 0, z - L)]
@@ -263,7 +264,7 @@ def sceneB(c, T):
             g = T - t - .03 * (i - b)
             if 0 < g < 1.1: x, y_, h = tagpt((i + .5) * CELL, 0); q = np.random.default_rng(i * 5 + a); ticket(c, (x + (q.random() - .7) * .5 * g, y_ + .12 + .5 * g, h - .1 - 3.4 * g * g), .19, (q.random() - .5) * 7 * g, RED)
     p['look'] = tuple(keys(T, (tOpen, (0., 0.)), (tPrice - .35, (-1., 1.)), (SN[2][0] + .5, (-1., .8)), (tSome + .4, (-.4, -1.)), (tNo2 + .1, (0., 0.)))); p['turn'] = keys(T, (tOpen, 0.), (tPrice - .35, -1.), (tSome + .4, -.4), (tNo2 + .1, 0.)); p['brow'] = keys(T, (tOpen, 0.), (tPrice, .0), (tPrice + .15, -1.), (tSo + .2, -.7), (tNeed, .3), (tSome + .5, -.2)); p['mouth'] = keys(T, (tOpen, .2), (tPrice, .1), (tPrice + .12, 1.8), (tAfter, 1.4), (tNeed, -.6), (tSome + .6, -.3), (tNo2 + .3, .5)); p['lid'] = 0. if pulse(T, tNeed - .4, .18) or pulse(T, tNo2 - .2, .16) else 1.
-    p['hl'] = tuple(keys(T, (tPrice, (-.18, .35)), (tPrice + .2, (-.24, .80)), (tAfter + .5, (-.22, .78)), (tNeed, (-.18, .36)), (tSome, (-.20, .40)), (tSome + .45, (-.085, .44)))); p['hr'] = tuple(keys(T, (tPrice, (.18, .35)), (tPrice + .2, (.24, .80)), (tAfter + .5, (.22, .78)), (tNeed, (.18, .36)), (tSome, (.18, .36)), (tSome + .45, (.085, .44))))
+    p['hl'] = tuple(keys(T, (tPrice, (-.18, .35)), (tPrice + .2, (-.24, .80)), (tAfter + .5, (-.22, .78)), (tNeed, (-.18, .36)), (tSome, (-.20, .40)), (tSome + .45, (-.165, .40)))); p['hr'] = tuple(keys(T, (tPrice, (.18, .35)), (tPrice + .2, (.24, .80)), (tAfter + .5, (.22, .78)), (tNeed, (.18, .36)), (tSome, (.18, .36)), (tSome + .45, (.165, .40))))
     f, hd, ch = owner(c, (OW + .02, TF, HS), p)
     if took >= .5 or took > 0: s0 = A(tagpt(.5 * CELL, 0)); s1 = A((OW + .02, TF + .01, HS + .150)); u = took; pos = s0 + (s1 - s0) * u; pos[2] += .10 * sn(pi * u); took >= .02 and ticket(c, pos, lerp(.21, .17, u), .25 * sn(pi * u), WH); [f.blob([curve(A(h) + .036 * np.stack([np.cos(np.linspace(0, 2 * pi, 8, endpoint=False)), np.sin(np.linspace(0, 2 * pi, 8, endpoint=False))], 1), True, 3)], 5, CARD, WH, seed=14) for h in (p['hl'], p['hr'])] if u > .9 else None
     # the scissors come, look for the line, bite
@@ -327,7 +328,7 @@ def sceneD(c, T):
 tPull = tLast + .95; tNew = tLike + .30
 def sceneE(c, T):
     """he retires: the old horse pulls the deck chair out of the picture, he does not look up. Next door moves in with the same tag, and it all begins again"""
-    shelf(c); g = max(0., T - tPull); dx = .30 * g * g if g < 1. else .30 + .60 * (g - 1.) + .25 * (g - 1.) ** 2; new = sgm(T, tNew, tNew + .75); s = 1.12 + dx; hs = s + .77; br = sgm(T, tPull - .35, tPull)
+    shelf(c); g = max(0., T - tPull); dx = .30 * g * g if g < 1. else .30 + .60 * (g - 1.) + .25 * (g - 1.) ** 2; new = sgm(T, tNew, tNew + .75); s = 1.10 + dx; hs = s + .71; br = sgm(T, tPull - .35, tPull)
     if T > tNew: shop(c, ds=1.9 * (1 - new)); n = np.interp(T, [tNew + .80, tNew + 1.95], [0, 9]); n > .5 and tag(c, int(n + .5))
     if s < 2.8:
         jar(c, (s - .36, TF, HS), 10); horse(c, (hs, TF - .02, HS), .48, dx / .23 * .5, .04, lid=.4 if not pulse(T, tLast + .9, .2) else .1, walk=br)

@@ -58,7 +58,7 @@ class Light:
         go = [(d, sn, 1.) for d, sn in zip(ds, se)] + ([((.27 + .46 * ((T * 1.9) % 1.)) + math.floor(d1), 0., n * .42)] if whole else [])      # inside the blur one sun keeps running, so the shadows still sweep
         for d, sn, ex in go:
             v, col, a, k = sun(d, sn); col = col * gs * (ex if ex != 1. else 1. if not whole else .62); a = a * ga * tint
-            if ex == 1.: amb += a / n; sky += k / n
+            if ex == 1.: amb += a / n; sky += k / n * (1.22 if whole else 1.)
             else: col = col / 2.5
             if col.max() < .01: continue
             m = np.zeros((h, w), np.uint8); r, _, e = v; e = -e
@@ -144,7 +144,7 @@ def dark(T):
 KEY = (255, 0, 255)
 def silhouette(T, H4, size, f=None):
     """everything the reel draws on the wall as one flat shape 0..1 (it is drawn once more, small, on a colour the pen never uses)"""
-    K = size[1] / 3840; im = np.empty((size[1], size[0], 3), np.uint8); im[:] = KEY; c = M.Canvas(im, T, K, int(T * 4) % 3); (f or CFG['cast'])(c); d = np.abs(im.astype(np.int16) - np.int16(KEY)).max(2); return np.clip(d.astype(np.float32) / 90, 0, 1)
+    K = size[1] / 3840; im = np.empty((size[1], size[0], 3), np.uint8); im[:] = KEY; c = M.Canvas(im, T, K, int(T * 4) % 3); c.shadow = True; (f or CFG['cast'])(c); d = np.abs(im.astype(np.int16) - np.int16(KEY)).max(2); return np.clip(d.astype(np.float32) / 90, 0, 1)
 def compose(im, m, T, K, raw=None):
     """one finished frame (same contract as motion.compose), without the dark set: the real picture in another light, ink on it, him untouched in front"""
     h, w = im.shape[:2]; G = CFG['G']; busy = M.VERT and M.WIDE(T) > 0 or any(s['t0'] <= T <= s['t1'] + .45 for s in M.SHOTS); a = CFG['mix'](T)
