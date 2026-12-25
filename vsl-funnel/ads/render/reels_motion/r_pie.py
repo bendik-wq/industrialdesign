@@ -155,8 +155,8 @@ def act3(c, T):
         if T > a + .05: x, y = PIECE(f); q = np.linspace(0, 6.3, 16); c.fill(np.stack([x + 34 * np.cos(q), y + 34 * np.sin(q)], 1), PAPER)
     tool(c, 'fork', tip[0], tip[1], ud, L=L, w=140.); has and coin(c, *(np.array(tip) + ud * 6), r=66 + 34 * foc_); m.draw(only=fr_, key='h')
 # ================================================================ 4  whole again; the bank
-BACK = [at("don't", after=D0) - .02, at('have to dilute') + .10, at('yourself,', after=D0)]; ORD = [7, 0, LS]; BK = at('bank', after=D0); GIVE = at('money', after=BK); WANT = at('whatever'); INT = at('interest'); BCK = at('back', after=INT); EVM = at('every')
-def bankman(c, T, hx, hy, hw=238., hat_on=0., hand=None, low=None, bow=0., plate=0., **kw):
+BACK = [at("don't", after=D0) - .02, at('have to dilute') + .10, at('yourself,', after=D0)]; ORD = [7, 0, LS]; BK = at('bank', after=D0); GIVE = at('money', after=BK); WANT = at('whatever'); INT = at("they'll charge") + .06; BCK = at('back', after=INT); EVM = at('every')
+def bankman(c, T, hx, hy, hw=258., hat_on=0., hand=None, low=None, bow=0., plate=0., **kw):
     """a polite man behind the pie. hat_on 0 = in his hand (left of the picture), 1 = on his head"""
     m = Man(c, hx, hy, hw, rig=P.banker); k = m.k; q0 = {**P.P0, 'head': (0, .25 * bow, 0), 'lean': (0, .22 * bow, 0)}; HR, mid = P.headframe(q0); on = mid + HR @ V3(0, 0, .70); off = m.at(hx - 2.05 * hw, hy + 2.05 * hw, -1.7); u = ease(hat_on); hp = off * (1 - u) + on * u + V3(-1.2, -.6, .2) * math.sin(pi * u); Hw = P.rx((-2.75 * plate - .02 * (1 - plate)) * (1 - u) - .05) @ P.ry((.12 * plate - .16 * (1 - plate)) * (1 - u))
     if low is not None: hp = off
@@ -170,14 +170,14 @@ def bundle(c, x, y, a=0., s=1.):
     for j in (2, 1, 0): z = q + np.array((0, 26 * j)) * s; c.fill(z); c.outline(z, GRN, 12, seed=j)
     c.words('$', Q([(-60, -52), (60, -52), (60, 52), (-60, 52)]), 1., GRN, fit=True)
     for u in (-120, 120): c.pen(Q([(u, -60), (u, 60)]), GRN, 10, seed=5)
-DROP, CATCH, LOSE = at('do', after=GIVE) + .04, WANT + .42, INT - .55; CX = 1330.; CRUM = lambda: PIE.prj(PIE.pol(PIE.R + PIE.w * .62, math.acos((CX - PIE.cx) / PIE.R), 10.)[None])[0]
+DROP, CATCH, LOSE = at('do', after=GIVE) + .04, WANT + .42, INT + .02; CX = 1330.; CRUM = lambda: PIE.prj(PIE.pol(PIE.R + PIE.w * .62, math.acos((CX - PIE.cx) / PIE.R), 10.)[None])[0]
 def visit(c, T, a, z, first=False, d=1.):
     """he comes, takes one crumb, puts it in his hat, lifts the hat, goes: from second a to second z"""
     u = (T - a) / (z - a)
     if not 0 <= u <= 1: return None
     x = keys(u, (0, 60. if not first else 980.), (.22, 980.), (.76, 980.), (1., -260.)); bob = 14 * abs(math.sin(u * 40)) * (u < .20 or u > .80); cx, cy = CRUM(); hh = keys(u, (0, (x + 330, 1650.)), (.18, (x + 330, 1650.)), (.36, (cx, cy - 6)), (.42, (cx, cy - 6)), (.56, (x - 470., 1330.)), (.62, (x - 470., 1400.)), (.72, (x + 330, 1650.)))
     if u > .72: hh = (x + 330, 1650. - bob)
-    m = bankman(c, T, x, 1030. - bob, hat_on=s01(u, .64, .12), bow=bump(u, .30, .20) * .7, hand=hh, plate=1. if not first else s01(u, .16, .14), gaze=(.6, .8) if u < .46 else (-.6, .8) if u < .64 else (.1, .5), lid=(.12 + .8 * bump(u, .66, .1),) * 2); return m, (hh if .40 < u < .60 else None)
+    m = bankman(c, T, x, 1000. - bob, hat_on=s01(u, .64, .12), bow=bump(u, .30, .20) * .7, hand=hh, plate=1. if not first else s01(u, .16, .14), gaze=(.6, .8) if u < .46 else (-.6, .8) if u < .64 else (.1, .5), lid=(.12 + .8 * bump(u, .66, .1),) * 2); return m, (hh if .40 < u < .60 else None)
 _HP = {}
 def palm(T):
     """canvas point on the finger tips of his raised hand (left in the picture)"""
@@ -196,7 +196,7 @@ def act4(c, T):
         elif T > a - .55: dz = 1.; q = (x + o[0] * 700, y + o[1] * 700 - 260); air.append((i, fly(T, i, (a - .55, *q, 420., .5 if i != LS else -.5, .4, 0, 1.0), (a - .14, x + o[0] * 60, y + o[1] * 60 - 60, 110., 0, .06, 0, 1.), (a, x, y, 0, 0, 0, 0, 1.), r=.5)))
     vis = None; give = T < INT - .12
     if give:
-        x = keys(T, (D0 - .25, -200.), (D0 + .55, 800.), (BK - .2, 800.), (BK + .4, 860.)); bob = 14 * abs(math.sin((T - D0) * 11)) * (T < D0 + .5); y = 1030. - bob
+        x = keys(T, (D0 - .25, -200.), (D0 + .55, 800.), (BK - .2, 800.), (BK + .4, 860.)); bob = 14 * abs(math.sin((T - D0) * 11)) * (T < D0 + .5); y = 1000. - bob
         dn = s01(T, GIVE - .35, .45); got = T > BK - .1; bx, by = lerp(x + 330, 640., dn), lerp(1560., 2150., dn); let = T > DROP; hh = (bx + 120, by - 70) if not let and got else (lerp(x + 330, bx + 120, s01(T, BK - .5, .4)), lerp(1650., by - 70, s01(T, BK - .5, .4))) if not got else tuple(keys(T, (DROP, (bx + 120, by - 70)), (DROP + .5, (x + 330, 1600.))))
         vis = bankman(c, T, x, y, hand=hh, bow=.8 * bump(T, GIVE - .4, 1.1), gaze=(.9 if T < BACK[1] else 1. if T < BACK[1] + .25 else .2, .75 if T < BACK[1] + .1 else 1.) if T < BK - .3 else (.5, .9) if T < WANT + .1 else (-.9, -.35), lid=(.12 + .5 * (T > WANT + .15),) * 2, brow=(.9, .9) if T > WANT + .1 else (.5, .5)), None
     elif not give:
@@ -205,9 +205,9 @@ def act4(c, T):
     for i, g in air: PIE.piece(c, i, g)
     if vis and give and BK - .1 < T <= DROP: bundle(c, bx, by, .06 * math.sin(T * 5) * (1 - dn), 1.05)
     elif DROP < T < LOSE + .5:
-        h = palm(min(T, LOSE)) if T > DROP + .3 else palm(CATCH); z = cl((T - DROP) / (CATCH - DROP)); q = np.array((lerp(bx, h[0], z), lerp(by, h[1] - 120, z ** 2))) if T < CATCH else h + (0, -120 + 1500 * max(0, T - LOSE) ** 1.6 * 2); bundle(c, max(200., q[0]), q[1], lerp(0, -.14, z), 1.05)
+        h = palm(min(T, LOSE)) if T > DROP + .3 else palm(CATCH); z = cl((T - DROP) / (CATCH - DROP)); q = np.array((lerp(bx, h[0] + 40, z), lerp(by, h[1] - 150, z ** 2))) if T < CATCH else h + (40, -150 + 1500 * max(0, T - LOSE) ** 1.6 * 2); bundle(c, max(200., q[0]), q[1], lerp(0, -.14, z), 1.05)
     if T > WANT: candle(c, 1640., 2400., spring(cl((T - WANT) / .8), .6, 10.), fl=cl((T - WANT - .3) / .2), T=T)
-    if vis: vis[1] is not None and crumb(c, vis[1][0], vis[1][1] + 14); vis[0].draw(only=hands('l'), key='h')
+    if vis: vis[0].draw(only=hands('l'), key='h'); vis[1] is not None and crumb(c, vis[1][0], vis[1][1] + 36, 2.1)
 # ================================================================ 5  the napkin, and pied
 TK, NAP, DICT, EAT, GOV, PIED = at('piece', after=E0), end('pie', after=E0) + .06, at('dictate'), at('eaten,'), at('governed'), at('pied.'); PEEL = at('going', after=PIED) - .05
 def act5(c, T):
@@ -247,7 +247,7 @@ def act6(c, T):
     if kn > 0:
         m = Man(c, 760., lerp(2500., 850., out(kn, 3)), 300); hk = (330., lerp(2600., 1000., out(kn, 3))); hf = (1850., lerp(2700., 1010., out(kn, 3))); m.pose(gaze=(.5, .9), mouth=.1, smile=.8, must=.5, lid=(.2, .1), brow=(.4, .8), **(m.hold(*hk, (.18, 0, -1.), -1) | m.hold(*hf, (-.55, 0, -1), 1))); m.draw(only=lambda n: not hands('l', 'r')(n))
     vis and vis[0].draw(only=lambda n: not hands('l')(n)); PIE.dish(c); PIE.rest(c, [1] * 8)
-    if vis: vis[1] is not None and crumb(c, vis[1][0], vis[1][1] + 14); vis[0].draw(only=hands('l'), key='h')
+    if vis: vis[0].draw(only=hands('l'), key='h'); vis[1] is not None and crumb(c, vis[1][0], vis[1][1] + 36, 2.1)
     if m and kn > .3: u = np.array((.18, 1.)) / math.hypot(.18, 1.); t = np.array(hk) + u * 740; tool(c, 'knife', t[0], t[1], u, L=900., w=130.); v = np.array((-.48, .88)); t = np.array(hf) + v * 670; tool(c, 'fork', t[0], t[1], v, L=800., w=150.); m.draw(only=hands('l', 'r'), key='h2')
 ACTS = [act1, act2, act3, act4, act5, act6]
 @shot(-1., END + 1., dim=0)
