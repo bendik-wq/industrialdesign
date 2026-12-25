@@ -97,7 +97,7 @@ class Set:
     def col(s, c): return (248, 250, 250) if s.small and sum(c) < 200 else M.CARD if s.small and sum(c) > 600 else c
     def pen(s, p, w=13, col=INK, u=1., seed=3, u0=0.): s.c.pen(s.q(p), s.col(col), w, u, seed, u0)
     def fill(s, p, col=PAPER, a=1.): s.small and a < 1 or s.c.fill(s.q(p), s.col(col), a)
-    def shape(s, p, col=PAPER, w=13, seed=3, a=1., ink=INK): p = np.asarray(p, float); s.fill(p, col, a); w and s.pen(np.r_[p, p[:2]], w, ink, seed=seed)
+    def shape(s, p, col=PAPER, w=13, seed=3, a=1., ink=INK): p = np.asarray(p, float); s.fill(p, col, a); w and s.pen(np.r_[p, p[:max(2, len(p) // 8)]], w, ink, seed=seed)
     def letters(s, L, col=INK, a=1.):
         """L: x y angle r glyph alpha"""
         if not len(L): return
