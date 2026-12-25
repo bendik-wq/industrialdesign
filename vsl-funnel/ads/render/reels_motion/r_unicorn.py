@@ -228,7 +228,7 @@ def mix_(T):
 # ---- A: the wait
 STAND = {**REST, 'hip': (0., .40)}
 def walkpose(ph, base=STAND): q = ph * 2 * pi; return {**base, 'fl': (.10 * sn(q), max(0, cs(q)) * .05), 'fr': (-.10 * sn(q), max(0, -cs(q)) * .05), 'hip': (0, .395 + .008 * cs(2 * q))}
-tUp = tDream + .12; HS0 = [tBuy - .02, tBuy + .62, tBuy + .92]                      # horse: seen in the window, at the corner, down on the shelf
+tUp = tDream + .12; HS0 = [tBuy + .16, tBuy + .74, tBuy + 1.02]                      # horse: seen in the window, at the corner, down on the shelf
 def ghostpath(T): return float(np.interp(T, [tTry + .45, tDream + .22, tUni + .30, HS0[0] + .05, HS0[1]], [2.7, .70, .665, .54, .02]))
 def ghosts(T):
     if not tTry + .5 < T < HS0[1] + .05: return ()
@@ -236,7 +236,7 @@ def ghosts(T):
 def sceneA(c, T):
     y = yrs1(T); shelf(c); tag(c, 9); shop(c, shut=sgm(T, tShut + .05, tDown + .25) if T > tShut else 0., lamp=.0); ivy(c, y / 10); tally(c, y)
     p = dict(SIT); s = OW
-    p['look'] = tuple(keys(T, (0, (.0, .0)), (.35, (.0, .0)), (.55, (-1., 1.)), (1.15, (-1., 1.)), (1.4, (.0, .1)), (tWant + .1, (.0, .1)), (tWant + .4, (1., .3)), (tTry + .5, (1., .1)), (tTry + .8, (-1., .4)), (tBuy - .1, (.9, .4)), (HS0[2], (1., .1)), (HS0[2] + .5, (1., -.2)))); p['turn'] = keys(T, (0, 0.), (.35, 0.), (.55, -.8), (1.15, -.8), (1.4, 0.), (tWant + .1, 0.), (tWant + .4, .8), (tTry + .5, .8), (tTry + .8, -1.), (tBuy - .1, 1.), (HS0[2], 1.))
+    p['look'] = tuple(keys(T, (0, (.0, .0)), (.35, (.0, .0)), (.55, (-1., 1.)), (1.15, (-1., 1.)), (1.4, (.0, .1)), (tWant + .1, (.0, .1)), (tWant + .4, (1., .3)), (tTry + .5, (1., .1)), (tTry + .8, (-1., .4)), (tBuy - .1, (.9, .4)), (HS0[2], (1., .1)), (HS0[2] + .4, (1., -.4)), (HS0[2] + .85, (1., -.4)), (HS0[2] + 1.1, (0., 0.)))); p['turn'] = keys(T, (0, 0.), (.35, 0.), (.55, -.8), (1.15, -.8), (1.4, 0.), (tWant + .1, 0.), (tWant + .4, .8), (tTry + .5, .8), (tTry + .8, -1.), (tBuy - .1, 1.), (HS0[2] + .85, 1.), (HS0[2] + 1.1, 0.))
     p['hd'] = (0, -.012 * y / 10 * (T < tTry + .6)); p['lid'] = 0. if pulse(T, 1.5, .16) or pulse(T, tWant + .75, .18) or pulse(T, HS0[2] + .62, .16) else 1.; p['brow'] = keys(T, (0, .25), (tTry + .55, .1), (tTry + .75, -.9), (HS0[1], -.9), (HS0[2] + .2, 0.)); p['mouth'] = keys(T, (0, .2), (tTry + .6, .1), (tTry + .8, 1.8), (tUni, 1.), (HS0[1], 1.), (HS0[2] + .1, -.6))
     st = sgm(T, tUp, tUp + .34); s = OW + .15 * sgm(T, HS0[2] - .1, HS0[2] + .5)
     if st > 0:
@@ -278,7 +278,7 @@ def sceneC(c, T):
     grow = np.interp(T, [tPay + .25, tMoney + .75], [1, 10]); n = int(min(10, grow)) if T < tMoney + .8 else 10; n = min(NT, n); gone = 0; off = 0.
     for t in tk: gone += T >= t; off += sgm(T, t + .02, t + .34)
     shelf(c); y = yrs2(T); tally(c, y, (70, 150, 40)); left = NT - gone
-    cols = [GRN] * NT; (left > 0 or T < tk[-1] + .3) and tag(c, max(n, 0) if T < tk[0] else NT, GRN, off, gone, cols); shop(c)
+    cols = [GRN] * NT; left > 0 and tag(c, max(n, 0) if T < tk[0] else NT, GRN, off, gone, cols); shop(c)
     inn = 0; plusT = tPlus + .08
     p = {**SIT, 'fold': 0., 'hl': (-.20, .50), 'hr': (.10, .33)}; old = cl(y / 10); p['mouth'] = keys(T, (tOpen2, .1), (tMoney, 1.6), (tMoney + .7, .6), (tPriv, .5), (tAll, 1.)); p['brow'] = keys(T, (tOpen2, .1), (tPay + .3, -.8), (tPriv, -.1)); p['look'] = tuple(keys(T, (tOpen2, (0., 0.)), (tPay + .2, (-1., .3)), (tMoney + .4, (-1., 1.)), (tPlus, (-1., 1.)), (plusT + .35, (-.9, -.8)), (tPriv, (-1., .2)), (tAll - .4, (-1., -.1)), (tAll + .2, (0., 0.)))); p['turn'] = keys(T, (tOpen2, 0.), (tPay + .2, -.9), (tAll - .4, -.9), (tAll + .2, 0.)); p['lid'] = 0. if pulse(T, tPlus - .3, .16) or pulse(T, tOver + .1, .16) or pulse(T, tAll + .4, .2) else 1.
     for i, t in enumerate(tk):                                             # drop, walk, jump
@@ -293,7 +293,7 @@ def sceneC(c, T):
     if extra:                                                              # plus more: it comes down by itself, waits to be seen, and is his
         g = T - plusT; e_ = tPriv - .28 - plusT
         if g < e_ + .30: u = seg(g, e_, .30); z = lerp(1.25, .52, out(seg(g, 0, .55), 4)) + .006 * sn(g * 5); ticket(c, (JW, TF + .01, HS + lerp(z, .20, u * u)), lerp(.25, .17, u), .06 * sn(g * 4) * (1 - u), GRN, '+')
-    stool(c, (OC, TF - .02, HS)); owner(c, (OC, TF, HS), p, old=old, neat=ease(cl(y / 5)))
+    stool(c, (OC, TF - .02, HS)); owner(c, (OC, TF, HS), p, old=old, neat=ease(cl((y - 5) / 4)))
 # ---- E: the deck chair, and next door
 def deck(c, s, T, u=1., lying=True):
     """u: how far unfolded"""

@@ -46,9 +46,9 @@ class Light:
         if span > 1: span = max(1., round(span)); ds = d1 - (np.arange(n) + .5) / n * 1. ; se = [s.season(d1 - span * (k + .5) / n) for k in range(n)]      # many days: every hour of the day once
         else: ds = d1 - (np.arange(n) + .5) / n * span; se = [s.season(d) for d in ds]
         amb = np.zeros(3); sky = np.zeros(3); acc = np.zeros((h, w, 3), np.float32); G = s.G; tt = [(G.t0, G.bar[0]), (G.bar[1], 2.9)]; Q = [(-.2, 0, -1.6), (2.4, 0, -1.6), (2.4, 0, 1.), (-.2, 0, 1.)]
-        high, gs, ga = s.mood(T)
+        high, gs, ga = s.mood(T); many = cl((span - .8) / 2.); br = math.sin(2 * math.pi * 1.45 * T); gs *= 1 + 1.5 * many; tint = 1 + many * (.24 + .10 * br * A(.55, .95, 1.25) - .05 * A(-1., 0., 1.) * -br)      # days that melt together: an open shutter gathers light, and it breathes from winter to summer
         for d, sn in zip(ds, se):
-            v, col, a, k = sun(d, sn); col = col * gs; a = a * ga; amb += a / n; sky += k / n
+            v, col, a, k = sun(d, sn); col = col * gs; a = a * ga * tint; amb += a / n; sky += k / n
             if col.max() < .01: continue
             m = np.zeros((h, w), np.uint8); r, _, e = v; e = -e
             for a_, b_ in tt: P = A([(G.sw + t * r, 0, z - t * e) for t, z in ((a_, 0.02), (b_, 0.02), (b_, G.hc * .93 + high), (a_, G.hc * .93 + high))]); cv2.fillPoly(m, [np.int32(pr(P) * 16)], 255, cv2.LINE_AA, 4)
