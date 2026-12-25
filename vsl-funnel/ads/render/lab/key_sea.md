@@ -36,5 +36,5 @@ Three washes (card, deep, slate), one solid white (crest, awnings, aprons, hair)
 - "Not motivated by the money": the bag hangs on a fishing line, in the middle of his view. He looks past it and moves it aside with one slipper.
 - The key is caught in his real hand: he opens it by himself in the pause after "is". The key stands *behind* his fingers (skin told from the black shirt by its light, inside the shape of the tracked fingers).
 - The end builds the wave up again on "building something up to sell" and runs into frame 1.
-- The camera never leaves its place, so the room is one flat picture (no planes in stage.json): the glass has to stay to the pixel where it was filmed. The footage drifts by up to 56 px of 960, every frame is framed by optical flow against the reference.
+- The place is announced as locked, but the camera drifts by up to 56 px of 960, and the rebuilt plate showed torn window frames and a halo. So stage.json is kind `live` (`{"kind": "live", "foc": 2800, "lift": 1.6}`): the running picture is the room. The panes are outlines in one reference frame (`PANES`), carried by `$LF/track_glass.npz` from `longform/sims/key_sea_track.py`; the wooden posts in front of the glass are told by their colour in every frame.
 - Three drawn labels: $, FOR SALE, FAILING.

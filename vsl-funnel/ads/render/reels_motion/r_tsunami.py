@@ -11,6 +11,7 @@ pi = math.pi; sn, cs = math.sin, math.cos; R = V.R; END = R['len']; key, Pad = S
 DIM = .5
 M.DRIFT = 0.                                                                # the camera stands: glass and frames stay to the pixel where they are filmed
 cut = lambda t: min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) - .0205                     # the cut in his footage nearest to second t, half a frame early
+frame = lambda t: round(t * F) / F - .0205                                  # a cut of ours: half a frame before a whole picture
 def act(t0, t1, dim=.5, soft=False, **k):
     """a scene that begins and ends exactly there (soft: it fades in while the camera pulls back)"""
     def d(f):
@@ -49,11 +50,11 @@ def board(c, f): c._do(lambda im: f(Pad(im, im.shape[1] / 1080.), im))
 # ================================================================ when
 T_TS, T_LOT, T_OWN, T_TRAD, T_HC, T_IN = at('Silver'), at('lot of owners'), at('owners,'), at('traditional industries'), at('healthcare'), at("that I'm")
 K1, K2, K3, K4, K5, K6, K7, K8 = (cut(t) for t in (at("There's a lot"), at('businesses', 1), at('This is the type'), at('Money is always'), at('It could be they'), at('Right, so'), at('Selling your') - .2, END))
-T_BEC, T_MOT, T_AND, T_MEAN = at("because they're") - .08, at('motivated seller') - .1, at('And it could'), at("doesn't mean") - .25
+T_BEC, T_MOT, T_AND, T_MEAN = at("because they're") - .08, at('motivated seller') - .1, frame(at('And it could') - .06), frame(at("doesn't mean") - .06)
 T_BREAK, T_HAND, T_UP = at('Selling your') + .25, end('business is') + .4, at('building something')
 # ================================================================ camera: 1.0 = wide with the wave above him, he sits on the right, the glass is on the left
 X_ = .70
-cam(0, 1., X_, 0); cam(T_IN - .25, V.S0, .5, .7); cam(K1, 1., X_, 0); cam(K3, V.S0, .5, 0); cam(T_BEC, 1., X_, .7); cam(K4, V.S0, .5, 0); cam(T_MOT, 1., X_, .7); cam(T_AND - .1, V.S0, .5, .6); cam(K5, 1., X_, 0); cam(K6, V.S0, .5, 0); cam(T_MEAN, 1., X_, .7); cam(K7, 1., X_, 0)
+cam(0, 1., X_, 0); cam(T_IN - .25, V.S0, .5, .7); cam(K1, 1., X_, 0); cam(K3, V.S0, .5, 0); cam(T_BEC, 1., X_, .7); cam(K4, V.S0, .5, 0); cam(T_MOT, 1., X_, .7); cam(T_AND, V.S0, .5, 0); cam(K5, 1., X_, 0); cam(K6, V.S0, .5, 0); cam(T_MEAN, 1., X_, 0); cam(K7, 1., X_, 0)
 CAPY.append((0, END + 1, 3130))
 SEA = S.Sea(rows=6, size=150.); Y0 = 884                                    # Y0: the water the near shops float on
 def pose_(T):
@@ -154,7 +155,7 @@ def nomoney(c, T):
         with p.at(bx, -20, 1, sw * .45):
             with p.sub(0, -(by + 20), 215): S.bait(p, 5.)
     board(c, f)
-@act(T_MOT, T_AND + .35, dim=DIM, soft=True)
+@act(T_MOT, T_AND, dim=DIM, soft=True)
 def forsale(c, T):
     s, b, w0 = at('sell the'), at('business', 0, at('sell the')), at('wants to sell')
     def f(p, im):
@@ -203,7 +204,7 @@ def drops(p, x, y, q, n=9, v=420):
     g = np.random.default_rng(4)
     for i in range(n): a = lerp(.5, pi - .5, i / (n - 1)) + g.uniform(-.1, .1); k = v * g.uniform(.6, 1.1); o = lambda s: (x + cs(a) * k * s, y - sn(a) * k * s + 900 * s * s); p.line([o(max(0, q - .06)), o(q)], 6)
 # ================================================================ it is not failing
-@act(T_MEAN, K7, dim=DIM, soft=True)
+@act(T_MEAN, K7, dim=DIM)
 def failing(c, T):
     h = at('failing') + .10; t0 = T_MEAN
     def f(p, im):
@@ -236,7 +237,7 @@ def palm(T):
         f = M.SRCF(T + k / F); v = M.VIEW(T); q = [h for h in _H[min(len(_H) - 1, max(0, f))] if np.isfinite(h).all() and h[:, 0].mean() > PX]
         if q: h = max(q, key=lambda h: h[:, 0].mean()); o.append((h * v[0, 0] + v[:2, 2]) / 2)
     return np.mean(o, 0) if o else None
-T_GONE = 63.40 + at('building something') - 64.31                              # his hand goes down again (measured in the footage, tied to his words)
+T_GONE = float(np.nonzero(R['fr'] == 1758)[0][0]) / F                         # source frame in which his hand goes down again
 PX = 2000                                                                   # source pixels: everything right of this is that hand
 _L = {}
 def fall():
