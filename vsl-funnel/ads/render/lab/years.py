@@ -1,0 +1,107 @@
+"""Ten years pass in a real room while he goes on talking. The filmed picture stays the room; only its light is multiplied, never him.
+A real high window lets a computed sun in: its patch wanders over the real wall, everything that stands on that wall throws its true shadow like the hand of a sundial, night has its own faint blue.
+    import years as Y;  G = Y.Room(ref points ...)          the room solved from two vanishing points, metres, origin in the corner under the window
+    G.px(s, t, h)                                            wall coordinates -> reference pixels (s along the wall toward us, t away from the wall, h up)
+    Y.install(G, clock, ...)                                 takes over motion.compose: real picture + continued ceiling + light of clock(T) + ink + him
+clock(T) -> days since the start (fraction = time of day, .25 sunrise, .5 noon, .75 sunset). The picture is exposed for a third of a second, so fast days melt into one glow instead of flickering.
+How-to and numbers: years.md"""
+import math, os, sys
+import cv2, numpy as np
+import motion as M
+from motion import cl, ease, lerp
+LF, F = M.LF, M.F; A = lambda *v: np.array(v[0] if len(v) == 1 else v, float); sst = lambda x: (lambda u: u * u * (3 - 2 * u))(np.clip(x, 0, 1))
+class Room:
+    def __init__(s, vpa, vpb, corner, ceil, pane, bar, depth=3.5, c=(1920., 1080.)):
+        """vpa / vpb: vanishing points of the sun wall and of the window wall; corner: where the window ledge meets the sun wall; ceil: a point on the edge sun wall / ceiling; pane: lower left corner of the glass; bar: (x left, x right) of the mullion along the ledge line, both reference pixels"""
+        s.c = A(c); s.vpa, s.vpb = A(vpa), A(vpb); s.f = math.sqrt(-((s.vpa - s.c) @ (s.vpb - s.c))); n = lambda v: v / np.linalg.norm(v); s.e1 = -n(A(*(s.vpa - s.c), s.f)); s.e2 = -n(A(*(s.vpb - s.c), s.f)); s.e3 = np.cross(s.e1, s.e2); s.e3 = s.e3 * -np.sign(s.e3[1]); s.E = np.stack([s.e1, s.e2, s.e3], 1); r = s.ray(corner); s.O = r * depth / r[2]
+        q = s.hit(ceil, 1, 0.); s.sw, s.hc = q[0], q[2]; s.t0 = s.hit(pane, 0, s.sw)[1]; yb = lambda x: (lambda a, b: a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))(s.px(0, .1, 0), s.px(0, 1.5, 0)); s.bar = [s.hit((x, yb(x)), 0, s.sw)[1] for x in bar]
+    def ray(s, p): return A((p[0] - s.c[0]) / s.f, (p[1] - s.c[1]) / s.f, 1.)
+    def px(s, *p):
+        """(s, t, h) or N x 3 -> reference pixels"""
+        q = np.asarray(p if len(p) == 3 and np.ndim(p[0]) == 0 else p[0], float); X = q @ s.E.T + s.O; z = np.maximum(X[..., 2:], .15); return X[..., :2] / z * s.f + s.c
+    def k(s, *p): """reference pixels per metre at that place"""; return s.f / float((A(*p) @ s.E.T + s.O)[2])
+    def hit(s, p, axis, v): """the point behind a pixel where coordinate `axis` (0 s, 1 t, 2 h) is v"""; r = s.E.T @ s.ray(p); o = s.E.T @ s.O; u = (v + o[axis]) / r[axis]; return r * u - o
+# ---------------------------------------------------------------- the sun
+NIGHT, DAWN, DAY = A(.215, .150, .105), A(.50, .56, .80), A(.80, .815, .83)      # BGR gain of the whole room
+WARM, NOON = A(.30, .62, 1.0), A(.80, .90, .96)
+def sun(d, season=0.):
+    """day -> (ds, dt, dh) of the light, its colour gain, the room's gain, the sky's gain"""
+    p = d % 1.; u = (p - .25) / .5; up = math.sin(math.pi * u) if 0 < u < 1 else -abs(math.sin(math.pi * (p + .25) * 2)) if False else -math.sin(math.pi * ((p - .75) % 1.) / .5); hi = float(sst(up / .45 + .08)); r = lerp(2.5, .34, cl(u) ** .85); e = .10 + (.50 + .22 * season) * max(0., up); day = float(sst(up / .42 + .42)); tw = math.exp(-((up - .02) / .24) ** 2)
+    amb = NIGHT * (1 - day) + DAY * day; amb = amb * (1 - .55 * tw) + DAWN * (.55 * tw); col = (WARM * (1 - hi) + NOON * hi) * float(sst((up - .015) / .16)) * .62; sky = A(.30, .13, .07) * (1 - day) + A(1., 1., 1.) * day; sky = sky * (1 - .6 * tw) + A(.55, .72, 1.02) * .6 * tw; return A(r, -1., -e), col, amb, sky
+class Light:
+    """the light of one frame, averaged over the open shutter"""
+    def __init__(s, G, clock, season=lambda d: math.sin(2 * math.pi * d / 365.), shutter=.33): s.G, s.clock, s.season, s.sh = G, clock, season, shutter
+    def map(s, T, H, size, S=None, shelf=None, ghosts=(), delta=.15, wall=None):
+        """gain picture (h, w, 3) for the room at this size; H: reference pixels -> this picture. S: silhouette 0..1 of everything standing `delta` in front of the wall. ghosts: [(polygon list in (s, t, h))] throw a shadow only"""
+        w, h = size; d1 = s.clock(T); d0 = s.clock(T - s.sh); span = d1 - d0; n = 1 if span < .004 else int(np.clip(math.ceil(span * 26), 4, 26)); pr = lambda P: cv2.perspectiveTransform(np.float32(s.G.px(P))[None], H)[0]
+        if span > 1: span = max(1., round(span)); ds = d1 - (np.arange(n) + .5) / n * 1. ; se = [s.season(d1 - span * (k + .5) / n) for k in range(n)]      # many days: every hour of the day once
+        else: ds = d1 - (np.arange(n) + .5) / n * span; se = [s.season(d) for d in ds]
+        amb = np.zeros(3); sky = np.zeros(3); acc = np.zeros((h, w, 3), np.float32); G = s.G; tt = [(G.t0, G.bar[0]), (G.bar[1], 2.9)]; Q = [(-.2, 0, -1.6), (2.4, 0, -1.6), (2.4, 0, 1.), (-.2, 0, 1.)]
+        for d, sn in zip(ds, se):
+            v, col, a, k = sun(d, sn); amb += a / n; sky += k / n
+            if col.max() < .01: continue
+            m = np.zeros((h, w), np.uint8); r, _, e = v; e = -e
+            for a_, b_ in tt: P = A([(G.sw + t * r, 0, z - t * e) for t, z in ((a_, 0.02), (b_, 0.02), (b_, G.hc * .93), (a_, G.hc * .93))]); cv2.fillPoly(m, [np.int32(pr(P) * 16)], 255, cv2.LINE_AA, 4)
+            m = m.astype(np.float32) / 255
+            if S is not None: q = A(Q); B = cv2.getPerspectiveTransform(pr(q), pr(q + A(-r * delta, delta, e * delta))); m *= 1 - cv2.warpPerspective(S, B, (w, h), flags=cv2.INTER_LINEAR)
+            if shelf is not None:
+                s0, s1, z0, z1, dp = shelf; P = np.concatenate([A([(x, 0, z), (x + r * dp, 0, z - e * dp)]) for x in (s0, s1) for z in (z0, z1)]); sm = np.zeros((h, w), np.uint8); cv2.fillPoly(sm, [np.int32(cv2.convexHull(pr(P))[:, 0] * 16)], 255, cv2.LINE_AA, 4); m *= 1 - sm.astype(np.float32) / 255
+            for polys in ghosts:                                             # something outside, on the sill: polygons with their own t
+                gm = np.zeros((h, w), np.uint8); [cv2.fillPoly(gm, [np.int32(pr(A([(x + t * r, 0, z - t * e) for x, t, z in P])) * 16)], 255, cv2.LINE_AA, 4) for P in polys]; m *= 1 - cv2.GaussianBlur(gm, (0, 0), w / 540 * 1.6).astype(np.float32) / 255
+            acc += m[..., None] * np.float32(col / n)
+        acc = cv2.GaussianBlur(acc, (0, 0), w / 540 * (1.3 if n == 1 else 2.2)); acc = acc if wall is None else acc * wall[..., None]
+        bounce = acc.mean((0, 1)) * .5; return acc + np.float32(amb + bounce), sky, amb
+# ---------------------------------------------------------------- the picture
+STATE = {}
+def track():
+    if 'M' not in STATE:
+        p = LF + '/room/track.npz'; STATE['M'] = np.load(p)['M'] if os.path.exists(p) else None
+    return STATE['M']
+def place(T):
+    """reference pixels -> canvas pixels (3840 high) at this moment"""
+    m = track(); f = M.SRCF(T); X = np.eye(3) if m is None else np.linalg.inv(np.vstack([m[int(np.clip(f, 0, len(m) - 1))], [0, 0, 1]])); D = np.diag([4., 4., 1.]); return M.VIEW(T) @ D @ X @ np.linalg.inv(D)
+def above(bg, V, H, G, split=2205.):
+    """the room goes on above the picture: wall, ceiling and window frame are continued along their true lines from the picture's own top rows. bg is changed in place; V: source -> bg, H: reference -> bg"""
+    h, w = bg.shape[:2]; y0 = V[1, 2]; n = int(math.ceil(y0)) + 1
+    if n <= 1: return bg
+    n = min(n, h); Hi = np.linalg.inv(H); xx, yy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(n, dtype=np.float32)); rx = Hi[0, 0] * xx + Hi[0, 1] * yy + Hi[0, 2]; ry = Hi[1, 0] * xx + Hi[1, 1] * yy + Hi[1, 2]; seam = bg[min(h - 1, n + 1):min(h, n + 5)].astype(np.float32).mean(0); sy = float((Hi @ (0, y0 + 2, 1))[1])
+    e = G.px(A([(G.sw, 0, G.hc), (3., 0, G.hc)])); edge = e[0][1] + (rx - e[0][0]) * (e[1][1] - e[0][1]) / (e[1][0] - e[0][0]); ce = 1 / (1 + np.exp(np.clip((ry - edge) / 5., -30, 30)))      # 1 = ceiling
+    tox = lambda r: np.clip((r - Hi[0, 2] - Hi[0, 1] * y0) / Hi[0, 0], 0, w - 1).astype(np.float32); up = np.clip((sy - ry) / 700., 0, 1)
+    wx = np.minimum(rx, split - 60.); wall = cv2.GaussianBlur(seam[None], (0, 0), max(1., w / 40)); wall = cv2.remap(np.repeat(wall, 3, 0), tox(wx), np.ones_like(rx, np.float32), cv2.INTER_LINEAR) * (1 - .05 * np.exp(-np.abs(ry - edge) / 60.))[..., None]
+    k = (ry - G.vpb[1]) / (sy - G.vpb[1]); xs = G.vpb[0] + (rx - G.vpb[0]) / k; c = cv2.remap(np.repeat(seam[None], 3, 0), tox(np.maximum(xs, split + 60.)), np.ones_like(rx, np.float32), cv2.INTER_LINEAR); c = c * (1 - .10 * np.clip((split + 60 - xs) / 900., 0, 1) - .03 * up)[..., None]
+    o = wall * (1 - ce[..., None]) + c * ce[..., None]; o += np.random.default_rng(3).normal(0, .8, (n, w, 1)); bg[:n] = o.clip(0, 255).astype(np.uint8); return bg
+def glass(G, H, size):
+    """the panes, 0..1, at this size"""
+    m = np.zeros((size[1], size[0]), np.uint8)
+    for a, b in ((G.t0, G.bar[0]), (G.bar[1], 3.4)): P = G.px(A([(G.sw, a, 0), (G.sw, b, 0), (G.sw, b, G.hc * .86), (G.sw, a, G.hc * .86)])); cv2.fillPoly(m, [np.int32(cv2.perspectiveTransform(np.float32(P)[None], H)[0] * 16)], 255, cv2.LINE_AA, 4)
+    return m.astype(np.float32) / 255
+CFG = {}
+def install(G, clock, mix, cast=None, shelf=None, ghosts=lambda T: (), wall=None, delta=.15, night=None, season=None):
+    """clock(T): days. mix(T) 0..1: how much of the computed light is on (0 = the untouched picture). cast(c): draws everything that stands on the shelf (its silhouette becomes the shadow); shelf = (s0, s1, h low, h high, depth)"""
+    CFG.update(G=G, clock=clock, mix=mix, cast=cast, shelf=shelf, ghosts=ghosts, wall=wall, delta=delta, light=Light(G, clock, **({} if season is None else dict(season=season))))
+    if 'old' not in CFG: CFG['old'] = M.compose; CFG['lit'] = M.lit
+    M.compose = compose; M.lit = lambda t: max(CFG['lit'](t), dark(t))
+def dark(T):
+    """0 day .. 1 night, for the edge of his hair"""
+    c = CFG['mix'](T)
+    if c < .01: return 0.
+    v = [float(sun(CFG['clock'](T - x))[2].mean()) for x in (0, .11, .22, .33)]; return c * float(np.clip((.80 - np.mean(v)) / .62, 0, 1))
+KEY = (255, 0, 255)
+def silhouette(T, H4, size, f=None):
+    """everything the reel draws on the wall as one flat shape 0..1 (it is drawn once more, small, on a colour the pen never uses)"""
+    K = size[1] / 3840; im = np.empty((size[1], size[0], 3), np.uint8); im[:] = KEY; c = M.Canvas(im, T, K, int(T * 4) % 3); (f or CFG['cast'])(c); d = np.abs(im.astype(np.int16) - np.int16(KEY)).max(2); return np.clip(d.astype(np.float32) / 90, 0, 1)
+def compose(im, m, T, K, raw=None):
+    """one finished frame (same contract as motion.compose), without the dark set: the real picture in another light, ink on it, him untouched in front"""
+    h, w = im.shape[:2]; G = CFG['G']; busy = M.VERT and M.WIDE(T) > 0 or any(s['t0'] <= T <= s['t1'] + .45 for s in M.SHOTS); a = CFG['mix'](T)
+    if not busy or m is None: return im
+    bg = (im if raw is None else raw).copy(); D = np.diag([K, K, 1.]); V = D @ M.VIEW(T); H = D @ place(T); above(bg, V, H, G); lw, lh = 540, 960; L = np.diag([lw / w, lh / h, 1.]) @ H; cx = CFG
+    S = silhouette(T, None, (lw, lh)) if cx['cast'] else None
+    if a > .003:
+        wm = np.zeros((lh, lw), np.uint8); P = cv2.perspectiveTransform(np.float32(cx['wall'])[None], L)[0]; cv2.fillPoly(wm, [np.int32(P * 16)], 255, cv2.LINE_AA, 4); wm = cv2.GaussianBlur(wm, (0, 0), 1.2).astype(np.float32) / 255; g, sky, amb = cx['light'].map(T, L, (lw, lh), S, cx['shelf'], cx['ghosts'](T), cx['delta'], wm); pane = glass(G, L, (lw, lh))[..., None]; g = g * (1 - pane) + np.float32(sky) * pane
+        g = 1 + (g - 1) * a if a < 1 else g
+    else: g = np.ones((lh, lw, 3), np.float32)
+    if S is not None:                                                      # the soft shadow of a bright room: always there, or the drawings would float
+        q = cv2.warpAffine(S, np.float32([[1, 0, -5], [0, 1, 11]]), (lw, lh)); q = cv2.GaussianBlur(q, (0, 0), 9) * .30 + cv2.GaussianBlur(S, (0, 0), 3) * .16; g = g * (1 - q * (wm if a > .003 else 1.))[..., None]
+    g = cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR); x = bg.astype(np.float32) * g; hi = np.maximum(x - 225, 0); bg = np.where(x > 225, 225 + 30 * (1 - np.exp(-hi / 30)), x).clip(0, 255).astype(np.uint8) if a > .003 else x.clip(0, 255).astype(np.uint8)
+    cx['bg'] = bg; tips, fx = [], []; probe = M._small(T); ma, mb = (np.uint8(M._small(T + d / F).max(2) > 60) for d in (-.25, .25)); fast = (mb & (1 - cv2.dilate(ma, np.ones((3, 3), np.uint8)))).sum() / max(60, mb.sum()); TS = [T + ((k + .5) / 6 - .5) * .5 / F for k in range(6)] if fast > .05 else None
+    later = M.draw(bg, T, K, TS); im = cv2.blendLinear(im, bg, m, 1 - m); M.over(im, later); return im
