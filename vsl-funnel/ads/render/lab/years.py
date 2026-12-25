@@ -124,7 +124,7 @@ def install(G, clock, mix, cast=None, shelf=None, ghosts=lambda T: (), wall=None
     """CFG['light'].mood = T -> (how much taller the window counts, sun gain, room gain) for one special hour. clock(T): days. mix(T) 0..1: how much of the computed light is on (0 = the untouched picture). cast(c): draws everything that stands on the shelf (its silhouette becomes the shadow); shelf = (s0, s1, h low, h high, depth)"""
     CFG.update(G=G, clock=clock, mix=mix, cast=cast, shelf=shelf, ghosts=ghosts, wall=wall, delta=delta, light=Light(G, clock, **({} if season is None else dict(season=season))))
     if 'old' not in CFG: CFG['old'] = M.compose; CFG['lit'] = M.lit
-    M.compose = compose; M.lit = lambda t: max(CFG['lit'](t), dark(t))
+    M.compose = compose; M.lit = lambda t: min(.99, max(CFG["lit"](t), dark(t)))      # (from .996 on the bench drops the untouched picture)
 def dark(T):
     """0 day .. 1 night, for the edge of his hair"""
     c = CFG['mix'](T)
