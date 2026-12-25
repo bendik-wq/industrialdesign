@@ -22,7 +22,8 @@ V.capy = lambda T: 3230.                                                       #
 _x = {}
 def _ext():
     if 'e' not in _x:
-        im = cv2.imread(LF + '/tmp/full.png') if not os.path.exists(LF + '/room/ext.npy') else None
+        im = None
+        if not os.path.exists(LF + '/room/ext.npy'): sp.run(['ffmpeg', '-v', 'error', '-y', '-ss', '26', '-i', os.environ['SRC'], '-frames:v', '1', LF + '/room/full.png'], check=True); im = cv2.imread(LF + '/room/full.png')
         if im is not None:
             r = im[2:26].astype(np.float32).mean(0); sm = lambda a, b, g: cv2.GaussianBlur(np.pad(r[a:b], ((99, 99), (0, 0)), 'reflect')[None], (0, 0), g)[0, 99:-99]; H_ = 2600; n = H_ // 4; X = np.arange(0, 3840, 4) + 2.; o = np.zeros((n, 960, 3), np.float32); wl, ce = sm(2300, 3840, 30), sm(0, 2040, 14); so = r[2060:2170]
             for j in range(n):
@@ -168,8 +169,8 @@ tPop = tE + .02; tShake = at('digested all'), at('and has all') + .1
 def bubble(s, i, T, mouth):
     (x, y), w, h, rows = BUB[i]; u = back((T - tSay[i] - .02) / .30, 1.5); 
     if T < tSay[i] - .02 or T > tPop + .3: return
-    pop = ease((T - tPop - .05 * i) / .12); z = u * (1 + .12 * pop)
-    if pop >= 1: return
+    pop = ease((T - tPop - .07 * i) / .10); z = u * (1 + .04 * pop)
+    if pop >= .6: return
     o = smooth(np.c_[w / 2 * np.sign(np.cos(a := np.linspace(0, 2 * pi, 40, endpoint=False))) * np.abs(np.cos(a)) ** .45, h / 2 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .45], 2) * z + (x, y + 6 * math.sin(T * 2 + i)); m = A(mouth) + (-70, -40 * i); d = m - A((x, y)); e = o[np.argmax((o - (x, y)) @ d / math.hypot(*d))]; n = A((-d[1], d[0])) / math.hypot(*d); tl = [e + n * 46 - d * .08, e + d * (.34, .30, .22)[i] * u, e - n * 46 - d * .08]
     s.shape(tl, PAPER, 14); s.shape(o, PAPER, 15); s.fill(A([tl[0] - d * .03, tl[0] * .75 + tl[1] * .25, tl[2] * .75 + tl[1] * .25, tl[2] - d * .03]), PAPER)
     g = np.random.default_rng(20 + i); L_ = []; P_ = 72; per = (w - 290) / P_; k = 0; tot = rows * per
@@ -180,7 +181,7 @@ def bubble(s, i, T, mouth):
             if j in gap: continue
             q = cl((T - t0) / .26); 
             if q <= 0: continue
-            v = ease(q); p = bezier(mouth, (A(mouth) + p1) / 2 + (0, -160), p1, 21)[int(round(v * 20))] if q < 1 else p1; L_.append((*p, (1 - v) * g.uniform(-3, 3), 58, gl, 1 - pop))
+            v = ease(q); p = bezier(mouth, (A(mouth) + p1) / 2 + (0, -160), p1, 21)[int(round(v * 20))] if q < 1 else p1; L_.append((*p, (1 - v) * g.uniform(-3, 3), 58, gl, 1))
     s.letters(L_)
     for sd in (-1, 1):
         q_ = A((x + sd * (w / 2 - 92), y - h / 2 + 96 if sd < 0 else y + h / 2 - 96)); uu = back((T - tSay[i] - .15) / .25)
@@ -238,9 +239,9 @@ def advice(c, t):
     def stuck(P): E.key(s, mo + A((-235, 10)), 290, -pi / 2 + .04 * cl_) if st else None
     if T >= tBiteK and T < tOut: pass
     ex = E.head(s, hd + (cl_, 0), S, turn=-.55 * (1 - done) * (1 - .7 * ease((T - tStuck) / .3) * (1 - po)), tilt=ti, jaw=max(.40 * talk * v, .8 * kb, .13 * st, 1.0 * po, .7 * bk), cheek=(full, full), lid=max(.12 + .28 * talk + .20 * done * (1 - bk), blink(T, tStuck + .35, tEmpty + .75)), gaze=(-.9 * (1 - ease((T - tStuck + .1) / .2)) * (1 - done), .4 * give * (1 - st)), brow=(.7 * talk + 1.1 * st + .8 * full + .6 * po, -.6 * po - .7 * done * (1 - bk)), smile=.6 * talk - .4 * done, w=16, hold=stuck)
-    if T < tBiteK: E.key(s, kp, 290, -.2 - (pi / 2 - .2) * ease((T - tTake) / (tBiteK - tTake)))
-    elif T >= tOut: u = cl((T - tOut) / .45); q = lerp(mo + A((-235, 0)), p + A((150, -250)), u) + A((0, -260 * 4 * u * (1 - u))); E.key(s, q, 290, -pi / 2 + (2 * pi + pi / 2) * out(u, 2))
+    if tOut <= T: u = cl((T - tOut) / .45); q = lerp(mo + A((-235, 0)), p + A((150, -250)), u) + A((0, -260 * 4 * u * (1 - u))); E.key(s, q, 290, -pi / 2 + (2 * pi + pi / 2) * out(u, 2))
     E.arm(s, la, hl, S * .82, .28, 1, 15, ang=keys(T, (tGive - .1, -1.75), (tGive + .4, 2.2), (tBiteK, 2.2), (tEmpty, 1.8)), point=talk, grip=.7 * take_ * (T < tStuck)); E.arm(s, ra, hr, S * .82, .28, -1, 15, ang=1.5)
+    if T < tBiteK: E.key(s, kp, 290, .12 * math.sin(T * 3) * (T < tTake) + 1.5 * pi * ease((T - tTake + .1) / (tBiteK - tTake)))
     E.doer(s, p, 380, r=(p + A((165, -250)) if T > tOut else lerp(p + A((165, -250)), p + A((90, -150)), ease((T - tTake) / .4)) if T > tTake else kp) + A((0, 0)), face=face, smile=.5, look=(.5, -.6), blink=blink(T, tAdv, tStuck, tWhy))
     O, _, _ = k.at(s.tt(t), 2); s.letters(O)
     if bk > 0: E.book(s, (lerp(2050, 2480, bk), lerp(1200, 520, bk)), 560, 740, .10, 0, 1, 14)

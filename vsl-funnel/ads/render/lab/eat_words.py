@@ -132,7 +132,7 @@ def head(s, pos, S, turn=0., tilt=0., jaw=0., side=0., cheek=(0, 0), swell=0., s
         for i, z in enumerate((((-.80, -.52), (-.62, -.44), (-.60, -.30), (-.50, -.24)), ((.80, .50), (.62, .44), (.60, .60), (.46, .70)), ((-.30, .99), (-.26, .86), (-.36, .78)))): s.pen(P(z), w * .55, u=ease((k - .4) / .5), seed=i)
     my = .47 + .14 * jaw * (1 - k) - .05 * swell; mx = tx + side * .30; mw = (.36 - .06 * abs(turn)) * lip                                                                                  # mouth
     if k > .9 and jaw <= .04:                                             # stone chews too: the lower slab grinds sideways, the crack is his mouth
-        x0, d, g_ = side * .20, A((.20, -.16)), (214, 211, 208); f0 = A([(-.84, .40), (-.3, .36), (.2, .42), (.84, .38), (.84, 1.02), (-.84, 1.02)]) + (x0, 0)
+        x0, d, g_ = side * .32, A((.20, -.16)), (214, 211, 208); f0 = A([(-.84, .40), (-.3, .36), (.2, .42), (.84, .38), (.84, 1.02), (-.84, 1.02)]) + (x0, 0)
         s.shape(P([f0[3], f0[3] + d, f0[4] + d, f0[4]]), (178, 174, 172), w * .9); x0 > .02 and s.fill(P([f0[2] + (.3, 0), f0[3], f0[3] + d, (.84 + d[0], .38 + d[1])]), (150, 146, 144)); s.shape(P(f0), g_, w, seed=seed + 8); s.pen(P(f0[:4]), w * 1.15, seed=seed + 8); s.pen(P(A([(-.40, 1.0), (-.34, .84), (-.46, .74)]) + (x0, 0)), w * .55)
     elif jaw > .04:
         h = .05 + .40 * jaw * (1 - .6 * k); u = np.linspace(0, 2 * pi, 40, endpoint=False); q = np.c_[mx + mw * np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .8, my + h * np.sin(u) * (1 if k < .5 else 1)]; s.shape(P(q), INK, w * .8, seed=seed + 8)
