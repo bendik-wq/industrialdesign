@@ -8,31 +8,35 @@ import vert as V, motion as M, key_sea as S, room
 from motion import ease, lerp, shot, seg, spring, keys, cl, back, WH, GRN, RED, CARD, F
 from vert import at, end, cam, CAPY, MUTE
 pi = math.pi; sn, cs = math.sin, math.cos; R = V.R; END = R['len']; key, Pad = S.key, S.Pad
+DIM = .5
 M.DRIFT = 0.                                                                # the camera stands: glass and frames stay to the pixel where they are filmed
 cut = lambda t: min((q[0] / F for q in R['seg']), key=lambda q: abs(q - t)) - .0205                     # the cut in his footage nearest to second t, half a frame early
 def act(t0, t1, dim=.6, **k):
     """a scene that begins and ends exactly there"""
-    def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45 if t0 > .5 else 0., t1, dim=dim, **k)(h); return f
+    def d(f): h = lambda c, t: f(c, c.T) if t0 - 1e-3 <= round(c.T * F) / F < t1 - 1e-3 else None; h.__name__ = f.__name__; h.__module__ = f.__module__; shot(t0 - .45 if t0 > .5 else -1., t1, dim=dim, **k)(h); return f
     return d
 # ================================================================ the real glass wall, in pixels of the 1740 wide reference picture
-PANES = [[(-40, -40), (232, -40), (303, 578), (-40, 742)], [(274, -40), (409, -40), (425, 0), (505, 470), (335, 556)], [(478, -40), (556, -40), (594, 425), (516, 462)], [(584, -40), (622, -40), (660, 392), (606, 420)]]
-_tr = np.load(M.LF + '/room/track.npz')['M'] if os.path.exists(M.LF + '/room/track.npz') else np.repeat(np.eye(3)[None, :2], 4000, 0); _g = {}
+PANES = [[(-160, -60), (268, -60), (337, 591), (-160, 850)], [(306, -60), (313, 0), (335, 200), (345, 300), (358, 440), (363, 578), (537, 493), (522, 300), (503, 0), (499, -60)], [(507, -60), (511, 0), (530, 300), (546, 489), (626, 442), (616, 300), (601, 30), (597, -60)], [(615, -60), (620, 20), (636, 300), (642, 434), (680, 412), (672, 300), (652, 0), (649, -60)]]
+_tr = np.load(M.LF + '/track_glass.npz')['M']; _g = {}
 def toc(T, P):
     """reference picture (1740 wide) -> board pixels (1080 wide), the room's own movement included"""
     m = np.vstack([_tr[M.SRCF(T)], (0, 0, 1)]); m[:2, 2] *= 4; Q = np.c_[np.asarray(P, float).reshape(-1, 2) * 3840 / 1740, np.ones(len(np.asarray(P).reshape(-1, 2)))]; q = (M.VIEWR(T) @ np.linalg.inv(m) @ Q.T).T; return q[:, :2] / 2
-def glass(T, w, h):
-    """where the world outside is seen: through the panes, and above the picture where the wall goes on into the dark"""
-    top = toc(T, [(0, 0)])[0, 1]; ks = (w, round(top, 2), round(toc(T, [(500, 0)])[0, 0], 2))
+def glass(im, T):
+    """where the world outside is seen: through the panes, and above the picture where the wall goes on into the dark. The wooden posts of the machine in front of the glass are told by their colour"""
+    h, w = im.shape[:2]; top = M.VIEW(T)[1, 2] / 2; ks = (w, M.SRCF(T), round(M.VIEW(T)[0, 0], 3))
     if ks not in _g:
-        _g.clear(); q = w / 1080; m = np.zeros((h, w), np.uint8)
+        len(_g) > 4 and _g.clear(); q = w / 1080; m = np.zeros((h, w), np.uint8)
         for P in PANES: cv2.fillPoly(m, [np.round(toc(T, P) * q * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
-        if top > 1: y = np.arange(h) / q; a = np.clip((top + 14 - y) / 34, 0, 1); m = np.maximum(m, (255 * a)[:, None].astype(np.uint8))
+        m[:int(max(0, top * q))] = 0
+        (x0, y0), (x1, y1) = toc(T, [(355, 395), (560, 600)]) * q; x0, x1, y0, y1 = (int(max(0, v)) for v in (x0, x1, y0, y1)); r = im[y0:y1, x0:x1].astype(np.float32)
+        if r.size: r = cv2.GaussianBlur(r, (0, 0), 1.1 * q); wood = np.clip((r[..., 2] - r[..., 0] * 1.04 - 3) / 9, 0, 1); m[y0:y1, x0:x1] = (m[y0:y1, x0:x1] * (1 - wood)).astype(np.uint8)
+        if top > 1: y = np.arange(h) / q; a = np.clip((top + 1.5 - y) / 1.5, 0, 1); m = np.maximum(m, (255 * a)[:, None].astype(np.uint8))
         _g[ks] = m
     return _g[ks]
 @contextlib.contextmanager
 def outside(c, im, T, shine=.10):
     """what is drawn in here stands behind the real glass; the frames hold it out and the pane keeps a little of its own light"""
-    keep = im.copy(); yield; m = cv2.cvtColor(glass(T, im.shape[1], im.shape[0]), cv2.COLOR_GRAY2BGR).astype(np.float32) / 255; im[:] = (keep * (1 - m) + (im * (1 - .5 * shine) + keep * shine * (m < 1)) * m).clip(0, 255).astype(np.uint8)
+    keep = im.copy(); G_ = glass(keep, T); yield; m = cv2.cvtColor(G_, cv2.COLOR_GRAY2BGR).astype(np.float32) / 255; im[:] = (keep * (1 - m) + (im * (1 - .5 * shine) + keep * shine * (m < 1)) * m).clip(0, 255).astype(np.uint8)
 def board(c, f): c._do(lambda im: f(Pad(im, im.shape[1] / 1080.), im))
 # ================================================================ when
 T_TS, T_LOT, T_OWN, T_TRAD, T_HC, T_IN = at('Silver'), at('lot of owners'), at('owners,'), at('traditional industries'), at('healthcare'), at("that I'm")
@@ -46,43 +50,43 @@ CAPY.append((0, END + 1, 3130))
 SEA = S.Sea(rows=6, size=150.); Y0 = 884                                    # Y0: the water the near shops float on
 def pose_(T):
     """the wave through the whole reel. The end runs into the beginning"""
-    if T < 20: return keys(T, (-4.2, .0), (2.5, 2.3), (T_LOT + .5, 2.42), (T_TRAD - .5, 2.45), (T_TRAD + 2.2, .15))
+    if T < 20: return keys(T, (-4.2, .0), (2.5, 2.3), (T_LOT + .5, 2.42), (T_TRAD - .8, 2.42), (T_TRAD + 1.3, .15))
     return keys(T - END, (-4.2, .0), (2.5, 2.3))
 def sea(p, im, c, T, g, tt=None, **k):
     tt = T if tt is None else tt
     with outside(c, im, T): SEA.draw(p, g, tt, **k)
 # ================================================================ 1 the wave
-@act(0, T_IN + .5, dim=.62)
+@act(0, T_IN + .5, dim=DIM)
 def wave1(c, T):
     g = pose_(T); up = lambda x: 1.; w = lambda x: cl(spring((T - T_OWN - .1 - x / 1500.) / .8, .7, 7))
     def f(p, im): sea(p, im, c, T, g, up=up, wave=w, light=1.)
-    board(c, f); T > T_TRAD - .6 and board(c, lambda p, im: parade(p, T))
+    board(c, f); T > T_TRAD + .6 and board(c, lambda p, im: parade(p, T))
 def parade(p, T):
     """the near swell brings them past, one after the other: barber, garage, bakery, then the clinic, and it stops in the middle"""
-    e = ease((T - T_TRAD + .6) / 1.1); y = Y0 + 120 * (1 - e) ** 2; S.swell(p, -20, 1100, y, T)
+    e = ease((T - T_TRAD - .6) / .9); y = Y0 + 120 * (1 - e) ** 2; S.swell(p, -20, 1100, y, T)
     for i, (k, m) in enumerate((('barber', 0), ('garage', 2), ('bakery', 1), ('clinic', 3))):
-        X = 470 + 440 * (3 - i) - 440 * 4.6 * (1 - ease((T - T_TRAD + .8) / (T_HC + .2 - T_TRAD + .8)))
+        X = 470 + 440 * (3 - i) - 440 * 4.6 * (1 - ease((T - T_TRAD - .6) / (T_HC + .2 - T_TRAD - .6)))
         if -300 < X < 1400: z = float(S.water(X, T)); r = .05 * cs(X / 150. - T * 1.1); isle(p, X, y + z, 330, r, T, k, m)
 def isle(p, X, y, size, r, T, kind, man, wv=1.):
     with p.at(X, y, size, r):
         S.shop(p, kind, T, door=.9 if kind != 'garage' else 0, w=4.2)
         with p.sub(.66, 0, .56): S.owner(p, man, .35 * sn(T * 3.4 + man), wv, look=.4, w=4.)
-    S.swell(p, X - size * .8, X + size * .95, y - float(S.water(X, T)) + 3, T, depth=60)
+    S.swell(p, X - size * .8, X + size * .95, y - float(S.water(X, T)), T, depth=60)
 # ================================================================ the barber's shop on its bit of street
 def street(p, x0, x1, w=5.): p.shape([(x0, 0), (x1, 0), (x1 + .04, -.075), (x0 + .04, -.075)], S.SLATE, w)
 def floatz(T, hits=()): return sum(a * math.exp(-1.9 * (T - t)) * sn((T - t) * 5.2) for t, a in hits if T > t)      # something heavy lands: the shop goes down in the water and comes up again
 def bg(p, im, c, T, g=.12): sea(p, im, c, T, g, fog=.72, up=lambda x: 0.)
-@act(K1, K2, dim=.62)
+@act(K1, K2, dim=DIM)
 def retire(c, T):
     t0 = at("There's a lot"); tw, tr, ts = at('owners', 0, t0), at('ready to'), at('retire'); tb = at('but', 0, ts); tf = at('fine')
     def f(p, im):
-        bg(p, im, c, T); S.swell(p, -20, 1100, Y0, T); X = 566; z = float(S.water(X, T)); r = .016 * cs(X / 150. - T * 1.1); sz = 430
+        bg(p, im, c, T); S.swell(p, -20, 1100, Y0, T); X = 548; z = float(S.water(X, T)); r = .016 * cs(X / 150. - T * 1.1); sz = 415
         with p.at(X, Y0 + z - 14, sz, r):
-            street(p, -1.4, 1.3); go = ease((T - tb - .35) / .5) - ease((T - tb - 1.15) / .4) + ease((T - tf - .05) / .4)
+            street(p, -1.36, 1.24); go = ease((T - tb - .35) / .5) - ease((T - tb - 1.15) / .4) + ease((T - tf - .05) / .4)
             S.salon(p, T, door=max(1 - ease((T - t0 - 1.) / .5), cl(go)), w=4.4)
             q = [(ease((T - tb - .4) / .8), 0), (ease((T - tf - .1) / .8), 1), (0, 2)]; step = ease((T - tb - .6) / .7) + ease((T - tf - .3) / .7)
             for u, i in q:
-                x = .64 + .235 * i - .235 * min(i, step); wl = 6.5 * min(i, step)
+                x = .66 + .215 * i - .215 * min(i, step); wl = 6.5 * min(i, step)
                 if u > 0: x = lerp(x if i == 0 else .64, .31, u); wl += 7 * u
                 if u < .97:
                     with p.sub(x, .0, .5 * (1 - .06 * u)): S.customer(p, 0, wl, look=-1)
@@ -104,7 +108,7 @@ def roofman(p, T, look=.7, lid=0., arms=None, head=None, rock=0., legs=None, **k
     P = dict(S.SIT); arms and P.update(arms=arms); head is not None and P.update(head=head); legs and P.update(legs=legs)
     S.deckchair(p, rock)
     with p.sub(0, 0, 1., rock): S.old(p, **P, look=look, lid=lid, **k)
-@act(K2, K3, dim=.62)
+@act(K2, K3, dim=DIM)
 def lifestyle(c, T):
     a, b, d = at('under a mill') + .1, at('over a mill') + .05, at('couple mill') + .05; t1, t2, t3 = at('supporting') + .12, at("person's") + .12, at('lifestyle') + .15; ty, tz = at('for the past'), end('years')
     def f(p, im):
@@ -112,7 +116,7 @@ def lifestyle(c, T):
         with p.at(X, Y0 + z - 6, sz, r): H = S.salon(p, T, fl, tl, door=0, w=4.6)
         top = Y0 + z - 6 - H * sz; v = max(0, sn(min(pi, max(0, (T - b) * 5))) * (T > b), sn(min(pi, max(0, (T - d) * 5))) * (T > d)); up_ = 2.6 * v
         kx = sz / 440
-        with p.at(X - 38 * kx - 30, top - 26 * v, 205, r, -1): roofman(p, T, look=.7, mouth=1 - 2 * v, open_=v, brow=v, arms=((-.2 - up_ * .3, .75 - up_), (.4 + up_ * .6, 1.6 + up_ * .5)), head=-.35 + .25 * v)
+        with p.at(X - 38 * kx - 30, top - 26 * v, 240, r, -1): roofman(p, T, look=.7, mouth=1 - 2 * v, open_=v, brow=v, arms=((-.2 - up_ * .3, .75 - up_), (.4 + up_ * .6, 1.6 + up_ * .5)), head=-.35 + .25 * v)
         if T > t1 - .5:
             u = cl((T - t1 + .5) / .5); y = top - 700 * (1 - u * u)
             with p.at(X + 62, y, 290, r): S.parasol(p, open_=ease((T - t1 - .02) / .35), sway=-.12 + .02 * sn(T * 2))
@@ -127,7 +131,7 @@ def roofside(p, T, y=560, sz=640, X=470, sign=0., tally=20):
     H = (.78 + .4 + .03) * sz; keep = p.im.copy()
     with p.at(X, y + H, sz): S.salon(p, T, 2., tally, w=5.2)
     r0, r1 = int((y + 215) * p.q), int((y + 335) * p.q); a = np.clip(1 - np.arange(r1 - r0) / (r1 - r0), 0, 1)[:, None, None]; p.im[r0:r1] = (p.im[r0:r1] * a + keep[r0:r1] * (1 - a)).astype(np.uint8); p.im[r1:] = keep[r1:]
-@act(T_BEC, K4, dim=.62)
+@act(T_BEC, K4, dim=DIM)
 def nomoney(c, T):
     a, n, m, mo, ri = T_BEC + .15, at('not necessarily'), at('motivated by'), at('money, right'), at('right?', 0, at('money, right'))
     def f(p, im):
@@ -141,7 +145,7 @@ def nomoney(c, T):
         with p.at(bx, -20, 1, sw * .45):
             with p.sub(0, -(by + 20), 215): S.bait(p, 5.)
     board(c, f)
-@act(T_MOT, T_AND + .35, dim=.62)
+@act(T_MOT, T_AND + .35, dim=DIM)
 def forsale(c, T):
     s, b, w0 = at('sell the'), at('business', 0, at('sell the')), at('wants to sell')
     def f(p, im):
@@ -161,7 +165,7 @@ def sign(p, c, x, y, u, a=0., w=330, h=118):
     u > .5 and text(p, 'FOR SALE', q, WH)
 def text(p, s, q, col): cv = M.Canvas(p.im, 0., p.q / 2, 0); cv.words(s, np.asarray(q) * 2, 1, col, fit=True)
 # ================================================================ gone
-@act(K5, K6, dim=.62)
+@act(K5, K6, dim=DIM)
 def gone(c, T):
     mv, wa, rl, du = at('move'), at('want to relocate') - .05, at('relocate'), at('Dubai')
     def f(p, im):
@@ -188,7 +192,7 @@ def drops(p, x, y, q, n=9, v=420):
     g = np.random.default_rng(4)
     for i in range(n): a = lerp(.5, pi - .5, i / (n - 1)) + g.uniform(-.1, .1); k = v * g.uniform(.6, 1.1); o = lambda s: (x + cs(a) * k * s, y - sn(a) * k * s + 900 * s * s); p.line([o(max(0, q - .06)), o(q)], 6)
 # ================================================================ it is not failing
-@act(T_MEAN, K7, dim=.62)
+@act(T_MEAN, K7, dim=DIM)
 def failing(c, T):
     h = at('failing') + .10; t0 = T_MEAN
     def f(p, im):
@@ -229,7 +233,7 @@ def fall():
     if not _L:
         o = []; SEA.draw(Pad(np.zeros((60, 40, 3), np.uint8), .02), 2.42, T_BREAK, out=o); P = np.array(o); d = np.hypot(P[:, 0] - 950, P[:, 1] - 520); _L.update(P=P, t=T_BREAK + d / 1250., r=np.random.default_rng(5).uniform(0, 1, (len(P), 4)))
     return _L
-@act(K7, END, dim=.62)
+@act(K7, END, dim=DIM)
 def breaks(c, T):
     b = T_BREAK
     def f(p, im):

@@ -58,7 +58,7 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
         elif detail: p.line([(0, .32), (0, .7)], w * .7); [p.dot(.035, z, .012) for z in (.42, .52, .62)]
         a = lerp(.35, 2.35, keyup); b = lerp(.1, 3.05, keyup) + wave; h = arm(p, .115, .645, a, b, w=w)
         with p.sub(look * .02, .72):
-            q = w * .7 if p.u > 105 else 0          # small and far: silver without an edge, or the edge eats the silver
+            q = w * (.7 if p.u > 260 else .4) if p.u > 105 else 0          # small and far: silver without an edge, or the edge eats the silver
             if kind == 1: p.shape(ring(-.02, .285, .062, n=10), WH, q, CARD)
             if kind == 3: [p.dot(.125 * cs(t), .15 + .125 * sn(t), .062) for t in np.linspace(-.35, pi + .35, 9)]
             p.shape(ring(0, .13, .118, n=16, rz=.13), SKIN, w, CARD)
@@ -66,7 +66,7 @@ def owner(p, kind=0, wave=0., keyup=0., look=0., walk=None, w=3.6, detail=True, 
             if kind in (1, 3): p.shape(np.vstack([ring(0, .135, .13, -5, 185, 10), [(-.09, .17), (-.02, .21), (.09, .18)]]), WH, q, CARD)
             if kind == 2: p.shape(np.vstack([ring(0, .135, .13, -8, 188, 12), [(-.1, .17), (.02, .2), (.1, .16)]]), WH, q, CARD)
             if detail:
-                for sg in (-1, 1): p.dot(sg * .042 + look * .03, .14, .0155 * (1 - .5 * lid), CARD); kind == 1 and p.line(ring(sg * .048 + look * .03, .138, .036, n=10), w * .55, CARD, True)
+                for sg in (-1, 1): p.dot(sg * .042 + look * .03, .14, .0155 * (1 - .5 * lid), CARD); kind == 1 and p.u > 125 and p.line(ring(sg * .048 + look * .03, .138, .036, n=10), w * .55, CARD, True)
                 if kind in (0, 2): p.shape(np.array([(-.08, .05), (-.03, .095), (0, .085), (.03, .095), (.08, .05), (.03, .05), (0, .06), (-.03, .05)]) + (look * .035, 0), WH, q * .8, CARD)
                 else: p.line(ring(look * .03, .085, .038, 205, 335, 6), w * .6, CARD)
     return h + (0, bob)
@@ -155,7 +155,7 @@ def customer(p, neat=0., walk=0., look=1., w=3.6):
         with p.sub(0, .67):
             p.shape(ring(0, .12, .105, n=16), LIT, w * .8, CARD); [p.dot(sg * .036 + look * .03, .125, .013, CARD) for sg in (-1, 1)]; p.line(ring(look * .03, .085, .03, 210, 330, 6), w * .6, CARD)
             if neat > .5: p.fill(np.vstack([ring(0, .125, .112, 0, 180, 10), [(-.1, .17), (.02, .2), (.1, .15)]]), CARD); p.line(ring(0, .125, .112, 5, 175, 10), w * .7)
-            else: a = np.linspace(-.5, pi + .5, 15); r = np.where(np.arange(15) % 2, .2, .13); q = np.stack([r * np.cos(a), .13 + r * np.sin(a)], 1); p.shape(np.vstack([q, [(-.09, .16), (.03, .13), (.09, .17)]]), CARD, w * .8)
+            else: a = np.linspace(-.5, pi + .5, 15); r = np.where(np.arange(15) % 2, .2, .13); q = np.stack([r * np.cos(a), .13 + r * np.sin(a)], 1); p.shape(np.vstack([q, [(-.1, .18), (-.03, .165), (.03, .2), (.1, .18)]]), CARD, w * .8)
 def salon(p, T, floors=1., tally=0., door=0., light=1., w=4.4, man=None):
     """the barber's shop, large. floors 1..2 the upper storey comes up, tally = how many of the 20 strokes are written on it. returns the height of its roof"""
     H = .78; h2 = .4 * (floors - 1)
@@ -220,7 +220,7 @@ class Sea:
         e = np.sin(L / 118. - T * .95 + v * 9.) * 9 + np.sin(L / 61. - T * 1.4 + v * 23.) * 3.5; e = e * amp * np.clip((L[-1] - L) / 260, 0, 1); return P + np.stack([d[:, 1], -d[:, 0]], 1) * -e[:, None] * -1, d, L
     def draw(s, p, g, T, up=lambda x: 0., door=lambda x: 0., fog=.5, foam=1., light=1., wave=lambda x: 0., v1=.87, w=3.2, gone=None, out=None):
         a, _, _ = s.line(0, g, T); b, _, _ = s.line(1, g, T); tip = cl(g - 1)
-        p.fill(np.vstack([a, b[::-1]]), DEEP)
+        keep = p.im.copy() if tip > 0 else None; low = b[b[:, 0] < lerp(1300, 505, cl(g))]; p.fill(np.vstack([low, [(low[-1, 0], 1800), (-200, 1800)]]), mixc(CARD, DEEP, .6)); p.fill(np.vstack([a, b[::-1]]), DEEP)
         for j in range(s.rows):
             v = (j / (s.rows - 1)) ** .9 * v1; P, d, L = s.line(v, g, T); near = j / (s.rows - 1); sz = s.size * lerp(.62, 1.08, near); q = s.J[j]; p.fog = fog * (1 - near) ** 1.3
             x = (T * s.drift * lerp(.7, 1.2, near) + 37 * j) - 60; i = 0; R_, M_ = [], []
@@ -242,7 +242,10 @@ class Sea:
             e = np.array([[0, 0]]); Q = P + np.stack([-d[:, 1], d[:, 0]], 1) * 0; n = np.stack([-d[:, 1], d[:, 0]], 1); c = np.sin(L / 24. - T * 1.1 + j) * 2.2; Q = P + n * (c + sz * .02)[:, None]; p.fill(np.vstack([Q, b[::-1]]), mixc(CARD, DEEP, near)); p.line(Q, 7.5 * lerp(.55, 1, near) * foam)
             wd = sz * .62
             for f, ww in ((.22, 2.4), (.4, 1.6)): r = slice(int(len(Q) * (.04 + .1 * f)), int(len(Q) * (.93 - .3 * f - .42 * tip))); p.line((Q + n * wd * f)[r], ww * lerp(.7, 1, near), GREY)
-        p.fog = 0.; s.crest(p, g, T, a, b, foam)
+        p.fog = 0.
+        if keep is not None:                                                    # the hollow under the lip is clean: nothing sticks out into it
+            m = np.zeros(p.im.shape[:2], np.uint8); q = b[b[:, 0] > 500] - (0, 2); cv2.fillPoly(m, [np.round(np.vstack([q, [(1500, q[-1, 1]), (1500, 1900), (500, 1900)]]) * p.q).astype(np.int32)], 255); m[int((q[-1, 1] + 20) * p.q):, int(1.6 * 1080 * p.q):] = 255; p.im[m > 0] = keep[m > 0]
+        s.crest(p, g, T, a, b, foam)
     def crest(s, p, g, T, a, b, foam=1.):
         """the white of the wave: a heavy rope of foam along the crest that opens into claws, and every claw lets go of keys"""
         t = cl((g - .8) / 1.2) * foam
@@ -251,7 +254,6 @@ class Sea:
         r = np.random.default_rng(8); C_ = np.array([(-.5, -.1), (-.46, .3), (-.28, .68), (.06, .92), (.5, .98), (.82, .8), (.92, .5), (.78, .66), (.5, .76), (.3, .66), (.26, .4), (.42, .12), (.5, -.1)])      # one claw: root at 0, hangs down, its tip curls back
         for i, u in enumerate(np.linspace(.44, 1., 10)):
             q = np.array([np.interp(u, L, a[:, c]) for c in (0, 1)]); dd = np.array([np.interp(u, L, d[:, c]) for c in (0, 1)]); nn = np.array((-dd[1], dd[0])); le = lerp(46, 118, ((u - .44) / .56) ** 1.3) * t * r.uniform(.86, 1.1); sw = .10 * sn(T * .8 + i * .7); th_ = np.interp(u, L, th) * .72; o = q + nn * th_; f = dd * cs(sw) + nn * sn(sw); g_ = nn * cs(sw) - dd * sn(sw); W_ = le * .62; K_ = spline(o + C_[:, :1] * W_ * f + C_[:, 1:] * le * g_, 4); p.fill(K_, WH)
-            for m, (x, z) in enumerate(((.62, .3), (-.1, .45))): p.line(np.array([o + f * W_ * (x - .5) + g_ * le * (z - .3), o + f * W_ * (x - .44) + g_ * le * z]), 2.4, GREY)
 if __name__ == '__main__':
     import sys
     if sys.argv[2:] == ['props']:
