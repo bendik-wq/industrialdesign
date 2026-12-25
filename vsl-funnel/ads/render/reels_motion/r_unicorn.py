@@ -326,16 +326,20 @@ def sceneD(c, T):
         a = sgm(T, u0 + .20 * i, u0 + .20 * i + .6); s = .20; h = HS + i * .172; over = h - (G.hc - .175); b = A((CS, TF, h)) if over < 0 else A((CS, TF + over, G.hc - .175)); e = A((.70 + .275 * i, TF + .03, HS)); q = b + (e - b) * a; q[2] += .12 * sn(pi * a); jolt = pulse(T, tToday - .05, .55); q[2] += .012 * abs(sn((T - tToday) * 22)) * jolt * (i > 0) * (1 - a); ticket(c, q, s, .10 * sn(pi * a) + .05 * jolt * sn(T * 30 + i) * (1 - a), GRN if a > .5 else WH)
     g = sgm(T, u0 + .5, u0 + 1.2); owner(c, (.27, TF, HS), {**STAND, 'look': (-1., lerp(1., -.3, g)), 'turn': -.9, 'mouth': lerp(-.5, .9, g), 'brow': lerp(.0, -.4, g), 'hl': (-.17, .36), 'hr': (.17, .36)})
 # ---- E: and next door
-tPull = tLast + .95; tNew = tLike + .30
+tArr = tLast + 2.35                                                        # next door has arrived
+E_ = lambda T, a, b: ease((T - tLast - a) / (b - a))
 def sceneE(c, T):
-    """he retires: the old horse pulls the deck chair out of the picture, he does not look up. Next door moves in with the same tag, and it all begins again"""
-    shelf(c); g = max(0., T - tPull); dx = .30 * g * g if g < 1. else .30 + .60 * (g - 1.) + .25 * (g - 1.) ** 2; new = sgm(T, tNew, tNew + .75); s = 1.10 + dx; hs = s + .71; br = sgm(T, tPull - .35, tPull)
-    if T > tNew: shop(c, ds=1.9 * (1 - new)); n = np.interp(T, [tNew + .80, tNew + 1.95], [0, 9]); n > .5 and tag(c, int(n + .5))
-    if s < 2.8:
-        jar(c, (s - .36, TF, HS), 10); horse(c, (hs, TF - .02, HS), .48, dx / .23 * .5, .04, lid=.4 if not pulse(T, tLast + .9, .2) else .1, walk=br)
-        a, b = P(c, (hs - .16, TF, HS + .33))[0], P(c, (s + .20, TF + .01, HS + .20))[0]; c.pen(curve([a, (a + b) / 2 + A(0, 70 * (1 - br) + 6), b], n=8), CARD, 16, seed=3); c.pen(curve([a, (a + b) / 2 + A(0, 70 * (1 - br) + 6), b], n=8), WH, 7, seed=3); deck(c, s, T)
-    if T > tNew:
-        q = cl((T - tNew) / .95); sp = lerp(OW + 1.9, OW, ease(q)); p = walkpose(q * 3); si = sgm(T, tNew + .95, tNew + 1.25); p = mixp(p, {**SIT, 'fold': 0., 'sit': 0.}, si); p['sit'] = 1. if si > .5 else 0.; p['fold'] = 1. if T > tNew + 1.3 else 0.; stool(c, (sp if q < 1 else OW, TF - .02, HS)); owner(c, (sp, TF, HS), p)
+    """he retires: the old horse pulls the deck chair out of the picture, he does not look up. Close behind it, the same way, next door pushes its own shop into the free place, up goes the same tag, and it all begins again"""
+    shelf(c); g = max(0., T - tLast); dx = .11 * g + .245 * g * g; s = 1.08 + dx; hs = s + .69
+    if g > .75:                                                            # the neighbour: pushes, puts down his stool, sits, looks up at his price, folds his arms
+        d = -1.10 * (1 - E_(T, .75, 2.35)); shop(c, ds=d); n = np.interp(T, [tArr - .12, tArr + .72], [0, 9]); n > .5 and tag(c, int(n + .5)); back = E_(T, 2.27, 2.57); sp = lerp(OW + .16 + d, OW, back)
+        if sp > .03 or back > 0:
+            w = walkpose((d + 1.10) * 2.6 + back * .5); push_ = 1 - E_(T, 2.23, 2.40); p = {**w, 'hl': (lerp(-.18, -.27, push_), lerp(.36, .56, push_)), 'hr': (.20, .40), 'look': (-1., .1), 'turn': -1., 'mouth': .3, 'lean': -.03 * push_, 'brow': .1}
+            si = E_(T, 2.50, 2.74); p = mixp(p, {**SIT, 'fold': 0., 'sit': 0., 'brow': .25, 'mouth': .2}, si); p['sit'] = 1. if si > .5 else 0.; p['fold'] = 1. if g > 2.90 else 0.; up = E_(T, 2.52, 2.68) * (1 - E_(T, 3.02, 3.20)); p['look'] = (lerp(p['look'][0], -1., up), lerp(p['look'][1], 1., up)); p['turn'] = lerp(p['turn'], -.8, up); p['lid'] = 0. if pulse(T, tLast + 3.03, .15) else 1.
+            q = E_(T, 2.23, 2.44); stool(c, (lerp(sp - .15, OW, q) if q < 1 else OW, TF - .02, HS + .11 * (1 - q))); owner(c, (sp, TF, HS + .03 * sn(pi * si)), p)
+    if s - .5 < 2.1:
+        jar(c, (s - .36, TF, HS), 10); horse(c, (hs, TF - .02, HS), .48, dx / .23 * .5, .04, lid=.4)
+        a, b = P(c, (hs - .16, TF, HS + .33))[0], P(c, (s + .20, TF + .01, HS + .20))[0]; sag = 6 + 30 * math.exp(-g * 5); l = curve([a, (a + b) / 2 + A(0, sag), b], n=8); c.pen(l, CARD, 16, seed=3); c.pen(l, WH, 7, seed=3); deck(c, s, T)
 def everything(c):
     T = c.T; c.X = Y.place(T)
     if T < tFace1 - 1e-6: sceneA(c, T)
@@ -350,7 +354,7 @@ def reg(a, b, nm):
 reg(-1., tFace1, 'wait'); reg(tOpen, tFace2, 'scissors'); reg(tOpen2 - .45, tFace3, 'over_time'); reg(tFace3 - .45, tFace3b, 'what_he_deserves'); reg(tFace3b - .45, tLast, 'row'); reg(tLast - .45, tEnd + 1, 'deck_chair')      # everything() itself starts and stops them on the cut
 # ---- the camera: in every wide picture the room stands still, at the same place on the frame (only he moves in it); close up it is the bench's own framing of his face
 S1, L1, L3, L4 = 1.35, 1150., 850., 640.                                   # L3: he leans over there, the stage follows him
-LOCK = [(-1., S1, L1, 0), (HS0[2] - .1, 1.62, 1420., .8), (tDown + .1, S1, L1, .9), (tFace1, 0, 0, 0), (tOpen, S1, L1, .9), (tFace2, 0, 0, 0), (tOpen2, S1, L1, 0), (tFace3, S1, L3, 0), (tLast, S1, L4, 0), (tNew - .55, S1, L1, 1.6)]
+LOCK = [(-1., S1, L1, 0), (HS0[2] - .1, 1.62, 1420., .8), (tDown + .1, S1, L1, .9), (tFace1, 0, 0, 0), (tOpen, S1, L1, .9), (tFace2, 0, 0, 0), (tOpen2, S1, L1, 0), (tFace3, S1, L3, 0), (tLast, S1, L4, 0), (tLast + 1.08, S1, L1, 1.45)]
 cam(0, V.S0, .5, 0); _view = V.view
 def lens_(T):
     """(size, left column, 0..1 how much of it instead of the face framing)"""
@@ -373,3 +377,12 @@ def mood(T):
     """the golden hour of the unicorn: the light stands taller and warmer, the room steps back"""
     k = sgm(T, tTry + .1, tTry + .6) * (1 - sgm(T, HS0[2], HS0[2] + .8)); return .62 * k, 1 + .35 * k, 1 - .20 * k
 Y.CFG['light'].mood = mood; Y.CFG['light'].cuts = [tFace1, tFace2, tOpen2, tFace3, tFace3b, tLast]
+_sound = V.sound
+def sound(a=0, b=None):
+    """his last word is "that"; the next sentence starts a tenth of a second later. So his voice is out before it, and the quiet of the same room carries the last pictures"""
+    o, sr = _sound(a, b); a_ = round(a / F * sr); t = (a_ + np.arange(len(o))) / sr; q = end('something like that')
+    if t[-1] < q: return o, sr
+    z0 = round((tFace3b - .29) * F); room, _ = _sound(z0, z0 + 5)      # his quietest pause
+    room = room.astype(np.float32); k = np.clip((t - q) / .085, 0, 1); v = np.cos(k * pi / 2); i = np.arange(len(o)) % (2 * len(room) - 2); i = np.where(i < len(room), i, 2 * len(room) - 2 - i); out_ = np.clip((R['len'] - t) / .04, 0, 1)
+    return (o * v[:, None] + room[i] * (np.sin(k * pi / 2) * out_)[:, None]).clip(-32768, 32767).astype(np.int16), sr
+V.sound = sound
