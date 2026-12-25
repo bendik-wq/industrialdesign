@@ -29,7 +29,7 @@ Drawing: about 60 to 150 ms a pose; a whole preview frame with the room .3 to 1 
 - **Down the drain:** points vanish by their distance *on the cloth* from the middle of the hem, so the drain eats it at one speed.
 - **Knitting:** rows that do not exist yet wait on the needles; each one is let go when the cloth in front of it has moved on by one row. The last throw is a blend between two computed cloths, the hem last and in the highest arc.
 - The room and the drawn bed have one camera: `zoom(T)` moves both, the room by the square root (it is further away).
-- The empty studio exists only from the takes upstairs (`REF` on a studio frame, own folder with only these takes, `$LF/tmp/mkstage.py` paints the carpet on under the bed where he was sitting). Two other places in the cut are only seen as the untouched picture.
+- The empty studio exists only from the takes upstairs (`REF` on a studio frame, own folder with only these takes, `longform/sims/coverlet_stage.py` paints the carpet on under the bed where he was sitting). Two other places in the cut are only seen as the untouched picture.
 
 ## Three things taken from others
 1. Many small steps with little work in each instead of few big ones: https://diglib.eg.org/items/322424d5-a24f-490a-a6bb-542233852032/full

@@ -34,8 +34,14 @@ def gone(im, ctx):
     if hero(ctx['T']): ctx['matte'][:] = 0
     return im
 M.HOOKS['him'].insert(0, gone); V.DUSK[0] = 0.; M.wake = lambda *a, **k: []
-def daylight(img, ctx):
-    """no extra light effects in full daylight"""; return img
+def scraps(im, ctx):
+    """against the dark blanket bits of the bright glass wall show in his hair and beside his neck, on the right of the picture only. There, at his very edge, what is light and has no skin colour at all belongs to the old background. The left side (his bright cheek and ear by the window) is never touched"""
+    if not T_BANK - .02 <= ctx['T'] < T_PAY: return im
+    m = ctx['matte']; k = ctx['K'] * 2; h = M.head(ctx['T']); x0 = int((h['x'] + .27 * (h['right'] - h['left'])) * ctx['K']); y1 = int((h['top'] + 1.75 * (h['right'] - h['left'])) * ctx['K']); q = m[:y1, x0:]; g = im[:y1, x0:]
+    if not q.size: return im
+    r = max(3, int(22 * k) | 1); core = cv2.erode(np.uint8(q > .9), np.ones((r, r), np.uint8)); band = (q > .004) & (core == 0); f = cv2.GaussianBlur(g, (0, 0), max(.5, 1.1 * k)).astype(np.float32); y = f.mean(2); skin = np.clip((f[..., 2] - f[..., 0] - 5) / 8, 0, 1); skin = cv2.dilate(skin, np.ones((max(3, int(7 * k) | 1),) * 2, np.uint8)); old = np.clip((y - 48) / 26, 0, 1) * (1 - skin) * band
+    q *= 1 - np.clip(cv2.GaussianBlur(old.astype(np.float32), (0, 0), .8 * k + .3) * 1.4, 0, 1); return im
+M.HOOKS['him'].append(scraps)
 cam(0, 1., d=0)
 for t, s, x in ((E1, S0, .5), (T_TURN, 1., .5), (T_BANK, 1., .40), (T_PAY, S0, .5), (T_KNIT, 1., .5), (T_SHIT, S0, .5), (T_HOLE, 1., .5), (T_SAVE, S0, .5), (T_ILL, 1., .5), (T_PICK, S0, .5), (T_COLD, 1., .5)): cam(t, s, x, 0)
 CAPY += [(a, b, 520.) for a, b in HERO] + [(T_PAY, T_KNIT, 3380.), (0., 999., 3010.)]
@@ -52,10 +58,12 @@ def lie(**kw):
     """his body in the bed: the banker without his suit -> items (only the parts named)"""
     only = kw.pop('only'); dim = kw.pop('dim', 1.); R = P.banker(**kw); return G.body(R, pos=(0, 2.0, .68), rot=P.rx(-math.pi / 2), only=lambda n: n.split('_')[0] in only, dim=dim)
 def bumps(c, p=1., up=0.):
-    """where the cloth lies on his toes: a round fold over each foot"""
+    """where the cloth lies on his toes: five little hills over each foot"""
     for j, (x, y, z, t) in enumerate(C.feet_pose()):
         s = (-1, 1)[j]; st, ct = math.sin(t), math.cos(t); f = lambda u, v: (x + C.FS * (ct * u + st * v), -.16 - .10 * (2.05 - v), z + C.FS * (-st * u + ct * v) + up)
-        a = np.linspace(math.pi * 1.14, -.10 * math.pi, 34); v = 1.46 + .52 * np.sin(a) - .14 * (np.cos(a) + 1) * .9; c.path([f(*q) for q in zip(s * (-.03 + .56 * np.cos(a)), v)], GRN, 8.5, p=p, seed=60 + j)
+        o = []                              # (big toe inside, four smaller ones: five little hills, so nobody takes it for anything but toes)
+        for cx, cy, r in ((-.33, 1.80, .27), (-.02, 1.80, .17), (.18, 1.71, .15), (.36, 1.57, .14), (.51, 1.40, .13)): a = np.linspace(math.pi * 1.0, .12 * math.pi, 9); o += [(cx + r * math.cos(w), cy + r * .9 * math.sin(w)) for w in a]
+        L = np.array([(-.60, 1.25)] + o + [(.66, 1.22), (.62, .95)]); c.path([f(s * u, v) for u, v in L], GRN, 8.5, p=p, seed=60 + j)
 def sig(t, a, b, d=.18): return ease((t - a) / d) * (1 - ease((t - b) / d))
 def toes(T, side, amp=1., cold=0.):
     """toes that look for warmth: a wave through the five, then a rest, then they curl"""
@@ -69,7 +77,7 @@ def look(c, push=0., up=0.):
 def stand(c, T):
     """the bed stands on the real carpet: a soft shadow and two short legs"""
     y0, z0 = -.45, -2.05
-    for k in range(16): e = 1.22 - .035 * k; a = np.linspace(0, 2 * math.pi, 40); c.fill(c.px(np.stack([3.15 * e * np.cos(a), 1.2 + 2.0 * e * np.sin(a), 0 * a + z0], 1)), (22, 20, 18), .055)
+    for k in range(16): e = 1.22 - .035 * k; a = np.linspace(0, 2 * math.pi, 40); c.fill(c.px(np.stack([2.95 * e * np.cos(a), .25 + 1.15 * e * np.sin(a), 0 * a + z0], 1)), (22, 20, 18), .055)
     for s in (-1, 1): c.cube((s * 2.35, y0, (z0 - 1.0) / 2), (.34, .34, -z0 - 1.0 + .25), w=10, seed=int(3 + s))
 def face(T, **kw):
     b = breath(T); d = dict(mouth=.12 + .42 * b, jaw=.10 + .30 * b, must=.9 + .5 * (1 - b), smile=.1, cap_swing=.05 * math.sin(T * 1.1)); d.update(kw); return d
@@ -117,7 +125,7 @@ def drift(T):
 w2b = lambda d: (d[0], -d[2], d[1])                                          # a direction in the room -> in his own body, which lies on its back
 def hand_out(T, u, close=0., beck=0.):
     """his right-hand side: a hand comes out from under the blanket, palm up"""
-    W = lerp(ar(.9, 4.9, .6), ar(.75, 3.3, 2.35), u); k = beck * (.5 + .5 * math.sin(T * 9.)); cu = tuple(tuple(v + close * a + k * (.5 + .1 * i) for v, a in zip((.16, .22, .16), (1.15, 1.25, .8))) for i in range(4))
+    W = lerp(ar(.75, 5.0, 1.5), ar(.75, 3.3, 2.35), u); k = beck * (.5 + .5 * math.sin(T * 9.)); cu = tuple(tuple(v + close * a + k * (.5 + .1 * i) for v, a in zip((.16, .22, .16), (1.15, 1.25, .8))) for i in range(4))
     return lie(only=('arm_l', 'cuff', 'palm', 'f0', 'f1', 'f2', 'f3', 'thumb'), hl=(W[0], -(W[2] - .68), W[1] - 2.0), hl_R=P.grip(w2b((.25, -1, .30)), w2b((.05, .30, 1))), curl_l=cu, spread=.16, thumb_l=(1.0 - .5 * close, .3 + .5 * close), pole_l=(1, .5, -.3), hand=1.35, hr=(-.3, 2., 3.)), W
 def left_only(I):
     for i in I: i['hide'] = set(i['hide']) | {n for n in B.model(i['name']).names if n.endswith('_r')}
@@ -125,10 +133,10 @@ def left_only(I):
 # ---------------------------------------------------------------- 3. they want monthly payments
 @scene(T_BANK, T_PAY)
 def pays(c, t):
-    T = c.T; B.look(c, (-.4, -4.6, 5.6 + .1 * t), (0, 8.0, 1.6), fov=1.16); c.pp = (190, -880); c.pp = tuple(ar(*c.pp) + drift(T)); a, m, p, i = at('the bank', 0, T_BANK), at('they want', 0, T_BANK), at('principal'), at('interest')
+    T = c.T; B.look(c, (-.4, -4.6, 5.6 + .1 * t), (0, 8.0, 1.6), fov=1.16); c.pp = (190, -880); c.pp = tuple(ar(*c.pp) + drift(T)); a, m, p, i = at('the bank', 0, T_BANK), at('they want', 0, T_BANK), at('principal') - .12, at('and interest')
     op = ease((T - a) / .30); u = out((T - m) / .55, 3); I, W = hand_out(T, u, close=.75 * ease((T - i - .30) / .16), beck=sig(T, at('monthly', 0, T_BANK) - .1, end('payments', 0, T_BANK) - .1, .15))
     X = C.take('cv_long').at(9.); hd = dict(lid=(1. - .80 * op, 1.), gaze=(-.5, .55), brow=(.5 * op, 0), mouth=.05 + .3 * breath(T) * (1 - op), jaw=.1, turn=-.12 * op)
-    h, fr = C.head_items(**face(T, **hd)); G.ink(c, C.bed_items() + h + [C.cloth_item(X, 1.5)] + left_only(I), w=11.)
+    h, fr = C.head_items(**face(T, **hd)); G.ink(c, C.bed_items() + h + [C.cloth_item(X, 1.5)] + (left_only(I) if u > .22 else []), w=11.)
     for t0, r, k in ((p, .52, 0), (i, .30, 1)):
         x = (T - t0 + .10) / .30
         if x > 0: z = W[2] + .42 + .26 * k + (3.4 * (1 - min(1, x) ** 2)) + .22 * abs(math.sin(max(0, x - 1) * 5)) * math.exp(-max(0, x - 1) * 3); c.coin((W[0] + .22 - .18 * k, W[1] - .95, z), r, .16, M.rot(pitch=.95 - .25 * min(1, x), roll=.2 - .5 * k), GRN, 11, seed=k)
@@ -204,4 +212,4 @@ def last(c, t):
     T = c.T; q = QT; look(c, push=.3 * (1 - ease(t / 3.4))); f = T - q['last']; X = C.take('cv_last').at(f); on = f > 1.0; h, fr = C.head_items(**face(T, smile=.2 + .8 * ease((f - .8) / .5)))
     stand(c, T); I = C.bed_items() + h
     if not on: marks(c, T); I += C.feet_items(curl_l=toes(T, -1, .2, .8), curl_r=toes(T, 1, .2, .8)) + lie(only=('torso', 'front', 'button0', 'button1'), breath=2 * breath(T), belly=.88); G.ink(c, I, w=11.); f < .8 and tape(c, 1.5); I = []
-    G.ink(c, I + [C.cloth_item(X, 1.5)], w=11.); f > 1.15 and bumps(c, ease((f - 1.15) / .35)); v = T - at('1.5', 1); v > -.2 and watch(c, (bigtoe(c, 1) + ar(-95, 40), ar(1080, 2480)), 178, 0., T, max(.001, v + .1), ok=True)
+    G.ink(c, I + [C.cloth_item(X, 1.5)], w=11.); f > 1.15 and bumps(c, ease((f - 1.15) / .35)); v = T - at('1.5', 1); v > 0 and watch(c, (bigtoe(c, 1) + ar(-95, 40), ar(1080, 2480)), 178, 0., T, v + .06, ok=True)
