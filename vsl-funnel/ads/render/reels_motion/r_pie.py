@@ -130,9 +130,9 @@ def act2(c, T):
     if pick and pick[3]: x, y, i, _ = pick; flag(c, x, y + 330 * SPOT[i][4] + 30, 1., SPOT[i][3], SPOT[i][4], i + 3, T * 9)
     # the magnifying glass and the one eye that sees everything
     r = 235.; a = np.linspace(0, 2 * pi, 44); q = np.stack([gl[0] + r * np.cos(a), gl[1] + r * np.sin(a)], 1); d = hw - np.array(gl); d /= np.hypot(*d); hd = [np.array(gl) + d * r, np.array(gl) + d * (r + 420)]
-    c.fill(q, CARD); op_ = ease((lens - .45) / .4)
+    op_ = ease((lens - .45) / .4); c.fill(q, SL.SKIN, op_) if op_ > .02 else None
     if op_ > .05:
-        e = np.stack([gl[0] + 168 * np.cos(a), gl[1] + 178 * op_ * np.sin(a)], 1); c.fill(e, (246, 250, 250)); px, py = gl[0] + 62 * gx, gl[1] + 74 * op_; c.fill(np.stack([px + 82 * np.cos(a), py + 88 * op_ * np.sin(a)], 1), CARD); c.fill(np.stack([px - 26 + 20 * np.cos(a), py - 34 * op_ + 20 * op_ * np.sin(a)], 1), (246, 250, 250))
+        e = np.stack([gl[0] + 168 * np.cos(a), gl[1] + 178 * op_ * np.sin(a)], 1); c.fill(e, (250, 252, 252)); c.pen(e, SL.INK, 14, seed=3); px, py = gl[0] + 62 * gx, gl[1] + 74 * op_; c.fill(np.stack([px + 82 * np.cos(a), py + 88 * op_ * np.sin(a)], 1), CARD); c.fill(np.stack([px - 26 + 20 * np.cos(a), py - 34 * op_ + 20 * op_ * np.sin(a)], 1), (246, 250, 250))
     c.pen(hd, CARD, 62, seed=5, wob=.1); c.pen(q, CARD, 40, seed=6, wob=.2); c.pen(q, WH, 20, seed=6, wob=.3); n = np.array((-d[1], d[0])) * 24; c.outline(np.array([hd[0] - n, hd[0] + n, hd[1] + n, hd[1] - n]), WH, 12, seed=7)
     m.draw(only=hands('l', 'r'), key='h')
 # ================================================================ 3  he picks the money out of the filling; the candle

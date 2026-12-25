@@ -17,7 +17,7 @@ PIE.dish(c); PIE.rest(c, [1, 1, 0, ...])                        # what is still 
 PIE.piece(c, i, SL.G(d=, turn=, tilt=, k=), bite=.4)            # one wedge anywhere; pose_of() in the reel puts a point of it on a canvas pixel
 m = SL.Man(c, x, y, half_head_px); m.pose(napkin=1, **m.hold(x, y, direction, side)); m.draw(only=...); SL.tool(c, 'fork', ...)
 ```
-**The investor** (`../longform/sims/slice_cast.py`) sits on the rig of the banker from `giant_ink`: longer face, white hair, thin moustache, monocle, napkin. Same pose words. `$BPY slice_cast.py` once per LF.
+**The investor** (`../longform/sims/slice_cast.py`) sits on the rig of the banker from `giant_ink`: longer face, slick dark hair, thin moustache, monocle, napkin. Same pose words. Faces and hands of both men are light paper with black lines (`SKIN`, `INK`), suits dark with white lines, the napkin a tone darker than the face. Never fill a face dark with white eyes: on black that reads as a racist caricature. `$BPY slice_cast.py` once per LF.
 
 **Cost.** Preview 0.4 to 0.9 s a frame, 1080x1920 about 2 s; fast frames are drawn eight times for motion blur.
 

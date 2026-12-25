@@ -165,12 +165,24 @@ class Man:
         """hand sd (1 = right of the picture) closed round a handle at canvas (x, y) that points along u -> dict for the pose"""; R = bar(sd, u, away); n = 'l' if sd > 0 else 'r'; return {'h' + n: s.at(x, y, yb) - R @ (GRIP * g), f'h{n}_R': R, 'curl_' + n: FIST, 'thumb_' + n: (.95, .9), 'hand': g}
     def pose(s, **kw): s.R = s.rig(**kw); return s.R
     def draw(s, only=None, w=12., paper=CARD, key=None, hide=()):
-        R, c = s.R, s.c; hs = {'hat', 'band0', 'band1', *hide} if R.get('inv') else set(hide); kw = dict(pos=s.pos, scale=s.k); it = GI.body(R, paper=paper, hide=hs, only=only, **kw)
-        if R.get('inv'):
-            hs |= {'mline_l', 'mline_r', 'nose'}; nap = R['n']['napkin'] > .01; it = GI.body(R, paper=paper, hide=hs | ({'hanky', 'pocket'} if nap else set()), only=only, **kw); W_ = tuple(int(v) for v in GI.WHITE)
-            def sub(n, parts, h, **k): m = B.model(n); v = dict(parts); ok = [q for q in m.names if (only is None or only(q)) and q not in h]; return B.item(n, verts=np.concatenate([v[q] for q in m.names]), hide=set(m.names) - set(ok), pos=s.pos, scale=s.k, seed=5, **k) if ok else None
-            nh = set() if nap else {'bib', 'ear2_l', 'ear2_r', 'neckband', 'fold0', 'fold1', 'fold2'}; mh = set() if R['n']['mono'] else {'monocle', 'cord'}; it += [sub('sl_dark', R['sdark'], nh, paper=GI.WHITE), sub('sl_white', R['swhite'], nh, paper=GI.WHITE), sub('sl_line', R['sline'], nh | mh, pc={**{f'fold{i}': tuple(paper) for i in range(3)}, **{f'comb{i}': tuple(paper) for i in range(7)}})]
+        """faces and hands are light paper with black lines, suits dark paper with white lines (a black face with white eyes on a black ground is a caricature nobody wants: never go back to that)"""
+        R, c = s.R, s.c; inv = R.get('inv'); lid = R['q']['lid']; hs = set(hide) | ({'hat', 'band0', 'band1', 'mline_l', 'mline_r', 'nose'} if inv else set()); nap = inv and R['n']['napkin'] > .01
+        for j, n in enumerate('rl'): hs |= {f'{k}_{n}' for k in ('eye', 'pupil', 'lid', 'lidline')} if lid[j] > .9 else {f'shut_{n}'} | ({f'lid_{n}', f'lidline_{n}'} if lid[j] < .03 else set())
+        if nap: hs |= {'hanky', 'pocket'}
+        if nap and R['n']['napkin'] > .97: hs |= {f'{k}_{n}' for k in ('edge', 'collar') for n in 'lr'} | {'shirt', 'tie', 'knot'}
+        if inv and not nap: hs |= {'bib', 'ear2_l', 'ear2_r', 'neckband', 'fold0', 'fold1', 'fold2'}
+        if inv and not R['n']['mono']: hs |= {'monocle', 'cord'}
+        it = []; base = lambda n: n.split('_')[0]
+        def add(model, parts, want, ink, fill):
+            m = B.model(model) if model != 'gi_line' else GI.model(model); v = dict(parts); ok = [q for q in m.names if want(base(q)) and q not in hs and (only is None or only(q))]
+            if ok: it.append(B.item(model, verts=np.concatenate([v[q] for q in m.names]), hide=set(m.names) - set(ok), pos=s.pos, scale=s.k, col=ink, paper=tuple(float(x) for x in fill), seed=3))
+        fw = P.headframe(R['q'])[0] @ V3(0, -.13, 0); out_ = lambda L: [(n, np.asarray(v, float) + fw * (.85 if base(n) == 'mouth' else 1)) if base(n) in ('eye', 'pupil', 'lid', 'lidline', 'mouth') else (n, v) for n, v in L]; d, wt, ln = (out_(R[k]) for k in ('dark', 'white', 'line'))      # the eyes stand a little out of the face: a whole black outline round the white
+        add('gi_dark', d, lambda n: n in FLESH, INK, SKIN); add('gi_dark', d, lambda n: n in ('mouth', 'pupil'), INK, INK); add('gi_dark', d, lambda n: n not in FLESH + ('mouth', 'pupil', 'tongue'), WH, paper)
+        add('gi_white', wt, lambda n: n == 'eye', INK, GI.WHITE); add('gi_white', wt, lambda n: n == 'must', INK, INK); add('gi_white', wt, lambda n: n not in ('eye', 'must'), WH, GI.WHITE)
+        add('gi_line', ln, lambda n: n in ('brow', 'shut', 'lidline') or n.startswith('nail'), INK, paper); add('gi_line', ln, lambda n: n == 'mline', SKIN, paper); add('gi_line', ln, lambda n: n not in ('brow', 'shut', 'lidline', 'mline') and not n.startswith('nail'), WH, paper)
+        if inv: add('sl_dark', R['sdark'], lambda n: True, WH, paper); add('sl_white', R['swhite'], lambda n: True, WH, LINEN); add('sl_line', R['sline'], lambda n: n.startswith('comb'), WH, paper); add('sl_line', R['sline'], lambda n: n == 'cord', (128, 134, 138), paper); add('sl_line', R['sline'], lambda n: n in ('monocle', 'noseline') or n.startswith('fold'), INK, paper)
         GI.ink(c, it, w=GI.px(c, s.pos + np.array((0, 0, 7.5)) * s.k, w), key=key)
+INK, SKIN, LINEN = (22, 17, 14), (222, 234, 241), (198, 206, 210); FLESH = ('head', 'ear', 'nose', 'lid', 'palm', 'thumb', 'f0', 'f1', 'f2', 'f3')
 HAND = ('palm', 'thumb', 'f0', 'f1', 'f2', 'f3', 'nail0', 'nail1', 'nail2', 'nail3', 'cuff')
 def hands(*sides, arm=False): return lambda n: n.split('_')[0] in HAND + (('arm',) if arm else ()) and n.split('_')[-1] in sides
 def tool(c, kind, x, y, u, L=900., w=120., fill=CARD, p0=0., lw=13):
