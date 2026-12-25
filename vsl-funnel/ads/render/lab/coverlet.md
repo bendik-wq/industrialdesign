@@ -45,6 +45,7 @@ Read from search extracts, not from the full pages.
 | covers debt service | a blanket exactly as long as he is. He pulls it up to his nose: feet out |
 | at least 1.5 times or more | the long one comes down over everything |
 | they want monthly payments | the giant behind the real head opens one eye, a hand comes out: principal, interest |
+| (because if) | closer: the hand shuts and goes home with the money, the eye falls shut. It also covers .7 s of the garage take in which an old burned-in title is still fading out |
 | pay back the bank, every month | his face |
 | the asset has the cash flow that can pay for itself | **the picture of the reel**: a little shop between the feet knits the blanket itself, throws it over his toes and jumps off the bed |
 | we cannot afford to buy sh*t businesses | his face |

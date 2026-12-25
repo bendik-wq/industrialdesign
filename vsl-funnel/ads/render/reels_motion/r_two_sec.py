@@ -10,14 +10,15 @@ F = M.F; ar = lambda *a: np.array(a, float)
 cut = lambda T: round(T * F) / F                                             # a cut belongs to a whole frame
 # ---- the cut list: (from, to, what). hero = the bed in the empty studio, him = he and the bed, face = the untouched picture
 E1 = cut(at('net') - .04)
-T_TURN = cut(at('EBITDA', 1) - .30); T_BANK = cut(at('when you go') - .19); T_PAY = cut(at('Because') - .11); T_KNIT = cut(at('we best damn') - .1); T_SHIT = cut(at('afford') - .05); T_HOLE = cut(at('we cannot afford', 1) - .25)
+T_TURN = cut(at('EBITDA', 1) - .30); T_BANK = cut(at('when you go') - .19); T_PAY = cut(at('Because') - .11); T_FACE = cut(at('we need to pay') - .34); T_KNIT = cut(at('we best damn') - .1); T_SHIT = cut(at('afford') - .05); T_HOLE = cut(at('we cannot afford', 1) - .25)
 T_SAVE = cut(at("We can't afford") - .15); T_ILL = cut(at('businesses that we need') - .1); T_PICK = cut(at('we cannot afford to pick') + .0); T_COLD = cut(at('even consider') - .12); T_RULE = cut(at('That is a golden') - .11); T_LAST = cut(at('free cash flow covering') - .1); T_END = V.R['len']
-HERO = [(0., E1), (T_TURN, T_BANK), (T_KNIT, T_SHIT), (T_HOLE, T_SAVE), (T_ILL, T_PICK), (T_COLD, T_END + 1)]
+HERO = [(0., E1), (T_TURN, T_BANK), (T_PAY, T_FACE), (T_KNIT, T_SHIT), (T_HOLE, T_SAVE), (T_ILL, T_PICK), (T_COLD, T_END + 1)]
 hero = lambda T: any(a - .02 <= T < b - .02 for a, b in HERO)
 _v0, _w0 = V.view, V.viewr
 SR, SX, SY = 1.30, 1930., 560.                                               # the empty studio: size of the picture, which source x is in the middle, where its top edge lies
 def zoom(T):
     """how near the camera is to the thing it looks at (0 = the whole bed)"""
+    T = T + .02                                                                # (the open shutter of the first frame after a cut may not still see the shot before)
     if T < T_TURN: return 1 - ease((T + .15) / 2.3)
     if T_KNIT <= T < T_SHIT: return 1 - ease((T - T_KNIT - 1.0) / 3.4)
     if T_ILL <= T < T_PICK: return 1. - .10 * ease((T - T_ILL) / 4)
@@ -25,7 +26,7 @@ def zoom(T):
     return 0.
 def near(T):
     """(what it looks at, how large) for that"""
-    z = zoom(T); a, k = ((0, .4, 1.45), .30) if T < T_TURN else ((0, .0, 1.75), .46) if T < T_PICK else ((0, 3.4, 1.7), .45); return z, ar(*a), k
+    z = zoom(T); T = T + .02; a, k = ((0, .4, 1.45), .30) if T < T_TURN else ((0, .0, 1.75), .46) if T < T_PICK else ((0, 3.4, 1.7), .45); return z, ar(*a), k
 def _set(T): z, _, k = near(T) if hero(T) else (0, 0, 0); s = SR * (1 + k * z) ** .5; y = 2060.; return ar((s, 0, 1080 - SX * s), (0, s, y - (y - SY) / SR * s), (0, 0, 1.))
 V.view = M.VIEW = lambda T: _set(T) if hero(T) else _v0(T)
 V.viewr = M.VIEWR = lambda T: _set(T) if hero(T) else _w0(T)
@@ -43,8 +44,8 @@ def scraps(im, ctx):
     q *= 1 - np.clip(cv2.GaussianBlur(old.astype(np.float32), (0, 0), .8 * k + .3) * 1.4, 0, 1); return im
 M.HOOKS['him'].append(scraps)
 cam(0, 1., d=0)
-for t, s, x in ((E1, S0, .5), (T_TURN, 1., .5), (T_BANK, 1., .40), (T_PAY, S0, .5), (T_KNIT, 1., .5), (T_SHIT, S0, .5), (T_HOLE, 1., .5), (T_SAVE, S0, .5), (T_ILL, 1., .5), (T_PICK, S0, .5), (T_COLD, 1., .5)): cam(t, s, x, 0)
-CAPY += [(a, b, 520.) for a, b in HERO] + [(T_PAY, T_KNIT, 3380.), (0., 999., 3010.)]
+for t, s, x in ((E1, S0, .5), (T_TURN, 1., .5), (T_BANK, 1., .40), (T_PAY, 1., .5), (T_FACE, S0, .5), (T_KNIT, 1., .5), (T_SHIT, S0, .5), (T_HOLE, 1., .5), (T_SAVE, S0, .5), (T_ILL, 1., .5), (T_PICK, S0, .5), (T_COLD, 1., .5)): cam(t, s, x, 0)
+CAPY += [(T_PAY, T_FACE, 3380.)] + [(a, b, 520.) for a, b in HERO] + [(T_FACE, T_KNIT, 3380.), (0., 999., 3010.)]
 def scene(a, b, dim=0):
     """a hard cut in and out: the engine's soft beginnings and ends happen outside"""
     def d(f):
@@ -131,15 +132,21 @@ def left_only(I):
     for i in I: i['hide'] = set(i['hide']) | {n for n in B.model(i['name']).names if n.endswith('_r')}
     return I
 # ---------------------------------------------------------------- 3. they want monthly payments
+@scene(T_PAY, T_FACE)
+def pockets(c, t):
+    """closer, without him (the garage take still carries an old title here): the hand shuts and goes home with the money"""; pays(c, t, True)
 @scene(T_BANK, T_PAY)
-def pays(c, t):
-    T = c.T; B.look(c, (-.4, -4.6, 5.6 + .1 * t), (0, 8.0, 1.6), fov=1.16); c.pp = (190, -880); c.pp = tuple(ar(*c.pp) + drift(T)); a, m, p, i = at('the bank', 0, T_BANK), at('they want', 0, T_BANK), at('principal') - .12, at('and interest')
-    op = ease((T - a) / .30); u = out((T - m) / .55, 3); I, W = hand_out(T, u, close=.75 * ease((T - i - .30) / .16), beck=sig(T, at('monthly', 0, T_BANK) - .1, end('payments', 0, T_BANK) - .1, .15))
+def pays(c, t, near_=False):
+    T = c.T
+    if near_: B.look(c, (-.1, -4.2, 5.5), (.5, 6.4, 1.9), fov=1.75); c.pp = (0, -250 - 40 * t)
+    else: B.look(c, (-.4, -4.6, 5.6 + .1 * t), (0, 8.0, 1.6), fov=1.16); c.pp = (190, -880); c.pp = tuple(ar(*c.pp) + drift(T))
+    a, m, p, i = at('the bank', 0, T_BANK), at('they want', 0, T_BANK), at('principal') - .12, at('and interest')
+    op = ease((T - a) / .30); u = out((T - m) / .55, 3); w = ease((T - T_PAY - .24) / .34) if near_ else 0.; u -= w; op *= 1 - ease((T - T_PAY - .30) / .25) if near_ else 1; I, W = hand_out(T, u, close=(ease((T - T_PAY + .10) / .22) if near_ else 0.), beck=sig(T, at('monthly', 0, T_BANK) - .1, end('payments', 0, T_BANK) - .1, .15))
     X = C.take('cv_long').at(9.); hd = dict(lid=(1. - .80 * op, 1.), gaze=(-.5, .55), brow=(.5 * op, 0), mouth=.05 + .3 * breath(T) * (1 - op), jaw=.1, turn=-.12 * op)
     h, fr = C.head_items(**face(T, **hd)); G.ink(c, C.bed_items() + h + [C.cloth_item(X, 1.5)] + (left_only(I) if u > .22 else []), w=11.)
     for t0, r, k in ((p, .52, 0), (i, .30, 1)):
         x = (T - t0 + .10) / .30
-        if x > 0: z = W[2] + .42 + .26 * k + (3.4 * (1 - min(1, x) ** 2)) + .22 * abs(math.sin(max(0, x - 1) * 5)) * math.exp(-max(0, x - 1) * 3); c.coin((W[0] + .22 - .18 * k, W[1] - .95, z), r, .16, M.rot(pitch=.95 - .25 * min(1, x), roll=.2 - .5 * k), GRN, 11, seed=k)
+        if x > 0 and not (near_ and T > T_PAY + .20): z = W[2] + .42 + .26 * k + (3.4 * (1 - min(1, x) ** 2)) + .22 * abs(math.sin(max(0, x - 1) * 5)) * math.exp(-max(0, x - 1) * 3); c.coin((W[0] + .22 - .18 * k, W[1] - .95, z), r, .16, M.rot(pitch=.95 - .25 * min(1, x), roll=.2 - .5 * k), GRN, 11, seed=k)
 # ---------------------------------------------------------------- the little shop
 SHOP, LEAN = .78, -.52                                                      # it leans back a little, so that you see its door and not only its roof
 def shop_items(T, tilt=0., hop=0., ill=0., dim=1.):
