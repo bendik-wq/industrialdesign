@@ -1,8 +1,9 @@
 """The stage: his cut-out in the night room (studio_room.py), behind a black table, with the light of the letters really on his shirt and on the table. How-to: studio.md
+OUT=2 in the environment: 2160 x 3840. All places and sizes stay in the pixels of the 1080 x 1920 layout; only arrays are bigger (W, H = output, Q = scale). Light maps are 135 x 240 always.
 Everything float32, BGR. Room and him are mixed in linear light, layers are laid down display-referred (0..1), one tone curve for all."""
 import os
 import cv2, numpy as np
-LF = os.environ['LF']; W, H = 1080, 1920; ROOM = os.environ.get('ROOM', LF + '/tmp/room'); cv2.setNumThreads(1)
+LF = os.environ['LF']; Q = int(os.environ.get('OUT', 1)); W, H = 1080 * Q, 1920 * Q; ROOM = os.environ.get('ROOM', LF + '/tmp/room'); cv2.setNumThreads(1)
 def lin(x): x = np.maximum(x, 0); return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4).astype(np.float32)
 _L8 = lin(np.arange(256, dtype=np.float32) / 255); _E = None
 def enc(x):
@@ -13,6 +14,9 @@ def enc(x):
 def G(a, s, sy=None): return cv2.GaussianBlur(a, (0, 0), s, sigmaY=sy or s)
 def bgr(r, g, b): return np.float32((b, g, r))
 LUM = np.float32((.0722, .7152, .2126))
+def place_(s, x, y):
+    """picture pixel -> output pixel: s layout pixels per picture pixel, its corner at x, y (layout)"""
+    return np.float32([[s * Q, 0, x * Q + (s * Q - 1) / 2], [0, s * Q, y * Q + (s * Q - 1) / 2]])
 # ---------------------------------------------------------------- room
 PASS = ('city', 'sky', 'warm', 'lamp', 'glow', 'soft', 'wall'); _R = {}
 def load(k):
@@ -49,7 +53,7 @@ def room(m, z=1., x=540., y=700., dx=0., dy=0.):
     for k in PASS:
         g = m.get(k, 0)
         if g > .001: c = {'glow': m.get('glowc'), 'wall': m.get('wallc', (1, 1, 1))}.get(k); r += load(k) * (g if c is None else bgr(*c) * g)
-    s = z / .6; ox, oy = (W - 1350) / 2, (H - 2400) / 2; M = np.float32([[s, 0, x - (x - ox) * z + dx], [0, s, y - (y - oy) * z + dy]]); M[:, 2] += (s - 1) / 2; return np.maximum(cv2.warpAffine(r * m.get('ex', 1.), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
+    s = z / .6; ox, oy = -135., -240.; M = place_(s, x - (x - ox) * z + dx, y - (y - oy) * z + dy); return np.maximum(cv2.warpAffine(r * m.get('ex', 1.), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
 # ---------------------------------------------------------------- him
 GRADE = dict(ex=.88, wb=(1.12, .935, .885), con=1.24, piv=.22, sat=1.22, cloth=2.3)
 def grade(F, g=GRADE):
@@ -63,6 +67,9 @@ def put(P, s, x, y, w=W, h=H, flags=cv2.INTER_LINEAR):
     if s < .72: k = .5 if s < .52 else None; q = s if k is None else .5; n = (max(1, round(P.shape[1] * q)), max(1, round(P.shape[0] * q))); sx, sy = n[0] / P.shape[1], n[1] / P.shape[0]; P = cv2.resize(P, n, interpolation=cv2.INTER_AREA); M = np.float32([[s / sx, 0, x], [0, s / sy, y]])
     else: M = np.float32([[s, 0, x], [0, s, y]])
     M[0, 2] += (M[0, 0] - 1) / 2; M[1, 2] += (M[1, 1] - 1) / 2; return cv2.warpAffine(P, M, (w, h), flags=flags, borderMode=cv2.BORDER_CONSTANT)
+def crisp(X, A, k, amount=.55):
+    """a little of what the lens and the enlargement took: unsharp mask on brightness, radius of one source pixel, limited to a few per cent so that no halo can grow, not at his outline"""
+    l = np.sqrt(np.maximum(X @ LUM, 0)); sg = max(.8, .72 * k); d = np.clip(l - G(l, sg), -.022, .022) * amount * np.clip((G(A, 2.) - .9) / .1, 0, 1); return X * (np.maximum(l + d, 0) / np.maximum(l, 1e-3))[..., None] ** 2
 # ---------------------------------------------------------------- frame
 def up(a): return cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC)
 def over(o, l):
@@ -74,35 +81,36 @@ def over(o, l):
     return o
 def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1., roompic=None, rim=0., soft=0., tint=None, gloss=1., cs=.75):
     """him = (F uint8, alpha, (fx, fy)): cut-out at .75 of 4K, (fx, fy) = pixel of the piece that lands on (x, y). s = frame pixels per 4K pixel. table = height of the far table edge. rz rx ry = the room's own scale and slide. face = where his face is (light falls off from there). layers from the type kit"""
-    m = MOOD[mood] if isinstance(mood, str) else mood; layers = [l for l in layers if l]; Z = lambda z: [l for l in layers if l.get('z', 'front') == z]; tb = int(round(table)); yy = np.arange(H, dtype=np.float32)[:, None]; xx = np.arange(W, dtype=np.float32)[None]
+    m = MOOD[mood] if isinstance(mood, str) else mood; layers = [l for l in layers if l]; Z = lambda z: [l for l in layers if l.get('z', 'front') == z]; tb = int(round(table * Q)); yy = ((np.arange(H, dtype=np.float32) + .5) / Q - .5)[:, None]; xx = ((np.arange(W, dtype=np.float32) + .5) / Q - .5)[None]
     R = room(m, rz, face[0], face[1], rx, ry) if roompic is None else roompic.copy(); back = Z('back')
     if back: d = enc(R); [over(d, l) for l in back]; R = lin(np.clip(d, 0, 1))
     A = np.zeros((H, W), np.float32); X = np.zeros((H, W, 3), np.float32); SK = A
     if him is not None:
-        F, a, (fx, fy) = him; k = s / cs; g = grade(F) * a[..., None]; y1 = min(H, tb + 6)
+        F, a, (fx, fy) = him; k = s / cs; g = grade(F) * a[..., None]; kq = k * Q; X0_, Y0_ = (x - fx * k) * Q, (y - fy * k) * Q; fl = cv2.INTER_LINEAR if Q == 1 else cv2.INTER_CUBIC
         ry_ = (np.arange(len(F), dtype=np.float32)[:, None] * k + y - fy * k - face[1]) / (s / .62); lm = cv2.resize(cv2.resize(F, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA).astype(np.float32).max(2), F.shape[1::-1]); c = (np.clip(1 - 1.6 * skin(F), 0, 1) * np.clip((86 - lm) / 34, 0, 1) * np.clip((ry_ - 60) / 190, 0, 1))[..., None]; g = g + ((g @ LUM)[..., None] * bgr(1.02, .98, 1.06) - g) * (.55 * c); g *= 1 + (GRADE['cloth'] - 1) * c      # his black shirt a little more open, as under a soft box
-        X = put(g, k, x - fx * k, y - fy * k); A = put(a, k, x - fx * k, y - fy * k); SK = put(skin(F) * a, k, x - fx * k, y - fy * k)
+        X = put(g, kq, X0_, Y0_, flags=fl); A = put(a, kq, X0_, Y0_, flags=fl); SK = put(skin(F) * a, kq, X0_, Y0_)
+        if Q > 1: X = np.maximum(X, 0); A = np.clip(A, 0, 1); X = crisp(X, A, kq)
         # light on him: soft from the front, a little less at the sides and lower down
         d = np.hypot((xx - face[0]) / 620, (yy - face[1]) / 900); f = 1 - .52 * np.clip((d - .30) / .85, 0, 1) ** 1.2; X *= (f * key * dimhim)[..., None]
         # the letters' light on his shirt: folds stay (his own shading), raised and tinted; skin nearly nothing
-        fr = Z('front'); Lm = np.zeros((H // 8, W // 8, 3), np.float32)
+        fr = Z('front'); Lm = np.zeros((240, 135, 3), np.float32)
         for l in fr:
             if l.get('light') is not None: Lm += l['light']
         if Lm.max() > .002:
             Lm = Lm * .8 + G(Lm, 16, 20) * .75
-            o = X @ LUM; q = cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA); aq = cv2.resize(A, (W // 4, H // 4), interpolation=cv2.INTER_AREA); mean = up(G(q, 14) / (G(aq, 14) + .02)); fold = np.clip((o + .0012) / (mean + .0012), .35, 2.6) ** .75; cl = np.clip(A - SK, 0, 1); X += up(Lm) * (.030 * fold * cl + .012 * SK)[..., None]
+            o = X @ LUM; q = cv2.resize(o, (270, 480), interpolation=cv2.INTER_AREA); aq = cv2.resize(A, (270, 480), interpolation=cv2.INTER_AREA); mean = up(G(q, 14) / (G(aq, 14) + .02)); fold = np.clip((o + .0012) / (mean + .0012), .35, 2.6) ** .75; cl = np.clip(A - SK, 0, 1); X += up(Lm) * (.030 * fold * cl + .012 * SK)[..., None]
         if tint is not None: X *= bgr(*tint)                          # the light of the whole scene on him (dark, warm), never on his face alone
         if rim > 0:                                                   # what shines behind him draws his edge: shoulders and hair, hardly skin
-            Lb = np.zeros((H // 8, W // 8, 3), np.float32)
+            Lb = np.zeros((240, 135, 3), np.float32)
             for l in back:
                 if l.get('light') is not None: Lb += l['light']
             if Lb.max() > .001:
-                a2 = cv2.resize(A, (W // 2, H // 2), interpolation=cv2.INTER_AREA); a2 = np.maximum(a2, cv2.morphologyEx(a2, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))) * (np.arange(H // 2)[:, None] * 2 > face[1] + 330));      # no light edge in the small gaps under his arms
-                b1 = np.clip((1 - G(a2, 5)) * 1.9, 0, 1) * a2; b2 = np.clip((1 - G(a2, 1.8)) * 1.9, 0, 1) * a2; wd = .0 if rim < 2 else .05 * np.clip((1 - G(a2, 9)) * 1.8, 0, 1) * a2; e = cv2.resize((.35 * b1 ** 1.6 + .75 * b2 + wd)[..., None], (W, H), interpolation=cv2.INTER_LINEAR); o = X @ LUM; e *= np.clip((table - 14 - yy) / 40, 0, 1)[..., None] if e.ndim == 3 else np.clip((table - 14 - yy) / 40, 0, 1); tx = np.clip(o / (up(G(cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA), 5)) + .002), .4, 2.2); X += up(G(Lb, 5, 6) + .5 * G(Lb, 22, 24)) * (rim * .55 * e * tx * (1 - .82 * SK / np.maximum(A, .05)))[..., None]
-        if soft > .5: from studio_deep import disc; q = disc(np.dstack([X, A]), soft); X, A = q[..., :3], q[..., 3]
+                a2 = cv2.resize(A, (W // 2, H // 2), interpolation=cv2.INTER_AREA); a2 = np.maximum(a2, cv2.morphologyEx(a2, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (30 * Q + 1,) * 2)) * (np.arange(H // 2)[:, None] * 2 / Q > face[1] + 330));      # no light edge in the small gaps under his arms
+                b1 = np.clip((1 - G(a2, 5 * Q)) * 1.9, 0, 1) * a2; b2 = np.clip((1 - G(a2, 1.8 * Q)) * 1.9, 0, 1) * a2; wd = .0 if rim < 2 else .05 * np.clip((1 - G(a2, 9 * Q)) * 1.8, 0, 1) * a2; e = cv2.resize((.35 * b1 ** 1.6 + .75 * b2 + wd)[..., None], (W, H), interpolation=cv2.INTER_LINEAR); o = X @ LUM; e *= np.clip((table - 14 - yy) / 40, 0, 1)[..., None] if e.ndim == 3 else np.clip((table - 14 - yy) / 40, 0, 1); tx = np.clip(o / (up(G(cv2.resize(o, (270, 480), interpolation=cv2.INTER_AREA), 5)) + .002), .4, 2.2); X += up(G(Lb, 5, 6) + .5 * G(Lb, 22, 24)) * (rim * .55 * e * tx * (1 - .82 * SK / np.maximum(A, .05)))[..., None]
+        if soft > .5: from studio_deep import disc; q = disc(np.dstack([X, A]), soft * Q); X, A = q[..., :3], q[..., 3]
         # contact: the room is a little darker right round him, and its light wraps on his edge
-        q = cv2.resize(A, (W // 8, H // 8), interpolation=cv2.INTER_AREA); sh = up(G(cv2.warpAffine(q, np.float32([[1, 0, 0], [0, 1, 2]]), q.shape[::-1], borderMode=cv2.BORDER_REPLICATE), 6)); R *= (1 - .42 * np.clip(sh, 0, 1))[..., None]
-        wr = np.clip(G(1 - A, 2.2) * 1.1, 0, 1) * A; Rb = cv2.resize(G(cv2.resize(R, (W // 4, H // 4), interpolation=cv2.INTER_AREA), 5), (W, H), interpolation=cv2.INTER_LINEAR); X += Rb * (.38 * wr)[..., None]
+        q = cv2.resize(A, (135, 240), interpolation=cv2.INTER_AREA); sh = up(G(cv2.warpAffine(q, np.float32([[1, 0, 0], [0, 1, 2]]), q.shape[::-1], borderMode=cv2.BORDER_REPLICATE), 6)); R *= (1 - .42 * np.clip(sh, 0, 1))[..., None]
+        wr = np.clip(G(1 - A, 2.2 * Q) * 1.1, 0, 1) * A; Rb = cv2.resize(G(cv2.resize(R, (270, 480), interpolation=cv2.INTER_AREA), 5), (W, H), interpolation=cv2.INTER_LINEAR); X += Rb * (.38 * wr)[..., None]
     P = R * (1 - A[..., None]) + X
     # table: near black, glossy; what stands behind it comes back upside down, softer the farther it stands from the edge
     h = H - tb
@@ -112,10 +120,10 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
         for l in layers:
             if l.get('light') is not None: gl += up(l['light'])
         gs = gl[max(0, tb - h):tb][::-1]; gs = np.vstack([gs, np.repeat(gs[-1:], h - len(gs), 0)]) if len(gs) < h else gs
-        q = cv2.resize(src + gs * .09, (W // 4, max(2, h // 4)), interpolation=cv2.INTER_AREA); b = [G(q, 3, 4), G(q, 7, 14), G(q, 14, 34)]; b = [cv2.resize(v, (W, h), interpolation=cv2.INTER_CUBIC) for v in b]; t = (np.arange(h, dtype=np.float32) / 520)[:, None, None]; c1 = np.clip(t / .16, 0, 1); c2 = np.clip((t - .16) / .4, 0, 1); rf = (b[0] * (1 - c1) + b[1] * c1) * (1 - c2) + b[2] * c2
-        fr = (.115 * np.exp(-t * 2.6) + .012) * gloss; base = bgr(.0030, .0024, .0034) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
-        ed = np.exp(-((np.arange(h, dtype=np.float32) - 1.2) / 1.5) ** 2)[:, None, None]; tab += ed * (amb.mean((0), keepdims=True) * .50 + .0022)
-        e = np.clip(yy - table + .5, 0, 1)[tb - 1 if tb > 0 else 0:][:h][..., None]; P[tb:] = tab if h == H - tb else P[tb:]; P[tb - 1:tb] = P[tb - 1:tb] * .5 + tab[:1] * .5
+        q = cv2.resize(src + gs * .09, (270, max(2, h // (4 * Q))), interpolation=cv2.INTER_AREA); b = [G(q, 3, 4), G(q, 7, 14), G(q, 14, 34)]; b = [cv2.resize(v, (W, h), interpolation=cv2.INTER_CUBIC) for v in b]; t = (np.arange(h, dtype=np.float32) / Q / 520)[:, None, None]; c1 = np.clip(t / .16, 0, 1); c2 = np.clip((t - .16) / .4, 0, 1); rf = (b[0] * (1 - c1) + b[1] * c1) * (1 - c2) + b[2] * c2
+        fr = (.115 * np.exp(-t * 2.6) + .012) * gloss; base = bgr(.0030, .0024, .0034) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500 * Q):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
+        ed = np.exp(-((np.arange(h, dtype=np.float32) / Q - 1.2) / 1.5) ** 2)[:, None, None]; tab += ed * (amb.mean((0), keepdims=True) * .50 + .0022)
+        P[tb:] = tab if h == H - tb else P[tb:]; P[tb - 1:tb] = P[tb - 1:tb] * .5 + tab[:1] * .5
     v = 1 - .30 * np.clip(np.hypot((xx - 540) / 700, (yy - 900) / 1250) - .55, 0, 1) ** 1.5; P *= v[..., None]
     P = P / (1 + np.maximum(P - .75, 0)) ; O = enc(P)
     for l in Z('front'): over(O, l)
@@ -123,5 +131,5 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
 _N = {}
 def finish(O, n=0, g=1.):
     """one grain on everything (more in the middle tones, none in pure white), dither -> uint8"""
-    if 'z' not in _N: r = np.random.default_rng(5); z = r.standard_normal((H + 256, W + 256)).astype(np.float32); z = G(z, .75); _N['z'] = z / z.std(); _N['u'] = r.random((H + 256, W + 256, 3)).astype(np.float32)
-    a, b = (n * 97) % 256, (n * 151) % 256; O = np.clip(O, 0, 1); l = O @ np.float32((.11, .59, .30)); k = (.0022 + .0042 * l * (1 - l) * 2.2) * g; O = O + (_N['z'][a:a + H, b:b + W] * k)[..., None]; return np.clip(O * 255 + _N['u'][b:b + H, a:a + W], 0, 255).astype(np.uint8)
+    if 'z' not in _N: r = np.random.default_rng(5); z = r.standard_normal((H + 256, W + 256)).astype(np.float32); z = G(z, .75 if Q == 1 else 1.05); _N['z'] = z / z.std(); _N['u'] = r.random((H + 256, W + 256, 3)).astype(np.float32)
+    a, b = (n * 97) % 256, (n * 151) % 256; O = np.clip(O, 0, 1); l = O @ np.float32((.11, .59, .30)); k = (.0022 + .0042 * l * (1 - l) * 2.2) * g * (1 if Q == 1 else 1.35); O = O + (_N['z'][a:a + H, b:b + W] * k)[..., None]; return np.clip(O * 255 + _N['u'][b:b + H, a:a + W], 0, 255).astype(np.uint8)

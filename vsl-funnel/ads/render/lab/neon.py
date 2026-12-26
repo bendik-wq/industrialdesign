@@ -2,7 +2,7 @@
 A piece is a function f(tau, dur, ...) -> layer dict: rgba (premultiplied, BGRA), glow (light picture, lay it on with screen), light (240 x 135 x 3, linear light on what is around), z. All float32, BGR, 1080 x 1920, display-referred 0..1. Colours in the arguments are RGB 0..255."""
 import functools, math, os
 import cv2, numpy as np, skia, uharfbuzz as hb
-W, H = 1080, 1920; FPS = 24000 / 1001
+W, H = 1080, 1920; FPS = 24000 / 1001; Q = int(os.environ.get('OUT', 1)); OW, OH = W * Q, H * Q      # everything is written in the pixels of a 1080 x 1920 frame; OUT=2 draws the same at 2160 x 3840 (true vectors, not enlarged). light maps stay 135 x 240
 FONTS = os.path.dirname(os.path.abspath(__file__)) + '/../../remotion/public/fonts/'
 FACE = dict(bold=('Boardroom-Bold.otf', None, .7), black=('Boardroom-Black.otf', None, .7), slant=('Boardroom-BlackSlant.otf', None, .7), boldslant=('Boardroom-BoldSlant.otf', None, .7),
     quiet=('Figtree-var.ttf', {'wght': 660}, .7), quietbold=('Figtree-var.ttf', {'wght': 760}, .7), ui=('Figtree-var.ttf', {'wght': 520}, .7), uilight=('Figtree-var.ttf', {'wght': 420}, .7), hand=('AnnieUseYourTelescope.ttf', None, .74, .048))      # 4th value: made bolder by this share of the capitals, all round
@@ -65,8 +65,8 @@ class Sheet:
     """a crop of the frame (x0..x1, y0..y1 in final pixels, may reach over the edge) to draw on"""
     def __init__(s, box):
         s.x0, s.y0 = int(math.floor(box[0] / 8) * 8), int(math.floor(box[1] / 8) * 8); s.w, s.h = int(math.ceil((box[2] - s.x0) / 8) * 8), int(math.ceil((box[3] - s.y0) / 8) * 8)
-        s.info = skia.ImageInfo.Make(s.w, s.h, skia.kRGBA_F16_ColorType, skia.kPremul_AlphaType); s.sf = skia.Surface.MakeRaster(s.info); s.cv = s.sf.getCanvas(); s.cv.clear(skia.Color4f(0, 0, 0, 0)); s.cv.translate(-s.x0, -s.y0)
-    def pix(s): a = np.zeros((s.h, s.w, 4), np.float16); s.sf.readPixels(s.info, a, s.w * 8, 0, 0); return cv2.cvtColor(a.astype(np.float32), cv2.COLOR_RGBA2BGRA)
+        s.info = skia.ImageInfo.Make(s.w * Q, s.h * Q, skia.kRGBA_F16_ColorType, skia.kPremul_AlphaType); s.sf = skia.Surface.MakeRaster(s.info); s.cv = s.sf.getCanvas(); s.cv.clear(skia.Color4f(0, 0, 0, 0)); s.cv.scale(Q, Q); s.cv.translate(-s.x0, -s.y0)
+    def pix(s): a = np.zeros((s.h * Q, s.w * Q, 4), np.float16); s.sf.readPixels(s.info, a, s.w * Q * 8, 0, 0); return cv2.cvtColor(a.astype(np.float32), cv2.COLOR_RGBA2BGRA)
 # ---------------------------------------------------------------- light
 # measured on the stills, see neon.md: blur radius in pixels, share of the letters' own (linear) light
 BLOOM = ((3.5, .030), (9, .022), (15, .030), (29, .052), (58, .026)); SPILL = ((60, .45), (150, .40))
@@ -76,9 +76,9 @@ def _soft(e, s):
     return cv2.GaussianBlur(e, (0, 0), s)
 def shine(emit, x0, y0, power=1., wide=1., spill=1., drop=46):
     """emit: linear light of the piece (h, w, 3) -> (glow picture 1920 x 1080, light map 240 x 135)"""
-    pad = 256; h, w = emit.shape[:2]; q = cv2.resize(emit, (w // 4, h // 4), interpolation=cv2.INTER_AREA); q = cv2.copyMakeBorder(q, pad // 4, pad // 4, pad // 4, pad // 4, cv2.BORDER_CONSTANT); acc = np.zeros_like(q)
+    pad = 256; h, w = emit.shape[0] // Q, emit.shape[1] // Q; q = cv2.resize(emit, (w // 4, h // 4), interpolation=cv2.INTER_AREA); q = cv2.copyMakeBorder(q, pad // 4, pad // 4, pad // 4, pad // 4, cv2.BORDER_CONSTANT); acc = np.zeros_like(q)
     for s, a in BLOOM: acc += _soft(q, s * (wide if s > 20 else 1) / 4) * a * power
-    g = cv2.resize(enc(acc), None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR); G = np.zeros((H, W, 3), np.float32); _paste(G, g, x0 - pad, y0 - pad)
+    g = cv2.resize(enc(acc), None, fx=4 * Q, fy=4 * Q, interpolation=cv2.INTER_LINEAR if Q == 1 else cv2.INTER_CUBIC); G = np.zeros((OH, OW, 3), np.float32); _paste(G, g, (x0 - pad) * Q, (y0 - pad) * Q)
     # the map for the shirt: 1/8, wide, thrown a little downwards
     m = np.zeros((H // 8 + 80, W // 8 + 80, 3), np.float32); _paste(m, cv2.resize(emit, (w // 8, h // 8), interpolation=cv2.INTER_AREA), x0 // 8 + 40, y0 // 8 + 40 + drop // 8); L = sum(_soft(m, s / 8) * a for s, a in SPILL)[40:-40, 40:-40] * spill
     return G, L.astype(np.float32)
@@ -89,8 +89,8 @@ def _paste(dst, src, x, y):
 # ---------------------------------------------------------------- coming and going
 def smear(q, p, amp=210, side=-1):
     """horizontal pixel smear: thin rows, each pulled out to one side by its own length, shorter and thinner every frame. p 0..1, sharp at 1"""
-    k = (1 - p) ** 2.2; h, w = q.shape[:2]; b = 12 if p < .3 else 8 if p < .55 else 4; y = np.arange(h) // b; n = int(y[-1]) + 1; rng = np.random.RandomState(7); a = np.where(np.arange(n) % 2 == 0, 1., .30) * (.55 + .45 * rng.rand(n)); L = np.maximum(1., a * amp * k)[y]
-    if b > 4: s = cv2.resize(q, (w, max(1, h // b)), interpolation=cv2.INTER_AREA); q = lerp(q, cv2.resize(s, (w, h), interpolation=cv2.INTER_NEAREST), cl(1.5 * k))
+    k = (1 - p) ** 2.2; h, w = q.shape[:2]; b = (12 if p < .3 else 8 if p < .55 else 4) * Q; amp *= Q; y = np.arange(h) // b; n = int(y[-1]) + 1; rng = np.random.RandomState(7); a = np.where(np.arange(n) % 2 == 0, 1., .30) * (.55 + .45 * rng.rand(n)); L = np.maximum(1., a * amp * k)[y]
+    if b > 4 * Q: s = cv2.resize(q, (w, max(1, h // b)), interpolation=cv2.INTER_AREA); q = lerp(q, cv2.resize(s, (w, h), interpolation=cv2.INTER_NEAREST), cl(1.5 * k))
     c = np.zeros((h, w + 1, 4), np.float32); np.cumsum(q, 1, out=c[:, 1:]); x = np.arange(w)[None]; lo = np.zeros((h, 1)) - (L[:, None] * .06); hi = L[:, None] * 1. ; lo, hi = (lo, hi) if side < 0 else (-hi, -lo)
     yy = np.repeat(np.arange(h, dtype=np.float32)[:, None], w, 1)
     def at(t): return cv2.remap(c, np.clip(t, 0, w).astype(np.float32), yy, cv2.INTER_LINEAR)
@@ -98,10 +98,10 @@ def smear(q, p, amp=210, side=-1):
     return s * min(1., .55 + p)
 def mosaic(q, p, big=30):
     """big blocks that resolve: 30, 20, 13, 8, 5, 3 pixels"""
-    b = big * (1 - p) ** 1.5; b = int(round(max(2, b))); h, w = q.shape[:2]; H2, W2 = -(-h // b) * b, -(-w // b) * b; s = cv2.copyMakeBorder(q, 0, H2 - h, 0, W2 - w, cv2.BORDER_CONSTANT); s = cv2.resize(cv2.resize(s, (W2 // b, H2 // b), interpolation=cv2.INTER_AREA), (W2, H2), interpolation=cv2.INTER_NEAREST)[:h, :w]; return s * min(1., .45 + p)
+    b = big * (1 - p) ** 1.5; b = int(round(max(2, b))) * Q; h, w = q.shape[:2]; H2, W2 = -(-h // b) * b, -(-w // b) * b; s = cv2.copyMakeBorder(q, 0, H2 - h, 0, W2 - w, cv2.BORDER_CONSTANT); s = cv2.resize(cv2.resize(s, (W2 // b, H2 // b), interpolation=cv2.INTER_AREA), (W2, H2), interpolation=cv2.INTER_NEAREST)[:h, :w]; return s * min(1., .45 + p)
 def hblur(q, L):
     """true motion blur of a sideways move by L pixels"""
-    L = abs(L)
+    L = abs(L) * Q
     if L < .6: return q
     n = int(math.ceil(L)) | 1; k = np.ones(n, np.float32)
     if n > 1: k[0] = k[-1] = max(0., (L - (n - 2)) / 2)
@@ -130,22 +130,22 @@ def piece(tau, dur, box, ink, emit=None, inn='smear', out='smear', nin=None, nou
         if pin < 1:
             if inn == 'smear': q = smear(q, pin, side=side)
             elif inn == 'mosaic': q = mosaic(q, pin)
-            elif inn == 'drift': q = hblur(q, mv * 1.0) * min(1., .25 + 1.1 * pin); g = 15 * (1 - pin) ** 2; q = cv2.GaussianBlur(q, (0, 0), g) if g > .4 else q
-            elif inn == 'fade': g = 9 * (1 - pin) ** 1.5; q = cv2.GaussianBlur(q, (0, 0), g) * ease(pin) if g > .3 else q * ease(pin)
+            elif inn == 'drift': q = hblur(q, mv * 1.0) * min(1., .25 + 1.1 * pin); g = 15 * (1 - pin) ** 2; q = cv2.GaussianBlur(q, (0, 0), g * Q) if g > .4 else q
+            elif inn == 'fade': g = 9 * (1 - pin) ** 1.5; q = cv2.GaussianBlur(q, (0, 0), g * Q) * ease(pin) if g > .3 else q * ease(pin)
         if po < 1:
             if out == 'smear': q = smear(q, po, 220, -side) * ease(po * 1.15)
             elif out == 'mosaic': q = mosaic(q, po, 22) * ease(po * 1.2)
-            elif out == 'drift': q = hblur(q, mv) * ease(po); q = cv2.GaussianBlur(q, (0, 0), 1 + 9 * (1 - po))
-            elif out == 'fade': q = cv2.GaussianBlur(q, (0, 0), .5 + 7 * (1 - po)) * ease(po)
+            elif out == 'drift': q = hblur(q, mv) * ease(po); q = cv2.GaussianBlur(q, (0, 0), Q * (1 + 9 * (1 - po)))
+            elif out == 'fade': q = cv2.GaussianBlur(q, (0, 0), Q * (.5 + 7 * (1 - po))) * ease(po)
         return q
     if moving: q = fx(q); e = q if same else fx(e)
     shadow = None
-    if sh and sh[0] > 0: a = q[..., 3]; k = cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); k = cv2.GaussianBlur(np.pad(k, 24), (0, 0), sh[1] / 4); shadow = cv2.resize(k, None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR)
+    if sh and sh[0] > 0: a = q[..., 3]; k = cv2.resize(a, None, fx=.25 / Q, fy=.25 / Q, interpolation=cv2.INTER_AREA); k = cv2.GaussianBlur(np.pad(k, 24), (0, 0), sh[1] / 4); shadow = cv2.resize(k, None, fx=4 * Q, fy=4 * Q, interpolation=cv2.INTER_LINEAR)
     a = e[..., 3:4]; E = lin(np.clip(e[..., :3] / np.maximum(a, 1e-4), 0, 1.2)); mx = E.max(2); E *= (1 + 1.15 * (mx - E.min(2)) / np.maximum(mx, 1e-3))[..., None] * a * pulse; G, L = shine(E, S.x0, S.y0, power, wide, spill)
-    R = np.zeros((H, W, 4), np.float32)
-    if shadow is not None: _paste(R[..., 3], np.clip(shadow, 0, 1) * sh[0], S.x0 - 96, S.y0 - 96 + sh[2])
-    X0, Y0, X1, Y1 = max(0, S.x0), max(0, S.y0), min(W, S.x0 + S.w), min(H, S.y0 + S.h); r = q[Y0 - S.y0:Y1 - S.y0, X0 - S.x0:X1 - S.x0]; t = R[Y0:Y1, X0:X1]; t *= 1 - r[..., 3:4]; t += r; G[Y0:Y1, X0:X1] *= 1 - r[..., 3:4] * (1 - keep)
-    p = 96 if shadow is not None else 0; return dict(rgba=R, glow=G, light=L, z=z, box=(max(0, X0 - p), max(0, Y0 - p), min(W, X1 + p), min(H, Y1 + p)))
+    R = np.zeros((OH, OW, 4), np.float32)
+    if shadow is not None: _paste(R[..., 3], np.clip(shadow, 0, 1) * sh[0], (S.x0 - 96) * Q, (S.y0 - 96 + sh[2]) * Q)
+    X0, Y0, X1, Y1 = max(0, S.x0), max(0, S.y0), min(W, S.x0 + S.w), min(H, S.y0 + S.h); r = q[(Y0 - S.y0) * Q:(Y1 - S.y0) * Q, (X0 - S.x0) * Q:(X1 - S.x0) * Q]; t = R[Y0 * Q:Y1 * Q, X0 * Q:X1 * Q]; t *= 1 - r[..., 3:4]; t += r; G[Y0 * Q:Y1 * Q, X0 * Q:X1 * Q] *= 1 - r[..., 3:4] * (1 - keep)
+    p = 96 if shadow is not None else 0; return dict(rgba=R, glow=G, light=L, z=z, box=tuple(v * Q for v in (max(0, X0 - p), max(0, Y0 - p), min(W, X1 + p), min(H, Y1 + p))))
 # ---------------------------------------------------------------- words
 def _ink(cv, path, x, y, cap, tone, a=1., sheen=None, rim=2.2, w=None, up=1.):
     """letters: gradient light to deep, a thin light edge inside, a soft light that wanders over them (sheen = place 0..1)"""
@@ -203,7 +203,7 @@ def reveal(cv, s, x, y, cap, face, c, p, a=1., align='l'):
     if p <= 0: return
     if p >= 1: txt(cv, s, x, y, cap, face, c, a, align); return
     w = word(s, face, cap)[1]; x -= w if align == 'r' else w / 2 if align == 'c' else 0; S = Sheet((x - 24, y - cap * 1.5 - 24, x + w + 24, y + cap * .5 + 24)); txt(S.cv, s, x, y, cap, face, c, a); q = (np.clip(mosaic(S.pix(), p, max(8, cap * .55)), 0, 1) * 255).round().astype(np.uint8)
-    cv.drawImage(skia.Image.fromarray(np.ascontiguousarray(q), skia.kBGRA_8888_ColorType, skia.kPremul_AlphaType) if _PM else skia.Image.fromarray(np.ascontiguousarray(_unpre(q)), skia.kBGRA_8888_ColorType), S.x0, S.y0)
+    cv.save(); cv.translate(S.x0, S.y0); cv.scale(1 / Q, 1 / Q); cv.drawImage(skia.Image.fromarray(np.ascontiguousarray(q), skia.kBGRA_8888_ColorType, skia.kPremul_AlphaType) if _PM else skia.Image.fromarray(np.ascontiguousarray(_unpre(q)), skia.kBGRA_8888_ColorType), 0, 0); cv.restore()
 _PM = False
 def _unpre(q): a = q[..., 3:4].astype(np.float32); o = q.copy(); o[..., :3] = np.clip(q[..., :3] * 255. / np.maximum(a, 1), 0, 255); return o
 def glass(cv, x, y, w, h, r=RAD, a=.93, c=DARK, tone=None, lit=0., edge=1.):
@@ -345,8 +345,8 @@ def veil(l, d, c=(7, 7, 9)):
     """lays a dark sheet under a layer: the room goes nearly black"""
     R = l['rgba']; k = (1 - R[..., 3]) * d; R[..., 3] += k
     for i, v in enumerate(c[::-1]): R[..., i] += k * (v / 255)
-    l['box'] = (0, 0, W, H); return l
-def dark(tau, dur, d=.9, n=6, z='back', **kw): """only the dark: the room behind him goes down"""; f = tau * FPS + 1; return veil(dict(rgba=np.zeros((H, W, 4), np.float32), glow=np.zeros((H, W, 3), np.float32), light=np.zeros((H // 8, W // 8, 3), np.float32), z=z), d * ease(fr(f, 0, n)) * ease(fr((dur - tau) * FPS, 0, n)))
+    l['box'] = (0, 0, OW, OH); return l
+def dark(tau, dur, d=.9, n=6, z='back', **kw): """only the dark: the room behind him goes down"""; f = tau * FPS + 1; return veil(dict(rgba=np.zeros((OH, OW, 4), np.float32), glow=np.zeros((OH, OW, 3), np.float32), light=np.zeros((H // 8, W // 8, 3), np.float32), z=z), d * ease(fr(f, 0, n)) * ease(fr((dur - tau) * FPS, 0, n)))
 def terms(tau, dur, rows, head=None, lit=(), size=(27, 24), x=84, y=150, w=912, rowh=112, tone='red', room=.94, step=3, start=0, out='fade', z='back', power=.7, spill=.5, r=RAD, **kw):
     """the dark screen behind him: the room goes nearly black, a sheet with rows comes up. rows = [(left text, right text or None)], only his words. lit = [(frame, row number, tone)] turns a row on while the others sink back"""
     hh = 92 if head else 0; h = hh + rowh * len(rows) + 22; lit = sorted(lit)
@@ -385,5 +385,5 @@ def comp(bg, layers, cloth=.16):
     """how the layers are meant to be laid down (a stage may do better: only on shirt and table). bg float BGR 0..1"""
     out = bg.copy()
     for l in layers:
-        m = cv2.resize(l['light'], (W, H), interpolation=cv2.INTER_CUBIC); q = lin(out); out = enc(q * (1 + 1.2 * m) + cloth * m * .35 * (1 - q)); out = out + l['glow'] * (1 - out); a = l['rgba']; out = out * (1 - a[..., 3:4]) + a[..., :3]
+        m = cv2.resize(l['light'], (OW, OH), interpolation=cv2.INTER_CUBIC); q = lin(out); out = enc(q * (1 + 1.2 * m) + cloth * m * .35 * (1 - q)); out = out + l['glow'] * (1 - out); a = l['rgba']; out = out * (1 - a[..., 3:4]) + a[..., :3]
     return np.clip(out, 0, 1)

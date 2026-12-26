@@ -46,11 +46,11 @@ def room(mood, cam=None, wave=None):
         c, a = lit(n, m); s, x, y = place(n, cam)
         if m2 is not None:
             c2, _ = lit(n, m2); h, w = c.shape[:2]; X = np.arange(w, dtype=np.float32)[None] * s + x; Y = np.arange(h, dtype=np.float32)[:, None] * s + y; q = (wave['r'] - np.hypot(X - wave['o'][0], Y - wave['o'][1]) - D[n][1] * wave.get('deep', 1.)) / wave.get('w', 420.); p = smooth(q)[..., None]; ed = np.exp(-((q - .45) / .38) ** 2)[..., None] * wave.get('crest', .55); c = c * (1 - p) + c2 * (p * (1 + ed))
-        M = np.float32([[s, 0, x + (s - 1) / 2], [0, s, y + (s - 1) / 2]]); c = cv2.warpAffine(c, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        M = S.place_(s, x, y); c = cv2.warpAffine(c, M, (W, H), flags=cv2.INTER_LINEAR if S.Q == 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         if a is None: P = P + c if n in ('streak', 'air') else c
-        else: a = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None]; P = P * (1 - np.clip(a, 0, 1)) + np.maximum(c, 0)
+        else: a = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR if S.Q == 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)[..., None]; P = P * (1 - np.clip(a, 0, 1)) + np.maximum(c, 0)
     return np.maximum(P, 0)
 def disc(P, r):
     """true lens blur of one plane: a round disc of radius r pixels, for pictures already multiplied with their alpha"""
     if r < .6: return P
-    k = 2 if r > 7 else 1; q = cv2.resize(P, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_AREA) if k > 1 else P; R = r / k; n = int(np.ceil(R)); y, x = np.mgrid[-n:n + 1, -n:n + 1]; K = np.clip(R + .5 - np.hypot(x, y), 0, 1).astype(np.float32); q = cv2.filter2D(q, -1, K / K.sum(), borderType=cv2.BORDER_REPLICATE); return cv2.resize(q, P.shape[1::-1], interpolation=cv2.INTER_LINEAR) if k > 1 else q
+    k = 1 if r <= 7 else 2 if r <= 16 else 4; q = cv2.resize(P, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_AREA) if k > 1 else P; R = r / k; n = int(np.ceil(R)); y, x = np.mgrid[-n:n + 1, -n:n + 1]; K = np.clip(R + .5 - np.hypot(x, y), 0, 1).astype(np.float32); q = cv2.filter2D(q, -1, K / K.sum(), borderType=cv2.BORDER_REPLICATE); return cv2.resize(q, P.shape[1::-1], interpolation=cv2.INTER_LINEAR) if k > 1 else q

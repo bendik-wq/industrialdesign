@@ -6,7 +6,8 @@ import functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']
 import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, neon as N, studio_cut as C
 from scipy.ndimage import gaussian_filter1d
-F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; WIDE, MID, CLOSE = .625, .71, .82; lerp = N.lerp
+F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 941      # layout pixels; output is Q times that (OUT=2: the 4K master)
+WIDE, MID, CLOSE = .625, .71, .82; lerp = N.lerp
 def ez(u): u = min(1., max(0., u)); return u * u * u * (u * (6 * u - 15) + 10)                                 # starts and lands softly
 def go(n, a, b): return ez((n - a) / max(1, b - a))
 # ---------------------------------------------------------------- pictures: (from, kind, dict)
@@ -34,7 +35,7 @@ SHOT = [(0, 'hero', dict(name='stamp')),
     (733, 'him', dict(s=(.73, .75), cover=(132, 132), gloss=2., mood=NIGHT)),
     (755, 'hero', dict(name='time')),
     (806, 'him', dict(s=(.74, .80), tx=(-.03, .03), gloss=2.2, mood=dict(GREEN, glow=4., air=.11), wave=(803, GREEN, (540, 1500), 75.), after=(806, 16, (.03, 1., .32)))),
-    (830, 'hero', dict(name='sign')), (P.N, 'end', {})]
+    (830, 'hero', dict(name='finale')), (NF, 'end', {})]
 def shot(n): i = max(k for k, x in enumerate(SHOT) if n >= x[0]); return i, SHOT[i][0], SHOT[i + 1][0], SHOT[i][1], SHOT[i][2]
 _fc = np.load(LF + '/face.npz')['p']; PX = np.nanmean(_fc[P.SRC][:, C.OVAL, 0], 1)
 for a, b in zip(P.START, P.START[1:]): q = PX[a:b]; q[~np.isfinite(q)] = np.nanmedian(q); PX[a:b] = gaussian_filter1d(q, 16, mode='nearest')
@@ -47,62 +48,89 @@ def camera(n):
 def quiet(n, a, b, text, **k): return [N.quiet((n - a) / F, (b - a) / F, text, **{**dict(cap=54, cy=1060, power=.55, nin=5), **k})] if a <= n < b else []
 def big(n, a, b, fn, *v, **k): return [fn((n - a) / F, (b - a) / F, *v, **k)] if a <= n < b else []
 def stand(l, y, k=.34, fade=150.):
-    """puts a piece down on the line y, whatever its height"""
-    a = np.nonzero((l['rgba'][..., 3] > .75).sum(1) > 12)[0]
-    if len(a) and abs(int(y) - a[-1] - 1) > 0:
-        d = int(y) - int(a[-1]) - 1; l['rgba'], l['glow'] = (np.roll(l[q], d, 0) for q in ('rgba', 'glow')); l['light'] = np.roll(l['light'], round(d / 8), 0)
-    """what stands on the table shows in the table: the piece upside down under its foot line y, weaker and softer with the way down"""
-    r = l['rgba']; y = int(round(y)); h = min(H - y, y, 420); m = r[y - h:y][::-1].copy(); t = np.arange(h, dtype=np.float32)[:, None, None]; a, b = Z.disc(m, 2.), Z.disc(m, 9.); q = np.clip(t / 110, 0, 1); m = (a * (1 - q) + b * q) * k * np.exp(-t / fade); r[y:y + h] = m * (1 - r[y:y + h, :, 3:]) + r[y:y + h]; l['box'] = (0, 0, W, H); return l
+    """puts a piece down on the line y, whatever its height; what stands on the table shows in the table: the piece upside down under its foot, weaker and softer with the way down"""
+    a = np.nonzero((l['rgba'][..., 3] > .75).sum(1) > 12 * Q)[0]; y = int(round(y * Q)) if Q > 1 else int(y)
+    if len(a) and abs(y - a[-1] - 1) > 0:
+        d = y - int(a[-1]) - 1; l['rgba'], l['glow'] = (np.roll(l[q], d, 0) for q in ('rgba', 'glow')); l['light'] = np.roll(l['light'], round(d / 8 / Q), 0)
+    r = l['rgba']; h = min(OH - y, y, 420 * Q); m = r[y - h:y][::-1].copy(); t = np.arange(h, dtype=np.float32)[:, None, None] / Q; a, b = Z.disc(m, 2. * Q), Z.disc(m, 9. * Q); q = np.clip(t / 110, 0, 1); m = (a * (1 - q) + b * q) * k * np.exp(-t / fade); r[y:y + h] = m * (1 - r[y:y + h, :, 3:]) + r[y:y + h]; l['box'] = (0, 0, OW, OH); return l
 def rack(l, r):
     """a piece that is not in focus yet: the true disc of the lens"""
-    if r > .6: a = Z.disc(l['rgba'], r); g = np.where(l['rgba'][..., 3:] > .5, l['rgba'][..., :3] * .55, l['glow']); l['glow'] = Z.disc(g, r) * (1 - a[..., 3:]); l['rgba'] = a; l['box'] = (0, 0, W, H)
+    if r > .6: a = Z.disc(l['rgba'], r * Q); g = np.where(l['rgba'][..., 3:] > .5, l['rgba'][..., :3] * .55, l['glow']); l['glow'] = Z.disc(g, r * Q) * (1 - a[..., 3:]); l['rgba'] = a; l['box'] = (0, 0, OW, OH)
     return l
 def rrdist(x, y, w, h, r):
     """distance of every point to the line of a rounded rectangle round 0, 0"""
     qx, qy = np.abs(x) - w / 2 + r, np.abs(y) - h / 2 + r; return np.abs(np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r)
+def hot(R, cx, cy, w, h, r, sg, b):
+    """the hot core of one tube at full output size: only the pixels round its line are touched"""
+    m = r + 5 * sg + 2; bands = ((-w / 2 - m, w / 2 + m, -h / 2 - m, -h / 2 + m), (-w / 2 - m, w / 2 + m, h / 2 - m, h / 2 + m), (-w / 2 - m, -w / 2 + m, -h / 2 + m, h / 2 - m), (w / 2 - m, w / 2 + m, -h / 2 + m, h / 2 - m)) if min(w, h) > 2 * m + 1 else ((-w / 2 - m, w / 2 + m, -h / 2 - m, h / 2 + m),)
+    for x0, x1, y0, y1 in bands:
+        X0, X1, Y0, Y1 = (int(round(v * Q)) for v in (cx + x0, cx + x1, cy + y0, cy + y1)); X0, Y0, X1, Y1 = max(0, X0), max(0, Y0), min(OW, X1), min(OH, Y1)
+        if X1 <= X0 or Y1 <= Y0: continue
+        y, x = np.mgrid[Y0:Y1, X0:X1].astype(np.float32); c = np.exp(-(rrdist((x + .5) / Q - .5 - cx, (y + .5) / Q - .5 - cy, w, h, r) / sg) ** 2)[..., None] * b; R[Y0:Y1, X0:X1] += c * .5 * S.bgr(.16, .42, 1.) + c * c / max(b, 1e-6) * 1.5 * S.bgr(.86, .93, 1.)
 @functools.lru_cache(2)
 def tunnel(n):
     """forty tubes of light, bent to frames, one every 62 cm from two metres to the far end: a hot thin core, light that falls off softly with the distance, haze that takes the far ones. They come on one after another, 30 and 40 on his words; on 40 a wave runs through all of them. -> linear light picture, small number, light map"""
-    c = camera(n); xv = 800 + c['tx'] * Z.PXM * .30; yv, yc = 575., 790.; lit = np.interp(n, (398, 408, 421, 427, 433), (0., 10., 30., 30.9, 40.)); z = c['tz']; k = 2; y, x = np.mgrid[0:H // k, 0:W // k].astype(np.float32) * k + (k - 1) / 2; P_ = np.zeros((H // k, W // k, 3), np.float32); yy, xx = None, None; full = np.zeros((H, W), np.float32); run = (n - 431) * 1.75 - 2
+    c = camera(n); xv = 800 + c['tx'] * Z.PXM * .30; yv, yc = 575., 790.; lit = np.interp(n, (398, 408, 421, 427, 433), (0., 10., 30., 30.9, 40.)); z = c['tz']; k = 2; y, x = np.mgrid[0:H // k, 0:W // k].astype(np.float32) * k + (k - 1) / 2; P_ = np.zeros((H // k, W // k, 3), np.float32); cores = []; run = (n - 431) * 1.75 - 2
     for i in range(39, -1, -1):
         d = 1.92 + .62 * i - z * .9; q = Z.HE / d; cx, cy = xv + (c['px'] - xv) * q, yv + (yc - yv) * q; m = Z.PXM / d; w, h, r = 1.06 * m, 1.92 * m, .035 * m
         on = float(N.ease((lit - i) / 1.3)); new = float(np.exp(-max(0., lit - i - 1) / 1.8)) * on; wave = float(np.exp(-((i - run) / 2.6) ** 2)) if n >= 431 else 0.; wave += .42 * float(np.exp(-((i - (40 - (n - 457) * 2.1)) / 3.4) ** 2)) if n >= 455 else 0.; breathe = .5 * (1 + np.sin(n / 9. - i * .33)) if n > 456 else .5
         b = (.012 + on * (.50 + 1.1 * new + 2.4 * wave + .10 * breathe)) * np.exp(-d / 14.); edge = float(np.clip((w - 560) / 700, 0, 1)); b *= 1 - .25 * edge
         D = rrdist(x - cx, y - cy, w, h, r); t = .0052 * m; core = np.exp(-(D / max(1.3, t * .8)) ** 2) * min(1., t * .8 / 1.3) ** .8;      # a tube thinner than a pixel gives less light, not a grey line
         soft = .20 / (1 + (D / (t * 1.9)) ** 2) + .016 / (1 + (D / (t * 9)) ** 2); soft *= np.exp(-D / (t * 20))
+        
+        if Q > 1: core = core * 0; cores.append((cx, cy, w, h, r, max(.72, t * .8), b * min(1., t * .8 / .72) ** .8 * .985 ** i))
         P_ += (b * (core * .5 + soft))[..., None] * S.bgr(.16, .42, 1.); P_ += (b * core ** 2 * 1.5)[..., None] * S.bgr(.86, .93, 1.)
         # haze between two frames: what is behind loses a little and turns the colour of the air
         P_ *= .985; P_ += .00006 * S.bgr(.25, .5, 1.) * (.2 + .8 * on)
     glow_end = np.exp(-(np.hypot(x - xv, (y - yv) * .75) / 210) ** 2) * (lit / 40) ** 2 * (.012 + .05 * float(np.exp(-((run - 38) / 7) ** 2) if n >= 431 else 0)); P_ += glow_end[..., None] * S.bgr(.30, .56, 1.)
-    R = cv2.resize(P_, (W, H), interpolation=cv2.INTER_CUBIC); li = cv2.resize(cv2.GaussianBlur(cv2.resize(P_, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 3), (W // 8, H // 8)); A = N.Sheet((0, 0, W, H)); q = int(lit); q > 0 and n < 421 and N.txt(A.cv, str(q), xv, yv + 14, 34, 'ui', (225, 236, 255), .9, 'c'); return np.maximum(R, 0), dict(rgba=A.pix(), light=li * 5., z='back', box=(0, 0, W, H))
+    R = cv2.resize(P_, (OW, OH), interpolation=cv2.INTER_CUBIC); [hot(R, *v) for v in cores]; li = cv2.resize(cv2.GaussianBlur(cv2.resize(R if Q > 1 else P_, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 3), (W // 8, H // 8)); A = N.Sheet((0, 0, W, H)); q = int(lit); q > 0 and n < 421 and N.txt(A.cv, str(q), xv, yv + 14, 34, 'ui', (225, 236, 255), .9, 'c'); return np.maximum(R, 0), dict(rgba=A.pix(), light=li * 5., z='back', box=(0, 0, OW, OH))
+def enlarge(a):
+    """a finished 1080 picture at output size: Lanczos, then a little of the edge it lost"""
+    a = cv2.resize(a, (OW, OH), interpolation=cv2.INTER_LANCZOS4); return a if Q == 1 else np.clip(a + np.clip(a - cv2.GaussianBlur(a, (0, 0), 1.5), -.05, .05) * .6, 0, 1)
+def pic(a): a = a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.); return enlarge(a) if a.shape[:2] != (OH, OW) else a
 def prop(n, name, c):
     """a thing of the 3D bench that stands on the table in front of him (RGBA and its light), or a stub with its name"""
     p = f'{LF}/hero/{name}/{n:05d}'
     if not os.path.exists(p + '.png'): g = sorted(int(os.path.basename(v)[:5]) for v in glob.glob(f'{LF}/hero/{name}/?????.png')); p = f'{LF}/hero/{name}/{min(g, key=lambda q: abs(q - n)):05d}' if g else p
     if os.path.exists(p + '.png'):
-        r, l = (cv2.imread(p + e, -1) for e in ('.png', '_light.png')); f = lambda a: cv2.resize(a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.), (W, H), interpolation=cv2.INTER_CUBIC) if a is not None else None; r, l = f(r), f(l); fx, fy, k, x = dict(shop_table=(862., 1488., 1., 846.), counter_table=(540., 1479., .84, 372.))[name]      # its foot in the delivered picture, size, place on the stage
+        r, l = (cv2.imread(p + e, -1) for e in ('.png', '_light.png')); r, l = (None if v is None else pic(v) for v in (r, l)); fx, fy, k, x = dict(shop_table=(862., 1488., 1., 846.), counter_table=(540., 1479., .84, 372.))[name]      # its foot in the delivered picture, size, place on the stage
         c0 = camera(dict(shop_table=690, counter_table=196)[name]); q = lambda c: 1.36 - c['tz']; k *= q(c0) / q(c); x = 540 + (x - 540) * q(c0) / q(c) - (c['tx'] - c0['tx']) * Z.PXM * (1 / q(c) - 1 / (Z.HE - c['tz'])); y = c['table'] + dict(shop_table=74, counter_table=62)[name]; on = float(N.ease((n - 664) / 11.)) if 'shop' in name else 1.; r[..., :3] *= .10 + .90 * on; l = None if l is None else l * on * (1.7 if 'shop' in name else 1.)      # the shop stands there in the dark, then its lights come on
-        M = np.float32([[k, 0, x - fx * k], [0, k, y - fy * k]]); r, l = (None if v is None else cv2.warpAffine(v, M, (W, H), flags=cv2.INTER_LINEAR) for v in (r, l)); return dict(rgba=r, light=None if l is None else cv2.resize(N.lin(l[..., :3]), (W // 8, H // 8), interpolation=cv2.INTER_AREA), z='front', box=(0, 0, W, H))
-    A = N.Sheet((0, 0, W, H)); w, h = (520, 330) if 'shop' in name else (600, 250); x, y = 846 if 'shop' in name else 372, c['table'] + 74; A.cv.drawRRect(N.rrect(x - w / 2, y - h, w, h, 10), N.paint((74, 76, 80), 1.)); N.txt(A.cv, name.replace('_', ' ').upper() + ' (3D)', x, y - h / 2 + 10, 26, 'ui', (200, 200, 204), 1., 'c'); l = np.zeros((H // 8, W // 8, 3), np.float32); l[int(y - h) // 8:int(y) // 8, int(x - w / 2) // 8:int(x + w / 2) // 8] = S.bgr(1., .66, .34) if 'shop' in name else S.bgr(.1, 1., .4); return stand(dict(rgba=A.pix(), glow=np.zeros((H, W, 3), np.float32), light=cv2.GaussianBlur(l, (0, 0), 13) * .9, z='front', box=(0, 0, W, H)), y, .3)
-def sub(n, a, b, text, **k):
+        M = np.float32([[k, 0, (x - fx * k) * Q + (Q > 1) * (Q - 1) * (1 - k) / 2], [0, k, (y - fy * k) * Q + (Q > 1) * (Q - 1) * (1 - k) / 2]]); r, l = (None if v is None else cv2.warpAffine(v, M, (OW, OH), flags=cv2.INTER_LINEAR if Q == 1 else cv2.INTER_CUBIC) for v in (r, l)); return dict(rgba=r, light=None if l is None else cv2.resize(N.lin(l[..., :3]), (W // 8, H // 8), interpolation=cv2.INTER_AREA), z='front', box=(0, 0, OW, OH))
+    A = N.Sheet((0, 0, W, H)); w, h = (520, 330) if 'shop' in name else (600, 250); x, y = 846 if 'shop' in name else 372, c['table'] + 74; A.cv.drawRRect(N.rrect(x - w / 2, y - h, w, h, 10), N.paint((74, 76, 80), 1.)); N.txt(A.cv, name.replace('_', ' ').upper() + ' (3D)', x, y - h / 2 + 10, 26, 'ui', (200, 200, 204), 1., 'c'); l = np.zeros((H // 8, W // 8, 3), np.float32); l[int(y - h) // 8:int(y) // 8, int(x - w / 2) // 8:int(x + w / 2) // 8] = S.bgr(1., .66, .34) if 'shop' in name else S.bgr(.1, 1., .4); return stand(dict(rgba=A.pix(), glow=np.zeros((OH, OW, 3), np.float32), light=cv2.GaussianBlur(l, (0, 0), 13) * .9, z='front', box=(0, 0, OW, OH)), y, .3)
+def shade(y0, y1, w, q, sy=62.):
+    """a soft dark place behind small words: w = half width, q = depth"""
+    a, b = int(y0 - 2 * sy), int(y1 + 2 * sy); y, x = np.mgrid[a * Q:b * Q, 0:OW].astype(np.float32) / Q; d = np.maximum(np.maximum(y0 - y, y - y1), 0); r = np.zeros((OH, OW, 4), np.float32); r[a * Q:b * Q, :, 3] = q / (1 + (np.abs(x - 540) / w) ** 6) * np.exp(-(d / sy) ** 2); return dict(rgba=r, z='front', box=(0, a * Q, OW, b * Q))
+def point(n, a, b, no, text, **k):
+    """a line that belongs to number `no`: the small green number stands before it, both together are centred"""
+    if not a <= n < b: return []
+    cap, cx = k.pop('cap'), k.pop('cx', 540); w, m = N.word(text, 'quiet', cap)[1], N.word(no, 'bold', cap)[1]; g = cap * .62; x = cx - (w + g + m) / 2; e = {**k, 'tone': 'green', 'key': None}
+    return quiet(n, a, b, no, cap=cap, cx=x + m / 2, face='bold', **e) + quiet(n, a, b, text, cap=cap, cx=x + m + g + w / 2, **k)
+def sub(n, a, b, text, no=None, **k):
     """the small line over a finished picture: always the same place and size, on a soft shade of its own so that no reflection shines through it"""
-    l = quiet(n, a, b, text, **{**dict(cap=48, cy=1500, shadow=.75, nin=4), **k})
-    if l: w = N.word(text, 'quiet', 48)[1] / 2 + 60; y, x = np.mgrid[1380:1620, 0:W].astype(np.float32); q = .62 * float(N.ease((n - a + 1) / 4.)) * float(N.ease((b - n) / 4.)) / (1 + (np.abs(x - 540) / w) ** 6) * np.exp(-((y - 1500) / 62) ** 2); r = np.zeros((H, W, 4), np.float32); r[1380:1620, :, 3] = q; l.insert(0, dict(rgba=r, z='front', box=(0, 1380, W, 1620)))
+    k = {**dict(cap=48, cy=1500, shadow=.75, nin=4), **k}; l = point(n, a, b, no, text, **k) if no else quiet(n, a, b, text, **k)
+    if l: l.insert(0, shade(1500, 1500, N.word(text, 'quiet', 48)[1] / 2 + 60, .62 * float(N.ease((n - a + 1) / 4.)) * float(N.ease((b - n) / 4.))))
     return l
+def owner(n, a=884, b=929):
+    """the last title: what to write. ENDING=A one word under the other, B one line"""
+    if not a <= n < b: return []
+    v = os.environ.get('ENDING', 'A'); q = float(N.ease((n - a + 1) / 8.)) * float(N.ease((b - n) / 6.)); g = dict(out='fade', nout=6)
+    if v == 'A': L = [shade(1190, 1440, 520, .66 * q, 80.)] + quiet(n, a, b, 'Comment', cap=50, cy=1168, shadow=.5, **g) + big(n, a + 3, b, N.caption, 'OWNER', tone='green', key='OWNER', face='bold', cap=158, width=820, cy=1306, inn='mosaic', nin=5, power=.95, **g) + quiet(n, a + 8, b, 'to implement my acquisitions system', cap=37, cy=1448, shadow=.5, **g)
+    else: L = [shade(1240, 1390, 560, .66 * q, 80.)] + big(n, a, b, N.caption, 'COMMENT OWNER', key='OWNER', tone='green', face='bold', cap=92, width=900, cy=1270, inn='smear', nin=6, power=.95, **g) + quiet(n, a + 8, b, 'to implement my acquisitions system', cap=42, cy=1392, shadow=.5, **g)
+    return L
 def words(n, c):
     L = []; dep = lambda d: 540 + c['dx'] + c['tx'] * Z.PXM * (1 / (Z.HE - c['tz']) - 1 / (d - c['tz']))                  # where something stands that is d metres away
     # 2  the word stands behind his head, in the red room
-    L += quiet(n, 34, 68, 'what most people who teach this say', cap=33, cy=262, out='cut', z='back'); L += big(n, 48, 68, N.caption, 'SCAM.', tone='hot', key='SCAM.', face='black', cap=250, width=1000, cx=540, cy=444, inn='press', nin=4, out='cut', z='back', power=1.2, spill=1.5, lead=0)
+    L += quiet(n, 14, 48, 'what most people who teach this say', cap=33, cy=262, out='fade', nout=4); L += big(n, 48, 68, N.caption, 'SCAM.', tone='hot', key='SCAM.', face='black', cap=250, width=1000, cx=540, cy=444, inn='press', nin=4, out='cut', z='back', power=1.2, spill=1.5, lead=0)
     # 3  but: my first ever deal
     L += quiet(n, 72, 97, 'my first ever deal', cap=62, cy=1130)
     if 97 <= n < 129: L += [stand(N.title((n - 97) / F, 32 / F, '100%', 'VENDOR FINANCE', tone='green', hot=0, width=800, caps=(250, 112), gap=18, cy=1352, inn='mosaic', nin=5, out='cut', shadow=.45), c['table'] + 52)]
-    L += quiet(n, 186, 205, 'for myself', cap=58, cx=c['px'], cy=1095 - c['tilt'])
+    L += big(n, 182, 205, N.caption, 'HOW?', tone='green', key='HOW?', cap=78, width=600, cx=c['px'], cy=1064 - c['tilt'], inn='drift', nin=5, out='cut', power=.7)
     # 5  the word has its place in the room: 2.6 m away, the camera travels past it
     L += quiet(n, 212, 250, "as someone who's literally", cap=50, cy=1120)
     if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=214, width=900, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=338, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
     L += quiet(n, 283, 303, 'most acquirers', cap=62, cy=1100 - c['tilt'])
     if 306 <= n < 341: L += [N.caption((n - 306) / F, 35 / F, 'WHO SIGNS|THIS?', cap=92, cy=560, inn='drift', nin=9, out='fade', power=.7)]
-    L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130)
+    L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130); L += quiet(n, 383, 395, 'his answer:', cap=40, cy=1222, nin=3) if os.environ.get('LOOPD') else []
     # 8  forty years
     if 395 <= n < 476:
         L += [tunnel(n)[1]]
@@ -111,12 +139,12 @@ def words(n, c):
         L += quiet(n, 441, 476, 'years in|corporate finance', cap=38, cx=752, cy=c['table'] + 112, lead=.42)
     L += quiet(n, 546, 561, 'amazing.', cap=84, cy=1150, face='hand', inn='letters', nin=8)
     L += quiet(n, 577, 604, "never seen someone", cap=56, cy=1196, shadow=.6); L += quiet(n, 615, 638, 'pull off a deal like you.', cap=56, cy=1210, shadow=.6, nin=4, out='cut')
-    L += quiet(n, 670, 694, 'people who are', cap=52, cx=c['px'] - 12, cy=1050, out='cut'); L += quiet(n, 685, 694, 'motivated to sell', key='motivated to sell', tone='green', cap=52, cx=c['px'] - 12, cy=1130, inn='mosaic', out='cut', nin=3)
-    L += quiet(n, 735, 755, 'people who are happy', cap=56, cy=1105)
+    L += point(n, 670, 694, '1', 'people who are', cap=52, cx=c['px'] - 12, cy=1050, out='cut'); L += quiet(n, 685, 694, 'motivated to sell', key='motivated to sell', tone='green', cap=52, cx=c['px'] - 12, cy=1130, inn='mosaic', out='cut', nin=3)
+    L += point(n, 735, 755, '2', 'people who are happy', cap=56, cy=1105)
     L += quiet(n, 808, 830, 'only these types|of people will accept', cap=56, cy=1120)
     # small and quiet over the 3D pictures, for everybody who watches without sound
-    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain') + sub(n, 757, 806, 'to accept money over time') + sub(n, 844, 866, 'no money down') + sub(n, 490, 518, 'check out the deal'); L += quiet(n, 642, 661, 'that says something.', cap=56, cy=1110)
-    return L
+    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', '1', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain', '1', inn='cut') + sub(n, 757, 806, 'to accept money over time', '2') + sub(n, 844, 863, 'no money down') + sub(n, 490, 518, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
+    return L + owner(n)
 def geometry():
     """for the 3D bench: where the table edge and the camera are in the frames in which something stands in front of him -> $LF/tmp/V3_geometry.json (pixels of 1080 x 1920; push = size of him against the widest shot, tx = camera to the side in metres, tz = forward)"""
     import json; g = {}
@@ -125,9 +153,14 @@ def geometry():
     json.dump(g, open(LF + '/tmp/V3_geometry.json', 'w'), indent=0)
 # ---------------------------------------------------------------- frames
 def hero(n, name):
-    p = f'{LF}/hero/{name}/{n:05d}.png'
-    if os.path.exists(p): a = cv2.imread(p, -1); a = a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.); return cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC) if a.shape[:2] != (H, W) else a
-    y = np.linspace(.20, .10, H, dtype=np.float32)[:, None, None]; o = np.repeat(np.repeat(y, W, 1), 3, 2); q = (o * 255).astype(np.uint8).copy(); cv2.rectangle(q, (60, 60), (W - 60, H - 60), (90, 90, 90), 3); [cv2.putText(q, s, (110, 1080 + 90 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.9 - .7 * (i > 0), (190, 190, 190), 4 - 2 * (i > 0), cv2.LINE_AA) for i, s in enumerate((name.upper() + '  (3D)', f'frame {n}', '' and {0: 'stamp falls: IMPOSSIBLE', 135: 'six drums lock', 303: 'glide to the empty line' if n < 340 else 'contract slides to us', 705: 'the shop, lights on', 755: 'one light a beat', 487: 'the contract, his first deal', 830: 'the pen signs, shadow grows'}.get(shot(n)[1], '')))]; return q.astype(np.float32) / 255
+    """a finished 3D picture, linear floats 0..1 display: hero4k first (only when 4K is asked for), else hero; finale without pictures: stand-in from sign, darkened"""
+    for d in (('hero4k', 'hero') if Q > 1 else ('hero', 'hero4k')):
+        for e in ('.png', '.jpg'):
+            p = f'{LF}/{d}/{name}/{n:05d}{e}'
+            if os.path.exists(p): a = cv2.imread(p, -1); return pic(a) if a.shape[0] <= OH else cv2.resize(pic_(a), (OW, OH), interpolation=cv2.INTER_AREA)
+    if name == 'finale': return hero(min(n, 850), 'sign') * (1 - .55 * go(n, 864, 884))
+    q = np.full((H, W, 3), 38, np.uint8); [cv2.putText(q, t, (110, 1080 + 90 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (190, 190, 190), 3, cv2.LINE_AA) for i, t in enumerate((name.upper() + '  (3D)', f'frame {n}'))]; return pic(q)
+def pic_(a): return a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.)
 def him(n):
     f = P.SRC[n]; q = f'{LF}/cut_full/{f:05d}'
     if os.path.exists(q + '.png'): Fg, a = cv2.imread(q + '.jpg'), cv2.imread(q + '.png', -1); return nape((Fg, a.astype(np.float32) / 255, tuple(float(v) for v in np.load(q + '.npy'))), f, 1.), float(PX[n]), 1.
@@ -138,7 +171,7 @@ def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n); c = camera(n) if kind == 'him' else dict(dx=0, tx=0, tz=0, tilt=0, table=1400, px=540.); L = [l for l in (words(n, c) if w else []) if l]
     if kind == 'hero':
         O = hero(n, o['name']).copy()
-        if o['name'] in ('shop', 'time'): O *= 1 - .34 * Z.smooth((np.arange(H, dtype=np.float32) - 1180) / 620)[:, None, None]      # the lacquer sinks to black towards us as on the stage
+        if o['name'] in ('shop', 'time'): O *= 1 - .34 * Z.smooth((np.arange(OH, dtype=np.float32) / Q - 1180) / 620)[:, None, None]      # the lacquer sinks to black towards us as on the stage
         [S.over(O, l) for l in L]; return S.finish(O, n)
     m = S.MOOD[o['mood']] if isinstance(o['mood'], str) else o['mood']; wv = o.get('wave'); wave = None
     if wv: wave = dict(to=wv[1], r=(n - wv[0]) * wv[3], o=wv[2], w=460., deep=1.3)
@@ -155,8 +188,21 @@ def frame(n, w=True):
     if 395 <= n < 476: R = R + tunnel(n)[0]
     (Fg, al, of), px, cs = him(n)
     I = S.frame((Fg, al, (px * cs - of[0], 2160 * cs - of[1])), L, mood=m, s=c['s'], x=c['px'], y=c['foot'] + 6, table=c['table'], n=n, face=c['face'], roompic=R, rim=o.get('rim', .9), soft=float(np.interp(n, *zip(*o['soft']))) if 'soft' in o else 0., gloss=o.get('gloss', 1.), cs=cs, tint=tuple(float(v) for v in tint))
-    v = abs(camera(min(b - .01, n + .25))['dy'] - camera(max(a, n - .25))['dy']); k = int(round(v)) | 1      # half a frame of open shutter while the camera tilts
-    return cv2.blur(I, (1, k)) if k > 2 else I
+    v = abs(camera(min(b - .01, n + .25))['dy'] - camera(max(a, n - .25))['dy']); k = int(round(v * Q)) | 1      # half a frame of open shutter while the camera tilts
+    return cv2.blur(I, (1, k)) if k > 2 * Q else I
+MID, TOP = 2, 4.78                                                                                                                  # this piece is cut to the length that is needed
+TONE = lambda a0, b1: [(b1, 9.44), (71.44, 71.98), (3.57, 4.4), (19.02, 19.58), (51.28, 52.12), (a0 - .44, a0)]
+def voice(path):
+    """voice of the cut, then the room of the take without anybody speaking: first what really follows his last word, at the end what really comes before his first one, so the loop has no seam; between them other pauses, laid over each other"""
+    import wave; P.voice(path); w = wave.open(path); sr, ch = w.getframerate(), w.getnchannels(); v = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32).copy(); w.close(); w = wave.open(LF + '/final.wav'); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32); w.close(); a0, b1 = P.FR[0][0] / F, P.FR[-1][1] / F; n = round(NF / F * sr) - len(v); X = round(.12 * sr)
+    r, i0, i1 = round(.010 * sr), round(a0 * sr), round(b1 * sr); v[:r] = x[i0:i0 + r]; v[-r:] = x[i1 - r:i1]                          # no fades at the two seams, the take simply goes on
+    seq = TONE(a0, b1); N_ = lambda: sum(round((q - p) * sr) for p, q in seq) - X * (len(seq) - 1); p, q = seq[MID]; q += (n - N_()) / sr; assert .3 < q - p and q < TOP, (p, q); seq[MID] = (p, q); o = np.zeros((n + 8, ch), np.float32); at = 0
+    for i, (p, q) in enumerate(seq):
+        m = round((q - p) * sr); c = x[round(p * sr):round(p * sr) + m].copy() if i < len(seq) - 1 else x[round(a0 * sr) - m:round(a0 * sr)].copy(); f = np.sin(np.linspace(0, np.pi / 2, X))[:, None]; at = min(at, n - m) if i == len(seq) - 1 else at
+        if i: c[:X] *= f
+        if i < len(seq) - 1: c[-X:] *= f[::-1]
+        o[at:at + len(c)] += c; at += len(c) - X
+    y = np.concatenate([v, o[:n]]); w = wave.open(path, 'wb'); w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.clip(np.round(y), -32768, 32767).astype(np.int16).tobytes()); w.close()
 if __name__ == '__main__':
     m = sys.argv[1]
     if m == 'geometry': geometry()
@@ -166,13 +212,13 @@ if __name__ == '__main__':
         for x in np.linspace(a, b, c).round().astype(int): i = cv2.resize(frame(x), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(x), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); O.append(i)
         O += [O[0] * 0] * (-len(O) % w); cv2.imwrite(sys.argv[2], np.vstack([np.hstack(O[i:i + w]) for i in range(0, len(O), w)]), [cv2.IMWRITE_JPEG_QUALITY, 92])
     elif m == 'part':
-        W_, k = map(int, sys.argv[2].split('/')); d = LF + '/pro2'; os.makedirs(d, exist_ok=True)
-        for a in list(range(0, P.N, 48))[W_::k]:
+        W_, k = map(int, sys.argv[2].split('/')); d = LF + ('/pro2' if Q == 1 else '/pro4k'); os.makedirs(d, exist_ok=True)
+        for a in list(range(0, NF, 48))[W_::k]:
             p = f'{d}/{a:05d}.mp4'
             if os.path.exists(p): continue
-            e = sp.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '1080x1920', '-r', '24000/1001', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-threads', '1', '-g', '48', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', p + '.t.mp4'], stdin=sp.PIPE)
-            for i in range(a, min(P.N, a + 48)): e.stdin.write(frame(i).tobytes())
+            e = sp.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{OW}x{OH}', '-r', '24000/1001', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '16' if Q == 1 else '14', '-profile:v', 'high', '-preset', 'slow', '-threads', '1', '-g', '48', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', p + '.t.mp4'], stdin=sp.PIPE)
+            for i in range(a, min(NF, a + 48)): e.stdin.write(frame(i).tobytes())
             e.stdin.close(); assert e.wait() == 0; os.replace(p + '.t.mp4', p); print(a, flush=True)
     elif m == 'join':
-        import json; d = LF + '/pro2'; l = d + '/l.txt'; open(l, 'w').write(''.join(f"file '{d}/{a:05d}.mp4'\n" for a in range(0, P.N, 48))); P.voice(d + '/v.wav'); r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', d + '/v.wav', '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i'])
-        sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', d + '/v.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'volume={-14 - I:.2f}dB,alimiter=limit=.84:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{P.N / F:.5f}', sys.argv[2]], check=True)
+        import json; d = LF + ('/pro2' if Q == 1 else '/pro4k'); l = d + '/l.txt'; open(l, 'w').write(''.join(f"file '{d}/{a:05d}.mp4'\n" for a in range(0, NF, 48))); voice(d + '/v.wav'); r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', d + '/v.wav', '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i'])
+        sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', d + '/v.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'volume={-14 - I:.2f}dB,alimiter=limit=.84:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{NF / F:.5f}', sys.argv[2]], check=True)
