@@ -110,22 +110,41 @@ def raw(shot, f):
     import OpenEXR; p = f'{T}/raw/{shot}/{f:05d}.exr'
     if not os.path.exists(p): return None
     c = OpenEXR.File(p).channels(); return np.clip(np.nan_to_num((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32)), 0, 60)
-def page_to_frame(shot, t, W, H):
-    """3 x 3: page metres (x, y on the top sheet) -> pixel, and the corners of the page. The camera is ours, so nothing has to be tracked"""
+def camera(o, W, H):
+    """3 x 4: world metres -> pixel, for a state"""
+    c = o['cam']; e, a = math.radians(c['el']), math.radians(c['az']); z = np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]); p = np.array(c['aim'], float) + c['d'] * z; x = np.cross((0, 0, 1.), z); x /= np.linalg.norm(x); y = np.cross(z, x); r = math.radians(c['roll']); x, y = x * math.cos(r) + y * math.sin(r), y * math.cos(r) - x * math.sin(r)
+    f = o['lens'] / 24 * W; Q = np.stack([x, y, -z]); Q = np.c_[Q, -Q @ p]; return np.stack([f * Q[0] + W / 2 * Q[2], -f * Q[1] + H / 2 * Q[2], Q[2]])
+def path():
     global PATH
     if PATH is None: PATH = sigpath()
-    o = state(shot, float(t)); c = o['cam']; e, a = math.radians(c['el']), math.radians(c['az']); b = np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]); p = np.array(c['aim'], float) + c['d'] * b; z = b; x = np.cross((0, 0, 1.), z); x /= np.linalg.norm(x); y = np.cross(z, x); r = math.radians(c['roll']); x, y = x * math.cos(r) + y * math.sin(r), y * math.cos(r) - x * math.sin(r)
-    dx, dy, dr = o['doc']; M = np.array([[math.cos(dr), -math.sin(dr), dx], [math.sin(dr), math.cos(dr), dy], [0, 0, TOP]]); M = M - np.outer(p, (0, 0, 1.)); f = o['lens'] / 24 * W; Q = np.stack([x, y, -z]) @ M; P = np.stack([f * Q[0] + W / 2 * Q[2], -f * Q[1] + H / 2 * Q[2], Q[2]]); q = P @ np.array([(-.105, .1485, 1), (.105, .1485, 1), (.105, -.1485, 1), (-.105, -.1485, 1)]).T; return P, (q[:2] / q[2]).T
+def page_to_frame(shot, t, W, H):
+    """3 x 3: page metres (x, y on the top sheet) -> pixel, and the corners of the page. The camera is ours, so nothing has to be tracked"""
+    path(); o = state(shot, float(t)); dx, dy, dr = o['doc']; P = camera(o, W, H) @ np.array([[math.cos(dr), -math.sin(dr), dx], [math.sin(dr), math.cos(dr), dy], [0, 0, TOP], [0, 0, 1]]); q = P @ np.array([(-.105, .1485, 1), (.105, .1485, 1), (.105, -.1485, 1), (-.105, -.1485, 1)]).T; return P, (q[:2] / q[2]).T
+def cover(shot, f, W, H, w, h, ox, oy):
+    """1 where stamp or pen may stand before the page during the shutter, with their blur"""
+    import cv2; path(); m = np.zeros((h, w), np.uint8); k = W / 1080
+    def hull(o, X, r):
+        q = camera(o, W, H) @ np.c_[X, np.ones(len(X))].T; ok = q[2] > .02
+        if ok.sum() > 2: q = (q[:2, ok] / q[2, ok]).T - (ox, oy); q = np.concatenate([q + (r * math.cos(a), r * math.sin(a)) for a in np.arange(8) * math.pi / 4]); cv2.fillConvexPoly(m, cv2.convexHull(np.round(np.clip(q, -9000, 9000)).astype(np.int32)), 1)
+    for t in (f - .27, f, f + .27):
+        o = state(shot, t)
+        if o['stamp']:
+            g = o['stamp']; a, b = -math.radians(g['tilt']), math.radians(STR); R = np.array([[math.cos(b), -math.sin(b), 0], [math.sin(b), math.cos(b), 0], [0, 0, 1]]) @ np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); c = at(*STC, TOP + g['h'] - g['dent']) + (g['dx'], g['dy'], 0) + np.array([0, .019 * (1 - math.cos(a)), .019 * math.sin(-a) * (g['tilt'] > 0)]); r = (10 + 260 * g['h']) * k
+            hull(o, np.array([(x, y, z) for x in (-.065, .065) for y in (-.020, .020) for z in (0, .0265)]) @ R.T + c, r); hull(o, np.array([(.018 * math.cos(u), .018 * math.sin(u), z) for u in np.arange(8) * math.pi / 4 for z in (.02, .1)]) @ R.T + c, r)
+        if o['pen']:
+            g = o['pen']; le, tu = math.radians(g['lean']), math.radians(g['turn']); ax = np.array([math.cos(tu) * math.sin(le), math.sin(tu) * math.sin(le), math.cos(le)])
+            for z0, z1 in ((0, .022), (.02, .05), (.05, .145)): hull(o, np.array([np.array(g['p']) + ax * z + np.array(v) * (.001 + .008 * min(z / .02, 1)) for z in (z0, z1) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]), (12 + 260 * z1) * k)
+    return m
 def steady(shot, f, n=2):
     """few samples boil, most of all in the wet ink. The neighbours are laid on this frame along the page and averaged where they agree; what moves over the page (stamp, pen, their shadows) stays alone"""
     import cv2; x = raw(shot, f); h, w = x.shape[:2]; W, H, ox, oy = w, h, 0., 0.
     if os.environ.get('CROP'): a, b, c, d = (float(v) for v in os.environ['CROP'].split(',')); W, H = w / (b - a), h / (d - c); ox, oy = a * W, (1 - d) * H
-    S = np.array([[1, 0, -ox - .5], [0, 1, -oy - .5], [0, 0, 1.]]); P0, q = page_to_frame(shot, f, W, H); P0 = S @ P0; page = np.zeros((h, w), np.float32); cv2.fillConvexPoly(page, np.round(q - (ox, oy)).astype(np.int32), 1.); page = np.clip(cv2.GaussianBlur(cv2.erode(page, np.ones((9, 9))), (0, 0), 3) * 2 - 1, 0, 1); en = lambda v: np.sqrt(np.minimum(v, 1.5)); e0 = en(x); A = x.copy(); B = np.ones((h, w), np.float32)
+    S = np.array([[1, 0, -ox - .5], [0, 1, -oy - .5], [0, 0, 1.]]); P0, q = page_to_frame(shot, f, W, H); P0 = S @ P0; page = np.zeros((h, w), np.float32); cv2.fillConvexPoly(page, np.round(q - (ox, oy)).astype(np.int32), 1.); page = np.clip(cv2.GaussianBlur(cv2.erode(page, np.ones((9, 9))), (0, 0), 3) * 2 - 1, 0, 1); en = lambda v: np.sqrt(np.minimum(v, 1.5)); e0 = en(x); free = lambda g: 1 - cover(shot, g, W, H, w, h, ox, oy).astype(np.float32); F0 = free(f); sg = .010 + .03 * np.minimum(cv2.GaussianBlur(e0.max(2), (0, 0), 3.5 * W / 1080), .9); A = x.copy(); B = np.ones((h, w), np.float32)
     for k in range(-n, n + 1):
         y = raw(shot, f + k) if k and state(shot, float(f + k)).get('gone', 0.) == state(shot, float(f)).get('gone', 0.) else None
         if y is None or y.shape != x.shape: continue
-        y = np.maximum(cv2.warpPerspective(y, P0 @ np.linalg.inv(S @ page_to_frame(shot, f + k, W, H)[0]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(-9, -9, -9)), -1); ok = (cv2.erode(y.min(2), np.ones((5, 5))) > -.5).astype(np.float32); y = np.maximum(y, 0)
-        d = np.abs(cv2.GaussianBlur(en(y) - e0, (0, 0), 3.5 * W / 1080)).max(2); g = page * ok * np.exp(-(d / .035) ** 2); g = cv2.erode(g, np.ones((5, 5))); A += y * g[..., None]; B += g
+        M = P0 @ np.linalg.inv(S @ page_to_frame(shot, f + k, W, H)[0]); fr = F0 * (cv2.warpPerspective(free(f + k), M, (w, h)) > .99); y = np.maximum(cv2.warpPerspective(y, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(-9, -9, -9)), -1); ok = (cv2.erode(y.min(2), np.ones((5, 5))) > -.5).astype(np.float32); y = np.maximum(y, 0)
+        d = np.abs(cv2.GaussianBlur(en(y) - e0, (0, 0), 3.5 * W / 1080)).max(2); g = page * ok * fr * np.exp(-(d / sg) ** 2); g = cv2.erode(g, np.ones((5, 5))); A += y * g[..., None]; B += g
     return A / B[..., None]
 def grade(shot, fr, out=None):
     import cv2; out = out or f'{LF}/hero/{shot}'; os.makedirs(out, exist_ok=True)
