@@ -9,7 +9,7 @@ python3 contract3d.py run stamp 0-31                        # 1080x1920, 8 sampl
 python3 contract3d.py run sign 824-868 .25 10 $LF/tmp/try    # small and quick (frame range, size, samples, folder)
 CROP=0,1,.4,.6 $BPY contract3d.py render stamp 31 1 14      # a piece at full size, for the look (x0,x1,y0,y1 from below)
 ```
-Shots: `stamp` 0-31, `line` 303-338, `slide` 339-372, `deal` 487-518, `sign` 830-868. Frame numbers are those of the reel. `state(shot, t)` says where everything is at time t, `setframe` puts it there with keys at quarter frames, so motion blur is true.
+Shots: `stamp` 0-31, `line` 303-341, `slide` 339-372, `deal` 487-521 (the last three of line and deal are handles), `sign` 830-868. Frame numbers are those of the reel. `state(shot, t)` says where everything is at time t, `setframe` puts it there with keys at quarter frames, so motion blur is true.
 
 ## What makes it a photograph
 - **Light is cut, not even.** `slab()` is a small lamp behind a flag (a plane with a hole, seen by that lamp only): a sheet of light w x h mm on the page. `band()` takes the brightness on the page, wherever the lamp hangs.
@@ -25,10 +25,11 @@ Shots: `stamp` 0-31, `line` 303-338, `slide` 339-372, `deal` 487-518, `sign` 830
 Both shots call `opening(0)`, the same camera `SEAM` and `pose_stamp` with t = frame - 869. The stamp comes in from the right (`dx dy` in `pose_stamp`), under a lamp that hangs high behind it, so its whole shadow, block and handle, crosses the lit page in 861-865. Green goes out before red comes (mixed they are olive). The lit sheet closes from below; impression and signature are taken away (`gone`) only where it is already dark.
 
 ## Few samples without boiling
-`steady()` (part of `grade`): the camera and the page are ours, so the exact map from page to pixel is known for every frame. Two neighbours on each side are laid on the frame along the page and averaged where they agree (difference blurred over 3.5 px under .035); stamp, pen and their shadows stay alone. So `run` keeps raw frames until their neighbours are done. Outside the page (lacquer, room) nothing is averaged.
+`steady()` (part of `grade`): the camera and the page are ours, so the exact map from page to pixel is known for every frame. Two neighbours on each side are laid on the frame along the page and averaged where they agree (difference blurred over 3.5 px under .035); moving shadows stay alone. Where stamp and pen stand (`cover()`, worked out from their place, one hull each) nothing is averaged at all: dark wood over dark red looked alike enough to let the title of the page shine through the stamp. So `run` keeps raw frames until their neighbours are done. Outside the page (lacquer, room) nothing is averaged.
 
 ## Slide
 Nothing of a sheet that lies flat shows in the table. So its near edge is bent up while it comes (`front`, 17 mm, 4.5 at rest), a strip just over the table lights the underside, and the lacquer gets a higher index (`ior` 2.1). The room picture is let down (`bz`) so that its lights stand over the paper; its blur is painted in, so the lens may be stopped down (f/30) and the sheets stay sharp.
 
 ## Cost
+57 to 108 CPU seconds a frame at 8 samples; `run` takes two threads while figures3d.py renders, else four (or `THR`).
 Paper shader: bump evaluates everything in it three times, so only fibre, press and stamp relief are in it; pen ink pictures only in `sign`. OIDN prefilter FAST (ACCURATE costs 20 CPU seconds more a frame).
