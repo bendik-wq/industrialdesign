@@ -112,6 +112,7 @@ LINE = {900: (120., 1330., 960., 1330.)}                                # the em
 PUSH = (900, 940, .015, (540., 1000.)); BACK = (941, 947)               # the locked picture comes 1.5 % closer, words and paper as one; in the black of 941-947, while the camera swings to the stamp, it goes back, so that the loop fits
 def line(n):
     p = LF + '/hero/finale/line.json'; q = {int(k): v for k, v in json.load(open(p)).items()} if os.path.exists(p) else LINE; return [float(v) for v in q[min(q, key=lambda k: abs(k - n))]]
+AXIS, SIZE = float(os.environ.get('AXIS', 540)), float(os.environ.get('SIZE', 1))
 def push(n):
     """3 x 3 in layout pixels: how much closer the last picture has come"""
     a, b, k, (x, y) = PUSH; u = min(1., max(0., (n - a) / (b - a))); v = min(1., max(0., (n - BACK[0]) / (BACK[1] - BACK[0]))); z = 1 + k * u * u * (3 - 2 * u) * (1 - v * v * (3 - 2 * v)); return np.array([[z, 0, x * (1 - z)], [0, z, y * (1 - z)], [0, 0, 1.]])
@@ -127,8 +128,8 @@ def closer(a, n):
 def owner(n, a=896, b=941):
     """the last title: OWNER stands on the empty line as if it were written there. Drawn for a line from 120 to 960 at y 1330, then turned, moved and scaled with the real one and with the push"""
     if not a <= n < b: return []
-    x0, y0, x1, y1 = line(n); k = np.hypot(x1 - x0, y1 - y0) / 840; t = np.arctan2(y1 - y0, x1 - x0); c, d = k * np.cos(t), k * np.sin(t); g = dict(inn='fade', out='fade', nin=6, nout=5, amp=0.)
-    P0 = np.array([[1, 0, .5], [0, 1, .5], [0, 0, 1.]]); N.VIEW = P0 @ push(n) @ np.linalg.inv(P0) @ np.array([[c, -d, x0 - c * 120 + d * 1330], [d, c, y0 - d * 120 - c * 1330], [0, 0, 1.]])
+    x0, y0, x1, y1 = line(n); u0, v0, u1, v1 = line(900); q = np.hypot(x1 - x0, y1 - y0) / np.hypot(u1 - u0, v1 - v0); k = SIZE * q; t = np.arctan2(y1 - y0, x1 - x0); c, d = k * np.cos(t), k * np.sin(t); m = (AXIS - u0) / (u1 - u0); mx, my = lerp(x0, x1, m), lerp(y0, y1, m); g = dict(inn='fade', out='fade', nin=6, nout=5, amp=0.)
+    P0 = np.array([[1, 0, .5], [0, 1, .5], [0, 0, 1.]]); N.VIEW = P0 @ push(n) @ np.linalg.inv(P0) @ np.array([[c, -d, mx - c * 540 + d * 1330], [d, c, my - d * 540 - c * 1330], [0, 0, 1.]])
     try: return quiet(n, a, b, 'Comment', cap=48, cy=1330 - 4 - 150 - 62, shadow=.4, **g) + big(n, a + 2, b, N.caption, 'OWNER', tone='green', key='OWNER', face='bold', cap=150, width=820, cy=1330 - 4 - 75, power=.7, **g) + quiet(n, a + 5, b, 'to implement my acquisitions system', cap=37, width=840, cy=1450, shadow=.4, **g)
     finally: N.VIEW = None
 def words(n, c):
@@ -169,6 +170,7 @@ def geometry():
 # ---------------------------------------------------------------- frames
 def hero(n, name):
     """a finished 3D picture, linear floats 0..1 display: hero4k first (only when 4K is asked for), else hero; finale without pictures: stand-in from sign, darkened"""
+    if name == 'finale' and 900 < n <= 940: n = 900                         # the last picture is locked, it exists once
     for d in (('hero4k', 'hero') if Q > 1 else ('hero', 'hero4k')):
         for e in ('.png', '.jpg'):
             p = f'{LF}/{d}/{name}/{n:05d}{e}'
@@ -192,11 +194,11 @@ def missing():
     """what the 4K master still lacks: (cut-outs, 3D pictures that exist nowhere, 3D pictures that are only there at 1080)"""
     cut, none, small = [], [], []
     for n in range(NF):
-        kind, o = shot(n)[3:5]; f = P.SRC[n] if kind == 'him' else 0
+        kind, o = shot(n)[3:5]; g = 900 if 900 < n <= 940 else n; f = P.SRC[n] if kind == 'him' else 0
         if kind == 'him' and not all(os.path.exists(f'{LF}/cut_full/{f:05d}{e}') for e in ('.png', '.jpg', '.npy')): cut.append(n)
         name = o.get('name') if kind == 'hero' else o.get('prop')
         if name:
-            a, b = (any(os.path.exists(f'{LF}/{d}/{name}/{m:05d}{e}') for e in ('.png', '.jpg') for m in ((n,) if kind == 'hero' else (n, n + 1))) for d in ('hero4k', 'hero'))      # a prop may borrow its neighbour
+            a, b = (any(os.path.exists(f'{LF}/{d}/{name}/{m:05d}{e}') for e in ('.png', '.jpg') for m in ((g,) if kind == 'hero' else (n, n + 1))) for d in ('hero4k', 'hero'))      # a prop may borrow its neighbour
             if not a: (small if b else none).append(f'{name} {n}')
     return cut, none, small
 def check():
@@ -209,7 +211,10 @@ def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n); c = camera(n) if kind == 'him' else dict(dx=0, tx=0, tz=0, tilt=0, table=1400, px=540.); L = [l for l in (words(n, c) if w else []) if l]
     if kind == 'hero':
         O = hero(n, o['name']).copy()
-        if o['name'] == 'finale': O = closer(O, n)
+        if o['name'] == 'finale':
+            q = go(n, 888, 900) * (n < 942)
+            if q: O *= 1 - q * Z.smooth((np.arange(OH, dtype=np.float32) / Q - 1350) / 160)[:, None, None]      # the light runs out before the paper does: no hard lower edge under the words
+            O = closer(O, n)
         if o['name'] in ('shop', 'time'): O *= 1 - .34 * Z.smooth((np.arange(OH, dtype=np.float32) / Q - 1180) / 620)[:, None, None]      # the lacquer sinks to black towards us as on the stage
         [S.over(O, l) for l in L]; return S.finish(O, n)
     m = S.MOOD[o['mood']] if isinstance(o['mood'], str) else o['mood']; wv = o.get('wave'); wave = None
