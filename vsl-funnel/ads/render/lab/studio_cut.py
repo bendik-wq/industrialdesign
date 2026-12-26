@@ -22,7 +22,10 @@ def shape(im4, a4, face, hands=None):
             if len(h) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round((h - (x0, y0)) / 4).astype(np.int32)), 1)
         if hm.any(): d = G(cv2.dilate(hm, E(n // 4 * .055)).astype(np.float32), 5); d = cv2.resize(d, (n, n)); w *= 1 - d * (y > .42); r_ = r_ * (1 - w * 0)
     out = a4.copy(); out[y0:y0 + n, x0:x0 + n] = m * w + r_ * (1 - w)
-    c = int(np.clip((l + r) / 2 - 1080, 0, 1680)); q = cv2.resize(im4[:, c:c + 2160], (1024, 1024), interpolation=cv2.INTER_AREA); g = _c['n'].run(['output'], {'input': ((q[..., ::-1].astype(np.float32) - 128) / 256).transpose(2, 0, 1)[None]})[0][0, 0].astype(np.float32); f = q.astype(np.float32); sk = np.float32(f[..., 2] - f[..., 0] > 14); lum = f @ np.float32((.114, .587, .299))      # the gaps between arm and body: a third look, at the whole of him
+    c = int(np.clip((l + r) / 2 - 1080, 0, 1680)); q = cv2.resize(im4[:, c:c + 2160], (1024, 1024), interpolation=cv2.INTER_AREA); old = _c.pop('g', None)
+    if old is not None and old[1] == c // 40: g = old[0]              # arms move little: every second frame is enough for the gaps
+    else: g = _c['n'].run(['output'], {'input': ((q[..., ::-1].astype(np.float32) - 128) / 256).transpose(2, 0, 1)[None]})[0][0, 0].astype(np.float32); _c['g'] = (g, c // 40)
+    f = q.astype(np.float32); sk = np.float32(f[..., 2] - f[..., 0] > 14); lum = f @ np.float32((.114, .587, .299))      # the gaps between arm and body: a third look, at the whole of him
     ng = np.zeros((1024, 1024), np.uint8)
     for h in (hands if hands is not None else ()):
         h = h[np.isfinite(h[:, 0])]
@@ -84,7 +87,7 @@ def run(fr, W=0, n=1):
     while i < len(fr):
         j = i
         while j + 1 < len(fr) and fr[j + 1] == fr[j] + 1: j += 1
-        want = [f for f in fr[i:j + 1] if not os.path.exists(files(f)[1])]; i = j + 1
+        _c.pop('g', None); want = [f for f in fr[i:j + 1] if not os.path.exists(files(f)[1])]; i = j + 1
         if not want: continue
         a0 = max(0, want[0] - 12); p = matte.reader(a0, want[-1] - a0 + 1); M = matte.Matte()
         for f in range(a0, want[-1] + 1):
