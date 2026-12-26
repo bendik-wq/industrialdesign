@@ -6,7 +6,7 @@ import numpy as np
 F = 24000 / 1001; LF = os.environ['LF']
 # (from, to) in seconds of clean.mp4; edges set by eye on the spectrogram: 40 to 60 ms before a word, after its last sound
 SEG = [(14.90, 17.05), (17.33, 19.09), (21.79, 23.90), (24.36, 25.70), (25.80, 27.30),                      # they say
-       (34.41, 36.95), (37.15, 38.89), (39.81, 41.92),                                                      # done the deals
+       (34.41, 36.95), (37.15, 38.89), (39.81, 42.04),                                                      # done the deals
        (42.42, 45.02), (45.39, 45.84), (46.04, 47.37), (47.53, 48.70), (49.67, 51.30), (52.20, 55.12),      # the deal
        (55.73, 56.35), (56.38, 57.05), (57.89, 60.44), (61.93, 65.33), (72.37, 73.33),                      # the mentor
        (.60, 3.58), (6.17, 9.05), (10.80, 13.58)]                                                           # who sells like this

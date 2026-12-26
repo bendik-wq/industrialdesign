@@ -2,7 +2,7 @@
 
 Three files: `studio_room.py` builds the room (Blender), `studio_cut.py` cuts him out of the real take, `studio.py` puts both together with the letters of `neon.py`. Worked example: `../reels_motion/pro_cut.py` (the cut) and `../reels_motion/r_pro_impossible.py` (the reel).
 
-Needs `pip install OpenEXR pymatting onnxruntime skia-python uharfbuzz`, Blender as Python module (`$BPY`), and one more net for the hair line: unpack `npm pack @imgly/background-removal-node`, put the chunks of `/models/medium` from `dist/resources.json` together, point `ISNET` at the file (MIT / AGPL text lies in the package; the weights are ISNet, Apache 2.0). Footage must be tracked first: `platebuild.py track 0/4 .. 3/4`, `platebuild.py plate`.
+Needs `pip install OpenEXR pymatting onnxruntime skia-python uharfbuzz`, Blender as Python module (`$BPY`), and one more net for the hair line: unpack `npm pack @imgly/background-removal-node`, put the chunks of `/models/medium` from `dist/resources.json` together, point `ISNET` at the file (used here as a tool only; read its LICENSE.md before anything with it is passed on). Footage must be tracked first: `platebuild.py track 0/4 .. 3/4`, `platebuild.py plate`.
 
 ## 1 Room
 ```
@@ -20,7 +20,7 @@ What mattered, in this order: the second net (no more black gym gear on the shou
 ## 3 Frame
 `studio.frame(him, layers, mood, s, x, y, table, rz, n, face)`: s = frame pixels per 4K pixel (.62 wide, .71 mid, .82 close); him = (F, alpha, pixel that lands on x, y): use the lower edge of the take and put it 6 px under the table edge. About 1.6 s a frame with letters.
 - he is graded as a whole (`GRADE`): exposure, warmth, contrast, saturation; the black shirt a little more open; soft falloff from the face outwards. Nothing local on the face.
-- `light` of a layer: up to a third of display white on cloth, times the shirt's own folds; on skin less than half of a hundredth.
+- `light` of a layer: up to a third of display white on cloth, times the shirt's own folds; on skin only a third of that.
 - table = the picture above it upside down, softer and weaker with distance, plus the light of the letters, plus a thin light edge.
 - room light wraps 2 px on his edge, the room is darker right round him; one grain on everything, dither last.
 

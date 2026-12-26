@@ -22,15 +22,16 @@ def load(k):
         if not os.path.exists(p): import OpenEXR; c = OpenEXR.File(f'{ROOM}/{k}.exr').channels(); a = (c.get('RGB') or c.get('RGBA')).pixels[..., 2::-1].astype(np.float32); np.save(p, cv2.resize(a, (810, 1440), interpolation=cv2.INTER_AREA if a.shape[1] > 810 else cv2.INTER_CUBIC).astype(np.float16))
         r = np.load(p).astype(np.float32)
         if k == 'city': l = np.maximum(r @ LUM, 1e-5)[..., None]; r = np.maximum(l + (r - l) * 1.2, 0); w = np.clip((r[..., 2:] / (r[..., :1] + 1e-4) - 1.2) / 1.2, 0, 1); r = r * (1 - w + w * np.float32((.95, .80, 1.06))) * np.clip((l / .20) ** .62, .14, 2.2)       # a night exposure: walls sink, lit windows stay
+        if k == 'lamp': r = r * bgr(1.12, .80, .55)
         _R[k] = r
     return _R[k]
 # how much of each light; glow and wall take a colour (linear). ex = exposure of the room
 MOOD = dict(
-    blue=dict(city=1.05, sky=.55, warm=.45, lamp=.35, glow=.12, glowc=(.45, .62, 1.), soft=.75, wall=0., ex=.80),
+    blue=dict(city=1.05, sky=.55, warm=.45, lamp=0., glow=.12, glowc=(.45, .62, 1.), soft=.75, wall=0., ex=.80),
     red=dict(city=.85, sky=.34, warm=.30, glow=.55, glowc=(1., .035, .05), soft=.05, wall=0., ex=.80),
     green=dict(city=.80, sky=.55, warm=.40, glow=.50, glowc=(.08, .95, .30), soft=.08, wall=0., ex=.80),
     violet=dict(city=.72, sky=.50, warm=.35, glow=.55, glowc=(.40, .12, 1.), soft=.06, wall=0., ex=.80),
-    calm=dict(city=.62, sky=.42, warm=1.1, lamp=1., glow=.05, glowc=(1., .6, .3), soft=.20, wall=0., ex=.92),
+    calm=dict(city=.62, sky=.42, warm=1.1, lamp=1.5, glow=.05, glowc=(1., .6, .3), soft=.20, wall=0., ex=.92),
     dim=dict(city=.13, sky=.10, warm=.08, glow=.03, glowc=(.4, .55, 1.), soft=.03, wall=0., ex=.80),
     wallred=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.95, wallc=(1., .012, .02), ex=.80),
     wallblue=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.80, wallc=(.02, .16, 1.), ex=.80),
