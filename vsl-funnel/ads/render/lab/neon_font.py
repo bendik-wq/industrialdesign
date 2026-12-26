@@ -144,6 +144,7 @@ def build(t, name, style, slant=0.):
         if started: pen.closePath()
         cs[gn] = pen.getCharString(); adv[gn] = (w, 0); cm[ord(ch)] = gn
         if ch.isalpha(): cm[ord(ch.lower())] = gn
+    cm[34] = cm[0x201D]; cm[0x2018] = cm[39]
     fb.setupGlyphOrder(order); fb.setupCharacterMap(cm); fb.setupCFF(name + '-' + style, {'FullName': name + ' ' + style, 'FamilyName': name, 'Weight': style}, cs, {}); fb.setupHorizontalMetrics(adv); fb.setupHorizontalHeader(ascent=900, descent=-200)
     fb.setupNameTable({'familyName': name, 'styleName': style, 'psName': name + '-' + style, 'copyright': 'Copyright 2026 the Boardroom authors. Drawn from rules in vsl-funnel/ads/render/lab/neon_font.py', 'licenseDescription': 'This Font Software is licensed under the SIL Open Font License, Version 1.1.', 'licenseInfoURL': 'https://openfontlicense.org'}); fb.setupOS2(sTypoAscender=900, sTypoDescender=-200, usWinAscent=950, usWinDescent=250, sCapHeight=CAPU, usWeightClass=900 if t > .5 else 800); fb.setupPost(italicAngle=-slant)
     L, R = {}, {}
@@ -152,4 +153,4 @@ def build(t, name, style, slant=0.):
     fea = 'languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature kern {\n' + ''.join(f'  pos [{" ".join(L[a])}] [{" ".join(R[b])}] {round(v * CAPU)};\n' for (a, b), v in KERN.items() if a in L and b in R and v) + '} kern;\n'
     fb.addOpenTypeFeatures(fea); o = f'{OUT}/{name}-{style}.otf'; fb.save(o); return o
 if __name__ == '__main__':
-    for t, st, sl in ((0., 'Bold', 0), (1., 'Black', 0), (0., 'BoldSlant', 11.), (1., 'BlackSlant', 11.)): print(build(t, 'Boardroom', st, sl))
+    for t, st, sl in ((0., 'Bold', 0), (1., 'Black', 0), (0., 'BoldSlant', 13.), (1., 'BlackSlant', 13.)): print(build(t, 'Boardroom', st, sl))
