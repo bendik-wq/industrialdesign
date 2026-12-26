@@ -2,11 +2,11 @@
     python3 r_pro2_impossible.py still OUT.jpg N [N ...]      frames (K=.5 smaller)
     python3 r_pro2_impossible.py strip OUT.jpg N0 N1 COUNT COLS
     python3 r_pro2_impossible.py check ; part W/N (W from 0) ; join OUT.mp4 ; small MASTER.mp4 OUT.mp4 ; OUT=2 for 4K"""
-import functools, glob, os, sys, subprocess as sp
+import json, functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']
 import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, neon as N, studio_cut as C
 from scipy.ndimage import gaussian_filter1d
-F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 941      # layout pixels; output is Q times that (OUT=2: the 4K master)
+F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 953      # layout pixels; output is Q times that (OUT=2: the 4K master)
 WIDE, MID, CLOSE = .625, .71, .82; lerp = N.lerp
 def ez(u): u = min(1., max(0., u)); return u * u * u * (u * (6 * u - 15) + 10)                                 # starts and lands softly
 def go(n, a, b): return ez((n - a) / max(1, b - a))
@@ -108,13 +108,29 @@ def sub(n, a, b, text, **k):
     k = {**dict(cap=48, cy=1500, shadow=.75, nin=4), **k}; l = quiet(n, a, b, text, **k)
     if l: l.insert(0, shade(1500, 1500, N.word(text, 'quiet', 48)[1] / 2 + 60, .62 * float(N.ease((n - a + 1) / 4.)) * float(N.ease((b - n) / 4.))))
     return l
-def owner(n, a=884, b=929):
-    """the last title: what to write. ENDING=A one word under the other, B one line"""
+LINE = {900: (120., 1330., 960., 1330.)}                                # the empty "Buyer" line in the locked picture: left end, right end (1080 x 1920). hero/finale/line.json {"896": [x0, y0, x1, y1], ...} replaces it, also frame by frame
+PUSH = (900, 940, .015, (540., 1000.)); BACK = (941, 947)               # the locked picture comes 1.5 % closer, words and paper as one; in the black of 941-947, while the camera swings to the stamp, it goes back, so that the loop fits
+def line(n):
+    p = LF + '/hero/finale/line.json'; q = {int(k): v for k, v in json.load(open(p)).items()} if os.path.exists(p) else LINE; return [float(v) for v in q[min(q, key=lambda k: abs(k - n))]]
+def push(n):
+    """3 x 3 in layout pixels: how much closer the last picture has come"""
+    a, b, k, (x, y) = PUSH; u = min(1., max(0., (n - a) / (b - a))); v = min(1., max(0., (n - BACK[0]) / (BACK[1] - BACK[0]))); z = 1 + k * u * u * (3 - 2 * u) * (1 - v * v * (3 - 2 * v)); return np.array([[z, 0, x * (1 - z)], [0, z, y * (1 - z)], [0, 0, 1.]])
+def _taps(n, z, t):
+    """n x n resampling matrix for x -> z x + t, Lanczos over 8 pixels with the exact phase (cv2 rounds to 1/32 pixel, which trembles in so slow a move)"""
+    from scipy.sparse import csr_matrix
+    x = (np.arange(n) - t) / z; k = np.floor(x).astype(int)[:, None] + np.arange(-3, 5); d = x[:, None] - k; w = np.sinc(d) * np.sinc(d / 4); w /= w.sum(1, keepdims=True); return csr_matrix((w.ravel().astype(np.float32), np.clip(k, 0, n - 1).ravel(), np.arange(n + 1) * 8), (n, n))
+def closer(a, n):
+    """the paper under push(n)"""
+    M = push(n); z = M[0, 0]
+    if z == 1: return a
+    o = (Q - 1) / 2; Y, X = _taps(OH, z, M[1, 2] * Q + o * (1 - z)), _taps(OW, z, M[0, 2] * Q + o * (1 - z)); b = Y @ a.reshape(OH, -1); b = (X @ b.reshape(OH, OW, 3).transpose(1, 0, 2).reshape(OW, -1)).reshape(OW, OH, 3).transpose(1, 0, 2); return np.clip(np.ascontiguousarray(b, np.float32), 0, 1)
+def owner(n, a=896, b=941):
+    """the last title: OWNER stands on the empty line as if it were written there. Drawn for a line from 120 to 960 at y 1330, then turned, moved and scaled with the real one and with the push"""
     if not a <= n < b: return []
-    v = os.environ.get('ENDING', 'A'); q = float(N.ease((n - a + 1) / 8.)) * float(N.ease((b - n) / 6.)); g = dict(out='fade', nout=6); h = dict(inn='fade', nin=7, **g)
-    if v == 'A': L = [shade(1190, 1440, 520, .66 * q, 80.)] + quiet(n, a, b, 'Comment', cap=50, cy=1168, shadow=.5, **h) + big(n, a + 3, b, N.caption, 'OWNER', tone='green', key='OWNER', face='bold', cap=158, width=820, cy=1306, inn='fade', nin=7, power=.75, **g) + quiet(n, a + 8, b, 'to implement my acquisitions system', cap=37, cy=1448, shadow=.5, **h)
-    else: L = [shade(1240, 1390, 560, .66 * q, 80.)] + big(n, a, b, N.caption, 'COMMENT OWNER', key='OWNER', tone='green', face='bold', cap=92, width=900, cy=1270, inn='fade', nin=7, power=.75, **g) + quiet(n, a + 8, b, 'to implement my acquisitions system', cap=42, cy=1392, shadow=.5, **h)
-    return L
+    x0, y0, x1, y1 = line(n); k = np.hypot(x1 - x0, y1 - y0) / 840; t = np.arctan2(y1 - y0, x1 - x0); c, d = k * np.cos(t), k * np.sin(t); g = dict(inn='fade', out='fade', nin=6, nout=5, amp=0.)
+    P0 = np.array([[1, 0, .5], [0, 1, .5], [0, 0, 1.]]); N.VIEW = P0 @ push(n) @ np.linalg.inv(P0) @ np.array([[c, -d, x0 - c * 120 + d * 1330], [d, c, y0 - d * 120 - c * 1330], [0, 0, 1.]])
+    try: return quiet(n, a, b, 'Comment', cap=48, cy=1330 - 4 - 150 - 62, shadow=.4, **g) + big(n, a + 2, b, N.caption, 'OWNER', tone='green', key='OWNER', face='bold', cap=150, width=820, cy=1330 - 4 - 75, power=.7, **g) + quiet(n, a + 5, b, 'to implement my acquisitions system', cap=37, width=840, cy=1450, shadow=.4, **g)
+    finally: N.VIEW = None
 def words(n, c):
     L = []; dep = lambda d: 540 + c['dx'] + c['tx'] * Z.PXM * (1 / (Z.HE - c['tz']) - 1 / (d - c['tz']))                  # where something stands that is d metres away
     # 2  the word stands behind his head, in the red room
@@ -142,7 +158,7 @@ def words(n, c):
     L += point(n, 735, 755, '2', 'people who are happy', 56, 540, 1105)
     L += quiet(n, 808, 830, 'only these types|of people will accept', cap=56, cy=1120)
     # small and quiet over the 3D pictures, for everybody who watches without sound
-    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain') + sub(n, 757, 806, 'to accept money over time') + sub(n, 844, 863, 'no money down') + sub(n, 490, 518, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
+    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain') + sub(n, 757, 806, 'to accept money over time') + sub(n, 844, 857, 'no money down') + sub(n, 490, 518, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
     return L + owner(n)
 def geometry():
     """for the 3D bench: where the table edge and the camera are in the frames in which something stands in front of him -> $LF/tmp/V3_geometry.json (pixels of 1080 x 1920; push = size of him against the widest shot, tx = camera to the side in metres, tz = forward)"""
@@ -157,7 +173,11 @@ def hero(n, name):
         for e in ('.png', '.jpg'):
             p = f'{LF}/{d}/{name}/{n:05d}{e}'
             if os.path.exists(p): a = cv2.imread(p, -1); return pic(a) if a.shape[0] <= OH else cv2.resize(pic_(a), (OW, OH), interpolation=cv2.INTER_AREA)
-    if name == 'finale': return hero(min(n, 850), 'sign') * (1 - .55 * go(n, 864, 884))
+    if name == 'finale':                                                # stand-in: the old signature, its light cut as in the last picture, a line to write on; at the end the old seam
+        if n >= 941: return hero(n - 84, 'sign')
+        a = hero(min(n, 850), 'sign'); q = go(n, 864, 886); y = np.arange(OH, dtype=np.float32) / Q; a = a * (1 - q * (1 - .95 * (.05 + .95 / (1 + np.exp((y - 1010) / 48)))))[:, None, None]
+        if q: x0, y0, x1, y1 = line(n); A = N.Sheet((0, 0, W, H)); A.cv.drawLine(x0, y0, x1, y1, N.paint((150, 165, 152), .6 * q, stroke=2.)); N.txt(A.cv, 'Buyer', x0, y0 + 34, 17, 'ui', (150, 165, 152), .75 * q); S.over(a, dict(rgba=A.pix()))
+        return a
     q = np.full((H, W, 3), 38, np.uint8); [cv2.putText(q, t, (110, 1080 + 90 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (190, 190, 190), 3, cv2.LINE_AA) for i, t in enumerate((name.upper() + '  (3D)', f'frame {n}'))]; return pic(q)
 def pic_(a): return a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.)
 def him(n):
@@ -189,6 +209,7 @@ def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n); c = camera(n) if kind == 'him' else dict(dx=0, tx=0, tz=0, tilt=0, table=1400, px=540.); L = [l for l in (words(n, c) if w else []) if l]
     if kind == 'hero':
         O = hero(n, o['name']).copy()
+        if o['name'] == 'finale': O = closer(O, n)
         if o['name'] in ('shop', 'time'): O *= 1 - .34 * Z.smooth((np.arange(OH, dtype=np.float32) / Q - 1180) / 620)[:, None, None]      # the lacquer sinks to black towards us as on the stage
         [S.over(O, l) for l in L]; return S.finish(O, n)
     m = S.MOOD[o['mood']] if isinstance(o['mood'], str) else o['mood']; wv = o.get('wave'); wave = None
@@ -209,7 +230,7 @@ def frame(n, w=True):
     v = abs(camera(min(b - .01, n + .25))['dy'] - camera(max(a, n - .25))['dy']); k = int(round(v * Q)) | 1      # half a frame of open shutter while the camera tilts
     return cv2.blur(I, (1, k)) if k > 2 * Q else I
 MID, TOP = 2, 4.78                                                                                                                  # this piece is cut to the length that is needed
-TONE = lambda a0, b1: [(b1, 9.44), (71.44, 71.98), (3.57, 4.4), (19.02, 19.58), (51.28, 52.12), (a0 - .44, a0)]
+TONE = lambda a0, b1: [(b1, 9.44), (71.44, 71.98), (3.57, 4.4), (19.02, 19.58), (9.82, 10.42), (51.28, 52.12), (a0 - .44, a0)]
 def voice(path):
     """voice of the cut, then the room of the take without anybody speaking: first what really follows his last word, at the end what really comes before his first one, so the loop has no seam; between them other pauses, laid over each other"""
     import wave; P.voice(path); w = wave.open(path); sr, ch = w.getframerate(), w.getnchannels(); v = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32).copy(); w.close(); w = wave.open(LF + '/final.wav'); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32); w.close(); a0, b1 = P.FR[0][0] / F, P.FR[-1][1] / F; n = round(NF / F * sr) - len(v); X = round(.12 * sr)

@@ -61,11 +61,12 @@ def paint(c=(255, 255, 255), a=1., stroke=None, blur=0., shader=None, mode=None)
 def grad(p0, p1, stops): return skia.GradientShader.MakeLinear([skia.Point(*p0), skia.Point(*p1)], [skia.Color(int(c[0]), int(c[1]), int(c[2]), int(round(255 * cl(a)))) for _, c, a in stops], [q for q, *_ in stops])
 def spot(x, y, r, stops): return skia.GradientShader.MakeRadial(skia.Point(x, y), r, [skia.Color(int(c[0]), int(c[1]), int(c[2]), int(round(255 * cl(a)))) for _, c, a in stops], [q for q, *_ in stops])
 def rrect(x, y, w, h, r): return skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x, y, w, h), r, r)
+VIEW = None                                                           # a similarity (3 x 3, frame pixels) laid over everything that is drawn: words that belong to a paper which lies askew or comes closer
 class Sheet:
     """a crop of the frame (x0..x1, y0..y1 in final pixels, may reach over the edge) to draw on"""
     def __init__(s, box):
         s.x0, s.y0 = int(math.floor(box[0] / 8) * 8), int(math.floor(box[1] / 8) * 8); s.w, s.h = int(math.ceil((box[2] - s.x0) / 8) * 8), int(math.ceil((box[3] - s.y0) / 8) * 8)
-        s.info = skia.ImageInfo.Make(s.w * Q, s.h * Q, skia.kRGBA_F16_ColorType, skia.kPremul_AlphaType); s.sf = skia.Surface.MakeRaster(s.info); s.cv = s.sf.getCanvas(); s.cv.clear(skia.Color4f(0, 0, 0, 0)); s.cv.scale(Q, Q); s.cv.translate(-s.x0, -s.y0)
+        s.info = skia.ImageInfo.Make(s.w * Q, s.h * Q, skia.kRGBA_F16_ColorType, skia.kPremul_AlphaType); s.sf = skia.Surface.MakeRaster(s.info); s.cv = s.sf.getCanvas(); s.cv.clear(skia.Color4f(0, 0, 0, 0)); s.cv.scale(Q, Q); s.cv.translate(-s.x0, -s.y0); VIEW is not None and s.cv.concat(skia.Matrix(np.float32(VIEW)))
     def pix(s): a = np.zeros((s.h * Q, s.w * Q, 4), np.float16); s.sf.readPixels(s.info, a, s.w * Q * 8, 0, 0); return cv2.cvtColor(a.astype(np.float32), cv2.COLOR_RGBA2BGRA)
 # ---------------------------------------------------------------- light
 # measured on the stills, see neon.md: blur radius in pixels, share of the letters' own (linear) light
@@ -117,7 +118,9 @@ def piece(tau, dur, box, ink, emit=None, inn='smear', out='smear', nin=None, nou
     pin = 1. if f >= ni else (math.floor(f) + .6) / ni; po = 1. if left > no else (math.ceil(left) - .1) / no; po = max(0., po)
     moving = pin < 1 or po < 1; px = 340 if moving and ((pin < 1 and inn in ('smear', 'drift', 'press')) or (po < 1 and out in ('smear', 'drift'))) else 16
     pv = 90 if pin < 1 and inn == 'press' else 0
-    B = (max(-240, box[0] - px), box[1] - 28 - pv, min(W + 240, box[2] + px), box[3] + 28 + pv); dx, dy, s = alive(tau, dur, amp); cx, cy = centre or ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2); mv = 0.
+    if VIEW is not None: c_ = [VIEW @ np.array([x, y, 1.]) for x in (box[0], box[2]) for y in (box[1], box[3])]; B = (min(q[0] for q in c_), min(q[1] for q in c_), max(q[0] for q in c_), max(q[1] for q in c_))
+    else: B = box
+    B = (max(-240, B[0] - px), B[1] - 28 - pv, min(W + 240, B[2] + px), B[3] + 28 + pv); dx, dy, s = alive(tau, dur, amp); cx, cy = centre or ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2); mv = 0.
     if pin < 1 and inn == 'drift': g = lambda q: -side * 190 * (1 - cl(q)) ** 3; dx += g(pin); mv = abs(g(pin + .25 / ni) - g(pin - .25 / ni))
     if po < 1 and out == 'drift': g = lambda q: side * 150 * (1 - cl(q)) ** 2; dx += g(po); mv = abs(g(po + .25 / no) - g(po - .25 / no))
     def sheet(d, m=1.): S = Sheet(B); S.cv.translate(cx + dx, cy + dy); S.cv.scale(s * m, s * m); S.cv.rotate(tilt); S.cv.translate(-cx, -cy); d(S.cv); return S
