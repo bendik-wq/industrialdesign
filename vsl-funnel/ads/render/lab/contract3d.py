@@ -171,7 +171,7 @@ def run(shot, fr, scale=1, spp=8, out=None):
     need = [f for f in al if any(g in al and not done(g) for g in range(f - 2, f + 3)) and not os.path.exists(ex(f))]
     for i in range(0, len(need) + 1, 6):
         q = need[i:i + 6]
-        if q: subprocess.run([os.environ['BPY'], os.path.abspath(__file__), 'render', shot, ','.join(map(str, q)), str(scale), str(spp)], check=True, stderr=subprocess.DEVNULL, env=dict(os.environ, THR=os.environ.get('THR') or ('2' if subprocess.run(['pgrep', '-f', 'figures3d.py render'], capture_output=True).stdout else '4')))
+        if q: subprocess.run([os.environ['BPY'], os.path.abspath(__file__), 'render', shot, ','.join(map(str, q)), str(scale), str(spp)], check=True, stderr=subprocess.DEVNULL, env=dict(os.environ, THR=os.environ.get('THR') or ('3' if subprocess.run(['pgrep', '-f', 'figures3d.py render|studio_cut.py|r_pro'], capture_output=True).stdout else '4')))
         for f in al:
             if not done(f) and all(os.path.exists(ex(g)) or g not in al for g in range(f - 2, f + 3)): grade(shot, str(f), out)
         for f in al:
@@ -259,7 +259,8 @@ def state(shot, t):
         for n_, e0, e1 in (('m1', .12 + .05 * g, .34), ('m2', .14 + .08 * g, .46), ('glow', (.14 + .28 * g) * (1 - .55 * k - .07 * k2), .46)): z_ = lo[n_]; z_.update(e=z_['e'] / e1 * (e0 * dip if gn else e1 * red), col=gc if gn else RED)
         if gn: gl = glow(92 + 12 * k, 190 - 36 * k + 8 * k2, 1., gc, (.24, .22 + .08 * k, .48), 30 - 6 * k); lo['glow'].update(loc=gl['loc'], aim=gl['aim'])
         lamp = mixv(RAKE, (-.30, .30, .30), k)          # one sheet of light: signature, then the word alone, in the last picture the word with the signature in its fall-off
-        lo['pool'] = band(lamp, 173 - 50 * k + 14 * k2, 219 - 48 * k + 3 * k2, 3 + 1.5 * k - 1.5 * k2, (5.9 + 1.6 * k + 3. * k2) * dip + 1e-5, x=105 + 8 * k2, w=188 - 36 * k2, soft=.045 - .021 * k + .018 * k2) if gn else band(HIGH, 81, 121, 5, 8. * smooth(947.6, 952.6, t) + 1e-5)
+        lo['pool'] = band(lamp, 173 - 50 * k + 17 * k2, 219 - 48 * k - 3 * k2, 3 + 1.5 * k - 1.5 * k2, (5.9 + 1.6 * k + 8. * k2) * dip + 1e-5, x=105 + 12 * k2, w=188 - 23 * k2, soft=.045 - .021 * k + .038 * k2) if gn else band(HIGH, 81, 121, 5, 8. * smooth(947.6, 952.6, t) + 1e-5)
+        if gn: lo['pool'].update(shape='ELLIPSE', round=k2)      # a round fall-off, nobody may see the shape of the flag
         o['wet'] = .4 - .34 * smooth(851, 858, t)
         o['sheen'] = (at(x - 6, y + 1, TOP), .5 * (1 - smooth(850, 857, t)), (.10, .05)) if t < 858 else (at(58 + 16 * smooth(860, 880, t), 148.5, TOP), .24 * smooth(857, 863, t) * (1 - smooth(878, 881, t)), (.030, .016))
         if t > 944: o['stamp'] = dict(pose_stamp(tt), dy=.075 * smooth(-.6, -5., tt))
@@ -384,7 +385,7 @@ def build(sign=True, rev=False):
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 2.4, .80), rotation=(math.pi / 2, 0, 0)); o = bpy.context.object; o.scale = (1.60, 1.60 * h / w, 1); o.data.materials.append(m.m); o.visible_diffuse = False; B['backo'] = o
     c = link(D.objects.new('cam', D.cameras.new('cam'))); sc.camera = c; c.data.sensor_fit = 'HORIZONTAL'; c.data.sensor_width = 24; c.data.clip_start = .005; c.data.clip_end = 50; c.data.dof.use_dof = True; c.data.dof.aperture_blades = 9; c.data.dof.aperture_rotation = .3; c.rotation_mode = 'QUATERNION'; B['cam'] = c; B['L'] = {}
     for n in ('key', 'pool', 'glow', 'm1', 'm2', 'fill'): l = D.lights.new(n, 'AREA'); l.shape = 'RECTANGLE'; o = link(D.objects.new(n, l)); o.visible_camera = False; B['L'][n] = o
-    me = D.meshes.new('gobo'); a = 3.; me.from_pydata([(-a, -a, 0), (a, -a, 0), (a, a, 0), (-a, a, 0), (-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); g = link(D.objects.new('gobo', me)); m = N('gobo'); me.materials.append(m.bsdf(Base_Color=(0, 0, 0), Roughness=1.)); B['gobo'] = g
+    me = D.meshes.new('gobo'); me.from_pydata(flag(1., 1., 0.).tolist(), [], [(i, (i + 1) % 64, 64 + (i + 1) % 64, 64 + i) for i in range(64)]); g = link(D.objects.new('gobo', me)); m = N('gobo'); me.materials.append(m.bsdf(Base_Color=(0, 0, 0), Roughness=1.)); B['gobo'] = g
     g.visible_camera = g.visible_glossy = g.visible_diffuse = False; col = D.collections.new('cast'); [col.objects.link(o) for o in D.objects if o.type == 'MESH' and o.name != 'gobo']
     rs = D.collections.new('sheets'); [rs.objects.link(o) for o in D.objects if o.name.startswith('sheet')]      # the mood throws no second shadow of stamp and pen: in the white it would be a stain in the opposite colour
     for n in ('key', 'glow', 'm1', 'm2', 'fill'): B['L'][n].light_linking.blocker_collection = col if n != 'glow' else rs            # only the slab light sees the flag
@@ -392,6 +393,9 @@ def build(sign=True, rev=False):
     l = B['L']['glow'].data; l.use_nodes = True; t = l.node_tree; e = t.nodes['Emission']; g = t.nodes.new('ShaderNodeNewGeometry'); d = t.nodes.new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; t.links.new(g.outputs['Incoming'], d.inputs[0]); d.inputs[1].default_value = (1e-6, 0, 0); a = t.nodes.new('ShaderNodeMath'); a.inputs[1].default_value = 1 / BOOST; t.links.new(d.outputs['Value'], a.inputs[0]); t.links.new(a.outputs[0], e.inputs['Strength'])
     rc = D.collections.new('metal'); [rc.objects.link(o) for o in parts + pp]; [setattr(B['L'][n].light_linking, 'receiver_collection', rc) for n in ('key', 'm1', 'm2')]     # these model stamp and pen, flagged off the paper
     B['L']['fill'].visible_glossy = False; w = D.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.0035, .0045, .0075, 1); return B
+def flag(w, h, rnd):
+    """a plane with a hole of half size w x h: rnd 0 = rectangle, 1 = ellipse"""
+    a = np.arange(64) * 2 * math.pi / 64; c = np.stack([np.cos(a), np.sin(a)], 1); q = c / np.abs(c).max(1, keepdims=True); return np.float32(np.c_[np.vstack([q * .9, (q * (1 - rnd) + c * rnd) * (w, h)]), np.zeros(128)])
 def lookat(loc, aim, roll=0.):
     from mathutils import Vector, Quaternion; q = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y'); return q @ Quaternion((0, 0, 1), math.radians(roll))
 def setframe(B, shot, f):
@@ -420,11 +424,11 @@ def setframe(B, shot, f):
     n = B['sheets'][-1][0].materials[0].node_tree.nodes; n['ink'].outputs[0].default_value = o['ink']; n['wet'].outputs[0].default_value = o['wet']; n['sign'].outputs[0].default_value = o['sign']; n['gone'].outputs[0].default_value = o.get('gone', 0.); [setattr(n[k].outputs[0], 'default_value', o[k]) for k in ('rev', 'im', 'gleam') if k in n and k in o]; B['back'].node_tree.nodes['gain'].outputs[0].default_value = o['back']
     for k, l in B['L'].items():
         g = o['lights'].get(k); l.hide_render = g is None
-        if g: l.location = g['loc']; l.rotation_mode = 'QUATERNION'; l.rotation_quaternion = lookat(g['loc'], g['aim']); l.data.size, l.data.size_y = g['size']; l.data.energy = g['e'] * (BOOST if k == 'glow' else 1); l.data.color = g['col']; l.data.spread = math.radians(g['spread'])
+        if g: l.location = g['loc']; l.rotation_mode = 'QUATERNION'; l.rotation_quaternion = lookat(g['loc'], g['aim']); l.data.size, l.data.size_y = g['size']; l.data.shape = g.get('shape', 'RECTANGLE'); l.data.energy = g['e'] * (BOOST if k == 'glow' else 1); l.data.color = g['col']; l.data.spread = math.radians(g['spread'])
         l.visible_glossy = bool(g and g.get('gloss', True) and k != 'fill')
         if g and k == 'pool' and 'gobo' in g:
-            w, h, tu = g['gobo']; p, a = np.array(g['loc']), np.array(g['aim']); q = .45; o_ = B['gobo']; o_.location = p + (a - p) * q; o_.rotation_euler = (0, 0, math.radians(tu)); r_ = .9; w, h = w * q / 2, h * q / 2
-            o_.data.vertices.foreach_set('co', np.float32([(-r_, -r_, 0), (r_, -r_, 0), (r_, r_, 0), (-r_, r_, 0), (-w, -h, 0), (w, -h, 0), (w, h, 0), (-w, h, 0)]).ravel()); o_.data.update()
+            w, h, tu = g['gobo']; p, a = np.array(g['loc']), np.array(g['aim']); q = .45; o_ = B['gobo']; o_.location = p + (a - p) * q; o_.rotation_euler = (0, 0, math.radians(tu)); w, h = w * q / 2, h * q / 2
+            o_.data.vertices.foreach_set('co', flag(w, h, g.get('round', 0.)).ravel()); o_.data.update()
         if k == 'pool': B['gobo'].hide_render = not (g and 'gobo' in g)
     sc.frame_set(f)
 def render(shot, fr, scale=1., spp=8):
