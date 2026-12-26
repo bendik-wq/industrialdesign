@@ -17,8 +17,8 @@ def load(layer, k):
             import OpenEXR; a = OpenEXR.File(e).channels()['RGBA'].pixels.astype(np.float32)[..., [2, 1, 0, 3]]; np.save(p, cv2.resize(a, (1134, 1296), interpolation=cv2.INTER_AREA if a.shape[1] >= 1134 else cv2.INTER_CUBIC).astype(np.float16))
         a = np.load(p).astype(np.float32); r = a[..., :3]
         if k == 'city': l = np.maximum(r @ S.LUM, 1e-5)[..., None]; r = np.maximum(l + (r - l) * 1.2, 0); w = np.clip((r[..., 2:] / (r[..., :1] + 1e-4) - 1.2) / 1.2, 0, 1); r = r * (1 - w + w * np.float32((.95, .80, 1.06))) * np.clip((l / .20) ** .62, .14, 2.2)
-        if k == 'lamp': r = r * S.bgr(1.12, .80, .55)
-        _L[layer, k] = (r, a[..., 3])
+        if k == 'lamp': r = r * S.bgr(.92, .60, .38)
+        _L[layer, k] = (r, cv2.GaussianBlur(cv2.medianBlur(a[..., 3], 5), (0, 0), 2.6 if layer == 'frame' else 1.3))      # Blender takes the grain out of the colour, not out of the outline
     return _L[layer, k]
 def lit(layer, m):
     if layer == 'air':                                                        # what the coloured light does to the air of the room: soft, brightest low behind him. mood keys air (strength), airc (colour)

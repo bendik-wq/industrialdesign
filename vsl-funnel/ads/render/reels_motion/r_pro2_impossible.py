@@ -102,7 +102,7 @@ def words(n, c):
         L += quiet(n, 441, 476, 'years in|corporate finance', cap=38, cx=752, cy=c['table'] + 112, lead=.42)
     L += quiet(n, 490, 518, 'check out the deal', cap=46, cy=1500)
     L += quiet(n, 546, 561, 'amazing.', cap=84, cy=1150, face='hand', inn='letters', nin=8)
-    L += quiet(n, 577, 612, "never seen someone", cap=56, cy=1265); L += quiet(n, 613, 638, 'pull off a deal like you.', cap=56, cy=1265)
+    L += quiet(n, 577, 612, "never seen someone", cap=56, cy=1290, shadow=.8); L += quiet(n, 613, 638, 'pull off a deal like you.', cap=56, cy=1290, shadow=.8)
     L += quiet(n, 670, 686, 'people who are', cap=56, cx=c['px'], cy=1090, out='cut'); L += quiet(n, 686, 705, 'people who are|motivated to sell', key='motivated to sell', tone='green', cap=56, cx=c['px'], cy=1090)
     L += quiet(n, 746, 755, 'happy to accept', cap=60, cy=1110)
     L += quiet(n, 806, 830, 'only these types|of people will accept', cap=56, cy=1120)
