@@ -1,0 +1,65 @@
+"""Him, cut out against the room that is known behind him (the camera hardly moves, so the empty room can be rebuilt: ../reels_motion/platebuild.py track + plate).
+    cut(im, a, f) -> (F, alpha) at S x 4K. im = source picture (2160, 3840, 3) uint8, a = net matte at the same size, f = source frame (for the plate's position)
+1 the plate is laid under the frame: tracked position, then a soft optical flow and a soft colour correction, both learnt only where he is not
+2 net matte -> sure him, sure room, a band between (wide at the hair, narrow at arms and hands)
+3 in the band: closed-form matting, held by what the plate says (how far is this pixel on the way from room colour to his colour)
+4 the old light is taken out: F = (I - (1 - a) B) / a, leaning to his sure colours next door the thinner the edge is; at the hair never brighter than hair"""
+import json, os, warnings
+import cv2, numpy as np, scipy.sparse as sp
+LF = os.environ['LF']; S = float(os.environ.get('CUTS', '.75')); _c = {}
+def G(a, s): return cv2.GaussianBlur(a, (0, 0), s)
+def E(r): return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(r) + 1,) * 2)
+def norm(v, w, s): q = G(w, s); return G(v * (w[..., None] if v.ndim == 3 else w), s) / ((q[..., None] if v.ndim == 3 else q) + 1e-5), q
+def shape(im4, a4, face, hands=None):
+    """the video net (steady, knows hands) and a still-picture net on a close crop of head and shoulders (ISNet from npm @imgly/background-removal-node, 1024 px on 1300: true hair line, clean shoulders before black gym gear), joined below the chest and round raised hands"""
+    if 'n' not in _c: import onnxruntime as o; so = o.SessionOptions(); so.intra_op_num_threads = int(os.environ.get('THR', 1)); so.inter_op_num_threads = 1; _c['n'] = o.InferenceSession(os.environ.get('ISNET', LF + '/tmp/net/models_medium.onnx'), so, providers=['CPUExecutionProvider'])
+    l, r, t, b = face[:, 0].min(), face[:, 0].max(), face[:, 1].min(), face[:, 1].max(); fh = max(b - t, (r - l) * 1.1); n = int(np.clip(fh * 2.05, 1000, 1500)); x0 = int(np.clip((l + r) / 2 - n / 2, 0, 3840 - n)); y0 = int(np.clip(t - .46 * fh, 0, 2160 - n)); q = cv2.resize(im4[y0:y0 + n, x0:x0 + n], (1024, 1024), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float32); m = _c['n'].run(['output'], {'input': ((q - 128) / 256).transpose(2, 0, 1)[None]})[0][0, 0].astype(np.float32); m = cv2.resize(m, (n, n), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+    y = np.arange(n, dtype=np.float32)[:, None] / n; x = np.arange(n, dtype=np.float32)[None] / n; w = np.clip((.90 - y) / .16, 0, 1) * np.ones((1, n), np.float32); w *= np.where(y > .45, np.clip(np.minimum(x, 1 - x) / .06, 0, 1), np.clip(np.minimum(x, 1 - x) / .02, 0, 1)); r_ = a4[y0:y0 + n, x0:x0 + n]
+    if hands is not None:
+        hm = np.zeros((n // 4, n // 4), np.uint8)
+        for h in hands:
+            h = h[np.isfinite(h[:, 0])]
+            if len(h) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round((h - (x0, y0)) / 4).astype(np.int32)), 1)
+        if hm.any(): d = G(cv2.dilate(hm, E(n // 4 * .055)).astype(np.float32), 5); d = cv2.resize(d, (n, n)); w *= 1 - d * (y > .42); r_ = r_ * (1 - w * 0)
+    out = a4.copy(); out[y0:y0 + n, x0:x0 + n] = m * w + r_ * (1 - w); return out
+def plate(im, a, f):
+    """the empty room under frame f, float32 at S x 4K, and how far it can be trusted (0..1)"""
+    if 'p' not in _c: st = json.load(open(LF + '/stage.json')); _c.update(p=cv2.imread(LF + '/room/plate.png'), h=cv2.imread(LF + '/room/hole.png', 0), o=(st['ox'], st['oy']), M=np.load(LF + '/room/track.npz')['M'])
+    h, w = im.shape[:2]; M = _c['M'][f]; X = M.copy(); X[:, 2] = 4 * M[:, 2] + _c['o'] + (M[:, :2] @ np.array((-1.5, -1.5)) + 1.5); X[:, :2] /= S
+    B = cv2.warpAffine(_c['p'], X, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE); H = cv2.warpAffine(_c['h'], X, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP) / 255.
+    q = 1 / (S * 4); sz = (960, 540); i, b = cv2.resize(im, sz, interpolation=cv2.INTER_AREA), cv2.resize(B, sz, interpolation=cv2.INTER_AREA); m = cv2.resize(a, sz, interpolation=cv2.INTER_AREA); hs = cv2.resize(np.float32(H), sz, interpolation=cv2.INTER_AREA); free = np.float32((cv2.dilate(m, E(5)) < .03) & (hs < .05))
+    i2 = np.where(free[..., None] > 0, i, b).astype(np.uint8); d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); fl = d.calc(cv2.cvtColor(i2, cv2.COLOR_BGR2GRAY), cv2.cvtColor(b, cv2.COLOR_BGR2GRAY), None); fl = np.clip(fl, -12, 12); g = np.hypot(cv2.Sobel(np.float32(cv2.cvtColor(b, cv2.COLOR_BGR2GRAY)), 5, 1, 0), cv2.Sobel(np.float32(cv2.cvtColor(b, cv2.COLOR_BGR2GRAY)), 5, 0, 1)); wt = free * np.clip(g / 60, .02, 1); f1, q1 = norm(fl, wt, 16); f2, _ = norm(fl, wt, 60); k = np.clip(q1 * 6, 0, 1)[..., None]; fl = f1 * k + f2 * (1 - k)
+    big = cv2.resize(fl, (w, h), interpolation=cv2.INTER_LINEAR) / q; y, x = np.mgrid[0:h, 0:w].astype(np.float32); B = cv2.remap(B, x + big[..., 0], y + big[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    b = cv2.resize(B, sz, interpolation=cv2.INTER_AREA); r = np.clip(i.astype(np.float32) - b, -40, 40); r1, q1 = norm(r, free, 10); r2, _ = norm(r, free, 60); k = np.clip(q1 * 8, 0, 1)[..., None]; r = r1 * k + r2 * (1 - k); B += cv2.resize(r, (w, h), interpolation=cv2.INTER_LINEAR)
+    e = np.abs(i - cv2.resize(B, sz, interpolation=cv2.INTER_AREA)).mean(2); e1, q1 = norm(e, free, 8); e2, _ = norm(e, free, 40); e = np.where(q1 > .05, e1, e2); T = np.clip((26 - e) / 16, 0, 1) * np.clip(1 - G(hs, 3) * 2, 0, 1); return np.clip(B, 0, 255), cv2.resize(np.float32(T), (w, h), interpolation=cv2.INTER_LINEAR)
+def cut(im4, a4, f, face=None, dbg=None):
+    h, w = round(2160 * S), round(3840 * S); im = cv2.resize(im4, (w, h), interpolation=cv2.INTER_AREA); a = cv2.resize(a4, (w, h), interpolation=cv2.INTER_AREA); u = S / .75
+    ys, xs = np.nonzero(a[::4, ::4] > .02); x0, x1, y0 = max(0, xs.min() * 4 - 40), min(w, xs.max() * 4 + 44), max(0, ys.min() * 4 - 60); Bf, Tf = plate(im, a, f); sl = (slice(y0, h), slice(x0, x1)); I, a, B, Tr = im[sl].astype(np.float32), a[sl], Bf[sl], Tf[sl]; H, W = a.shape
+    hr = np.zeros((H, W), np.float32)
+    if face is not None:                                    # hair zone: from above the head down to the lower end of the ears, not the face
+        P = face * S - (x0, y0); l, r, t, b = P[:, 0].min(), P[:, 0].max(), P[:, 1].min(), P[:, 1].max(); fw, fh = r - l, b - t; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); hr = np.clip((t + .62 * fh - Y) / (.12 * fh), 0, 1) * np.clip((X - l + .5 * fw) / (.1 * fw), 0, 1) * np.clip((r + .5 * fw - X) / (.1 * fw), 0, 1)
+    er = lambda m, r: cv2.erode(cv2.copyMakeBorder(np.uint8(m), 0, r, 0, 0, cv2.BORDER_REPLICATE), E(r))[:H] > 0
+    fg = np.where(hr > .5, er(a > .95, int(8 * u)), er(a > .95, int(4 * u))); bg = np.where(hr > .5, er(a < .04, int(11 * u)), er(a < .04, int(4 * u)))
+    lum = np.float32((.114, .587, .299)); FC = None                                                # his colour next door: near first, then farther
+    sure = np.float32(fg); acc = np.zeros((H, W, 3), np.float32); left = np.ones((H, W), np.float32)
+    s4 = cv2.resize(sure, (W // 2, H // 2), interpolation=cv2.INTER_AREA); i4 = cv2.resize(I, (W // 2, H // 2), interpolation=cv2.INTER_AREA); acc = np.zeros_like(i4); left = np.ones_like(s4)
+    for s in (3, 6, 12, 25, 60): v, q = norm(i4, s4, s * u); k = np.clip(q * 30, 0, 1) * left; acc += v * k[..., None]; left -= k
+    FC = cv2.resize(acc + left[..., None] * 30, (W, H), interpolation=cv2.INTER_LINEAR)
+    D = FC - B; n2 = (D * D).sum(2) + 1; e = I - B; t = np.clip((e * D).sum(2) / n2, 0, 1); off = np.sqrt(np.maximum((e * e).sum(2) - t * t * n2, 0)); cf = np.clip((np.sqrt(n2) - 45) / 70, 0, 1) * np.clip(1.5 - off / 30, 0, 1) * Tr
+    gb = cv2.cvtColor(B.astype(np.uint8), cv2.COLOR_BGR2GRAY); gb = cv2.dilate(np.abs(cv2.Laplacian(gb, cv2.CV_32F, ksize=3)), np.ones((3, 3), np.uint8)); cf *= np.clip(1.5 - gb / 60, .1, 1); cf *= np.where(hr > .5, 1., .5); cf = cv2.medianBlur(cf.astype(np.float32), 3); ins = (hr > .5) & fg & (cf > .45) & (t < .55) & (cv2.dilate(np.uint8(a < .3), E(34 * u)) > 0); ins = cv2.dilate(cv2.morphologyEx(np.uint8(ins), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), E(3)) > 0; fg = fg & ~ins      # the bright room between two strands
+    un = ~(fg | bg)
+    from pymatting.laplacian.cf_laplacian import cf_laplacian as _q  # noqa
+    near = np.clip(1 - (np.sqrt(n2) - 25) / 60, 0, 1) * hr      # black hair before a black room: nobody can tell from colours, the net can
+    al = solve(I / 255., fg, bg, np.where(cf > .05, t, a), .014 * cf + .004 + .03 * near * (cf <= .05), un)
+    al = np.clip((al - .07) / .86, 0, 1); al[fg] = 1; al[bg] = 0
+    n, lb, st, _ = cv2.connectedComponentsWithStats(np.uint8(al > .3), connectivity=8)               # crumbs that hang on nothing go
+    if n > 2: big = st[1:, 4] > 6000 * u * u; keep = np.concatenate([[False], big]); ok = G(cv2.dilate(np.uint8(keep[lb]), E(3)).astype(np.float32), 1.2); al *= np.clip(ok * 1.3, 0, 1)
+    A = al[..., None]; F = (I - (1 - A) * B) / np.maximum(A, .08); lo, hi = np.minimum(I, FC) - 12, np.maximum(I, FC) + 12; F = np.clip(F, lo, hi); k = np.clip((A - .10) / .55, 0, 1); k = k * (.35 + .65 * Tr[..., None]) + (1 - Tr[..., None]) * .65 * np.clip((A - .6) / .35, 0, 1); F = np.where(A > .985, I, F * k + FC * (1 - k)); F = np.where(A > .02, F, FC)
+    L, LF_ = F @ lum, np.maximum(FC @ lum, 14); z = np.clip(G(np.float32(un), 2) * 1.5, 0, 1) * hr; dark = np.clip((95 - LF_) / 40, 0, 1); lim = LF_ * 1.35 + 14; g = np.where(L > lim, lim / np.maximum(L, 1), 1.); F *= (1 + (g - 1) * z * dark * np.clip(1.6 - al * 1.0, 0, 1))[..., None]
+    if dbg is not None: dbg.update(B=B, T=Tr, t=t, cf=cf, un=un, FC=FC, I=I, a=a, hr=hr)
+    return np.clip(F, 0, 255), al.astype(np.float32), (x0, y0)
+def solve(I, fg, bg, d, lam, un, eps=1e-5):
+    """closed-form matting (Levin) on the band only, pulled to d with weight lam"""
+    from pymatting import cf_laplacian; from scipy.sparse.linalg import cg
+    H, W = un.shape; near = cv2.dilate(np.uint8(un), np.ones((5, 5), np.uint8)) > 0; out = np.where(fg, 1., np.where(bg, 0., d)); n, lb, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(np.uint8(un), np.ones((9, 9), np.uint8)), connectivity=8)
+    known = ~un; L = cf_laplacian(I.astype(np.float64), eps, 1, known.ravel().reshape(H, W)); u = np.nonzero(un.ravel())[0]; k = np.nonzero((near & ~un).ravel())[0]; Lr = L[u]; A = Lr[:, u] + sp.diags(lam.ravel()[u].astype(np.float64)); b = lam.ravel()[u] * d.ravel()[u] - Lr[:, k] @ out.ravel()[k]; dg = A.diagonal(); P = sp.diags(1 / np.maximum(dg, 1e-8)); x, _ = cg(A, b, x0=out.ravel()[u].astype(np.float64), M=P, rtol=1e-5, maxiter=180); o = out.ravel().copy(); o[u] = x; return np.clip(o.reshape(H, W), 0, 1).astype(np.float32)
