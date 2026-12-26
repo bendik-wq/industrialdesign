@@ -1,4 +1,4 @@
-"""Version 4 of the reel "impossible" (pro4.txt; WINDOWS=1: forty windows of a tower instead of the tunnel of light): one contract carries the film, the end runs into the beginning (idea and shot plan: treat/pro2.txt; cut: pro2_cut.py). He stands in the room in depth (../lab/studio_deep.py), the contract, the counter, the shop and the line of money come as finished pictures from $LF/hero/NAME/FFFFF.png; what is not there yet is a grey board with its name.
+"""Version 4 of the reel "impossible" (pro4.txt; forty windows of a tower; WINDOWS=0: the tunnel of light instead): one contract carries the film, the end runs into the beginning (idea and shot plan: treat/pro2.txt; cut: pro2_cut.py). He stands in the room in depth (../lab/studio_deep.py), the contract, the counter, the shop and the line of money come as finished pictures from $LF/hero/NAME/FFFFF.png; what is not there yet is a grey board with its name.
     python3 r_pro2_impossible.py still OUT.jpg N [N ...]      frames (K=.5 smaller)
     python3 r_pro2_impossible.py strip OUT.jpg N0 N1 COUNT COLS
     python3 r_pro2_impossible.py check ; part W/N (W from 0) ; join OUT.mp4 ; small MASTER.mp4 OUT.mp4 ; OUT=2 for 4K"""
@@ -6,7 +6,7 @@ import json, functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']
 import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, neon as N, studio_cut as C, studio_tower as TW
 from scipy.ndimage import gaussian_filter1d
-F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 972; WIN = os.environ.get('WINDOWS', '0') == '1'     # layout pixels; output is Q times that (OUT=2: the 4K master)
+F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 972; WIN = os.environ.get('WINDOWS', '1') == '1'     # layout pixels; output is Q times that (OUT=2: the 4K master)
 WIDE, MID, CLOSE = .625, .71, .82; lerp = N.lerp
 def ez(u): u = min(1., max(0., u)); return u * u * u * (u * (6 * u - 15) + 10)                                 # starts and lands softly
 def go(n, a, b): return ez((n - a) / max(1, b - a))
@@ -15,7 +15,7 @@ def go(n, a, b): return ez((n - a) / max(1, b - a))
 RED = dict(S.MOOD['red'], lamp=.10, city=.10, sky=.10, warm=.05, glow=3.2, air=.085, airc=(1., .012, .02)); NIGHT = dict(S.MOOD['blue'], lamp=.14, city=1.15, sky=.6, soft=.9); GREEN = dict(S.MOOD['green'], lamp=.10, city=.70, sky=.30, glow=2.0, air=.050, airc=(.02, 1., .30))
 CALM = dict(S.MOOD['calm'], city=.60, warm=1.5, lamp=1.8, soft=.35); BLACK = dict(S.MOOD['dim'], city=.035, sky=.02, warm=.01, lamp=.0, glow=0., soft=0.); DIM = dict(S.MOOD['dim'], city=.10, sky=.06); DUSK = dict(S.MOOD['blue'], lamp=.0, city=.30, sky=.17, warm=.10, soft=.16, glow=.03)
 SHOT = [(0, 'hero', dict(name='stamp')),
-    (36, 'him', dict(s=(.795, .83), even=True, low=1850, cover=(446, 440), dy=(235, 240), mood='wallred', fall_red=(64, 68))),
+    (36, 'him', dict(s=(.795, .83), even=True, low=1850, cover=(446, 440), dy=(235, 240), mood='wallred', fall_red=(64, 68), lip=.38)),
     (68, 'him', dict(s=(.735, .765), low=1505, tx=(.02, -.015), travel=(84, 129), mood=NIGHT, soft=[(96, 0), (101, 1.8), (110, 1.8), (118, 0.)])),
     (129, 'hero', dict(name='counter')),
     (182, 'him', dict(s=(.68, .70), px=(715, 700), settle=(190, 20), gloss=1.9, tx=(.03, -.01), prop='counter_table', mood=NIGHT, wave=(166, GREEN, (372, 1500), 110.))),
@@ -287,7 +287,7 @@ def frame(n, w=True):
     if 395 <= n < 476 and not WIN: R = R + tunnel(n)[0]
     if 50 <= n < 68: R = R * behind(n)
     (Fg, al, of), px, cs = him(n)
-    I = S.frame((Fg, al, (px * cs - of[0], 2160 * cs - of[1])), L, mood=m, s=c['s'], x=c['px'], y=c['foot'] + 6, table=c['table'], n=n, face=c['face'], roompic=R, rim=o.get('rim', .9), soft=float(np.interp(n, *zip(*o['soft']))) if 'soft' in o else 0., gloss=o.get('gloss', 1.), cs=cs, tint=tuple(float(v) for v in tint))
+    I = S.frame((Fg, al, (px * cs - of[0], 2160 * cs - of[1])), L, mood=m, s=c['s'], x=c['px'], y=c['foot'] + 6, table=c['table'], n=n, face=c['face'], roompic=R, rim=o.get('rim', .9), soft=float(np.interp(n, *zip(*o['soft']))) if 'soft' in o else 0., gloss=o.get('gloss', 1.), cs=cs, lip=o.get('lip'), tint=tuple(float(v) for v in tint))
     v = abs(camera(min(b - .01, n + .25))['dy'] - camera(max(a, n - .25))['dy']); k = int(round(v * Q)) | 1      # half a frame of open shutter while the camera tilts
     return cv2.blur(I, (1, k)) if k > 2 * Q else I
 MID, TOP = 2, 4.78                                                                                                                  # this piece is cut to the length that is needed

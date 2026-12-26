@@ -79,7 +79,7 @@ def over(o, l):
     r = l.get('rgba')
     if r is not None: b = l.get('box') or (0, 0, W, H); x0, y0, x1, y1 = (int(v) for v in b); x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1); s = (slice(y0, y1), slice(x0, x1)); q = r[s]; o[s] = o[s] * (1 - q[..., 3:]) + q[..., :3]
     return o
-def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1., roompic=None, rim=0., soft=0., tint=None, gloss=1., cs=.75):
+def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1., roompic=None, rim=0., soft=0., tint=None, gloss=1., cs=.75, lip=None):
     """him = (F uint8, alpha, (fx, fy)): cut-out at .75 of 4K, (fx, fy) = pixel of the piece that lands on (x, y). s = frame pixels per 4K pixel. table = height of the far table edge. rz rx ry = the room's own scale and slide. face = where his face is (light falls off from there). layers from the type kit"""
     m = MOOD[mood] if isinstance(mood, str) else mood; layers = [l for l in layers if l]; Z = lambda z: [l for l in layers if l.get('z', 'front') == z]; tb = int(round(table * Q)); yy = ((np.arange(H, dtype=np.float32) + .5) / Q - .5)[:, None]; xx = ((np.arange(W, dtype=np.float32) + .5) / Q - .5)[None]
     R = room(m, rz, face[0], face[1], rx, ry) if roompic is None else roompic.copy(); back = Z('back')
@@ -122,7 +122,8 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
         gs = gl[max(0, tb - h):tb][::-1]; gs = np.vstack([gs, np.repeat(gs[-1:], h - len(gs), 0)]) if len(gs) < h else gs
         q = cv2.resize(src + gs * .09, (270, max(2, h // (4 * Q))), interpolation=cv2.INTER_AREA); b = [G(q, 3, 4), G(q, 7, 14), G(q, 14, 34)]; b = [cv2.resize(v, (W, h), interpolation=cv2.INTER_CUBIC) for v in b]; t = (np.arange(h, dtype=np.float32) / Q / 520)[:, None, None]; c1 = np.clip(t / .16, 0, 1); c2 = np.clip((t - .16) / .4, 0, 1); rf = (b[0] * (1 - c1) + b[1] * c1) * (1 - c2) + b[2] * c2
         fr = (.115 * np.exp(-t * 2.6) + .012) * gloss; base = bgr(.0030, .0024, .0034) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500 * Q):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
-        ed = np.exp(-((np.arange(h, dtype=np.float32) / Q - 1.2) / 1.5) ** 2)[:, None, None]; tab += ed * (amb.mean((0), keepdims=True) * .50 + .0022)
+        ed = np.exp(-((np.arange(h, dtype=np.float32) / Q - 1.2) / 1.5) ** 2)[:, None, None]; ed = ed if lip is None else np.exp(-((np.arange(h, dtype=np.float32) / Q - 1.6) / 2.6) ** 2)[:, None, None] * lip * (.12 + .88 * (1 - cv2.resize(G(cv2.resize(A[max(0, tb - 60 * Q):tb], (270, 8), interpolation=cv2.INTER_AREA).mean(0, keepdims=True), 9, .01), (W, 1)))[..., None])      # lip: the edge of the table gives back only what is really behind it there, softer
+        tab += ed * (amb.mean((0), keepdims=True) * .50 + .0022)
         P[tb:] = tab if h == H - tb else P[tb:]; P[tb - 1:tb] = P[tb - 1:tb] * .5 + tab[:1] * .5
     v = 1 - .30 * np.clip(np.hypot((xx - 540) / 700, (yy - 900) / 1250) - .55, 0, 1) ** 1.5; P *= v[..., None]
     P = P / (1 + np.maximum(P - .75, 0)) ; O = enc(P)
