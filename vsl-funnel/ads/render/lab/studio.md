@@ -26,3 +26,6 @@ What mattered, in this order: the second net (no more black gym gear on the shou
 
 ## Placing
 Chin at 45 % of the height, table edge at 73 to 83 %, letters at y 1020 (1112 when he is close). Graphic above him: `low=1832` pushes him down so that his head starts at 36 %. Cuts land 3.5 % wide and close in within ten frames, then the push goes on without end at 1.1 % a second.
+
+## Forty windows (studio_tower.py)
+A slim office tower 95 m away, five bays, eight lit floors = 40 rooms, each painted apart and blurred with the disc of the lens, so each can be switched like a lamp. `studio_deep.room(mood, cam, wave, tower=(P, A))` puts it where the near tower was; cam key `foff` slides the window frame alone, so that a post does not stand in front of the windows. Used in `reels_motion/r_pro2_impossible.py` with `WINDOWS=1` (frames 395-660); without it the tunnel of light stays.

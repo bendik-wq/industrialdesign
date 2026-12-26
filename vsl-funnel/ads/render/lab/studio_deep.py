@@ -36,13 +36,15 @@ def lit(layer, m):
     return (np.zeros((1296, 1134, 3), np.float32) if o is None else o * m.get('ex', 1.)), a
 def place(layer, cam):
     """layer pixel -> frame pixel: scale and slide of this depth"""
-    d, _ = D[layer]; tz, tx, ty = cam.get('tz', 0.), cam.get('tx', 0.), cam.get('ty', 0.); k = (d / max(.3, d - tz)); k0 = HE / max(.3, HE - tz); x = tx * PXM * (1 / (HE - tz) - 1 / (d - tz)); y = -ty * PXM * (1 / (HE - tz) - 1 / (d - tz)); w0, h0 = (945., 1080.) if layer in LIGHTS else (675., 1200.); s = k / .6; cx, cy = 540., 760.; return s, cx + (540 - w0 - cx) * k + x + cam.get('dx', 0.), cy + (960 - h0 - cy) * k + y + cam.get('dy', 0.)
+    d, _ = D[layer]; tz, tx, ty = cam.get('tz', 0.), cam.get('tx', 0.), cam.get('ty', 0.); k = (d / max(.3, d - tz)); k0 = HE / max(.3, HE - tz); x = tx * PXM * (1 / (HE - tz) - 1 / (d - tz)); y = -ty * PXM * (1 / (HE - tz) - 1 / (d - tz)); w0, h0 = (945., 1080.) if layer in LIGHTS else (675., 1200.); s = k / .6; cx, cy = 540., 760.; return s, cx + (540 - w0 - cx) * k + x + cam.get('dx', 0.) + (cam.get('foff', 0.) if layer == 'frame' else 0.), cy + (960 - h0 - cy) * k + y + cam.get('dy', 0.)
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
-def room(mood, cam=None, wave=None):
+def room(mood, cam=None, wave=None, tower=None):
+    """tower = (picture, alpha) at output size (studio_tower.py): stands where the near tower was, between the far city and the window frame. cam key foff = slide of the window frame alone"""
     cam = cam or {}; m = S.MOOD[mood] if isinstance(mood, str) else mood; m2 = None
     if wave: m2 = S.MOOD[wave['to']] if isinstance(wave['to'], str) else wave['to']
     names = ('wall',) if max(m.get('wall', 0), (m2 or {}).get('wall', 0)) > .001 else ('back', 'near', 'streak', 'frame', 'air', 'room'); P = np.zeros((H, W, 3), np.float32)
     for n in names:
+        if n == 'near' and tower is not None: P = P * (1 - tower[1][..., None]) + tower[0] * m.get('ex', 1.); continue
         c, a = lit(n, m); s, x, y = place(n, cam)
         if m2 is not None:
             c2, _ = lit(n, m2); h, w = c.shape[:2]; X = np.arange(w, dtype=np.float32)[None] * s + x; Y = np.arange(h, dtype=np.float32)[:, None] * s + y; q = (wave['r'] - np.hypot(X - wave['o'][0], Y - wave['o'][1]) - D[n][1] * wave.get('deep', 1.)) / wave.get('w', 420.); p = smooth(q)[..., None]; ed = np.exp(-((q - .45) / .38) ** 2)[..., None] * wave.get('crest', .55); c = c * (1 - p) + c2 * (p * (1 + ed))

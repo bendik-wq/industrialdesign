@@ -1,56 +1,57 @@
-"""Version 2 of the reel "impossible": one contract carries the film, the end runs into the beginning (idea and shot plan: treat/pro2.txt; cut: pro2_cut.py). He stands in the room in depth (../lab/studio_deep.py), the contract, the counter, the shop and the line of money come as finished pictures from $LF/hero/NAME/FFFFF.png; what is not there yet is a grey board with its name.
+"""Version 4 of the reel "impossible" (pro4.txt; WINDOWS=1: forty windows of a tower instead of the tunnel of light): one contract carries the film, the end runs into the beginning (idea and shot plan: treat/pro2.txt; cut: pro2_cut.py). He stands in the room in depth (../lab/studio_deep.py), the contract, the counter, the shop and the line of money come as finished pictures from $LF/hero/NAME/FFFFF.png; what is not there yet is a grey board with its name.
     python3 r_pro2_impossible.py still OUT.jpg N [N ...]      frames (K=.5 smaller)
     python3 r_pro2_impossible.py strip OUT.jpg N0 N1 COUNT COLS
     python3 r_pro2_impossible.py check ; part W/N (W from 0) ; join OUT.mp4 ; small MASTER.mp4 OUT.mp4 ; OUT=2 for 4K"""
 import json, functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']
-import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, neon as N, studio_cut as C
+import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, neon as N, studio_cut as C, studio_tower as TW
 from scipy.ndimage import gaussian_filter1d
-F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 953      # layout pixels; output is Q times that (OUT=2: the 4K master)
+F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 972; WIN = os.environ.get('WINDOWS', '0') == '1'     # layout pixels; output is Q times that (OUT=2: the 4K master)
 WIDE, MID, CLOSE = .625, .71, .82; lerp = N.lerp
 def ez(u): u = min(1., max(0., u)); return u * u * u * (u * (6 * u - 15) + 10)                                 # starts and lands softly
 def go(n, a, b): return ez((n - a) / max(1, b - a))
 # ---------------------------------------------------------------- pictures: (from, kind, dict)
 # him: s = size from -> to, px = his place, tx = metres the camera travels sideways, tilt = looks down (pixels), mood, wave = (frame it starts, mood, origin, pixels a frame), tint = light on him
 RED = dict(S.MOOD['red'], lamp=.10, city=.10, sky=.10, warm=.05, glow=3.2, air=.085, airc=(1., .012, .02)); NIGHT = dict(S.MOOD['blue'], lamp=.14, city=1.15, sky=.6, soft=.9); GREEN = dict(S.MOOD['green'], lamp=.10, city=.70, sky=.30, glow=2.0, air=.050, airc=(.02, 1., .30))
-CALM = dict(S.MOOD['calm'], city=.60, warm=1.5, lamp=1.8, soft=.35); BLACK = dict(S.MOOD['dim'], city=.035, sky=.02, warm=.01, lamp=.0, glow=0., soft=0.); DIM = dict(S.MOOD['dim'], city=.10, sky=.06)
+CALM = dict(S.MOOD['calm'], city=.60, warm=1.5, lamp=1.8, soft=.35); BLACK = dict(S.MOOD['dim'], city=.035, sky=.02, warm=.01, lamp=.0, glow=0., soft=0.); DIM = dict(S.MOOD['dim'], city=.10, sky=.06); DUSK = dict(S.MOOD['blue'], lamp=.0, city=.30, sky=.17, warm=.10, soft=.16, glow=.03)
 SHOT = [(0, 'hero', dict(name='stamp')),
-    (32, 'him', dict(s=(.795, .815), low=1850, cover=(446, 440), dy=(235, 240), mood='wallred')),
-    (68, 'him', dict(s=(.735, .765), low=1505, tx=(.02, -.015), mood=RED, wave=(70, NIGHT, (540, -500), 95.), rim=.4, soft=[(96, 0), (101, 1.8), (110, 1.8), (118, 0.)])),
+    (36, 'him', dict(s=(.795, .83), even=True, low=1850, cover=(446, 440), dy=(235, 240), mood='wallred', fall_red=(64, 68))),
+    (68, 'him', dict(s=(.735, .765), low=1505, tx=(.02, -.015), travel=(84, 129), mood=NIGHT, soft=[(96, 0), (101, 1.8), (110, 1.8), (118, 0.)])),
     (129, 'hero', dict(name='counter')),
     (182, 'him', dict(s=(.68, .70), px=(715, 700), settle=(190, 20), gloss=1.9, tx=(.03, -.01), prop='counter_table', mood=NIGHT, wave=(166, GREEN, (372, 1500), 110.))),
     (205, 'him', dict(s=(.605, .70), tx=(.21, -.17), px=(585, 520), drop=(20, 112), mood=GREEN, travel=(205, 268))),
-    (279, 'him', dict(s=(.66, .70), tx=(-.05, .0), mood=GREEN, wave=(276, NIGHT, (-200, 400), 130.), tilt=(0, 420), fall=(290, 306), dark=(294, 304))),
-    (303, 'hero', dict(name='line')),
+    (279, 'him', dict(s=(.66, .70), tx=(-.05, .0), mood=GREEN, wave=(276, NIGHT, (-200, 400), 130.))),
+    (297, 'hero', dict(name='line')),
     (339, 'hero', dict(name='slide')),
     (373, 'him', dict(s=(.80, .815), tx=(.03, .015), mood=dict(CALM, city=.8, lamp=.6))),
-    (395, 'him', dict(s=(.60, .655), px=(372, 352), tx=(.17, -.07), mood=dict(DIM, city=.007, sky=.012, warm=0., glow=0., soft=.012), travel=(388, 490), rim=3.2, gloss=2.2, tint=(.80, .84, .92))),
-    (476, 'him', dict(s=(.735, .75), mood=dict(DIM, city=.25, sky=.15), tint=(.86, .86, .90))),
-    (487, 'hero', dict(name='deal')),
-    (519, 'him', dict(s=(.80, .80), mood=dict(CALM, city=.25, warm=.35, lamp=.3, soft=.1), wave=(545, CALM, (60, 900), 95.), breath=True)),
-    (561, 'him', dict(s=(.88, .985), low=1800, tx=(-.075, .075), mood=CALM, travel=(556, 644), tint=(1.03, .99, .95))),
-    (638, 'him', dict(s=(.66, .67), mood=dict(CALM, city=.8))),
+    (395, 'him', dict(s=(.60, .655), px=(372, 352), tx=(.045, -.025), mood=DUSK, travel=(388, 490), rim=1.5, gloss=1.7, tint=(.80, .84, .92), tower=168., foff=250.) if WIN else dict(s=(.60, .655), px=(372, 352), tx=(.17, -.07), mood=dict(DIM, city=.007, sky=.012, warm=0., glow=0., soft=.012), travel=(388, 490), rim=3.2, gloss=2.2, tint=(.80, .84, .92))),
+    (476, 'hero', dict(name='held')),
+    (519, 'him', dict(s=(.80, .80), mood=dict(DUSK, warm=.12, lamp=.0) if WIN else dict(CALM, city=.25, warm=.35, lamp=.0, soft=.1), breath=True, rim=1.2, tower=95., foff=150.)),
+    (545, 'him', dict(s=(.84, .84), mood=CALM, lamp_on=True, rim=.9, tower=110., foff=150.)),
+    (561, 'him', dict(s=(.88, 1.00), low=1800, tx=(-.05, .05), mood=CALM, slow=(561, 631), lamp_on=True, tint=(1.03, .99, .95), tower=150., foff=150.)),
+    (638, 'him', dict(s=(.66, .67), mood=dict(CALM, city=.8), **(dict(tower=60., foff=120.) if WIN else {}))),
     (661, 'him', dict(s=(.665, .70), px=(352, 372), tx=(-.08, .05), prop='shop_table', travel=(658, 712), gloss=2., mood=NIGHT)),
     (694, 'hero', dict(name='shop')),
     (733, 'him', dict(s=(.73, .75), cover=(132, 132), gloss=2., mood=NIGHT)),
     (755, 'hero', dict(name='time')),
-    (806, 'him', dict(s=(.74, .80), tx=(-.03, .03), gloss=2.2, mood=dict(GREEN, glow=4., air=.11), wave=(803, GREEN, (540, 1500), 75.), after=(806, 16, (.03, 1., .32)))),
-    (830, 'hero', dict(name='finale')), (NF, 'end', {})]
+    (806, 'hero', dict(name='finale')), (NF, 'end', {})]
 def shot(n): i = max(k for k, x in enumerate(SHOT) if n >= x[0]); return i, SHOT[i][0], SHOT[i + 1][0], SHOT[i][1], SHOT[i][2]
 _fc = np.load(LF + '/face.npz')['p']; PX = np.nanmean(_fc[P.SRC][:, C.OVAL, 0], 1)
 for a, b in zip(P.START, P.START[1:]): q = PX[a:b]; q[~np.isfinite(q)] = np.nanmedian(q); PX[a:b] = gaussian_filter1d(q, 16, mode='nearest')
 DROP = float(2160 - np.nanmedian(np.nanmax(_fc[P.SRC][:, C.OVAL, 1], 1)))
 def pair(v): return v if isinstance(v, tuple) else (v, v)
 def camera(n):
-    i, a, b, _, o = shot(n); u = (n - a) / max(1, b - a); tr = o.get('travel'); e = go(n, *tr) if tr else u; s0, s1 = pair(o['s']); s = lerp(s0, s1, e) * (1 if tr else 1 - .022 * np.exp(-(n - a) / 3.2)); px = lerp(*pair(o.get('px', 540)), e); tx = lerp(*pair(o.get('tx', 0.)), e if tr else u); f = o.get('fall'); tilt = lerp(*pair(o.get('tilt', 0.)), go(n, *f) if f else u); st = o.get('settle'); tilt += st[0] * (1 - min(1., (n - a + .5) / st[1])) ** 3 if st else 0.      # settle: arrives looking at the table and comes up to him
-    base = o.get('low', 868 + (s0 - WIDE) * 330 + DROP * s0); fy = base - (DROP + 400) * s0; foot = fy + (base - fy) * s / s0 - tilt + lerp(*pair(o.get('drop', 0.)), e); fy += lerp(*pair(o.get('drop', 0.)), e); table = foot - lerp(*pair(o.get('cover', 0.)), u); tz = Z.HE * (1 - WIDE / s); return dict(s=s, px=px, tx=tx, tz=tz, tilt=tilt, table=table, foot=foot, face=(px, fy - tilt), dx=px - 540, dy=-tilt + lerp(*pair(o.get('dy', 0.)), u) + .6 * lerp(*pair(o.get('drop', 0.)), e))
+    i, a, b, _, o = shot(n); u = (n - a) / max(1, b - a); tr = o.get('travel'); e = go(n, *tr) if tr else u; sl = o.get('slow')
+    if sl: v = min(1., (n - sl[0]) / (sl[1] - sl[0])); g = .06; e = u = v / (1 - g / 2) if v < 1 - g else 1 - (1 - v) ** 2 / (2 * g * (1 - g / 2))      # one even way, brakes in the last few frames, then stands dead still
+    s0, s1 = pair(o['s']); s = lerp(s0, s1, e) * (1 if tr or sl or o.get('even') else 1 - .022 * np.exp(-(n - a) / 3.2)); px = lerp(*pair(o.get('px', 540)), e); tx = lerp(*pair(o.get('tx', 0.)), e if tr else u); f = o.get('fall'); tilt = lerp(*pair(o.get('tilt', 0.)), go(n, *f) if f else u); st = o.get('settle'); tilt += st[0] * (1 - min(1., (n - a + .5) / st[1])) ** 3 if st else 0.      # settle: arrives looking at the table and comes up to him
+    base = o.get('low', 868 + (s0 - WIDE) * 330 + DROP * s0); fy = base - (DROP + 400) * s0; foot = fy + (base - fy) * s / s0 - tilt + lerp(*pair(o.get('drop', 0.)), e); fy += lerp(*pair(o.get('drop', 0.)), e); table = foot - lerp(*pair(o.get('cover', 0.)), u); tz = Z.HE * (1 - WIDE / s); return dict(s=s, px=px, tx=tx, tz=tz, tilt=tilt, table=table, foot=foot, face=(px, fy - tilt), dx=px - 540, foff=o.get('foff', 0.), dy=-tilt + lerp(*pair(o.get('dy', 0.)), u) + .6 * lerp(*pair(o.get('drop', 0.)), e))
 # ---------------------------------------------------------------- words, graphics
 def quiet(n, a, b, text, **k): return [N.quiet((n - a) / F, (b - a) / F, text, **{**dict(cap=54, cy=1060, power=.55, nin=5), **k})] if a <= n < b else []
 def big(n, a, b, fn, *v, **k): return [fn((n - a) / F, (b - a) / F, *v, **k)] if a <= n < b else []
-def stand(l, y, k=.34, fade=150.):
+def stand(l, y, k=.34, fade=150., fix=False):
     """puts a piece down on the line y, whatever its height; what stands on the table shows in the table: the piece upside down under its foot, weaker and softer with the way down"""
     a = np.nonzero((l['rgba'][..., 3] > .75).sum(1) > 12 * Q)[0]; y = int(round(y * Q)) if Q > 1 else int(y)
-    if len(a) and abs(y - a[-1] - 1) > 0:
+    if len(a) and abs(y - a[-1] - 1) > 0 and not fix:
         d = y - int(a[-1]) - 1; l['rgba'], l['glow'] = (np.roll(l[q], d, 0) for q in ('rgba', 'glow')); l['light'] = np.roll(l['light'], round(d / 8 / Q), 0)
     r = l['rgba']; h = min(OH - y, y, 420 * Q); m = r[y - h:y][::-1].copy(); t = np.arange(h, dtype=np.float32)[:, None, None] / Q; a, b = Z.disc(m, 2. * Q), Z.disc(m, 9. * Q); q = np.clip(t / 110, 0, 1); m = (a * (1 - q) + b * q) * k * np.exp(-t / fade); r[y:y + h] = m * (1 - r[y:y + h, :, 3:]) + r[y:y + h]; l['box'] = (0, 0, OW, OH); return l
 def rack(l, r):
@@ -84,6 +85,17 @@ def tunnel(n):
         P_ *= .985; P_ += .00006 * S.bgr(.25, .5, 1.) * (.2 + .8 * on)
     glow_end = np.exp(-(np.hypot(x - xv, (y - yv) * .75) / 210) ** 2) * (lit / 40) ** 2 * (.012 + .05 * float(np.exp(-((run - 38) / 7) ** 2) if n >= 431 else 0)); P_ += glow_end[..., None] * S.bgr(.30, .56, 1.)
     R = cv2.resize(P_, (OW, OH), interpolation=cv2.INTER_CUBIC); [hot(R, *v) for v in cores]; li = cv2.resize(cv2.GaussianBlur(cv2.resize(R if Q > 1 else P_, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 3), (W // 8, H // 8)); A = N.Sheet((0, 0, W, H)); q = int(lit); q > 0 and n < 421 and N.txt(A.cv, str(q), xv, yv + 14, 34, 'ui', (225, 236, 255), .9, 'c'); return np.maximum(R, 0), dict(rgba=A.pix(), light=li * 5., z='back', box=(0, 0, OW, OH))
+_J = np.random.default_rng(8).random((8, 5))
+@functools.lru_cache(2)
+def windows(n):
+    """how bright each of the forty rooms is at frame n, floor 0 = lowest. 30 of them (six floors) are on at his "30", the last two floors at his "40"; in the breath before the answer they go out from the top down; at "pull" they come back, one here, one there"""
+    f, b = np.mgrid[0:8, 0:5]; k = f * 5 + b
+    if n < 519: t = np.where(k < 30, 399 + k * .66 + 2.2 * (_J - .5), 429.4 + (k - 30) * .24 + .5 * (_J - .5)); u = np.clip((n - t) / np.where(k < 30, 3.6, 3.), 0, 1); return u * u * (3 - 2 * u)
+    if n < 545: t = 528 + (7 - f) * 1.25 + 1.6 * _J; u = np.clip((n - t) / 5.2, 0, 1); return 1 - u * u * (3 - 2 * u)
+    t = 612 + 34 * np.random.default_rng(3).permutation(40).reshape(8, 5) / 40; u = np.clip((n - t) / 6., 0, 1); return u * u * (3 - 2 * u)
+def tower(n, c, o):
+    """-> picture and alpha for the room, light map for his edge"""
+    w = windows(n); P_, A = TW.tower(w, c, off=o['tower'], city=(.55 if n < 545 else .7 * go(n, 599, 640)) * (1 - .9 * go(n, 527, 540) if n < 545 else 1.), gain=1.75); l = cv2.resize(P_ * A[..., None], (W // 8, H // 8), interpolation=cv2.INTER_AREA); return P_, A, dict(light=cv2.GaussianBlur(l, (0, 0), 3) * 1.6, z='back')
 def enlarge(a):
     """a finished 1080 picture at output size: Lanczos, then a little of the edge it lost"""
     a = cv2.resize(a, (OW, OH), interpolation=cv2.INTER_LANCZOS4); return a if Q == 1 else np.clip(a + np.clip(a - cv2.GaussianBlur(a, (0, 0), 1.5), -.05, .05) * .6, 0, 1)
@@ -106,10 +118,10 @@ def point(n, a, b, no, text, cap, cx, cy, **k):
 def sub(n, a, b, text, **k):
     """the small line over a finished picture: always the same place and size, on a soft shade of its own so that no reflection shines through it"""
     k = {**dict(cap=48, cy=1500, shadow=.75, nin=4), **k}; l = quiet(n, a, b, text, **k)
-    if l: l.insert(0, shade(1500, 1500, N.word(text, 'quiet', 48)[1] / 2 + 60, .62 * float(N.ease((n - a + 1) / 4.)) * float(N.ease((b - n) / 4.))))
+    if l: h = 39 * text.count('|'); l.insert(0, shade(k['cy'] - h, k['cy'] + h, max(N.word(t, 'quiet', 48)[1] for t in text.split('|')) / 2 + 60, .62 * float(N.ease((n - a + 1) / 4.)) * float(N.ease((b - n) / 4.))))
     return l
 LINE = {900: (120., 1330., 960., 1330.)}                                # the empty "Buyer" line in the locked picture: left end, right end (1080 x 1920). hero/finale/line.json {"896": [x0, y0, x1, y1], ...} replaces it, also frame by frame
-PUSH = (900, 940, .015, (540., 1000.)); BACK = (941, 947)               # the locked picture comes 1.5 % closer, words and paper as one; in the black of 941-947, while the camera swings to the stamp, it goes back, so that the loop fits
+PUSH = (900, 953, .015, (540., 1000.)); BACK = (963, 967)               # the locked picture comes 1.5 % closer, words and paper as one; in the black of 964-966 it goes back, so that the loop fits
 def line(n):
     p = LF + '/hero/finale/line.json'; q = {int(k): v for k, v in json.load(open(p)).items()} if os.path.exists(p) else LINE; return [float(v) for v in q[min(q, key=lambda k: abs(k - n))]]
 AXIS, SIZE = float(os.environ.get('AXIS', 540)), float(os.environ.get('SIZE', 1))
@@ -125,41 +137,62 @@ def closer(a, n):
     M = push(n); z = M[0, 0]
     if z == 1: return a
     o = (Q - 1) / 2; Y, X = _taps(OH, z, M[1, 2] * Q + o * (1 - z)), _taps(OW, z, M[0, 2] * Q + o * (1 - z)); b = Y @ a.reshape(OH, -1); b = (X @ b.reshape(OH, OW, 3).transpose(1, 0, 2).reshape(OW, -1)).reshape(OW, OH, 3).transpose(1, 0, 2); return np.clip(np.ascontiguousarray(b, np.float32), 0, 1)
-def owner(n, a=896, b=941):
-    """the last title: OWNER stands on the empty line as if it were written there. Drawn for a line from 120 to 960 at y 1330, then turned, moved and scaled with the real one and with the push"""
+def shadow(n):
+    """the shadow of the falling stamp, from above over paper and letters alike: same slope and softness as the edge of the shadow in frames 0 to 5 -> what is left of the light, one number a pixel"""
+    u = (n - 953) / 10; y = -150 + 2200 * u ** 1.7; w = lerp(60., 220., u); Y, X = np.ogrid[0:OH, 0:OW]; d = ((Y + .5) / Q - (y - .07 * ((X + .5) / Q - 540))) / w + .5; d = np.clip(d, 0, 1).astype(np.float32); return d * d * (3 - 2 * d)
+OWN = ((66, 226, 108), (40, 206, 86), (150, 246, 176), (40, 255, 104))    # one clear green, hardly a gradient
+_G = {}
+def printed(l, n):
+    """a little of the paper in the letters: its cloudy fibre, fixed to the sheet (moves with the push)"""
+    if 'g' not in _G: r = np.random.default_rng(12); f = lambda s, k: cv2.resize(cv2.GaussianBlur(r.standard_normal((H // k, W // k)).astype(np.float32), (0, 0), s), (OW, OH), interpolation=cv2.INTER_CUBIC); g = sum(v / v.std() * a for v, a in ((f(.7, 1), .45), (f(1.6, 2), .35), (f(3., 8), .40))); _G['g'] = g / g.std()
+    M = push(n); z = M[0, 0]; o = (Q - 1) / 2; g = cv2.warpAffine(_G['g'], np.float64([[z, 0, M[0, 2] * Q + o * (1 - z)], [0, z, M[1, 2] * Q + o * (1 - z)]]), (OW, OH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); l['rgba'][..., :3] *= np.clip(1 + .032 * g, .8, 1.12)[..., None]; return l
+def owner(n, a=898, b=964):
+    """the last title: OWNER stands on the empty line as if it were written there. Drawn for a line from 120 to 960 at y 1330, then turned, moved and scaled with the real one and with the push. Nothing fades: the shadow of the stamp takes it"""
     if not a <= n < b: return []
-    x0, y0, x1, y1 = line(n); u0, v0, u1, v1 = line(900); q = np.hypot(x1 - x0, y1 - y0) / np.hypot(u1 - u0, v1 - v0); k = SIZE * q; t = np.arctan2(y1 - y0, x1 - x0); c, d = k * np.cos(t), k * np.sin(t); m = (AXIS - u0) / (u1 - u0); mx, my = lerp(x0, x1, m), lerp(y0, y1, m); g = dict(inn='fade', out='fade', nin=6, nout=5, amp=0.)
+    x0, y0, x1, y1 = line(n); u0, v0, u1, v1 = line(900); q = np.hypot(x1 - x0, y1 - y0) / np.hypot(u1 - u0, v1 - v0); k = SIZE * q; t = np.arctan2(y1 - y0, x1 - x0); c, d = k * np.cos(t), k * np.sin(t); m = (AXIS - u0) / (u1 - u0); mx, my = lerp(x0, x1, m), lerp(y0, y1, m); g = dict(inn='fade', out='cut', nin=6, nout=0, amp=0.)
     P0 = np.array([[1, 0, .5], [0, 1, .5], [0, 0, 1.]]); N.VIEW = P0 @ push(n) @ np.linalg.inv(P0) @ np.array([[c, -d, mx - c * 540 + d * 1330], [d, c, my - d * 540 - c * 1330], [0, 0, 1.]])
-    try: return quiet(n, a, b, 'Comment', cap=48, cy=1330 - 4 - 150 - 62, shadow=.4, **g) + big(n, a + 2, b, N.caption, 'OWNER', tone='green', key='OWNER', face='bold', cap=150, width=820, cy=1330 - 4 - 75, power=.7, **g) + quiet(n, a + 5, b, 'to implement my acquisitions system', cap=37, width=840, cy=1450, shadow=.4, **g)
+    sink = lambda L, t0, t1: [{**l, **{q: l[q] * (1 - go(n, t0, t1)) for q in ('rgba', 'glow') if l.get(q) is not None}} for l in L] if n > t0 else L      # the last line goes down with the light that is left on the paper: OWNER is the last thing the shadow takes
+    try: return quiet(n, a, b, 'Comment', cap=48, cy=1330 - 4 - 150 - 62, shadow=.4, power=.35, **g) + [printed(l, n) for l in big(n, a + 2, b, N.caption, 'OWNER', tone=OWN, key='OWNER', face='bold', cap=150, width=820, cy=1330 - 4 - 75, power=.3, sheen=None, **g)] + sink(quiet(n, a + 5, b, 'to implement my acquisitions system', cap=37, width=840, cy=1450, shadow=.4, power=.3, **g), 954, 960)
     finally: N.VIEW = None
+def red_(l, n):
+    """light on a wall, not a tube in front of it: the plaster shows in it, and it goes down with the red of the room"""
+    if 'w' not in _G: r = np.random.default_rng(2); f = lambda s, k: cv2.resize(cv2.GaussianBlur(r.standard_normal((H // k, W // k)).astype(np.float32), (0, 0), s), (OW, OH), interpolation=cv2.INTER_CUBIC); g = sum(v / v.std() * a for v, a in ((f(1., 1), .35), (f(2., 4), .5), (f(4., 16), .8))); _G['w'] = g / g.std()
+    X = (np.arange(OW, dtype=np.float32) / Q - 540) / 620; q = np.clip(1 + .06 * _G['w'], .8, 1.2)[..., None] * (1 - .22 * X ** 2)[None, :, None] * fall_red(n); l['rgba'][..., :3] *= q * .92; l['glow'] = l['glow'] * fall_red(n); l['light'] = l['light'] * fall_red(n) ** 2; return l
+def fall_red(n): return 1 - .65 * float(Z.smooth((n - 64) / 3.5))         # display level of the red light: down once, to a third, then the cut
 def words(n, c):
     L = []; dep = lambda d: 540 + c['dx'] + c['tx'] * Z.PXM * (1 / (Z.HE - c['tz']) - 1 / (d - c['tz']))                  # where something stands that is d metres away
     # 2  the word stands behind his head, in the red room
-    L += quiet(n, 14, 48, 'what most people who teach this say', cap=33, cy=262, out='fade', nout=4); L += big(n, 48, 68, N.caption, 'SCAM.', tone='hot', key='SCAM.', face='black', cap=250, width=1000, cx=540, cy=444, inn='press', nin=4, out='cut', z='back', power=1.2, spill=1.5, lead=0)
+    L += quiet(n, 36, 68, 'most who teach this say:', cap=36, cy=240, out='cut', nin=6, power=.4, z='back')
+    if 50 <= n < 68: L += [red_(N.caption((n - 50) / F, 18 / F, 'SCAM.', tone='hot', key='SCAM.', face='black', cap=236, width=960, cx=540, cy=425, inn='press', nin=4, out='cut', z='back', power=.6, spill=1.3, lead=0, sheen=None), n)]
     # 3  but: my first ever deal
-    L += quiet(n, 72, 97, 'my first ever deal', cap=62, cy=1130)
+    L += quiet(n, 72, 97, 'my first ever deal', cap=62, cy=985)
     if 97 <= n < 129: L += [stand(N.title((n - 97) / F, 32 / F, '100%', 'VENDOR FINANCE', tone='green', hot=0, width=800, caps=(250, 112), gap=18, cy=1352, inn='mosaic', nin=5, out='cut', shadow=.45), c['table'] + 52)]
     L += big(n, 182, 205, N.caption, 'HOW?', tone='green', key='HOW?', cap=78, width=600, cx=c['px'], cy=1064 - c['tilt'], inn='drift', nin=5, out='cut', power=.7)
     # 5  the word has its place in the room: 2.6 m away, the camera travels past it
     L += quiet(n, 212, 250, "as someone who's literally", cap=50, cy=1120)
     if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=214, width=900, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=338, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
-    L += quiet(n, 283, 303, 'most acquirers', cap=62, cy=1100 - c['tilt'])
+    L += quiet(n, 281, 297, 'most acquirers', cap=62, cy=1100 - c['tilt'], out='cut')
     if 306 <= n < 341: L += [N.caption((n - 306) / F, 35 / F, 'WHO SIGNS|THIS?', cap=92, cy=560, inn='drift', nin=9, out='fade', power=.7)]
     L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130)
     # 8  forty years
-    if 395 <= n < 476:
+    if 395 <= n < 476 and WIN:
+        k_ = 104; w0, w1 = N.word('30,', 'black', k_)[1], N.word('40', 'black', k_)[1]; x = 1040 - (w0 + 36 + w1); y = c['table'] + 18
+        for a, t, cx in ((422, '30,', x + w0 / 2), (431, '40', x + w0 + 36 + w1 / 2)):
+            if a <= n < 473: L += [stand(N.caption((n - a) / F, (473 - a) / F, t, cx=cx, cy=y - k_ / 2, tone='white', cap=k_, width=700, face='black', inn='fade', nin=5, out='fade', nout=6, power=.35, sheen=None, amp=0.), y, .20, 24., fix=True)]
+        L += quiet(n, 441, 473, 'years in corporate finance', cap=36, cx=1040 - N.word('years in corporate finance', 'quiet', 36)[1] / 2, cy=c['table'] + 92, inn='fade', nout=6)
+    elif 395 <= n < 476:
         L += [tunnel(n)[1]]
         for a, b, s in ((422, 431, '30'), (431, 476, '40')):
             if a <= n < b: L += [stand(N.caption((n - a) / F, (b - a) / F, s, tone='white', cap=250, width=700, face='black', cx=752, cy=1290, inn='mosaic' if s == '30' else 'press', nin=3 if s == '30' else 4, out='cut' if s == '30' else 'fade', power=.9), c['table'] + 16, .26, 24.)]
         L += quiet(n, 441, 476, 'years in|corporate finance', cap=38, cx=752, cy=c['table'] + 112, lead=.42)
-    L += [{**l, **{k: l[k] * .62 for k in ('rgba', 'glow') if l.get(k) is not None}} for l in quiet(n, 530, 545, 'his answer:', cap=44, cy=1150, power=.2, inn='fade', nin=6, nout=4)]      # he speaks until 531, the light goes with his last word
+    L += [{**l, **{k: l[k] * (1 - .45 * go(n, 528, 540)) for k in ('rgba', 'glow') if l.get(k) is not None}} for l in quiet(n, 521, 544, 'his answer:', cap=44, cy=1150, power=.2, inn='fade', nin=6, nout=4)]      # "and he goes": it dims with his light
     L += quiet(n, 546, 561, 'amazing.', cap=84, cy=1150, face='hand', inn='letters', nin=8)
     L += quiet(n, 577, 604, "never seen someone", cap=56, cy=1196, shadow=.6); L += quiet(n, 615, 638, 'pull off a deal like you.', cap=56, cy=1210, shadow=.6, nin=4, out='cut')
     L += point(n, 670, 694, '1', 'people who are', 52, c['px'] - 12, 1050, out='cut'); L += quiet(n, 685, 694, 'motivated to sell', key='motivated to sell', tone='green', cap=52, cx=c['px'] - 12 + (N.word('motivated to sell', 'quiet', 52)[1] - N.word('people who are', 'quiet', 52)[1]) / 2, cy=1130, inn='mosaic', out='cut', nin=3)
     L += point(n, 735, 755, '2', 'people who are happy', 56, 540, 1105)
-    L += quiet(n, 808, 830, 'only these types|of people will accept', cap=56, cy=1120)
+    L += sub(n, 808, 830, 'only these types|of people will accept', cy=1490, lead=.62)
     # small and quiet over the 3D pictures, for everybody who watches without sound
-    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain') + sub(n, 757, 806, 'to accept money over time') + sub(n, 844, 857, 'no money down') + sub(n, 490, 518, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
+    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain') + sub(n, 757, 806, 'to accept money over time') + sub(n, 844, 857, 'no money down') + sub(n, 478, 495, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
     return L + owner(n)
 def geometry():
     """for the 3D bench: where the table edge and the camera are in the frames in which something stands in front of him -> $LF/tmp/V3_geometry.json (pixels of 1080 x 1920; push = size of him against the widest shot, tx = camera to the side in metres, tz = forward)"""
@@ -168,13 +201,20 @@ def geometry():
         for n in range(a, b): c = camera(n); g[n] = dict(table_edge_y=round(c['table'], 2), foot_y=round(c['table'] + 74, 2), him_x=round(c['px'], 2), push=round(c['s'] / WIDE, 5), tx=round(c['tx'], 5), tz=round(c['tz'], 5))
     json.dump(g, open(LF + '/tmp/V3_geometry.json', 'w'), indent=0)
 # ---------------------------------------------------------------- frames
+def pic_no(n):
+    """which picture of `finale` stands at frame n: the empty line waits (806-818), the last picture is locked (900-963), the dark and the stamp are 945-952"""
+    return 819 if n < 819 else n if n <= 900 else 900 if n < 964 else n - 19
 def hero(n, name):
     """a finished 3D picture, linear floats 0..1 display: hero4k first (only when 4K is asked for), else hero; finale without pictures: stand-in from sign, darkened"""
-    if name == 'finale' and 900 < n <= 940: n = 900                         # the last picture is locked, it exists once
+    if name == 'finale': n = pic_no(n)
     for d in (('hero4k', 'hero') if Q > 1 else ('hero', 'hero4k')):
         for e in ('.png', '.jpg'):
             p = f'{LF}/{d}/{name}/{n:05d}{e}'
             if os.path.exists(p): a = cv2.imread(p, -1); return pic(a) if a.shape[0] <= OH else cv2.resize(pic_(a), (OW, OH), interpolation=cv2.INTER_AREA)
+    if name == 'finale' and n < 830: return hero(830, 'finale')               # stand-ins, until the 3D bench has delivered
+    if name == 'line' and n < 303: return hero(303, 'line')
+    if name == 'held': return hero(min(521, max(487, n + 10)), 'deal')
+    if name == 'stamp' and n > 31: return hero(31, 'stamp')
     if name == 'finale':                                                # stand-in: the old signature, its light cut as in the last picture, a line to write on; at the end the old seam
         if n >= 941: return hero(n - 84, 'sign')
         a = hero(min(n, 850), 'sign'); q = go(n, 864, 886); y = np.arange(OH, dtype=np.float32) / Q; a = a * (1 - q * (1 - .95 * (.05 + .95 / (1 + np.exp((y - 1010) / 48)))))[:, None, None]
@@ -194,7 +234,7 @@ def missing():
     """what the 4K master still lacks: (cut-outs, 3D pictures that exist nowhere, 3D pictures that are only there at 1080)"""
     cut, none, small = [], [], []
     for n in range(NF):
-        kind, o = shot(n)[3:5]; g = 900 if 900 < n <= 940 else n; f = P.SRC[n] if kind == 'him' else 0
+        kind, o = shot(n)[3:5]; g = pic_no(n) if o.get('name') == 'finale' else min(n, 31) if o.get('name') == 'stamp' else n; f = P.SRC[n] if kind == 'him' else 0
         if kind == 'him' and not all(os.path.exists(f'{LF}/cut_full/{f:05d}{e}') for e in ('.png', '.jpg', '.npy')): cut.append(n)
         name = o.get('name') if kind == 'hero' else o.get('prop')
         if name:
@@ -207,35 +247,51 @@ def check():
     if a: print(f'MISSING {len(a)} 3D pictures: {short(a)}')
     if b: print(f'only at 1080, will be enlarged: {by(b)}')
     return not c and not a
+def behind(n):
+    """the wall behind SCAM. is half as bright, so that the word is the light"""
+    y, x = np.mgrid[0:H // 8, 0:W // 8].astype(np.float32) * 8 + 3.5; m = np.exp(-(np.maximum(np.abs(y - 425) - 90, 0) / 110) ** 2) / (1 + (np.abs(x - 540) / 540) ** 8); return cv2.resize(1 - .5 * go(n, 48, 54) * m, (OW, OH), interpolation=cv2.INTER_CUBIC)[..., None]
+def waiting(n):
+    """the empty vendor line before the pen: one pool of light on it, a third open at 806, opens evenly until the whole picture of 830 is there; linear"""
+    u = (n - 806) / 24; y, x = np.mgrid[0:H // 4, 0:W // 4].astype(np.float32) * 4 + 1.5; d = np.hypot((x - 400) / 640, (y - 1075 + .10 * (x - 400)) / 250); r = lerp(1.0, 4.2, u ** 1.4); m = 1 / (1 + (d / r) ** 4); m = lerp(.10, 1., m); return cv2.resize(m * lerp(.36, 1., u) + (1 - m) * max(0., (u - .75) / .25) ** 2, (OW, OH), interpolation=cv2.INTER_LINEAR)
+def calmer(O, q):
+    """the way of the money: the green on the floor a third down, the halos round the beads too, the beads themselves stay"""
+    L_ = S.lin(np.clip(O, 0, 1)); g = np.maximum(L_[..., 1] - np.maximum(L_[..., 0], L_[..., 2]), 0); core = np.clip((L_[..., 1] - .45) / .3, 0, 1); y = (np.arange(OH, dtype=np.float32) / Q)[:, None]; k = 1 - .36 * q * np.clip(g / (L_[..., 1] + .004) * 1.8, 0, 1) * (1 - core) * Z.smooth((y - 760) / 120); return S.enc(L_ * k[..., None])
 def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n); c = camera(n) if kind == 'him' else dict(dx=0, tx=0, tz=0, tilt=0, table=1400, px=540.); L = [l for l in (words(n, c) if w else []) if l]
     if kind == 'hero':
         O = hero(n, o['name']).copy()
         if o['name'] == 'finale':
-            q = go(n, 888, 900) * (n < 942)
+            q = go(n, 888, 900) * (n < 964)
             if q: O *= 1 - q * Z.smooth((np.arange(OH, dtype=np.float32) / Q - 1350) / 160)[:, None, None]      # the light runs out before the paper does: no hard lower edge under the words
+            if n < 830: O = S.enc(S.lin(O) * waiting(n)[..., None])
+            if 898 < n < 964: O = S.enc(S.lin(np.clip(O, 0, 1)) * (1 - .26 * go(n, 898, 914)))      # the paper steps back a little when the word stands there
             O = closer(O, n)
+        if o['name'] == 'time' and n > 768: O = calmer(O, go(n, 768, 780))
         if o['name'] in ('shop', 'time'): O *= 1 - .34 * Z.smooth((np.arange(OH, dtype=np.float32) / Q - 1180) / 620)[:, None, None]      # the lacquer sinks to black towards us as on the stage
+        if o['name'] == 'finale' and 954 <= n < 964: q = shadow(n)[..., None]; O = np.clip(O, 0, 1); [S.over(O, l) for l in L]; return S.finish(S.enc(S.lin(np.clip(O, 0, 1)) * q), n)
         [S.over(O, l) for l in L]; return S.finish(O, n)
     m = S.MOOD[o['mood']] if isinstance(o['mood'], str) else o['mood']; wv = o.get('wave'); wave = None
     if wv: wave = dict(to=wv[1], r=(n - wv[0]) * wv[3], o=wv[2], w=460., deep=1.3)
     if wv and wave['r'] < -300: wave = None
     tint = np.float32(o.get('tint', (1., 1., 1.)))
-    if wv and i == 2: q = go(n, 70, 84); tint = tint * (np.float32((1.0, .86, .84)) * (1 - q) + q)
-    dark = 1.
-    if o.get('breath'): dark = lerp(.62, .075, go(n, 527, 535)) if n < 544 else lerp(.075, 1., go(n, 543, 552)); m = {k: (v * dark if k in ('city', 'sky', 'warm', 'lamp', 'soft', 'glow') else v) for k, v in m.items()}; tint = tint * dark * (np.float32((.86, .94, 1.06)) if n < 544 else np.float32((1.04, .98, .92)))
+    if 'fall_red' in o: q = fall_red(n) ** 2.2; m = dict(m, ex=m.get('ex', 1.) * q); tint = tint * (.30 + .70 * q)
+    if o.get('breath'): q = lerp(.70, .16, go(n, 527, 541)) if WIN else lerp(.62, .16, go(n, 527, 541)); k_ = lerp(1., .03, go(n, 527, 541)); m = {k: (v * k_ if k in ('city', 'sky', 'warm', 'soft', 'glow') else v) for k, v in m.items()}; tint = tint * q * np.float32((.90, .95, 1.04))
+    if o.get('lamp_on'):                                                # "amazing": the lamp, and nothing else; at "pull" the city comes back, the far lights first
+        q = go(n, 545, 554); far, sky = .75 * go(n, 599, 632), .75 * go(n, 604, 650); m = dict(m, city=m['city'] * far + .004, sky=m['sky'] * sky + .008, warm=m['warm'] * .7 * sky, soft=m['soft'] * .5 * q, glow=m['glow'] * q, lamp=m['lamp'] * q + .004); tint = tint * lerp(.12, 1., q) * np.float32((1.05, .97, .90))
     if o.get('dark'): q = 1 - .85 * go(n, *o['dark']); tint = tint * q; m = dict(m, ex=m.get('ex', 1.) * q); wave = dict(wave, to=dict(wave['to'], ex=wave['to'].get('ex', 1.) * q)) if wave else None
     if o.get('prop') : L.insert(0, prop(n, o['prop'], c))
-    if 561 <= n < 661 or 545 <= n: m = dict(m, lamp=m.get('lamp', 0) * (1 + .22 * np.sin((n - 545) * 2 * np.pi / 78)))      # the lamp breathes
+    if 554 <= n: m = dict(m, lamp=m.get('lamp', 0) * (1 + .22 * np.sin((n - 545) * 2 * np.pi / 78)))      # the lamp breathes
     if 'after' in o and n < o['after'][0] + o['after'][1]: a0, k0, col = o['after']; l = np.zeros((H // 8, W // 8, 3), np.float32); l[150:, 15:120] = S.bgr(*col); L.append(dict(light=cv2.GaussianBlur(l, (0, 0), 14) * 1.15 * (1 - (n - a0) / k0) ** 1.6, z='front'))      # the light of the shot before is still going out
-    R = Z.room(m, c, wave)
-    if 395 <= n < 476: R = R + tunnel(n)[0]
+    tw = tower(n, c, o) if WIN and 'tower' in o else None; R = Z.room(m, c, wave, tw and tw[:2])
+    if tw: L.append(tw[2])
+    if 395 <= n < 476 and not WIN: R = R + tunnel(n)[0]
+    if 50 <= n < 68: R = R * behind(n)
     (Fg, al, of), px, cs = him(n)
     I = S.frame((Fg, al, (px * cs - of[0], 2160 * cs - of[1])), L, mood=m, s=c['s'], x=c['px'], y=c['foot'] + 6, table=c['table'], n=n, face=c['face'], roompic=R, rim=o.get('rim', .9), soft=float(np.interp(n, *zip(*o['soft']))) if 'soft' in o else 0., gloss=o.get('gloss', 1.), cs=cs, tint=tuple(float(v) for v in tint))
     v = abs(camera(min(b - .01, n + .25))['dy'] - camera(max(a, n - .25))['dy']); k = int(round(v * Q)) | 1      # half a frame of open shutter while the camera tilts
     return cv2.blur(I, (1, k)) if k > 2 * Q else I
 MID, TOP = 2, 4.78                                                                                                                  # this piece is cut to the length that is needed
-TONE = lambda a0, b1: [(b1, 9.44), (71.44, 71.98), (3.57, 4.4), (19.02, 19.58), (9.82, 10.42), (51.28, 52.12), (a0 - .44, a0)]
+TONE = lambda a0, b1: [(b1, 9.44), (71.44, 71.98), (3.57, 4.4), (19.02, 19.58), (9.82, 10.42), (27.24, 27.88), (51.28, 52.12), (a0 - .44, a0)]
 def voice(path):
     """voice of the cut, then the room of the take without anybody speaking: first what really follows his last word, at the end what really comes before his first one, so the loop has no seam; between them other pauses, laid over each other"""
     import wave; P.voice(path); w = wave.open(path); sr, ch = w.getframerate(), w.getnchannels(); v = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32).copy(); w.close(); w = wave.open(LF + '/final.wav'); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32); w.close(); a0, b1 = P.FR[0][0] / F, P.FR[-1][1] / F; n = round(NF / F * sr) - len(v); X = round(.12 * sr)
