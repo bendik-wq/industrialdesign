@@ -20,17 +20,18 @@ def shape(im4, a4, face, hands=None):
         for h in hands:
             h = h[np.isfinite(h[:, 0])]
             if len(h) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round((h - (x0, y0)) / 4).astype(np.int32)), 1)
-        if hm.any(): d = G(cv2.dilate(hm, E(n // 4 * .055)).astype(np.float32), 5); d = cv2.resize(d, (n, n)); w *= 1 - d * (y > .42); r_ = r_ * (1 - w * 0)
-    out = a4.copy(); out[y0:y0 + n, x0:x0 + n] = m * w + r_ * (1 - w)
+        if hm.any(): d = G(cv2.dilate(hm, E(n // 4 * .16)).astype(np.float32), 9); d = cv2.resize(d, (n, n)); w *= 1 - d * (y > .42); r_ = r_ * (1 - w * 0)
+    qs = cv2.GaussianBlur(q, (0, 0), 1.5); ks = np.float32((qs[..., 0] - qs[..., 2] > 6) & (qs.mean(2) > 42)); t_ = cv2.morphologyEx(np.uint8((cv2.resize(ks, (n // 4, n // 4)) > .5) & (cv2.resize(r_, (n // 4, n // 4)) > .9) & (cv2.resize(m, (n // 4, n // 4)) < .7)), cv2.MORPH_OPEN, E(4)); w *= 1 - cv2.resize(np.clip(G(cv2.dilate(t_, E(5)).astype(np.float32), 2) * 1.3, 0, 1), (n, n)) * (y > .45)      # skin the video net is sure of is his hand, whatever the other one says
+    mx = m * w + r_ * (1 - w); mx = np.maximum(mx, r_ * np.clip((y - .70) / .08, 0, 1)); out = a4.copy(); out[y0:y0 + n, x0:x0 + n] = mx
     c = int(np.clip((l + r) / 2 - 1080, 0, 1680)); q = cv2.resize(im4[:, c:c + 2160], (1024, 1024), interpolation=cv2.INTER_AREA); old = _c.pop('g', None)
     if old is not None and old[1] == c // 40: g = old[0]              # arms move little: every second frame is enough for the gaps
     else: g = _c['n'].run(['output'], {'input': ((q[..., ::-1].astype(np.float32) - 128) / 256).transpose(2, 0, 1)[None]})[0][0, 0].astype(np.float32); _c['g'] = (g, c // 40)
-    f = q.astype(np.float32); sk = np.float32(f[..., 2] - f[..., 0] > 14); lum = f @ np.float32((.114, .587, .299))      # the gaps between arm and body: a third look, at the whole of him
+    f = q.astype(np.float32); fb = cv2.GaussianBlur(f, (0, 0), 1.3); lum = f @ np.float32((.114, .587, .299)); sk = np.float32((fb[..., 2] - fb[..., 0] > 5) & (fb.mean(2) > 40))      # the gaps between arm and body: a third look, at the whole of him
     ng = np.zeros((1024, 1024), np.uint8)
     for h in (hands if hands is not None else ()):
         h = h[np.isfinite(h[:, 0])]
-        if len(h) > 4: cv2.fillConvexPoly(ng, cv2.convexHull(np.round((h - (c, 0)) * 1024 / 2160).astype(np.int32)), 1)
-    q0 = np.uint8((g < .5) & (cv2.dilate(np.uint8(cv2.morphologyEx(sk, cv2.MORPH_OPEN, E(2))), E(1)) == 0) & (cv2.dilate(ng, E(18)) == 0)); q0[:int((y0 + .55 * n) / 2160 * 1024)] = 0; q0 = cv2.morphologyEx(q0, cv2.MORPH_OPEN, E(3)); k, lb, st, _ = cv2.connectedComponentsWithStats(q0, connectivity=4); lg = G(lum, 2); gap = np.zeros((1024, 1024), np.float32)      # a gap is taken whole or not at all
+        if len(h) > 4: cv2.fillConvexPoly(ng, cv2.convexHull(np.round((h - (c, 0)) * 1024 / 2160).astype(np.int32)), 1); cv2.circle(ng, tuple(int(v) for v in (h[0] - (c, 0)) * 1024 / 2160), 46, 1, -1)      # with the bracelet
+    q0 = np.uint8((g < .5) & (cv2.dilate(np.uint8(cv2.morphologyEx(sk, cv2.MORPH_OPEN, E(2))), E(1)) == 0) & (cv2.dilate(ng, E(26)) == 0)); q0[:int((y0 + .55 * n) / 2160 * 1024)] = 0; q0 = cv2.morphologyEx(q0, cv2.MORPH_OPEN, E(3)); k, lb, st, _ = cv2.connectedComponentsWithStats(q0, connectivity=4); lg = G(lum, 2); gap = np.zeros((1024, 1024), np.float32)      # a gap is taken whole or not at all
     for i in range(1, k):
         if st[i, 4] > 700: z = lb == i; gap[z & True] = 1. if (lg[z] > 30).mean() > .30 and lg[z].mean() < 112 else 0.
     gap = G(cv2.morphologyEx(gap, cv2.MORPH_CLOSE, E(9)) * np.float32(g < .75), 1.2)
@@ -45,12 +46,17 @@ def plate(im, a, f):
     big = cv2.resize(fl, (w, h), interpolation=cv2.INTER_LINEAR) / q; y, x = np.mgrid[0:h, 0:w].astype(np.float32); B = cv2.remap(B, x + big[..., 0], y + big[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
     b = cv2.resize(B, sz, interpolation=cv2.INTER_AREA); r = np.clip(i.astype(np.float32) - b, -40, 40); r1, q1 = norm(r, free, 10); r2, _ = norm(r, free, 60); k = np.clip(q1 * 8, 0, 1)[..., None]; r = r1 * k + r2 * (1 - k); B += cv2.resize(r, (w, h), interpolation=cv2.INTER_LINEAR)
     e = np.abs(i - cv2.resize(B, sz, interpolation=cv2.INTER_AREA)).mean(2); e1, q1 = norm(e, free, 8); e2, _ = norm(e, free, 40); e = np.where(q1 > .05, e1, e2); T = np.clip((26 - e) / 16, 0, 1) * np.clip(1 - G(hs, 3) * 2, 0, 1); return np.clip(B, 0, 255), cv2.resize(np.float32(T), (w, h), interpolation=cv2.INTER_LINEAR)
-def cut(im4, a4, f, face=None, dbg=None):
+def cut(im4, a4, f, face=None, hands=None, dbg=None):
     h, w = round(2160 * S), round(3840 * S); im = cv2.resize(im4, (w, h), interpolation=cv2.INTER_AREA); a = cv2.resize(a4, (w, h), interpolation=cv2.INTER_AREA); u = S / .75
     ys, xs = np.nonzero(a[::4, ::4] > .02); x0, x1, y0 = max(0, xs.min() * 4 - 40), min(w, xs.max() * 4 + 44), max(0, ys.min() * 4 - 60); Bf, Tf = plate(im, a, f); sl = (slice(y0, h), slice(x0, x1)); I, a, B, Tr = im[sl].astype(np.float32), a[sl], Bf[sl], Tf[sl]; H, W = a.shape
     hr = np.zeros((H, W), np.float32)
     if face is not None:                                    # hair zone: from above the head down to the lower end of the ears, not the face
         P = face * S - (x0, y0); l, r, t, b = P[:, 0].min(), P[:, 0].max(), P[:, 1].min(), P[:, 1].max(); fw, fh = r - l, b - t; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); hr = np.clip((t + .62 * fh - Y) / (.12 * fh), 0, 1) * np.clip((X - l + .5 * fw) / (.1 * fw), 0, 1) * np.clip((r + .5 * fw - X) / (.1 * fw), 0, 1)
+    ib = cv2.GaussianBlur(I, (0, 0), 1.6); sk = (ib[..., 2] - ib[..., 0] > 9) & (ib.mean(2) > 62); hm = np.zeros((H, W), np.uint8)      # moving hands: the video net sees them half transparent. Skin that is not what the empty room shows there is solid
+    for h_ in (hands if hands is not None else ()):
+        h_ = h_[np.isfinite(h_[:, 0])] * S - (x0, y0)
+        if len(h_) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round(h_).astype(np.int32)), 1)
+    df = np.abs(ib - B).mean(2); so = np.uint8(sk & (hr <= 0) & (((df > 20) & (Tr > .35)) | ((hm > 0) & (df > 9))) & (a > .02)); so = cv2.morphologyEx(cv2.morphologyEx(so, cv2.MORPH_OPEN, E(4 * u)), cv2.MORPH_CLOSE, E(9 * u)); n, lb, st, _ = cv2.connectedComponentsWithStats(so); hit = np.unique(lb[(a > .9) & (so > 0)]); so = np.float32(np.isin(lb, hit[hit > 0])); a = np.maximum(a, G(cv2.erode(so, E(2 * u)), 1.5 * u))
     er = lambda m, r: cv2.erode(cv2.copyMakeBorder(np.uint8(m), 0, r, 0, 0, cv2.BORDER_REPLICATE), E(r))[:H] > 0
     if face is not None:                                    # the black thing that stands behind his neck in that room: half believed by the net, so it goes
         nz = np.clip((Y - t - .50 * fh) / (.06 * fh), 0, 1) * np.clip((t + 1.0 * fh - Y) / (.05 * fh), 0, 1) * np.clip((l + .06 * fw - X) / 8, 0, 1) * np.clip((X - l + .42 * fw) / 20, 0, 1) * np.clip((62 - G(I, 1.5).mean(2)) / 14, 0, 1); a = a * (1 - nz) + np.clip((a - .88) / .10, 0, 1) * nz
@@ -95,7 +101,7 @@ def run(fr, W=0, n=1):
             if len(b) < 3840 * 2160 * 3: break
             im = np.frombuffer(b, np.uint8).reshape(2160, 3840, 3); a = M(im)
             if f < want[0]: continue
-            face = P[f] if np.isfinite(P[f]).all() else P[max(0, f - 3):f + 4][np.isfinite(P[max(0, f - 3):f + 4]).all((1, 2))][0]; face = face[OVAL]; F, al, o = cut(im, shape(im, a, face, HN[f]), f, face); F = specks(F.astype(np.float32), al, face[:, 1].max() * S - o[1] + 40); u, v = files(f); cv2.imwrite(u, F.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); np.save(u[:-4] + '.npy', np.int32(o)); cv2.imwrite(v[:-4] + '.t.png', (al * 255 + .5).astype(np.uint8)); os.replace(v[:-4] + '.t.png', v)
+            face = P[f] if np.isfinite(P[f]).all() else P[max(0, f - 3):f + 4][np.isfinite(P[max(0, f - 3):f + 4]).all((1, 2))][0]; face = face[OVAL]; F, al, o = cut(im, shape(im, a, face, HN[f]), f, face, HN[f]); F = specks(F.astype(np.float32), al, face[:, 1].max() * S - o[1] + 40); u, v = files(f); cv2.imwrite(u, F.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); np.save(u[:-4] + '.npy', np.int32(o)); cv2.imwrite(v[:-4] + '.t.png', (al * 255 + .5).astype(np.uint8)); os.replace(v[:-4] + '.t.png', v)
         p.stdout.close(); p.terminate()
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 def solve(I, fg, bg, d, lam, un, eps=1e-5):
