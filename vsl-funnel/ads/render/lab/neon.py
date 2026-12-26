@@ -215,7 +215,7 @@ def glass(cv, x, y, w, h, r=RAD, a=.93, c=DARK, tone=None, lit=0., edge=1.):
     cv.restore(); g = grad((0, y), (0, y + h), [(0, (255, 255, 255), .27 * edge), (.35, (255, 255, 255), .13 * edge), (.8, (255, 255, 255), .10 * edge), (1, TONE[tone][2] if tone and TONE[tone][2] else (255, 255, 255), (.22 + .5 * lit if tone else .20) * edge)]); cv.drawRRect(rrect(x + .9, y + .9, w - 1.8, h - 1.8, r - .9), paint(stroke=1.8, shader=g))
 def fr(f, a, b): return cl((f - a) / max(b - a, .01))
 def money(v, sign='$'): return sign + format(int(round(v)), ',')
-def card(tau, dur, label, value, sub=None, tone='white', count=None, fmt=None, w=640, h=None, cx=CX, cy=1080, align='l', cap=72, inn='drift', out='fade', z='front', power=1., spill=.7, **kw):
+def card(tau, dur, label, value, sub=None, small=(23, 21), tone='white', count=None, fmt=None, w=640, h=None, cx=CX, cy=1080, align='l', cap=72, inn='drift', out='fade', z='front', power=1., spill=.7, **kw):
     """glass card with a word on top and a number. count=(from, to, frames) counts up, fmt(v) writes it. Only numbers he says"""
     h = h or (cap + (188 if sub else 142)); x, y = cx - w / 2, cy - h / 2; pad = 44; X = {'l': x + pad, 'c': cx, 'r': x + w - pad}[align]
     def val(f):
@@ -223,8 +223,8 @@ def card(tau, dur, label, value, sub=None, tone='white', count=None, fmt=None, w
         u = fr(f, 4, 4 + count[2]); return (fmt or str)(lerp(count[0], count[1], 1 - (1 - u) ** 4)) if u < 1 else value
     def num(cv, f, a=1.): c0, c1, _, _ = TONE[tone]; p, ww = word(val(f), 'bold', min(cap, fit(value, 'bold', w - 2 * pad))); c = min(cap, fit(value, 'bold', w - 2 * pad)); cv.save(); cv.translate(X - (0 if align == 'l' else ww / 2 if align == 'c' else ww), y + 92 + c * 1.02); cv.drawPath(p, paint(a=a, shader=grad((0, -c), (0, 0), [(0, c0, 1), (1, c1, 1)]))); cv.restore()
     def ink(cv, tau, f, n):
-        glass(cv, x, y, w, h, tone=None if tone == 'white' else tone, lit=fr(f, 4, 16)); reveal(cv, label, X, y + 60, 23, 'ui', MUTE, fr(f, 2, 8), 1, align); num(cv, f)
-        if sub: reveal(cv, sub, X, y + h - 40, 21, 'uilight', MUTE, fr(f, 5, 11), .9, align)
+        glass(cv, x, y, w, h, tone=None if tone == 'white' else tone, lit=fr(f, 4, 16)); reveal(cv, label, X, y + 60, small[0], 'ui', MUTE, fr(f, 2, 8), 1, align); num(cv, f)
+        if sub: reveal(cv, sub, X, y + h - 40, small[1], 'uilight' if small[1] < 25 else 'quiet', MUTE if small[1] < 25 else INKC, fr(f, 5, 11), .9, align)
     return piece(tau, dur, (x, y, x + w, y + h), ink, lambda cv, tau, f, n: num(cv, f, .9), inn=inn, out=out, z=z, power=power, spill=spill, sh=(.55, 26, 18), **kw)
 def _curve(pts, x, y, w, h, soft):
     P = [(x + w * a, y + h * (1 - b)) for a, b in pts]; p = skia.Path(); p.moveTo(*P[0])
@@ -347,7 +347,7 @@ def veil(l, d, c=(7, 7, 9)):
     for i, v in enumerate(c[::-1]): R[..., i] += k * (v / 255)
     l['box'] = (0, 0, W, H); return l
 def dark(tau, dur, d=.9, n=6, z='back', **kw): """only the dark: the room behind him goes down"""; f = tau * FPS + 1; return veil(dict(rgba=np.zeros((H, W, 4), np.float32), glow=np.zeros((H, W, 3), np.float32), light=np.zeros((H // 8, W // 8, 3), np.float32), z=z), d * ease(fr(f, 0, n)) * ease(fr((dur - tau) * FPS, 0, n)))
-def terms(tau, dur, rows, head=None, lit=(), x=84, y=150, w=912, rowh=112, tone='red', room=.94, step=3, start=0, out='fade', z='back', power=.7, spill=.5, r=RAD, **kw):
+def terms(tau, dur, rows, head=None, lit=(), size=(27, 24), x=84, y=150, w=912, rowh=112, tone='red', room=.94, step=3, start=0, out='fade', z='back', power=.7, spill=.5, r=RAD, **kw):
     """the dark screen behind him: the room goes nearly black, a sheet with rows comes up. rows = [(left text, right text or None)], only his words. lit = [(frame, row number, tone)] turns a row on while the others sink back"""
     hh = 92 if head else 0; h = hh + rowh * len(rows) + 22; lit = sorted(lit)
     def st(i, f):
@@ -358,11 +358,11 @@ def terms(tau, dur, rows, head=None, lit=(), x=84, y=150, w=912, rowh=112, tone=
         p = fr(f, start + 2 + i * step, start + 9 + i * step); v, tn = st(i, f); Y = y + hh + i * rowh + 6; c = TONE[tn][0] if tn else INKC; k = ease(fr(f, min([f0 for f0, q, *_ in lit if q == i] or [1e9]), 5 + min([f0 for f0, q, *_ in lit if q == i] or [1e9]))) if tn else 0.
         if tn: cv.drawRRect(rrect(x + 16, Y + 6, w - 32, rowh - 12, 16), paint(TONE[tn][3], (.10 if not light else .16) * k)); cv.drawRRect(rrect(x + 16.8, Y + 6.8, w - 33.6, rowh - 13.6, 15), paint(TONE[tn][2] or INKC, (.75 if not light else .9) * k, 2.2))
         if light and not tn: return
-        l, q = rows[i][0], rows[i][1] if len(rows[i]) > 1 else None; b = Y + rowh / 2 + 13; reveal(cv, l, x + 50, b, min(27, fit(l, 'quiet', w - 110 - (word(q, 'bold', 27)[1] + 40 if q else 0))), 'quiet', c, p, v)
-        if q: reveal(cv, q, x + w - 50, b, 27, 'bold', c, p, v, 'r')
+        l, q = rows[i][0], rows[i][1] if len(rows[i]) > 1 else None; b = Y + rowh / 2 + 13; reveal(cv, l, x + 50, b, min(size[0], fit(l, 'quiet', w - 110 - (word(q, 'bold', size[0])[1] + 40 if q else 0))), 'quiet', c, p, v)
+        if q: reveal(cv, q, x + w - 50, b, size[0], 'bold', c, p, v, 'r')
     def ink(cv, tau, f, n):
         a = ease(fr(f, start, start + 6)); q = paint((255, 255, 255), a); cv.saveLayer(None, q); cv.translate(0, 34 * (1 - out3(fr(f, start, start + 8)))); glass(cv, x, y, w, h, r + 6, .96, (19, 20, 24))
-        if head: reveal(cv, head, x + 50, y + 60, 24, 'ui', MUTE, fr(f, start + 1, start + 8))
+        if head: reveal(cv, head, x + 50, y + 60, size[1], 'ui', MUTE, fr(f, start + 1, start + 8))
         for i in range(len(rows)): (i or head) and cv.drawLine(x + 50, y + hh + i * rowh + 6, x + w - 50, y + hh + i * rowh + 6, paint((255, 255, 255), .085, 1.4)); row(cv, i, f)
         cv.restore()
     l = piece(tau, dur, (x, y, x + w, y + h + 34), ink, lambda cv, tau, f, n: [row(cv, i, f, True) for i in range(len(rows))], inn='cut', out=out, z=z, power=power, spill=spill, amp=.4, **kw)

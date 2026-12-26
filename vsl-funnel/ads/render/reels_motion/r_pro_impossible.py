@@ -43,14 +43,14 @@ PLAN = [(0., t(17.34), 'title', (('100% VENDOR FINANCE', 'IS IMPOSSIBLE'), dict(
     cap(36.33, 37.75, 'DONE|THE DEALS', key='DONE', tone='green', cap=100, cy=1050), qt(37.75, 39.82, 'done the deals|that the', cy=1050),
     cap(39.82, 40.76, 'MOST|ACQUIRERS', inn='mosaic'), cap(40.76, 41.02, 'OUT THERE', cap=76), (t(41.02), t(42.43), 'stamp', dict(text='IMPOSSIBLE', width=880, inn='press', cy=1030)), (t(41.42), t(42.43), 'strike', dict(w=960, cy=1030, tone='green', h=20, tilt=-3.2)),
     qt(42.43, 43.62, 'now when i|showed it', **CL), qt(43.62, 44.11, 'to my', **CL), cap(44.11, 45.40, 'BILLIONAIRE|MENTOR', key='BILLIONAIRE', tone='yellow', **CL), qt(45.40, 46.05, 'i said,', **CL),
-    (t(46.05), t(52.21), 'terms', dict(y=232, rowh=104, head='my first ever deal', rows=[('Vendor finance', '100%'), ('Cash straight away', 'SIX FIGURES')], step=8, lit=[(f_(46.05, 49.70), 0, 'green')], tone='green')),
+    (t(46.05), t(52.21), 'terms', dict(y=232, rowh=122, size=(34, 28), room=.80, head='my first ever deal', rows=[('Vendor finance', '100%'), ('Cash straight away', 'SIX FIGURES')], step=8, lit=[(f_(46.05, 49.70), 0, 'green')], tone='green')),
     cap(46.05, 46.78, 'CHECK OUT|THE DEAL', cy=1420), cap(46.78, 47.54, 'THAT I DID', cy=1420, inn='mosaic'), cap(47.54, 49.68, 'MY FIRST|EVER DEAL', cy=1420), cap(49.68, 52.21, '100% VENDOR|FINANCE', key='100% VENDOR', tone='green', cy=1420, inn='mosaic'),
-    cap(52.21, 52.58, 'PULLED OUT', cap=76), (t(52.58), t(54.08), 'card', dict(label='Pulled out', value='SIX FIGURES', sub='cash, straight away', tone='green', w=800, cap=94, cy=1070)), cap(54.08, 55.74, 'FOR MYSELF', key='MYSELF', tone='green', cy=1050),
+    cap(52.21, 52.58, 'PULLED OUT', cap=76), (t(52.58), t(54.08), 'card', dict(label='Pulled out', value='SIX FIGURES', sub='cash, straight away', small=(30, 32), tone='green', w=840, h=330, cap=100, cy=1080)), cap(54.08, 55.74, 'FOR MYSELF', key='MYSELF', tone='green', cy=1050),
     qt(55.74, 56.39, 'and he goes', **CL), (t(56.39), t(57.90), 'hand', dict(text='amazing.', cap=120, **CL)), (t(57.90), t(58.50), 'hand', dict(text='fantastic.', cap=112, nin=5, **CL)), qt(58.50, 59.31, "i've never seen", **CL), qt(59.31, 61.94, 'something like|this before.', **CL),
-    cap(61.94, 63.02, 'THIS IS A GUY|THAT HAS A', cap=76), cap(63.02, 64.30, '30, 40|YEAR CAREER', key='30, 40', tone='blue', cap=104, cy=1050), cap(64.30, 72.38, 'IN CORPORATE|FINANCE.', cy=1050, inn='mosaic'),
+    cap(61.94, 63.02, 'THIS IS A GUY|THAT HAS A', cap=76), cap(63.02, 64.30, '30, 40|YEAR CAREER', key='30, 40', tone='blue', cap=100, lead=.24, cy=1050), cap(64.30, 72.38, 'IN CORPORATE|FINANCE.', cy=1050, inn='mosaic'),
     cap(72.38, .61, 'THAT SAYS|SOMETHING.', cap=92, cy=1130),
     cap(.61, 1.63, 'LOOK FOR|PEOPLE WHO ARE', inn='mosaic'),
-    (t(1.63), END, 'steps', dict(tone='green', rows=[('MOTIVATED TO SELL', 1, 'outside of financial gain', f_(1.63, 2.24)), ('NO MONEY DOWN DEALS', f_(1.63, 7.98), 'only these types of people will accept', f_(1.63, 6.21)), ('MONEY OVER TIME', f_(1.63, 12.09), 'people who are happy to accept', f_(1.63, 10.85))], all=f_(1.63, 13.30), out='cut'))]
+    (t(1.63), END, 'steps', dict(tone='green', rows=[('MOTIVATED TO SELL', 1, 'outside of financial gain', f_(1.63, 2.24)), ('NO MONEY DOWN DEALS', f_(1.63, 7.98), 'only these types of people will accept', f_(1.63, 6.21)), ('MONEY OVER TIME', f_(1.63, 12.09), 'people who are happy to accept', f_(1.63, 10.85))], all=f_(1.63, 13.06), out='cut'))]
 _last = {}
 def him(n):
     f = P.SRC[n]

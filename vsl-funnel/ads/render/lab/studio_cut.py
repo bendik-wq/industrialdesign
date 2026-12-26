@@ -23,12 +23,15 @@ def shape(im4, a4, face, hands=None):
         if hm.any(): d = G(cv2.dilate(hm, E(n // 4 * .055)).astype(np.float32), 5); d = cv2.resize(d, (n, n)); w *= 1 - d * (y > .42); r_ = r_ * (1 - w * 0)
     out = a4.copy(); out[y0:y0 + n, x0:x0 + n] = m * w + r_ * (1 - w)
     c = int(np.clip((l + r) / 2 - 1080, 0, 1680)); q = cv2.resize(im4[:, c:c + 2160], (1024, 1024), interpolation=cv2.INTER_AREA); g = _c['n'].run(['output'], {'input': ((q[..., ::-1].astype(np.float32) - 128) / 256).transpose(2, 0, 1)[None]})[0][0, 0].astype(np.float32); f = q.astype(np.float32); sk = np.float32(f[..., 2] - f[..., 0] > 14); lum = f @ np.float32((.114, .587, .299))      # the gaps between arm and body: a third look, at the whole of him
-    gap = np.clip((.45 - g) / .3, 0, 1) * np.clip(1 - G(cv2.dilate(sk, E(4)), 2) * 1.4, 0, 1) * np.clip((G(lum, 2) - 26) / 14, 0, 1); gap[:int((y0 + .55 * n) / 2160 * 1024)] = 0
-    if hands is not None:
-        for h in hands:
-            h = h[np.isfinite(h[:, 0])]
-            if len(h) > 4: hm = np.zeros((1024, 1024), np.uint8); cv2.fillConvexPoly(hm, cv2.convexHull(np.round((h - (c, 0)) * 1024 / 2160).astype(np.int32)), 1); gap *= 1 - G(cv2.dilate(hm, E(16)).astype(np.float32), 4)
-    gap = cv2.morphologyEx(gap, cv2.MORPH_OPEN, E(4)); out[:, c:c + 2160] *= 1 - cv2.resize(gap, (2160, 2160), interpolation=cv2.INTER_LINEAR); return out
+    ng = np.zeros((1024, 1024), np.uint8)
+    for h in (hands if hands is not None else ()):
+        h = h[np.isfinite(h[:, 0])]
+        if len(h) > 4: cv2.fillConvexPoly(ng, cv2.convexHull(np.round((h - (c, 0)) * 1024 / 2160).astype(np.int32)), 1)
+    q0 = np.uint8((g < .5) & (cv2.dilate(np.uint8(cv2.morphologyEx(sk, cv2.MORPH_OPEN, E(2))), E(1)) == 0) & (cv2.dilate(ng, E(18)) == 0)); q0[:int((y0 + .55 * n) / 2160 * 1024)] = 0; q0 = cv2.morphologyEx(q0, cv2.MORPH_OPEN, E(3)); k, lb, st, _ = cv2.connectedComponentsWithStats(q0, connectivity=4); lg = G(lum, 2); gap = np.zeros((1024, 1024), np.float32)      # a gap is taken whole or not at all
+    for i in range(1, k):
+        if st[i, 4] > 700: z = lb == i; gap[z & True] = 1. if (lg[z] > 30).mean() > .30 and lg[z].mean() < 112 else 0.
+    gap = G(cv2.morphologyEx(gap, cv2.MORPH_CLOSE, E(9)) * np.float32(g < .75), 1.2)
+    out[:, c:c + 2160] *= 1 - cv2.resize(gap, (2160, 2160), interpolation=cv2.INTER_LINEAR); return out
 def plate(im, a, f):
     """the empty room under frame f, float32 at S x 4K, and how far it can be trusted (0..1)"""
     if 'p' not in _c: st = json.load(open(LF + '/stage.json')); _c.update(p=cv2.imread(LF + '/room/plate.png'), h=cv2.imread(LF + '/room/hole.png', 0), o=(st['ox'], st['oy']), M=np.load(LF + '/room/track.npz')['M'])
@@ -46,6 +49,8 @@ def cut(im4, a4, f, face=None, dbg=None):
     if face is not None:                                    # hair zone: from above the head down to the lower end of the ears, not the face
         P = face * S - (x0, y0); l, r, t, b = P[:, 0].min(), P[:, 0].max(), P[:, 1].min(), P[:, 1].max(); fw, fh = r - l, b - t; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); hr = np.clip((t + .62 * fh - Y) / (.12 * fh), 0, 1) * np.clip((X - l + .5 * fw) / (.1 * fw), 0, 1) * np.clip((r + .5 * fw - X) / (.1 * fw), 0, 1)
     er = lambda m, r: cv2.erode(cv2.copyMakeBorder(np.uint8(m), 0, r, 0, 0, cv2.BORDER_REPLICATE), E(r))[:H] > 0
+    if face is not None:                                    # the black thing that stands behind his neck in that room: half believed by the net, so it goes
+        nz = np.clip((Y - t - .50 * fh) / (.06 * fh), 0, 1) * np.clip((t + 1.0 * fh - Y) / (.05 * fh), 0, 1) * np.clip((l + .06 * fw - X) / 8, 0, 1) * np.clip((X - l + .42 * fw) / 20, 0, 1) * np.clip((62 - G(I, 1.5).mean(2)) / 14, 0, 1); a = a * (1 - nz) + np.clip((a - .88) / .10, 0, 1) * nz
     fg = np.where(hr > .5, er(a > .95, int(8 * u)), er(a > .95, int(4 * u))); bg = np.where(hr > .5, er(a < .04, int(11 * u)), er(a < .04, int(4 * u)))
     lum = np.float32((.114, .587, .299)); FC = None                                                # his colour next door: near first, then farther
     sure = np.float32(fg); acc = np.zeros((H, W, 3), np.float32); left = np.ones((H, W), np.float32)
@@ -61,21 +66,14 @@ def cut(im4, a4, f, face=None, dbg=None):
     al = np.clip((al - .07) / .86, 0, 1); al[fg] = 1; al[bg] = 0
     n, lb, st, _ = cv2.connectedComponentsWithStats(np.uint8(al > .3), connectivity=8)               # crumbs that hang on nothing go
     if n > 2: big = st[1:, 4] > 6000 * u * u; keep = np.concatenate([[False], big]); ok = G(cv2.dilate(np.uint8(keep[lb]), E(3)).astype(np.float32), 1.2); al *= np.clip(ok * 1.3, 0, 1)
-    A = al[..., None]; F = (I - (1 - A) * B) / np.maximum(A, .08); lo, hi = np.minimum(I, FC) - 12, np.maximum(I, FC) + 12; F = np.clip(F, lo, hi); k = np.clip((A - .10) / .55, 0, 1); k = k * (.35 + .65 * Tr[..., None]) + (1 - Tr[..., None]) * .65 * np.clip((A - .6) / .35, 0, 1); F = np.where(A > .985, I, F * k + FC * (1 - k)); F = np.where(A > .02, F, FC)
+    op = cv2.dilate(cv2.morphologyEx(cv2.copyMakeBorder(al, 0, 12, 0, 0, cv2.BORDER_REPLICATE), cv2.MORPH_OPEN, E(7 * u))[:H], E(1)); al = np.where(hr > 0, al, np.minimum(al, G(op, .8)))      # arms, hands, shoulders have no hairs: what sticks out thinner than a finger is old room
+    A = al[..., None]; F = (I - (1 - A) * B) / np.maximum(A, .08); lo, hi = np.minimum(I, FC) - 12, np.maximum(I, FC) + 12; F = np.clip(F, lo, hi); k = np.clip((A - .10) / .55, 0, 1); k = k * (.35 + .65 * Tr[..., None]) + (1 - Tr[..., None]) * .65 * np.clip((A - .6) / .35, 0, 1); k = k * np.where(hr[..., None] > 0, 1, .35); F = np.where(A > .985, I, F * k + FC * (1 - k)); F = np.where(A > .02, np.minimum(F, I / np.maximum(A, .05) + 5), FC)      # he cannot have been brighter than the picture allows
     L, LF_ = F @ lum, np.maximum(FC @ lum, 14); z = np.clip(G(np.float32(un), 2) * 1.5, 0, 1) * hr; dark = np.clip((95 - LF_) / 40, 0, 1); lim = LF_ * 1.35 + 14; g = np.where(L > lim, lim / np.maximum(L, 1), 1.); F *= (1 + (g - 1) * z * dark * np.clip(1.6 - al * 1.0, 0, 1))[..., None]
     if dbg is not None: dbg.update(B=B, T=Tr, t=t, cf=cf, un=un, FC=FC, I=I, a=a, hr=hr)
     return np.clip(F, 0, 255), al.astype(np.float32), (x0, y0)
-def paper(F, a, hands, o):
-    """he turns a small ball of white paper in his fingers: a soft grade takes its white down so that it does not blink in the dark room (only neutral bright spots between the fingers; skin stays as it is)"""
-    m = np.zeros(a.shape, np.uint8)
-    for h in hands:
-        h = h[np.isfinite(h[:, 0])] * S - o
-        if len(h) > 4: cv2.fillConvexPoly(m, cv2.convexHull(np.round(h).astype(np.int32)), 1)
-    if not m.any(): return F
-    m = G(cv2.dilate(m, E(30 * S / .75)).astype(np.float32), 4); q = cv2.GaussianBlur(F, (0, 0), 1.2); w = m * np.clip((17 - (q[..., 2] - q[..., 0])) / 12, 0, 1) * np.clip((q.mean(2) - 100) / 36, 0, 1); w = G(w, 1.)[..., None]; return F * (1 - .60 * w)
 def specks(F, a, top):
     """single bright points on the black cloth (old daylight through a hole between sleeve and body, lint) go to the cloth next door"""
-    q = cv2.resize(F, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); l = q.max(2); o = cv2.morphologyEx(l, cv2.MORPH_OPEN, E(9)); w = cv2.dilate(np.float32((l - o > 24) & (cv2.dilate(o, E(12)) < 62)), E(3)); w = cv2.resize(G(w, 1), F.shape[1::-1]); w[:max(0, int(top))] = 0; w = w[..., None]; c = cv2.resize(cv2.morphologyEx(q, cv2.MORPH_OPEN, E(9)), F.shape[1::-1]); return F * (1 - w) + c * w
+    q = cv2.resize(F, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); l = q.max(2); o = cv2.morphologyEx(l, cv2.MORPH_OPEN, E(9)); b = np.uint8((l - o > 30) & (cv2.dilate(o, E(12)) < 62)); n, lb, st, _ = cv2.connectedComponentsWithStats(b); b = np.float32(np.isin(lb, [i for i in range(1, n) if st[i, 4] < 60 and max(st[i, 2], st[i, 3]) < 14])); w = cv2.dilate(b, E(3)); w = cv2.resize(G(w, 1), F.shape[1::-1]); w[:max(0, int(top))] = 0; w = w[..., None]; c = cv2.resize(cv2.morphologyEx(q, cv2.MORPH_OPEN, E(9)), F.shape[1::-1]); return F * (1 - w) + c * w
 def files(f): d = os.environ.get('CUTDIR', LF + '/cut'); return f'{d}/{f:05d}.jpg', f'{d}/{f:05d}.png'
 def read(f):
     p, q = files(f); F, a = cv2.imread(p), cv2.imread(q, -1); x0, y0 = np.load(p[:-4] + '.npy'); return F, a.astype(np.float32) / 255, (float(x0), float(y0))
@@ -94,7 +92,7 @@ def run(fr, W=0, n=1):
             if len(b) < 3840 * 2160 * 3: break
             im = np.frombuffer(b, np.uint8).reshape(2160, 3840, 3); a = M(im)
             if f < want[0]: continue
-            face = P[f] if np.isfinite(P[f]).all() else P[max(0, f - 3):f + 4][np.isfinite(P[max(0, f - 3):f + 4]).all((1, 2))][0]; face = face[OVAL]; F, al, o = cut(im, shape(im, a, face, HN[f]), f, face); F = paper(F, al, HN[f], o) if any(a <= f <= b for a, b in json.loads(os.environ.get('PAPER', '[[250,325],[415,660]]'))) else F; F = specks(F.astype(np.float32), al, face[:, 1].max() * S - o[1] + 40); u, v = files(f); cv2.imwrite(u, F.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); np.save(u[:-4] + '.npy', np.int32(o)); cv2.imwrite(v[:-4] + '.t.png', (al * 255 + .5).astype(np.uint8)); os.replace(v[:-4] + '.t.png', v)
+            face = P[f] if np.isfinite(P[f]).all() else P[max(0, f - 3):f + 4][np.isfinite(P[max(0, f - 3):f + 4]).all((1, 2))][0]; face = face[OVAL]; F, al, o = cut(im, shape(im, a, face, HN[f]), f, face); F = specks(F.astype(np.float32), al, face[:, 1].max() * S - o[1] + 40); u, v = files(f); cv2.imwrite(u, F.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); np.save(u[:-4] + '.npy', np.int32(o)); cv2.imwrite(v[:-4] + '.t.png', (al * 255 + .5).astype(np.uint8)); os.replace(v[:-4] + '.t.png', v)
         p.stdout.close(); p.terminate()
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 def solve(I, fg, bg, d, lam, un, eps=1e-5):
