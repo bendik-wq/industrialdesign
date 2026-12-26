@@ -50,8 +50,8 @@ def plate():
     if 'p' not in _RM:
         p = cv2.imread(V.LF + '/room/plate.png').astype(np.float32); p = cv2.resize(p, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); h, w = p.shape[:2]; yy, xx = np.mgrid[:h, :w].astype(np.float32); ho = cv2.resize(cv2.imread(V.LF + '/room/hole.png', 0), (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; ho = cv2.GaussianBlur(cv2.dilate(ho, np.ones((9, 9), np.uint8)), (0, 0), 14)[..., None]      # where he always sat nobody knows the wall: it is simply dark there
         for x, y, _ in LAMPS:
-            d = np.hypot(xx - (x + OX) / 4, yy - (y + OY) / 4); k = cv2.GaussianBlur(np.clip(1.9 - d / 26, 0, 1), (0, 0), 5)[..., None]; ring = (d > 48) & (d < 66); p = p * (1 - k) + np.median(p[ring], 0) * k
-        q = (p / 255) ** 2.15; l = (q @ np.float32((.114, .587, .299)))[..., None]; q = q * (1 - .85 * np.clip((p[..., 0] - p[..., 2] - 8) / 40, 0, 1))[..., None]; q = q * np.float32((.80, .90, 1.04)) * .80 * (1 - .72 * ho); _RM['p'] = (q * 255).clip(0, 255).astype(np.float32)
+            d = np.hypot(xx - (x + OX) / 4, yy - (y + OY) / 4); k = cv2.GaussianBlur(np.clip(1.9 - d / 26, 0, 1), (0, 0), 5)[..., None]; ring = (d > 48) & (d < 66); p = p * (1 - k) + np.percentile(p[ring], 22, axis=0) * k
+        q = (p / 255) ** 2.15; l = (q @ np.float32((.114, .587, .299)))[..., None]; q = q * (1 - .85 * np.clip((p[..., 0] - p[..., 2] - 8) / 40, 0, 1))[..., None]; q = q * np.float32((.80, .90, 1.04)) * .64 * (1 - .72 * ho); _RM['p'] = (q * 255).clip(0, 255).astype(np.float32)
     return _RM['p']
 def room(T, K):
     k = 2 * K; w, h = round(1080 * k), round(1920 * k); s = him(T)[0]; r = .66 * (s / W_) ** .5; z = r / .66; A = np.float32([[2 * r, 0, (540 - (ROOM_X + OX) * r) / 2], [0, 2 * r, (520 - (ROOM_Y + OY) * r) / 2]]); sz = (540, 960)
@@ -90,7 +90,7 @@ def flat(T, k, show=1.):
             dx, s, li = second(T + u / F); X, Y = 540 + dx, Y10 + HH / 2; cv.save(); cv.translate(X, Y); cv.scale(s, s); cv.translate(-540, -Y)
             if d < 1: G.shadow(cv, X0, Y10, X1 - X0, HH, a=.6 * (1 - d))
             company(cv, Y10, 'Your competitor', rb=lerp(30, 0, d), tint=tuple(lerp(a, b, d) for a, b in zip(INK, GREEN)), tint_a=lerp(.05, .13, d)); G.level(cv, XS, XS * 0 + Y10, Y10, INK, (1 - d), 3.5, 0, 0, .1); cv.restore()
-        p, y0 = G.shutter(b, k, abs(dx2 - dx) > 1.2, 9 if k > .8 else 5, 150, 1000); li = second(T)[2]; p[..., :3] *= li; pic = p + pic[0] * (1 - p[..., 3:4]), pic[1]
+        p, y0 = G.shutter(b, k, abs(dx2 - dx) > 1.2, int(np.clip(abs(dx2 - dx) * k / 3.5, 5, 22)), 150, 1000); li = second(T)[2]; p[..., :3] *= li; pic = p + pic[0] * (1 - p[..., 3:4]), pic[1]
         if T > TSEAT:                                                       # the line of both: the green runs along it from the left, the reading comes to rest at the right end
             w = ease((T - TSEAT - .12) / .75); l = G.Layer(k, 150, 1000); n = max(2, int(260 * w)); G.level(l.cv, XS[:n], XS[:n] * 0 + Y10, Y10, g, min(1., w * 12), 3.5, 0, 1., .20); p = l.pix(); pic = p + pic[0] * (1 - p[..., 3:4]), pic[1]
     return pic
@@ -141,10 +141,15 @@ def type_(bg, T, k):
             for _, t, t0, _ in ws: wx = G.text(done + t, *st)[1] - G.text(t, *st)[1]; l.cv.save(); l.cv.translate(x + wx, y + 2); l.cv.drawPath(G.text(t, *st)[0], G.paint((0, 0, 0), .42 * fade_, blur=15)); l.cv.restore(); G.write(l.cv, t, x + wx, y, st[0], INK, fade_ * (1. if key else .40 + .60 * ease((T - t0 + .06) / .18)), *st[1:]); done += t + ' '
         l.over(bg); return
 # ---------------------------------------------------------------- one frame
-TAB = 1640
+TAB = 1640; _fl = {}
+def floor_(T):
+    """where it has to be black: at the lower edge of his picture at the latest"""
+    i, (t0, *_), t1 = shot_at(T)
+    if i not in _fl: _fl[i] = min(1600., min((lambda v: (v[1, 2] + v[1, 1] * 2160 - abs(v[1, 0]) * 3840) / 2)(view(t)) for t in np.arange(t0 + HF, t1 - HF, 3 / F)) - 8)
+    return _fl[i]
 def table(bg, k, T):
     """the light falls off towards us; the edge of a black table lies in front of him, far too close to be sharp"""
-    h, w = bg.shape[:2]; y = np.arange(h, dtype=np.float32) / k; s, _, _, _, yt = him(T); chin = yt + 1115 * s; a = max(1130, chin - 20); u = np.clip((y - a) / (1600 - a), 0, 1); f = (1 - u) ** 2.5 * .99 + .01; bg *= f[:, None, None]
+    h, w = bg.shape[:2]; y = np.arange(h, dtype=np.float32) / k; s, _, _, _, yt = him(T); chin = yt + 1115 * s; a = max(1130, chin - 20); u = np.clip((y - a) / (floor_(T) - a), 0, 1); f = (1 - u) ** 2.5 * .99 + .01; bg *= f[:, None, None]
     t = np.clip((y - TAB + 40) / 80, 0, 1); t = (t * t * (3 - 2 * t))[:, None, None]; v = np.clip((y - TAB) / 280, 0, 1); x = (np.arange(w, dtype=np.float32) / w - .5)[None]; g = (np.exp(-(x / .44) ** 2) * (1 - v[:, None]) ** 2.)[..., None] * np.float32((7, 7, 8)) + np.float32((7, 6, 6)); bg[:] = bg * (1 - t) + g * t
 _FP = {}
 def cut(im, m, T, K):
