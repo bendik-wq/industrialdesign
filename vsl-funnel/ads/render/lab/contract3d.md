@@ -9,7 +9,7 @@ python3 contract3d.py run stamp 0-31                        # 1080x1920, 8 sampl
 python3 contract3d.py run sign 824-868 .25 10 $LF/tmp/try    # small and quick (frame range, size, samples, folder)
 CROP=0,1,.4,.6 $BPY contract3d.py render stamp 31 1 14      # a piece at full size, for the look (x0,x1,y0,y1 from below)
 ```
-Shots: `stamp` 0-31, `line` 303-341, `slide` 339-372, `deal` 487-521 (the last three of line and deal are handles), `sign` 830-868. Frame numbers are those of the reel. `state(shot, t)` says where everything is at time t, `setframe` puts it there with keys at quarter frames, so motion blur is true.
+Shots: `stamp` 0-31, `line` 303-341, `slide` 339-372, `deal` 487-521 (the last three of line and deal are handles), `sign` 830-868. `finale` 830-940 takes the place of `sign`. Frame numbers are those of the reel. `state(shot, t)` says where everything is at time t, `setframe` puts it there with keys at quarter frames, so motion blur is true.
 
 ## What makes it a photograph
 - **Light is cut, not even.** `slab()` is a small lamp behind a flag (a plane with a hole, seen by that lamp only): a sheet of light w x h mm on the page. `band()` takes the brightness on the page, wherever the lamp hangs.
@@ -23,6 +23,16 @@ Shots: `stamp` 0-31, `line` 303-341, `slide` 339-372, `deal` 487-521 (the last t
 
 ## The seam 868 -> 0
 Both shots call `opening(0)`, the same camera `SEAM` and `pose_stamp` with t = frame - 869. The stamp comes in from the right (`dx dy` in `pose_stamp`), under a lamp that hangs high behind it, so its whole shadow, block and handle, crosses the lit page in 861-865. Green goes out before red comes (mixed they are olive). The lit sheet closes from below; impression and signature are taken away (`gone`) only where it is already dark.
+
+## Finale: ink that goes back
+One take: signature, the camera draws back, I and M leave the paper, OWNER comes on the second line, dark, frame 0 (t = frame - 941, camera, light and stamp of `opening`; the camera swings while it is dark, 931-940).
+- `back.png` says when the ink leaves each spot (`rev` runs over it, 866-880): middle of the strokes first, rims last, few noise (much noise = flaking paint, many holes = a wound). Before that the pale letters get wet and dark again, a rounded bulge (`lip`) runs ahead of the edge, behind it a pink stain stays in the fibres a moment. The dent of the letters stays at 14 per cent.
+- OWNER is in the pictures of the signature (`sigt` = when, in thirds of 24 frames): it wells up from the middle of each letter outwards. Flat relief and hardly any shine, else it looks embossed or grey.
+- `im` = ink left in I and M: .5 in `deal` and at the start of `finale` (the plant), 1 everywhere else.
+- The page now has the line "Buyer" (y 244) instead of the small print at the foot. Stamp, line and slide in hero/ were rendered before that.
+
+## 200 %
+`run finale 830-940 2 4 $LF/hero4k/finale` writes jpg (4:4:4, quality 97, dithered, 1.4 to 1.7 MB); no steps to be seen in the dark at four times the contrast. 4 samples at 2160 x 3840: 155 to 195 CPU seconds a frame, less noise than 8 samples at 1080 (57 to 108 s); 6 samples 290 s, a little more fibre.
 
 ## Few samples without boiling
 `steady()` (part of `grade`): the camera and the page are ours, so the exact map from page to pixel is known for every frame. Two neighbours on each side are laid on the frame along the page and averaged where they agree (difference blurred over 3.5 px under .035); moving shadows stay alone. Where stamp and pen stand (`cover()`, worked out from their place, one hull each) nothing is averaged at all: dark wood over dark red looked alike enough to let the title of the page shine through the stamp. So `run` keeps raw frames until their neighbours are done. Outside the page (lacquer, room) nothing is averaged.

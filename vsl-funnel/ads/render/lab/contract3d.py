@@ -9,8 +9,8 @@ import numpy as np
 LF = os.environ['LF']; T = LF + '/tmp/c3d'; FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../remotion/public/fonts/')
 PW, PH = 210., 297.; K = 28                                 # page mm, pixels per mm of the print
 STC, STR, STS = (107., 146.), 4.5, (128., 38.)              # stamp: middle on the page, turn in degrees, picture size in mm
-SGO, SGS = (30., 172.), (150., 56.)                         # signature picture: top left corner on the page, size
-LINEY = 208.                                                # the empty line
+SGO, SGS, SG1 = (30., 172.), (150., 84.), 56.                # ink written in the film: top left corner on the page, size; the signature takes the upper 56 mm, OWNER the rest
+LINEY, LINE2 = 208., 244.                                   # the vendor's line, the buyer's
 TH = .00038; NS = 6                                         # sheet thickness, sheets in the stack
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def mixv(a, b, p): return tuple(x * (1 - p) + y * p for x, y in zip(a, b))
@@ -53,7 +53,8 @@ def tex():
     rule(L0, L1, 111.5, .22, 190); w_ = text('Deposit:', L0, 118.2, bl); text('none', L0 + w_ + 1.6, 118.2, b); w_ = text('Paid:', 108, 118.2, bl); text('over time', 108 + w_ + 1.6, 118.2, b); rule(L0, L1, 122.4, .22, 190)
     text('3', L0, 131, h); para(L0 + 9, L1, 131, 8, last=.45, v=135); text('4', L0, 171, h); para(L0 + 9, L1, 171, 3, last=.55, v=160)
     rule(L0, 150, LINEY, .34); text('Vendor signature', L0, LINEY + 6.4, font(FT, 4.4, wght=500))
-    para(L0, L1, 240, 7, mm=2.3, lead=3.9, v=180)
+    keep_ = im.copy(); para(L0, L1, 240, 7, mm=2.3, lead=3.9, v=180); im.paste(keep_)      # (drawn once and thrown away: the dice of everything after stay as they were)
+    r0 = r; r = np.random.default_rng(21); rule(L0, 150, LINE2, .34); text('Buyer', L0, LINE2 + 6.4, font(FT, 4.4, wght=500)); r = r0
     I = np.asarray(im, np.float32) / 255; P = I * np.clip(1.02 - .05 * noise(*I.shape, 9), .8, 1); P = P * .55 + np.clip((G(I, 1.) - .5 + noise(*I.shape, 3) * .04) * 3 + .5, 0, 1) * np.maximum(I, .45) * .45; save('print', P * (G(I, 1.) > .02)); save('press', cv2.resize(G(I, 2.), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 16); del P, I
     # ---- cotton: relief of felt and fibres, 80 mm, tiles
     N = 4096; k = N / 80.; a = np.zeros((N, N), np.float32)
@@ -77,11 +78,22 @@ def tex():
     rim = np.exp(-di / .16); body = .76 + .08 * noise(h, w, 26) + .04 * noise(h, w, 9) + .09 * noise(h, w, 120); D = S * np.clip(body * pr + .34 * rim * pr, 0, 1.2)
     hole = np.clip((fib + .50 * pr + .10 * noise(h, w, 12) * .5 - .57) * 6, 0, 1); D *= hole; miss = np.clip((noise(h, w, 34) + noise(h, w, 11) * .5 - 2.45) * 3, 0, 1); D *= 1 - .85 * miss
     out_ = np.clip(G(M, 7) - M, 0, 1) * np.clip(noise(h, w, 30) - .6, 0, 1) * .22 * pr; D = np.clip(D + out_, 0, 1.2) / 1.2; save('stamp', D, 16); save('stampress', cv2.resize(G(M, 5.) * np.clip(pr, .3, 1.1) / 1.1, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 16)
+    # ---- I and M go back out of the paper: when the ink leaves each spot, 0..1 (half scale, 1 = never). Middle of the strokes first, along fibres, the rims last
+    r0 = r; r = np.random.default_rng(33); x0 = (w - bb[2] - bb[0]) / 2; xi, xm = (int(x0 + f.getlength(c) - .02 * ks) for c in ('I', 'IM')); BK = np.ones((h, w), np.float32); TA = np.zeros((h, w), np.float32); mm_ = M > .4; mm_[:int(5.4 * ks)] = 0; mm_[-int(5.4 * ks):] = 0; mm_[:, :int(6 * ks)] = 0; dd = cv2.distanceTransform(mm_.astype(np.uint8), cv2.DIST_L2, 5) / ks; nn = noise(h, w, 74) * .62 + noise(h, w, 34) * .34; fb = G(fib, 5); yy_ = np.mgrid[0:h, 0:w][0] / h
+    for a, b, t0, t1 in ((int(6.2 * ks), xi, 0., .60), (xi, xm, .28, 1.)):
+        q = np.s_[int(6 * ks):h - int(6 * ks), a:b]; v = (1 - np.clip(dd[q] / 2.1, 0, 1)) ** 1.5 * .95 + nn[q] * .085 + fb[q] * .16 + .16 * (yy_[q] - .5) + .30 * np.linspace(0, 1, b - a)[None]; v = G(v.astype(np.float32), 9); ins = dd[q] > .02; e = np.sort(v[ins]); BK[q] = (t0 + (t1 - t0) * np.interp(v, e, np.linspace(0, 1, len(e)))) / 2
+    save('back', cv2.GaussianBlur(BK, (0, 0), 2.), 16); r = r0; print('I ends', xi / ks, 'M ends', xm / ks)
     # ---- the signature: a stroke, no letters. time map (when the nib was there) + ink
-    p, tm, wd = sigpath(); ks = 30; w, h = int(SGS[0] * ks), int(SGS[1] * ks); TM = np.ones((h, w), np.float32); DK = np.zeros((h, w), np.float32); pu = np.stack([(p[:, 0] - SGO[0]) * ks, (p[:, 1] - SGO[1]) * ks], 1)
+    p, tm, wd = sigpath(); ks = 30; w, h = int(SGS[0] * ks), int(SG1 * ks); TM = np.ones((h, w), np.float32); DK = np.zeros((h, w), np.float32); pu = np.stack([(p[:, 0] - SGO[0]) * ks, (p[:, 1] - SGO[1]) * ks], 1)
     for i in range(len(p) - 1, -1, -1):
         c = tuple(int(v * 16) for v in pu[i]); R = int(wd[i] / 2 * ks * 16); cv2.circle(TM, c, R + 40, float(tm[i]), -1, cv2.LINE_8, 4); cv2.circle(DK, c, R, 1., -1, cv2.LINE_AA, 4)
-    wob = noise(h, w, 4) * .10 + noise(h, w, 13) * .08; DK = np.clip((G(DK, 1.3) - .45 + wob * .4) * 3.5 + .5, 0, 1); di = cv2.distanceTransform((DK > .5).astype(np.uint8), cv2.DIST_L2, 5) / ks; save('sigt', TM, 16); save('sigd', DK * (.90 + .10 * np.exp(-di / .1)), 16); save('sigh', np.clip(di / .45, 0, 1) ** .6, 16)
+    wob = noise(h, w, 4) * .10 + noise(h, w, 13) * .08; DK = np.clip((G(DK, 1.3) - .45 + wob * .4) * 3.5 + .5, 0, 1); di = cv2.distanceTransform((DK > .5).astype(np.uint8), cv2.DIST_L2, 5) / ks; SG = [TM / 3, DK * (.90 + .10 * np.exp(-di / .1)), np.clip(di / .45, 0, 1) ** .6]
+    # ---- OWNER on the buyer's line, the print face, letter by letter: the ink wells up out of the paper, the other way round. time in the same units as the signature (24 frames), thirds
+    r0 = r; r = np.random.default_rng(55); h2 = int((SGS[1] - SG1) * ks); f = font('Boardroom-Black.otf', 13.2, ks); wi = Image.new('L', (w, h2), 0); X, base = (36.5 - SGO[0]) * ks, (LINE2 - 1.5 - SGO[1] - SG1) * ks; cols = []
+    for c in 'OWNER': ImageDraw.Draw(wi).text((X, base), c, font=f, fill=255, anchor='ls'); a = X; X += f.getlength(c); cols.append((int(a), int(X)))
+    M2 = np.asarray(wi, np.float32) / 255; D2 = np.clip((G(M2, 1.6) - .46 + (noise(h2, w, 5) * .08 + noise(h2, w, 14) * .07) * .4) * 3.6 + .5, 0, 1); di = cv2.distanceTransform((D2 > .5).astype(np.uint8), cv2.DIST_L2, 5) / ks; v = np.clip(di / 1.4, 0, 1) * -.8 + noise(h2, w, 40) * .08 + noise(h2, w, 14) * .05; T2 = np.ones((h2, w), np.float32)
+    for i, (a, b) in enumerate(cols): q = np.s_[:, a:b]; e = np.sort(v[q][di[q] > 0]); T2[q] = ((882 - 832) / 24 + i * 2.75 / 24 + np.interp(v[q], e, np.linspace(0, 1, len(e))) * 3.4 / 24) / 3
+    print('OWNER', (cols[0][0] / ks + SGO[0], cols[-1][1] / ks + SGO[0])); r = r0; S2 = [T2, D2 * .97, np.clip(di / .5, 0, 1) ** .7 * .30]; [save(n, np.vstack([a, b]), 16) for n, a, b in zip(('sigt', 'sigd', 'sigh'), SG, S2)]
     # ---- lacquer: wiping arcs, haze, 600 mm
     N = 4096; k = N / .6 / 1000; a = np.zeros((N, N), np.uint8)
     for _ in range(2600): c = r.uniform(-.3, 1.3, 2) * N; R = r.uniform(30, 260) * k; s = r.uniform(0, 360); cv2.ellipse(a, (int(c[0] * 16), int(c[1] * 16)), (int(R * 16), int(R * r.uniform(.8, 1) * 16)), 0, s, s + r.uniform(4, 40), int(r.integers(20, 160)), 1, cv2.LINE_AA, 4)
@@ -131,6 +143,7 @@ def cover(shot, f, W, H, w, h, ox, oy):
         if o['stamp']:
             g = o['stamp']; a, b = -math.radians(g['tilt']), math.radians(STR); R = np.array([[math.cos(b), -math.sin(b), 0], [math.sin(b), math.cos(b), 0], [0, 0, 1]]) @ np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); c = at(*STC, TOP + g['h'] - g['dent']) + (g['dx'], g['dy'], 0) + np.array([0, .019 * (1 - math.cos(a)), .019 * math.sin(-a) * (g['tilt'] > 0)]); r = (10 + 260 * g['h']) * k
             hull(o, np.array([(x, y, z) for x in (-.065, .065) for y in (-.020, .020) for z in (0, .0265)]) @ R.T + c, r); hull(o, np.array([(.018 * math.cos(u), .018 * math.sin(u), z) for u in np.arange(8) * math.pi / 4 for z in (.02, .1)]) @ R.T + c, r)
+        if o.get('rev', -9.) > -.4 and o['rev'] < 1.1: b = math.radians(STR); hull(o, np.array([(math.cos(b) * u_ - math.sin(b) * v_, math.sin(b) * u_ + math.cos(b) * v_, 0) for u_ in (-.0585, -.0275) for v_ in (-.0125, .0125)]) + at(*STC, TOP), 2 * k)      # letters on their way out: every frame its own
         if o['pen']:
             g = o['pen']; le, tu = math.radians(g['lean']), math.radians(g['turn']); ax = np.array([math.cos(tu) * math.sin(le), math.sin(tu) * math.sin(le), math.cos(le)])
             for z0, z1 in ((0, .022), (.02, .05), (.05, .145)): hull(o, np.array([np.array(g['p']) + ax * z + np.array(v) * (.001 + .008 * min(z / .02, 1)) for z in (z0, z1) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]), (12 + 260 * z1) * k)
@@ -147,19 +160,23 @@ def steady(shot, f, n=2):
         d = np.abs(cv2.GaussianBlur(en(y) - e0, (0, 0), 3.5 * W / 1080)).max(2); g = page * ok * fr * np.exp(-(d / sg) ** 2); g = cv2.erode(g, np.ones((5, 5))); A += y * g[..., None]; B += g
     return A / B[..., None]
 def grade(shot, fr, out=None):
+    """16 bit png; into a folder below hero4k: 8 bit jpg, dithered, no colour subsampling"""
     import cv2; out = out or f'{LF}/hero/{shot}'; os.makedirs(out, exist_ok=True)
-    for f in frames(fr): x = steady(shot, f) if shot != 'lab' else raw(shot, f); cv2.imwrite(f'{out}/{f:05d}.png', (develop(x)[..., ::-1] * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
+    for f in frames(fr):
+        y = develop(steady(shot, f) if shot != 'lab' else raw(shot, f))[..., ::-1]
+        if 'hero4k' in out: r = np.random.default_rng(f); y = y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32); cv2.imwrite(f'{out}/{f:05d}.jpg', np.clip(y + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+        else: cv2.imwrite(f'{out}/{f:05d}.png', (y * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
 def run(shot, fr, scale=1, spp=8, out=None):
     """six frames at a time: light, then display, raw files go once their neighbours are done. What is there already is skipped"""
-    out = out or f'{LF}/hero/{shot}'; al = frames(fr); os.makedirs(out, exist_ok=True); png = lambda f: os.path.exists(f'{out}/{f:05d}.png'); ex = lambda f: f'{T}/raw/{shot}/{f:05d}.exr'
-    need = [f for f in al if any(g in al and not png(g) for g in range(f - 2, f + 3)) and not os.path.exists(ex(f))]
+    out = out or f'{LF}/hero/{shot}'; al = frames(fr); os.makedirs(out, exist_ok=True); done = lambda f: os.path.exists(f'{out}/{f:05d}.' + ('jpg' if 'hero4k' in out else 'png')); ex = lambda f: f'{T}/raw/{shot}/{f:05d}.exr'
+    need = [f for f in al if any(g in al and not done(g) for g in range(f - 2, f + 3)) and not os.path.exists(ex(f))]
     for i in range(0, len(need) + 1, 6):
         q = need[i:i + 6]
         if q: subprocess.run([os.environ['BPY'], os.path.abspath(__file__), 'render', shot, ','.join(map(str, q)), str(scale), str(spp)], check=True, stderr=subprocess.DEVNULL, env=dict(os.environ, THR=os.environ.get('THR') or ('2' if subprocess.run(['pgrep', '-f', 'figures3d.py render'], capture_output=True).stdout else '4')))
         for f in al:
-            if not png(f) and all(os.path.exists(ex(g)) or g not in al for g in range(f - 2, f + 3)): grade(shot, str(f), out)
+            if not done(f) and all(os.path.exists(ex(g)) or g not in al for g in range(f - 2, f + 3)): grade(shot, str(f), out)
         for f in al:
-            if os.path.exists(ex(f)) and all(g not in al or png(g) for g in range(f - 2, f + 3)): os.remove(ex(f))
+            if os.path.exists(ex(f)) and all(g not in al or done(g) for g in range(f - 2, f + 3)): os.remove(ex(f))
 def develop(x):
     """a lens and a film: a little bloom, soft shoulder, deep but open blacks"""
     import cv2; h, w = x.shape[:2]; k = w / 1080; x = np.clip(np.nan_to_num(x), 0, 60); hi = np.minimum(x, 6.); q = cv2.resize(hi, (w // 4, h // 4), interpolation=cv2.INTER_AREA); up = lambda a: cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC)
@@ -214,6 +231,7 @@ def state(shot, t):
         o['paper'] = dict(curl=1.6, front=.0045 + .0125 * (1 - smooth(352, 366, t)), lift=.0014 * (1 - smooth(357, 367, t)))
         o['lights'] = dict(pool=band((-.24, .50, .66), 36, 214, 7, 10.5, w=215, soft=.12, gloss=False), glow=L((.03, -.50, .022), (0, -.13, .008), (.50, .02), .17, mixv(COLD, WARM, .5), 46, gloss=False), fill=L((0, -.5, 1.), (0, 0, 0), (.8, .8), .02, COLD))
     elif shot == 'deal':
+        o['im'] = .5                                            # the plant: I and M have already lost half their ink
         k = np.clip((t - 487) / 31, 0, 1); o['cam'] = dict(aim=at(107, 146, TOP), el=74, az=-4 + 3 * k, d=.60 - .025 * k, roll=-10 + 4 * k); o['lens'], o['f'] = 60, 4.; o['focus'] = at(107, 128, TOP); o['wet'] = .45; w = smooth(490, 513, t)
         o['pen'] = dict(p=at(112, 216, TOP + .0070), lean=90.2, turn=-17)
         o['lights'] = dict(key=L((-.40, .40, .40), at(100, 130), (.30, .16), .5, WARM, 80), pool=slab((.22 - .44 * w, .44, .62), at(107, 128), 200, 88, 14 - 26 * w, 3.9, WARM, .075, gloss=False), glow=glow(118 - 26 * w, 128, .90 * (1 - smooth(0, .58, w)) if w < .5 else .64 * smooth(.42, 1., w), RED if w < .5 else GREEN, (.30, .30, .40) if w < .5 else (-.30, .30, .40), 34),
@@ -231,9 +249,24 @@ def state(shot, t):
         o['sheen'] = (at(x - 6, y + 1, TOP), .5 * (1 - smooth(852, 860, t)), (.10, .05))
         if t > 856: o['stamp'] = pose_stamp(tt)
         o['gone'] = smooth(865.4, 866.9, t)                       # impression and signature go while the paper there is in the dark: at 868 it is the paper of frame 0
+    elif shot == 'finale':                                      # one take: signature, the word loses two letters, the second line, the dark
+        T0, T1 = 832., 856.; p, tm, wd = PATH; q = np.clip((t - T0) / (T1 - T0), 0, 1); o['sign'] = (t - T0) / 24; x = np.interp(q, tm, p[:, 0]); y = np.interp(q, tm, p[:, 1]); a = max(t - T1, 0); b = max(T0 - t, 0); tt = t - 941; o['im'] = .5; o['rev'] = (t - 866) / 14.
+        if t < 868: o['pen'] = dict(p=at(x + 2.2 * a ** 1.75 - 2 * b, y - 1.0 * a ** 1.6 - .6 * b, TOP + .00004 + .0030 * a ** 1.5 + .0016 * b ** 1.4), lean=43 + .5 * math.sin(t * .5), turn=-14 + 3 * q)
+        u = np.clip((t - 824) / 30, 0, 1); u = u * u * (3 - 2 * u) * .5 + u * .5; cl = dict(aim=at(70 + 32 * u, 197, TOP), el=40., az=-10 + 6 * u, d=.27 - .01 * u, roll=0.); k = smooth(847, 870, t); br = np.clip((t - 862) / 68, 0, 1); cf = dict(aim=at(104, 226., TOP), el=68., az=-1.5 * (1 - br), d=.452 - .010 * br, roll=0.); c = SEAM['cam']; m_ = smooth(931, 940.8, t); m_ = m_ * m_ * (3 - 2 * m_) * .5 + m_ * .5
+        o['cam'] = {h_: (cl[h_] * (1 - k) + cf[h_] * k) * (1 - m_) + c[h_] * m_ for h_ in c}; fs = smooth(856, 866, t); f2 = smooth(934, 940.4, t); o['lens'] = 70; o['f'] = (5. * (1 - k) + 16. * k) * (1 - f2) + SEAM['f'] * f2;  o['focus'] = (at(66 + 34 * u, 202, TOP) * (1 - fs) + at(100, 176, TOP) * fs) * (1 - f2) + at(105, 103, TOP) * f2
+        lo = opening(0.); g = smooth(834, 852, t); gc = mixv(COLD, GREEN, smooth(832, 843, t)); dip = 1 - smooth(928, 934.5, t); red = smooth(935, 940.3, t); o['lights'] = lo; gn = t < 934.8
+        for n_, e0, e1 in (('m1', .12 + .05 * g, .34), ('m2', .14 + .08 * g, .46), ('glow', .14 + .28 * g, .46)): z_ = lo[n_]; z_.update(e=z_['e'] / e1 * (e0 * dip if gn else e1 * red), col=gc if gn else RED)
+        ks_ = smooth(853, 868, t)
+        if gn: gl = glow(92 + 12 * ks_, 190 - 22 * ks_, 1., gc, (.24, .22 + .06 * ks_, .48), 30); lo['glow'].update(loc=gl['loc'], aim=gl['aim'])
+        v = smooth(916, 929, t); y0, y1 = 173 - 53 * ks_, 219 + 33 * ks_          # the sheet of light opens over word, signature and both lines
+        lo['pool'] = band(mixv(mixv(RAKE, (-.25, .31, .31), ks_), HIGH, v), y0, y1, 3 - 2 * ks_, (5.9 - .1 * ks_ + 1.4 * v) * (1 - smooth(931.5, 934.7, t)) + 1e-4, soft=.045 - .024 * ks_) if gn else band(HIGH, 81, 121, 5, 8. * smooth(935.2, 940.6, t) + 1e-4)
+        o['wet'] = .4 - .34 * smooth(851, 858, t) + .30 * smooth(876, 882, t) - .28 * smooth(897, 915, t)
+        o['sheen'] = (at(x - 6, y + 1, TOP), .5 * (1 - smooth(850, 857, t)), (.10, .05)) if t < 858 else (at(58 + 16 * smooth(860, 880, t), 148.5, TOP), .24 * smooth(857, 863, t) * (1 - smooth(878, 881, t)), (.030, .016)) if t < 881 else (at(40 + 62 * smooth(881, 900, t), 238, TOP), .075 * smooth(881, 884, t) * (1 - smooth(897, 908, t)), (.05, .03))
+        if t > 926: o['stamp'] = dict(pose_stamp(tt), dx=.27 * smooth(-7.9, -14.1, tt), dy=.075 * smooth(-.6, -5., tt))
+        o['gone'] = smooth(934.2, 935.4, t)                     # signature, OWNER and POSSIBLE go in the dark
     return o
 PATH = None
-def build(sign=True):
+def build(sign=True, rev=False):
     import bpy; from mathutils import Vector, Matrix
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'; sc = bpy.context.scene; D = bpy.data; B = dict(sc=sc)
     def link(o): sc.collection.objects.link(o); return o
@@ -268,13 +301,18 @@ def build(sign=True):
         base = m.mix(fib, (.675, .655, .610), (.80, .783, .738))
         if not top: return m.bsdf(Base_Color=base, Roughness=.9, Specular_IOR_Level=.25, Normal=m.bump(m.mul(fib, .085)))
         P = m.ramp(m.img('print.png', uv), .04, .82); pr = m.img('press.png', uv); st = m.uv('st'); on = m.val('ink'); gone = m.val('gone'); wet = m.val('wet'); sp = m.val('sign', -1.); keep = m.sub(1., gone)
-        ds = m.img('stamp.png', st); DS = m.mul(ds, m.mul(on, m.mul(keep, 1.2))); HS = m.mul(m.img('stampress.png', st), m.mul(on, keep)); w_ = m.mul(m.ramp(DS, .30, .75), wet); h = m.add(m.sub(m.mul(fib, m.sub(.095, m.mul(w_, .091))), m.add(m.mul(pr, .075), m.mul(HS, .20))), m.mul(w_, .005))
+        ds = m.img('stamp.png', st); DS = m.mul(ds, m.mul(on, m.mul(keep, 1.2))); HS = m.mul(m.img('stampress.png', st), m.mul(on, keep)); lip = 0.; wi_ = 0.
+        if rev:                                             # ink of I and M: paler (im), then wet and dark again, then it draws back into nothing
+            ta = m.mul(m.img('back.png', st), 2.); fl = m.math('LESS_THAN', ta, 1.2); z = m.sub(m.val('rev', -9.), ta); wr = m.ramp(z, -.80, -.24); go = m.ramp(z, -.022, .022); q = m.math("DIVIDE", m.add(z, .075), .070); st_ = m.mul(m.sub(1., m.ramp(m.add(z, m.mul(m.sub(fib, .5), .16)), .0, .24)), m.mul(go, .30))        # the film draws back, a stain stays in the fibres a moment longer
+            lip = m.mul(fl, m.mul(m.math('EXPONENT', m.mul(m.mul(q, q), -1.)), m.sub(1., go)))
+            am = m.mul(m.add(m.n('MapRange', {0: wr, 1: 0., 2: 1., 3: m.val('im', 1.), 4: 1.12}).outputs[0], m.mul(lip, .35)), m.sub(1., go)); am = m.add(am, st_); DS = m.mul(DS, m.add(m.sub(1., fl), m.mul(fl, am))); wi_ = m.mul(m.mul(m.mul(fl, wr), m.sub(1., go)), m.ramp(DS, .10, .45)); HS = m.mul(HS, m.sub(1., m.mul(m.mul(fl, go), .86))); lip = m.mul(lip, m.ramp(ds, .2, .5))
+        w_ = m.mul(m.ramp(DS, .30, .75), wet); w_ = m.math('MAXIMUM', w_, wi_) if rev else w_; h = m.add(m.sub(m.mul(fib, m.sub(.095, m.mul(w_, .091))), m.add(m.mul(pr, .075), m.mul(HS, .20))), m.mul(w_, .005)); h = m.add(h, m.mul(lip, .055)) if rev else h
         ink = m.n('CombineColor', (m.math('EXPONENT', m.mul(DS, -.50)), m.math('EXPONENT', m.mul(DS, -5.8)), m.math('EXPONENT', m.mul(DS, -5.0)))).outputs[0]
         base = m.mix(m.mul(P, .992), base, (.009, .009, .010)); base = m.mulc(base, ink)
-        hw = m.mul(ds, .010)
+        hw = m.add(m.mul(ds, .010), m.mul(lip, .075)) if rev else m.mul(ds, .010)
         if sign:                                            # the pen's ink costs three more pictures, only where it is needed
-            sg = m.uv('sg'); tw = m.img('sigt.png', sg); GD = m.mul(m.mul(m.ramp(m.img('sigd.png', sg), .08, .70), m.math('LESS_THAN', tw, sp)), keep); gw = m.mul(m.mul(wet, 2.5), m.mul(m.ramp(m.math('EXPONENT', m.mul(m.sub(sp, tw), -2.2)), 0., 1., .45, 1.), m.ramp(GD, .3, .8)))
-            base = m.mix(m.math('MINIMUM', GD, .994), base, (.004, .0045, .008)); w_ = m.math('MAXIMUM', w_, gw); hw = m.mul(m.mul(m.img('sigh.png', sg), GD), .07); h = m.add(h, m.mul(hw, 1.5))
+            sg = m.uv('sg'); tw = m.mul(m.img('sigt.png', sg), 3.); GD = m.mul(m.mul(m.ramp(m.img('sigd.png', sg), .08, .70), m.math('LESS_THAN', tw, sp)), keep); gw = m.mul(m.mul(wet, 2.5), m.mul(m.ramp(m.math('EXPONENT', m.mul(m.sub(sp, tw), -2.2)), 0., 1., .45, 1.), m.ramp(GD, .3, .8)))
+            base = m.mix(m.math('MINIMUM', GD, .994), base, (.004, .0045, .008)); w_ = m.math('MAXIMUM', w_, gw); hs_ = m.mul(m.mul(m.img('sigh.png', sg), GD), .07); h = m.sub(m.add(h, m.mul(hs_, 1.5)), m.mul(fib, m.mul(m.ramp(GD, .3, .8), .080))); hw = m.add(hw, hs_) if rev else hs_
         rough = m.mix(m.math('MULTIPLY', w_, 1.35, clamp=True), m.mix(P, (.86,) * 3, (.70,) * 3), (.055,) * 3); nb = m.bump(h); nw = m.bump(m.add(m.mul(fib, .005), m.sub(hw, m.add(m.mul(pr, .010), m.mul(HS, .20)))))          # a liquid is smooth: its own relief
         # the shine of the wet ink: a strip lamp reckoned in the shader (where does the mirrored ray cross the height of the strip), a real lamp that small boils at few samples
         g = m.n('NewGeometry').outputs; rv = m.n('VectorMath', {0: m.n('VectorMath', {0: g['Incoming'], 1: (-1, -1, -1)}, operation='MULTIPLY').outputs[0], 1: nw}, operation='REFLECT').outputs[0]; r3, p3 = m.n('SeparateXYZ', (rv,)).outputs, m.n('SeparateXYZ', (g['Position'],)).outputs; up = m.math('DIVIDE', .55, m.math('MAXIMUM', r3[2], .05))
@@ -376,7 +414,7 @@ def setframe(B, shot, f):
     if show:
         for t, s in ss:
             g = s['pen'] or o['pen']; le, tu = math.radians(g['lean']), math.radians(g['turn']); ax = Vector((math.cos(tu) * math.sin(le), math.sin(tu) * math.sin(le), math.cos(le))); up = Vector((0, 0, 1)); yv = (up - ax * up.dot(ax)).normalized(); xv = yv.cross(ax); M = Matrix((xv, yv, ax)).transposed(); key(B['pen'], t, location=g['p'], rotation_euler=M.to_euler())
-    n = B['sheets'][-1][0].materials[0].node_tree.nodes; n['ink'].outputs[0].default_value = o['ink']; n['wet'].outputs[0].default_value = o['wet']; n['sign'].outputs[0].default_value = o['sign']; n['gone'].outputs[0].default_value = o.get('gone', 0.); B['back'].node_tree.nodes['gain'].outputs[0].default_value = o['back']
+    n = B['sheets'][-1][0].materials[0].node_tree.nodes; n['ink'].outputs[0].default_value = o['ink']; n['wet'].outputs[0].default_value = o['wet']; n['sign'].outputs[0].default_value = o['sign']; n['gone'].outputs[0].default_value = o.get('gone', 0.); [setattr(n[k].outputs[0], 'default_value', o[k]) for k in ('rev', 'im') if k in n and k in o]; B['back'].node_tree.nodes['gain'].outputs[0].default_value = o['back']
     for k, l in B['L'].items():
         g = o['lights'].get(k); l.hide_render = g is None
         if g: l.location = g['loc']; l.rotation_mode = 'QUATERNION'; l.rotation_quaternion = lookat(g['loc'], g['aim']); l.data.size, l.data.size_y = g['size']; l.data.energy = g['e'] * (BOOST if k == 'glow' else 1); l.data.color = g['col']; l.data.spread = math.radians(g['spread'])
@@ -387,14 +425,15 @@ def setframe(B, shot, f):
         if k == 'pool': B['gobo'].hide_render = not (g and 'gobo' in g)
     sc.frame_set(f)
 def render(shot, fr, scale=1., spp=8):
-    global PATH; import bpy, time, resource; PATH = sigpath(); B = build(shot == 'sign'); sc = B['sc']; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = max(8, int(spp) // 2); y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.denoising_prefilter = os.environ.get('PRE', 'FAST')
+    global PATH; import bpy, time, resource; PATH = sigpath(); B = build(shot in ('sign', 'finale'), shot in ('deal', 'finale')); sc = B['sc']; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = max(8, int(spp) // 2); y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.denoising_prefilter = os.environ.get('PRE', 'FAST')
     y.max_bounces = 4; y.diffuse_bounces = 2; y.glossy_bounces = 3; y.transmission_bounces = 0; y.transparent_max_bounces = 2; y.sample_clamp_indirect = 3; y.sample_clamp_direct = 30; y.caustics_reflective = y.caustics_refractive = False; y.use_light_tree = True; y.blur_glossy = .5
     R = sc.render; R.threads_mode = 'FIXED'; R.threads = int(os.environ.get('THR', 4)); R.resolution_x, R.resolution_y = 1080, 1920; R.resolution_percentage = int(round(100 * float(scale))); R.use_persistent_data = True; R.use_motion_blur = True; R.motion_blur_shutter = .5; R.motion_blur_position = 'CENTER'
     if os.environ.get('CROP'): R.use_border = R.use_crop_to_border = True; R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = (float(v) for v in os.environ['CROP'].split(','))
     R.image_settings.file_format = 'OPEN_EXR'; R.image_settings.color_depth = '16'; R.image_settings.color_mode = 'RGB'; sc.view_settings.view_transform = 'Raw'; os.makedirs(f'{T}/raw/{shot}', exist_ok=True)
     for f in frames(fr):
         out = f'{T}/raw/{shot}/{f:05d}.exr'
-        t = time.time(); c0 = sum(resource.getrusage(0)[:2]); setframe(B, shot, f); y.seed = f; R.filepath = out + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(out + '.tmp.exr', out); print(f'FRAME {shot} {f} {time.time() - t:.1f}s cpu {sum(resource.getrusage(0)[:2]) - c0:.0f}s', flush=True)
+        t = time.time(); c0 = sum(resource.getrusage(0)[:2]); setframe(B, shot, f); y.seed = f + int(os.environ.get('SEED', 0)); y.samples = int(spp) * (2 if shot == 'finale' and 931 < f < 940 else 1)      # the swing in the dark is all blur
+        R.filepath = out + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(out + '.tmp.exr', out); print(f'FRAME {shot} {f} {time.time() - t:.1f}s cpu {sum(resource.getrusage(0)[:2]) - c0:.0f}s', flush=True)
 if __name__ == '__main__':
     if sys.argv[1] == 'tex': tex()
     elif sys.argv[1] == 'grade': grade(*sys.argv[2:])
