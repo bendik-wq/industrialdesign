@@ -1,6 +1,6 @@
 """THE COUNTER, THE BUSINESS, MONEY OVER TIME: photographed-looking 3D shots (Blender Cycles) on the black table of the studio reel. How-to: figures3d.md
     python3 figures3d.py paint                          textures and back pictures (numpy, needs the room of studio_room.py)
-    $BPY    figures3d.py render SHOT FRAMES [SCALE SPP] SHOT = counter | stage | shop | time, FRAMES = 135-175 or 148,174   -> $LF/tmp/fig/SHOT/FFFFF.exr (linear)
+    $BPY    figures3d.py render SHOT FRAMES [SCALE SPP] SHOT = counter | counter_table | shop | shop_table | time, FRAMES = 135-175 or 148,174   -> $LF/tmp/fig/SHOT/FFFFF.exr (linear)
     python3 figures3d.py develop SHOT FRAMES [OUT]      lens bloom, tone curve -> $LF/hero/SHOT/FFFFF.png (16 bit)
 Metres, 50 mm lens, frame numbers = reel frame numbers. The table is z = 0."""
 import sys, os, math, time
@@ -43,9 +43,9 @@ class Kit:
     def __init__(s, spp=32, scale=1.):
         import bpy; s.b = bpy; bpy.ops.wm.read_factory_settings(use_empty=True); s.sc = sc = bpy.context.scene; s.D = bpy.data; s.per = []
         sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_prefilter = 'FAST'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
-        y.max_bounces = 5; y.diffuse_bounces = 2; y.glossy_bounces = 4; y.transmission_bounces = 2; y.transparent_max_bounces = 8; y.sample_clamp_indirect = 3; y.sample_clamp_direct = 0; y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = 8; y.caustics_reflective = y.caustics_refractive = False; y.blur_glossy = .3
+        y.denoising_quality = 'BALANCED'; y.use_light_tree = False; y.max_bounces = 4; y.diffuse_bounces = 1; y.glossy_bounces = 3; y.transmission_bounces = 2; y.transparent_max_bounces = 8; y.sample_clamp_indirect = 3; y.sample_clamp_direct = 0; y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = 8; y.caustics_reflective = y.caustics_refractive = False; y.blur_glossy = .3
         r = sc.render; r.use_persistent_data = True; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('THR', 4)); r.resolution_x, r.resolution_y = W, H; r.resolution_percentage = int(round(100 * float(scale))); sc.view_settings.view_transform = 'Raw'
-        r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'; r.image_settings.exr_codec = 'ZIP'; r.fps, r.fps_base = 24000, 1001; r.use_motion_blur = True; r.motion_blur_shutter = .5; sc.frame_start, sc.frame_end = 0, 900
+        r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'; r.image_settings.exr_codec = 'ZIP'; r.fps, r.fps_base = 24000, 1001; r.use_motion_blur = True; r.motion_blur_shutter = .72; q = r.motion_blur_shutter_curve; c = q.curves[0]; [setattr(c.points[i], 'location', v) for i, v in ((0, (0, 0)), (len(c.points) - 1, (1, 0)))]; [c.points.new(*v) for v in ((.28, .85), (.5, 1), (.72, .85))]; q.update(); sc.frame_start, sc.frame_end = 0, 900
         w = s.D.worlds.new('w'); sc.world = w; w.use_nodes = True; s.world = w.node_tree.nodes['Background']; s.world.inputs[0].default_value = (.35, .55, 1., 1); s.world.inputs[1].default_value = .004
         c = s.link(s.D.objects.new('cam', s.D.cameras.new('cam'))); sc.camera = c; s.cam = c; q = c.data; q.sensor_fit = 'HORIZONTAL'; q.lens = 50; q.sensor_width = 50 * W / PXM; q.clip_start = .01; q.clip_end = 100; q.dof.use_dof = True; q.dof.aperture_fstop = 2.8
     def link(s, o, parent=None):
@@ -79,9 +79,16 @@ class Kit:
         m, n, l, o = s.nodes(name); e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = st; l.new(e.outputs[0], o.inputs[0])
         if not sample: m.cycles.emission_sampling = 'NONE'
         return m, e
-    def glass(s, name, tint=(.5, .52, .55), rough=.0, k=1., cam_only=False):
+    def glass(s, name, tint=(.5, .52, .55), rough=.0, k=1., sheen=0.):
         """thin sheet: tint through, fresnel mirror on top; no refraction, no noise"""
-        m, n, l, o = s.nodes(name); x = n.new('ShaderNodeMixShader'); t = n.new('ShaderNodeBsdfTransparent'); t.inputs[0].default_value = (*tint, 1); g = n.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value = rough; f = n.new('ShaderNodeFresnel'); f.inputs[0].default_value = 1.5; u = n.new('ShaderNodeMath'); u.operation = 'MULTIPLY'; u.inputs[1].default_value = k; l.new(f.outputs[0], u.inputs[0]); l.new(u.outputs[0], x.inputs[0]); l.new(t.outputs[0], x.inputs[1]); l.new(g.outputs[0], x.inputs[2]); l.new(x.outputs[0], o.inputs[0]); return m
+        m, n, l, o = s.nodes(name); x = n.new('ShaderNodeMixShader'); t = n.new('ShaderNodeBsdfTransparent'); t.inputs[0].default_value = (*tint, 1); g = n.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value = rough; f = n.new('ShaderNodeFresnel'); f.inputs[0].default_value = 1.5; u = n.new('ShaderNodeMath'); u.operation = 'MULTIPLY'; u.inputs[1].default_value = k; l.new(f.outputs[0], u.inputs[0]); l.new(u.outputs[0], x.inputs[0]); l.new(t.outputs[0], x.inputs[1]); l.new(g.outputs[0], x.inputs[2]); l.new(x.outputs[0], o.inputs[0])
+        if sheen:                                           # a tall window of light far behind the camera, found by the mirrored view direction: it wanders over the glass as the camera moves
+            c = n.new('ShaderNodeTexCoord'); v = n.new('ShaderNodeVectorMath'); v.operation = 'DOT_PRODUCT'; v.inputs[1].default_value = (1, 0, .35); l.new(c.outputs['Reflection'], v.inputs[0]); a = x.outputs[0]
+            for lo, hi, st in ((.015, .13, 1.), (.235, .33, .8)):
+                r = n.new('ShaderNodeValToRGB'); e = r.color_ramp.elements; q = n.new('ShaderNodeMapRange'); q.inputs[1].default_value = lo; q.inputs[2].default_value = hi; l.new(v.outputs['Value'], q.inputs[0]); l.new(q.outputs[0], r.inputs[0]); e[0].position = 0.; e[0].color = (0, 0, 0, 1); e[1].position = 1.; e[1].color = (0, 0, 0, 1); z = e.new(.07); z.color = (st * sheen * .75, st * sheen * .88, st * sheen, 1); z = e.new(.40); z.color = (st * sheen * .35, st * sheen * .42, st * sheen * .5, 1)
+                g = n.new('ShaderNodeEmission'); l.new(r.outputs[0], g.inputs[0]); d = n.new('ShaderNodeAddShader'); l.new(a, d.inputs[0]); l.new(g.outputs[0], d.inputs[1]); a = d.outputs[0]
+            l.new(a, o.inputs[0]); m.cycles.emission_sampling = 'NONE'
+        return m
     # -- shapes
     def mesh(s, name, v, f, m=None, parent=None, uv=None, smooth=False):
         me = s.D.meshes.new(name); me.from_pydata(v, [], f)
@@ -139,9 +146,9 @@ class Kit:
         for k, c in enumerate(('blue', 'green')): t = n.new('ShaderNodeTexImage'); t.extension = 'MIRROR'; t.interpolation = 'Cubic'; t.image = s.D.images.get(c) or s.img(c, np.load(f'{T}/back_{c}.npy').astype(np.float32)); l.new(t.outputs[0], I[k]); u = n.new('ShaderNodeTexCoord'); l.new(u.outputs['UV'], t.inputs[0])
         l.new([a for a in q.outputs if a.type == 'RGBA'][0], e.inputs[0]); l.new(e.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
         X, h = w * 1.5, w * 2400 / 1350; p = s.mesh('back', [(x - X, y, z - h / 2), (x + X, y, z - h / 2), (x + X, y, z + h / 2), (x - X, y, z + h / 2)], [(0, 1, 2, 3)], m, uv=[(-1, 0), (2, 0), (2, 1), (-1, 1)] if not flip else [(2, 0), (-1, 0), (-1, 1), (2, 1)]); p.visible_shadow = False; p.visible_camera = cam; return q.inputs[0], e.inputs[1]
-    def table(s, y0=-1.5, y1=.95, x=1.6, rough=.05):
+    def table(s, y0=-1.5, y1=.95, x=1.6, rough=.05, spec=.30):
         """black lacquer: nearly a mirror, a breath of orange peel, uneven polish, single grains of dust"""
-        m, n, l, o = s.nodes('lacquer'); p = n.new('ShaderNodeBsdfPrincipled'); I = p.inputs; I['Base Color'].default_value = (.0100, .0098, .0108, 1); I['Specular IOR Level'].default_value = .42; l.new(p.outputs[0], o.inputs[0]); c = n.new('ShaderNodeTexCoord')
+        m, n, l, o = s.nodes('lacquer'); p = n.new('ShaderNodeBsdfPrincipled'); I = p.inputs; I['Base Color'].default_value = (.0100, .0098, .0108, 1); I['Specular IOR Level'].default_value = spec; l.new(p.outputs[0], o.inputs[0]); c = n.new('ShaderNodeTexCoord')
         def noise(sc, de=3): t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = sc; t.inputs['Detail'].default_value = de; l.new(c.outputs['Object'], t.inputs['Vector']); return t.outputs[0]
         r = n.new('ShaderNodeMapRange'); r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = .35, .7, rough * .75, rough * 1.9; l.new(noise(9, 6), r.inputs[0]); l.new(r.outputs[0], I['Roughness']); b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .035; b.inputs['Distance'].default_value = .0004; l.new(noise(260, 1), b.inputs['Height']); l.new(b.outputs[0], I['Normal']); s.tm = m
         t = s.box('table', (0, (y0 + y1) / 2, -.015), (2 * x, y1 - y0, .03), m, .003); return t
@@ -153,8 +160,11 @@ class Kit:
             for i in range(5): t = i * 1.2566 + g.uniform(-.3, .3); V.append((a + q * math.cos(t) * g.uniform(.6, 1.3), b + q * math.sin(t), z + q * .25))
             V.append((a, b, z + q)); F += [(k + i, k + (i + 1) % 5, k + 5) for i in range(5)]
         o = s.mesh('dust', V, F, s.pbr('dust', (.32, .33, .35), .9)); o.visible_shadow = False; return o
+    def join(s, objs, name):
+        """many still parts -> one mesh: the ray tracer walks one tree instead of a thousand"""
+        b = s.b; bpy_ = b.ops.object; b.context.view_layer.update(); [o.select_set(False) for o in b.context.selected_objects]; [o.select_set(True) for o in objs]; b.context.view_layer.objects.active = objs[0]; bpy_.convert(target='MESH'); bpy_.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy_.transform_apply(location=True, rotation=True, scale=True); bpy_.join(); o = b.context.view_layer.objects.active; o.name = name; o.select_set(False); return o
     def render(s, shot, fr, update=None):
-        d = f'{T}/{shot}'; os.makedirs(d, exist_ok=True)
+        d = f'{T}/{shot}' + os.environ.get('TAG', ''); os.makedirs(d, exist_ok=True)
         for f in fr:
             p = f'{d}/{f:05d}.exr'
             if os.path.exists(p) and not os.environ.get('FORCE'): continue
@@ -200,7 +210,7 @@ def counter_build(k, at=(0, 0, 0)):
         o_ = k.mesh(f'drum{i}', v, F, m, root, uv, True); o_.location = (x, cy, z0); D_.append(o_)
         for sx in (-1, 1):                                  # rim of the drum, a thin metal line at each side
             r_ = k.lathe('rim', [(RD - .006, -.0004), (RD + .0006, -.0004), (RD + .0006, .0004), (RD - .006, .0004)], dark, (x + sx * (dw / 2 + .0006), cy, z0), (0, math.pi / 2, 0), 128, root)
-        g_ = k.D.objects.get('pane0'); w_ = k.mesh(f'pane{i}', [(x - pw / 2 - .001, .0036, z0 - wh / 2 - .001), (x + pw / 2 + .001, .0036, z0 - wh / 2 - .001), (x + pw / 2 + .001, .0036, z0 + wh / 2 + .001), (x - pw / 2 - .001, .0036, z0 + wh / 2 + .001)], [(0, 1, 2, 3)], k.D.materials.get('smoke') or k.glass('smoke', (.60, .62, .66), .006, 1.0), root); w_.visible_shadow = False
+        g_ = k.D.objects.get('pane0'); w_ = k.mesh(f'pane{i}', [(x - pw / 2 - .001, .0036, z0 - wh / 2 - .001), (x + pw / 2 + .001, .0036, z0 - wh / 2 - .001), (x + pw / 2 + .001, .0036, z0 + wh / 2 + .001), (x - pw / 2 - .001, .0036, z0 + wh / 2 + .001)], [(0, 1, 2, 3)], k.D.materials.get('smoke') or k.glass('smoke', (.60, .62, .66), .006, 1.0, .030), root); w_.visible_shadow = False
         a_ = k.area((x + at[0], -.012 + at[1], z0 - .02 + at[2]), (x + at[0], -.09 + at[1], at[2]), pw, .08, 0., GREEN, glossy=False); L_.append((lk.outputs[0], a_))
     # $ and comma: opal glass behind the cut-outs, flush but a hair deeper
     opal, op = k.emit('opal', (1., .97, .92), 2.2); [k.mesh('opal', [(xx - r, .0026, zz - q), (xx + r, .0026, zz - q), (xx + r, .0026, zz + q), (xx - r, .0026, zz + q)], [(0, 1, 2, 3)], opal, root) for xx, zz, r, q in ((xs, z0, .0185, .026), (xc, z0 - .0165, .0065, .012))]
@@ -212,25 +222,17 @@ def counter_light(k, L_, op, f):
     tot = 0
     for i, (v, a) in enumerate(L_): q = locked(i, f); q = q * (1 + .9 * math.exp(-max(0, f - LOCK[i] - .5) / 2.6) * (f >= LOCK[i])); v.default_value = q; a.data.energy = .16 * q; tot += min(q, 1.) / 6
     g = sm(tot, .75, 1.); op.inputs[0].default_value = (*lerp((1., .97, .92), (.16, 1., .42), g), 1); op.inputs[1].default_value = 2.2 + .9 * g; return tot
-def counter_lamps(k, root):
+def counter_lamps(k, root, g=1.):
     k.back(-4.5, 1.2, 4., .5, flip=True, cam=False)
     k.area((-.10, .55, .60), (0, .05, .17), 1.0, .14, 11., (.78, .88, 1.), only=True)             # edge light from behind: the top and every upper bevel
-    k.area((-.34, -1.0, .13), (-.09, 0, .10), .16, .22, 1.05, (.82, .91, 1.), only=True); k.area((.30, -1.0, .10), (.13, 0, .09), .05, .16, .35, (1., .74, .48), only=True); k.area((-.8, -.15, .30), (-.17, .03, .09), .2, .4, 1.2, (.72, .85, 1.), only=True)
+    k.area((-.34, -1.0, .13), (-.09, 0, .10), .16, .22, 1.05 * g, (.82, .91, 1.), only=True); k.area((.30, -1.0, .10), (.13, 0, .09), .05, .16, .35, (1., .74, .48), only=True); k.area((-.8, -.15, .30), (-.17, .03, .09), .2, .4, 1.2, (.72, .85, 1.), only=True)
     k.only(root)
 def counter(fr, scale, spp):
-    k = Kit(spp, scale); k.table(); root, D_, L_, op, X = counter_build(k); counter_anim(k, D_, 126, 184); k.dust(2600, (-.3, .3), (-.35, .3)); mixv, st = k.back(5.2, .42, 3.4, 1.05); counter_lamps(k, root)
+    k = Kit(spp, scale); k.sc.render.motion_blur_shutter = .42; k.table(rough=.075, spec=.20); root, D_, L_, op, X = counter_build(k); counter_anim(k, D_, 126, 184); k.dust(2600, (-.3, .3), (-.35, .3)); mixv, st = k.back(5.2, .42, 3.4, 1.05); counter_lamps(k, root)
     for f in range(126, 186):                               # close on the first drums, slides right and back until all six stand there
-        p = sm5(f, 128, 178); pos = lerp((-.275, -.60, .150), (.050, -1.00, .215), p); at = lerp((-.078, 0, .080), (.002, .02, .070), p); k.look(f, pos, at, (at[0], .004, .08), 2.4)
+        p = sm5(f, 128, 178); pos = lerp((-.275, -.60, .150), (.050, -1.00, .215), p); at = lerp((-.078, 0, .058), (.002, .02, .036), p); k.look(f, pos, at, (at[0], .004, .08), 2.4)
     def up(f): t = counter_light(k, L_, op, f); mixv.default_value = .75 * sm(f, 168, 182)
     k.render('counter', fr, up)
-STAGE = 1.34                                                # metres from the stage camera to the front of the counter; he sits at 1.6
-def stage(fr, scale, spp):
-    """the standing counter as the stage camera sees it (eye 1.05 m, table .795 m), room black. a.exr = its outline, m.exr = outline of its mirror image, NNNNN.exr = counter, mirror image and green light on the table"""
-    k = Kit(spp, scale); tb = k.table(-1.0, 1.6 - STAGE); root, D_, L_, op, X = counter_build(k); counter_anim(k, D_, 126, 200); counter_lamps(k, root); k.sc.render.film_transparent = True; r = k.sc.render; r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, .52
-    k.look(0, (0, -STAGE, .255), (0, 0, .255), (0, .03, .08), 2.8, keys=False); up = lambda f: counter_light(k, L_, op, f); k.render('stage', fr, up)
-    if not os.path.exists(f'{T}/stage/m.exr'):
-        tb.hide_render = True
-        for n, z in (('a', .255), ('m', -.255)): k.look(0, (0, -STAGE, z), (0, 0, z), (0, .03, .08), keys=False); r.border_min_y, r.border_max_y = (0, .52) if n == 'a' else (.48, 1); k.sc.frame_set(190); r.filepath = f'{T}/stage/{n}.exr'; k.b.ops.render.render(write_still=True)
 # ---------------------------------------------------------------- 2 the business: a high-street shop as an architectural model, about 1 : 50, front on y = 0, door in the middle
 MM = .001; SZ = 5.                                          # millimetres of the model; height of the pavement
 def bricks(k, name, openings, x0, x1, z0, z1, m, seed=1, bw=4.4, bh=1.42, gap=.24):
@@ -310,7 +312,7 @@ def shop_build(k, door=25.):
     for x in (-32, 0, 32):
         cu = D.curves.new('arm', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .22 * MM; cu.bevel_resolution = 3; p = cu.splines.new('POLY'); A = [(-1.4, zf + 8.4)] + [(-5.4 - 3.4 * math.sin(t), zf + 8.9 + 1.6 - 1.6 * math.cos(t) * 1.) for t in np.linspace(0, 2.6, 12)]; p.points.add(len(A) - 1); [setattr(p.points[i], 'co', (x * MM, y * MM, z * MM, 1)) for i, (y, z) in enumerate(A)]; k.link(D.objects.new('arm', cu)); cu.materials.append(shade)
         c = (x * MM, (A[-1][0] + .2) * MM, (A[-1][1] - .8) * MM); k.lathe('sh', [(.25 * MM, 1.0 * MM), (.55 * MM, .9 * MM), (.8 * MM, .2 * MM), (1.9 * MM, -.8 * MM), (1.75 * MM, -.8 * MM), (.6 * MM, .1 * MM)], shade, c, (.45, 0, 0), 32); k.cyl('bu', .6 * MM, .8 * MM, bulb, (c[0], c[1] + .1 * MM, c[2] - .5 * MM), n=16)
-        l = D.lights.new('sp', 'SPOT'); l.energy = .022; l.color = (1., .66, .36); l.spot_size = 1.9; l.spot_blend = .8; l.shadow_soft_size = .8 * MM; o = k.link(D.objects.new('sp', l)); o.location = (c[0], c[1], c[2] - .9 * MM); o.rotation_euler = (.62, 0, 0); lamps.append(o)
+        l = D.lights.new('sp', 'SPOT'); l.energy = .034; l.color = (1., .66, .36); l.spot_size = 1.9; l.spot_blend = .8; l.shadow_soft_size = .8 * MM; o = k.link(D.objects.new('sp', l)); o.location = (c[0], c[1], c[2] - .9 * MM); o.rotation_euler = (.62, 0, 0); lamps.append(o)
     # awnings over the two windows: striped cloth with a scalloped edge; light comes through
     m, n, l, o = k.nodes('cloth'); df, tr, mx = n.new('ShaderNodeBsdfDiffuse'), n.new('ShaderNodeBsdfTranslucent'), n.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .42; at = n.new('ShaderNodeAttribute'); at.attribute_name = 'col'; [l.new(at.outputs[0], q.inputs[0]) for q in (df, tr)]; l.new(df.outputs[0], mx.inputs[1]); l.new(tr.outputs[0], mx.inputs[2]); tc = n.new('ShaderNodeTexCoord'); wv = n.new('ShaderNodeTexNoise'); wv.inputs['Scale'].default_value = 2600; l.new(tc.outputs['Object'], wv.inputs['Vector']); bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .5; bp.inputs['Distance'].default_value = .0001; l.new(wv.outputs[0], bp.inputs['Height']); [l.new(bp.outputs[0], q.inputs['Normal']) for q in (df, tr)]; l.new(mx.outputs[0], o.inputs[0])
     for s in (-1, 1):
@@ -345,7 +347,7 @@ def shop_build(k, door=25.):
             pane(a + 2, (a + b) / 2, v0 + .6, v1 - .6, y); pane((a + b) / 2, b - 2, v0 + .6, v1 - .6, y)
         for u0, u1 in ((a + 1, a + 8.), (b - 8., b - 1)):   # curtains
             n_ = 50; V = [((u0 + (u1 - u0) * i / n_ * (1. if z_ > w0 + 12 else .8 + .2 * abs(1)) ) * MM, (6.2 + .9 * math.sin(i * .82 + u0) + .3 * math.sin(i * 2.1)) * MM, z_ * MM) for z_ in (w0, w1) for i in range(n_ + 1)]; k.mesh('curt', V, [(i, i + 1, n_ + 2 + i, n_ + 1 + i) for i in range(n_)], D.materials.get('curtain') or curtain(k), smooth=True)
-        c = [(a - 4, 24), (b + 4, 24)]; k.mesh('rm', [((a - 6) * MM, 26 * MM, (w0 - 3) * MM), ((b + 6) * MM, 26 * MM, (w0 - 3) * MM), ((b + 6) * MM, 26 * MM, (w1 + 3) * MM), ((a - 6) * MM, 26 * MM, (w1 + 3) * MM)], [(0, 1, 2, 3)], plaster); l_ = k.area(((a + b) / 2 * MM, 15 * MM, (w1 + 1) * MM), ((a + b) / 2 * MM, 15 * MM, 0), 14 * MM, 14 * MM, .034 if a < 0 else .012, (1., .60, .28)); lamps.append(l_)
+        c = [(a - 4, 24), (b + 4, 24)]; k.mesh('rm', [((a - 6) * MM, 26 * MM, (w0 - 3) * MM), ((b + 6) * MM, 26 * MM, (w0 - 3) * MM), ((b + 6) * MM, 26 * MM, (w1 + 3) * MM), ((a - 6) * MM, 26 * MM, (w1 + 3) * MM)], [(0, 1, 2, 3)], plaster); l_ = k.area(((a + b) / 2 * MM, 15 * MM, (w1 + 1) * MM), ((a + b) / 2 * MM, 15 * MM, 0), 14 * MM, 14 * MM, .034 if a < 0 else .012, (1., .60, .28), glossy=False); lamps.append(l_)
     mould('string', [(3, 0), (-.8, 0), (-1.5, .8), (-1.5, 1.8), (-.6, 2.5), (3, 2.5)], -HW - .8, HW + .8, stone).location.z = (zu + .1) * MM
     zp = ztop; mould('corn2', [(4, -1), (-1.2, -1), (-1.6, .6), (-2.0, 2.6), (-4.4, 3.2), (-5.2, 4.4), (-5.4, 5.6), (-6.2, 6.0), (-6.2, 6.9), (4, 7.8)], -HW - 1.6, HW + 1.6, stone).location.z = zp * MM
     for i in range(37): x = -54 + i * 3.; B('dent', x - .75, x + .75, -3.4, -1, zp + .7, zp + 2.6, stone, .15)
@@ -353,7 +355,8 @@ def shop_build(k, door=25.):
     B('roof', -HW, HW, 4, 84, zp + 5, zp + 7, lead, .2); B('ch', 34, 50, 40, 56, zp + 5, zp + 34, mortar, 0); [setattr(bricks(k, 'chb', [], 34, 50, zp + 5, zp + 33, brick, 12), 'location', (0, 39.4 * MM, 0))]; B('chc', 33, 51, 38.4, 57, zp + 33.5, zp + 36, stone, .3); terr = k.pbr('terra', (.34, .13, .07), .8, bump=.3, scale=500, cvar=.2)
     for x in (38, 46): k.lathe('pot', [(2.3 * MM, 0), (2.1 * MM, 7 * MM), (2.6 * MM, 7.6 * MM), (2.6 * MM, 8.6 * MM), (1.8 * MM, 8.6 * MM), (1.8 * MM, 4 * MM)], terr, (x * MM, 47.5 * MM, (zp + 36) * MM), n=32)
     # inside: floor, walls, shelves full of small things, a counter, hanging lamps
-    B('flo', -HW + 3, HW - 3, 3.4, 62, G0 + .2, G0 + 1.1, wood, .05); B('iback', -HW + 3, HW - 3, 60, 62, G0, zh + 10, plaster, 0); B('iceil', -HW + 3, HW - 3, 3.5, 62, zh + 1.5, zh + 2.2, plaster, 0); [B('iw', *sorted((s * (HW - 3), s * (HW - 4))), 3.5, 62, G0, zh + 2, plaster, 0) for s in (-1, 1)]
+    B('flo', -HW + 3, HW - 3, 3.4, 62, G0 + .2, G0 + 1.1, wood, .05); B('iback', -HW + 3, HW - 3, 60, 62, G0, zh + 10, plaster, 0); B('iceil', -HW + 3, HW - 3, 3.5, 62, zh + 1.5, zh + 2.2, plaster, 0); [B('iw', *sorted((s * (HW - 3), s * (HW - 4))), 3.5, 62, G0, zh + 2, k.pbr('green', (.10, .125, .10), .7), 0) for s in (-1, 1)]
+    for s in (-1, 1): [B('pic', *sorted((s * (HW - 4), s * (HW - 4.6))), y, y + 9, G0 + 20, G0 + 32, wood, .15) for y in (12, 25, 38)]
     goods = [k.pbr(f'g{i}', c, .5, bump=.1, scale=500) for i, c in enumerate(((.50, .43, .32), (.05, .13, .10), (.36, .11, .06), (.58, .54, .46), (.09, .10, .14), (.24, .15, .08), (.12, .19, .14), (.44, .30, .16)))]; jar = k.pbr('jar', (.20, .13, .06), .12, spec=.8)
     def fill(x0, x1, y, z, hm, dens=.94):
         x = x0
@@ -377,7 +380,7 @@ def shop_build(k, door=25.):
         a, b = sorted((s * 15.5, s * 47.5)); B('disp', a, b, 4, 16, zr - 2, zr - .6, wood, .1); fill(a + 1, b - 1, 5.5, zr - .6, 6.5, .85); B('stand', a + 4, b - 4, 10, 15, zr - .6, zr + 4.5, wood, .15); fill(a + 5, b - 5, 11, zr + 4.5, 8.5, .8); B('ishelf', a + 1, b - 1, 9, 13, zr + 17.2, zr + 17.8, wood, .08); fill(a + 2, b - 2, 9.6, zr + 17.8, 5.5, .8)
     for x, y in ((-36, 22), (-22, 22), (22, 22), (36, 22), (-8, 40), (8, 40)):
         z = zh - 9.5 + (0 if y < 30 else 2); k.cyl('wire', .1 * MM, (zh + 1.5 - z) * MM, black, (x * MM, y * MM, (zh + 1.5 + z) / 2 * MM), n=8); k.lathe('sh2', [(.3 * MM, 2.2 * MM), (.7 * MM, 2. * MM), (1. * MM, 1.2 * MM), (3.0 * MM, -.5 * MM), (2.8 * MM, -.5 * MM), (.8 * MM, 1. * MM)], shade, (x * MM, y * MM, z * MM), n=40); k.lathe('bu2', [(0, -.9 * MM), (.7 * MM, -.5 * MM), (.9 * MM, .1 * MM), (.5 * MM, .9 * MM), (0, 1. * MM)], bulb, (x * MM, y * MM, z * MM), n=20)
-    for x, e in ((-30, .12), (30, .12), (0, .10)): lamps.append(k.area((x * MM, 27 * MM, (zh - 2) * MM), (x * MM, 24 * MM, 0), 30 * MM, 26 * MM, e, (1., .58, .27), glossy=False))
+    lamps.append(k.area((0, 27 * MM, (zh - 2) * MM), (0, 24 * MM, 0), 92 * MM, 26 * MM, .40, (1., .58, .27), glossy=False))
     # two clipped trees in pots at the door, every leaf a leaf
     leaf = k.pbr('leaf', (.028, .070, .022), .5, attr='col')
     for s in (-1, 1):
@@ -385,19 +388,34 @@ def shop_build(k, door=25.):
         for _ in range(5200):
             d = r.normal(size=3); d /= np.linalg.norm(d); q = 5.0 * r.uniform(.80, 1.03) + .35 * math.sin(d[0] * 9 + s) * math.sin(d[2] * 8); c = np.array((x, y, G0 + 20.)) + d * q; u = np.cross(d, r.normal(size=3)); u /= np.linalg.norm(u); w = np.cross(d, u) + d * r.uniform(-.7, .7); a = r.uniform(.28, .5); n_ = len(V); V += [tuple((c + p_) * MM) for p_ in (-u * a, w * a * .5, u * a, -w * a * .5)]; F.append((n_, n_ + 1, n_ + 2, n_ + 3)); g = r.uniform(.5, 1.5) * (.35 + .65 * (q - 4) / 1.2); C += [(.030 * g, .078 * g * r.uniform(.8, 1.2), .020 * g, 1)] * 4
         o = k.mesh('leaves', V, F, leaf); a = o.data.color_attributes.new('col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.array(C, np.float32).ravel()); k.lathe('core', [(0, -4.1 * MM)] + [(4.1 * MM * math.cos(t), 4.1 * MM * math.sin(t)) for t in np.linspace(-1.4, 1.4, 12)] + [(0, 4.1 * MM)], k.pbr('core', (.004, .008, .003), .9), (x * MM, y * MM, (G0 + 20) * MM), n=24)
+    new = [o for o in D.objects if o not in had and o.type in ('MESH', 'CURVE')]; col = [o for o in new if o.name.split('.')[0] in ('front', 'side', 'parb', 'chb', 'leaves')]; aw = [o for o in new if o.name.startswith('awning')]; k.join(col, 'walls'); k.join([o for o in new if o not in col and o not in aw], 'house')
     for o in list(D.objects):
         if o not in had and o.parent is None and o is not root: o.parent = root
     return root, lamps, dr
 def curtain(k):
     m, n, l, o = k.nodes('curtain'); a, b, x = n.new('ShaderNodeBsdfDiffuse'), n.new('ShaderNodeBsdfTranslucent'), n.new('ShaderNodeMixShader'); a.inputs[0].default_value = b.inputs[0].default_value = (.62, .56, .46, 1); x.inputs[0].default_value = .5; l.new(a.outputs[0], x.inputs[1]); l.new(b.outputs[0], x.inputs[2]); l.new(x.outputs[0], o.inputs[0]); return m
 def shop(fr, scale, spp):
-    k = Kit(spp, scale); k.table(); root, lamps, dr = shop_build(k, 22); k.dust(1500, (-.25, .25), (-.3, .1)); mixv, st = k.back(4.6, .36, 3.4, 1.25); k.back(-4.5, 1.2, 4., .35, flip=True, cam=False)
+    k = Kit(spp, scale); k.table(); root, lamps, dr = shop_build(k, 22); k.dust(1500, (-.25, .25), (-.3, .1)); mixv, st = k.back(4.6, .36, 3.4, 1.7); k.back(-4.5, 1.2, 4., .35, flip=True, cam=False)
     shop_light(k); k.look(0, (0, -1, .1), (0, 0, .08), (0, 0, .08), 2.2, keys=False)
-    for f in range(690, 742): p = (f - 694) / 44; p = p + .10 * math.sin(p * 3.1416); k.look(f, lerp((.196, -.400, .084), (.100, -.300, .058), p), lerp((.006, .0, .068), (.005, .0, .047), p), (.012, -.012, .035))
+    for f in range(690, 742): p = (f - 694) / 44; p = p + .10 * math.sin(p * 3.1416); k.look(f, lerp((.200, -.415, .092), (.108, -.335, .070), p), lerp((.004, .0, .056), (.002, .0, .037), p), (.004, -.004, .035), 3.2)
     k.render('shop', fr)
 def shop_light(k):
-    k.area((-.46, -.13, .34), (0, 0, .09), .20, .26, 1.5, (.62, .77, 1.), glossy=False)           # one soft lamp from the side, grazing the brick
-    k.area((.30, .36, .34), (0, .03, .14), .34, .10, 2.6, (.70, .84, 1.), glossy=False)            # edge light from behind
+    k.area((-.46, -.13, .34), (0, 0, .09), .20, .26, 2.3, (.62, .77, 1.), glossy=False)           # one soft lamp from the side, grazing the brick
+    k.area((.30, .36, .34), (0, .03, .14), .34, .10, 4.2, (.70, .84, 1.), glossy=False)            # edge light from behind
+# ---------------------------------------------------------------- the figures standing on the stage table
+STAGE = dict(counter_table=1.34, shop_table=1.36)           # metres from the stage camera to the figure; he sits at 1.6
+def table_layer(name, fr, scale, spp):
+    """seen by the stage camera (eye 1.05 m, table .795 m), room black. a.exr = its outline, m.exr = outline of its mirror image, NNNNN.exr = figure, mirror image and its light on the table"""
+    k = Kit(spp, scale); d = STAGE[name]; tb = k.table(-1.0, 1.6 - d, rough=.075, spec=.20); k.world.inputs[1].default_value = 0; up = None; r = k.sc.render; k.sc.render.film_transparent = True
+    if name[0] == 'c': root, D_, L_, op, X = counter_build(k); counter_anim(k, D_, 126, 200); counter_lamps(k, root, .72); up = lambda f: counter_light(k, L_, op, f); at = (0, .03, .08)
+    else:
+        root, lamps, dr = shop_build(k, 22); root.location = (.152, .02, 0); root.rotation_euler[2] = math.radians(-24); k.b.context.view_layer.update(); at = (.152, .0, .05); k.back(-4.5, 1.2, 4., .35, flip=True, cam=False)
+        k.area((-.32, -.10, .34), (.152, 0, .09), .20, .26, 2.3, (.62, .77, 1.), glossy=False, only=True); k.area((.42, .38, .34), (.152, .03, .14), .34, .10, 4.2, (.70, .84, 1.), glossy=False, only=True); k.only(root)
+    r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, .52
+    k.look(0, (0, -d, .255), (0, 0, .255), at, 2.8, keys=False); k.render(name, fr, up)
+    if not os.path.exists(f'{T}/{name}/m.exr') or os.environ.get('FORCE'):
+        tb.hide_render = True
+        for n, z in (('a', .255), ('m', -.255)): k.look(0, (0, -d, z), (0, 0, z), at, keys=False); r.border_min_y, r.border_max_y = (0, .52) if n == 'a' else (.48, 1); k.sc.frame_set(190); r.filepath = f'{T}/{name}/{n}.exr'; r.use_file_extension = True; k.b.ops.render.render(write_still=True)
 # ---------------------------------------------------------------- 3 money over time: a scale of years in the lacquer, a light for every mark
 Y0, YEAR, LAND0, BEAT, NL = -.110, .066, 760, 5, 8          # first mark, metres a year, frame of the first landing, frames between two landings
 def light_at(i, f):
@@ -407,28 +425,29 @@ def light_at(i, f):
     if t >= 1: a = f - L; return (0, ye, .0021 + .0016 * math.exp(-a * .7) * abs(math.sin(a * 1.15))), sm(a, 0, 3.5), 1 + 1.4 * math.exp(-a / 2.2)
     e = .5 * t + .5 * (t * t * (3 - 2 * t)); y = .024 + (ye - .024) * e; z = .020 - .0075 * sm(-y, .0, .05) - .0104 * sm(t, .80, 1.) ; return (0, y, z), 0., sm(t, 0, .10)
 def time_(fr, scale, spp):
-    k = Kit(spp, scale); k.table(-2.2, .95); root, lamps, dr = shop_build(k, 78); k.dust(3800, (-.16, .16), (-1.0, -.04)); mixv, st = k.back(4.6, .30, 3.4, 1.4); shop_light(k)
+    k = Kit(spp, scale); k.sc.render.motion_blur_shutter = .24; k.table(-2.2, .95); root, lamps, dr = shop_build(k, 78); k.dust(3800, (-.16, .16), (-1.0, -.04)); mixv, st = k.back(4.6, .10, 3.4, 1.4); shop_light(k)
     nick = k.pbr('nickel', (.62, .63, .66), .40, 1.); cut = k.pbr('cut', (.002, .002, .002), .55, spec=.2)
     def strip(n, x0, x1, y0, y1, m=nick, e=.00022):         # a cut in the lacquer with metal laid in: dark lip, metal a hair above
         k.box(n + 'c', ((x0 + x1) / 2, (y0 + y1) / 2, .00001), (x1 - x0 + 2 * e, y1 - y0 + 2 * e, .00004), cut); return k.box(n, ((x0 + x1) / 2, (y0 + y1) / 2, .00003), (x1 - x0, y1 - y0, .0001), m, .00004, 2)
-    k.area((-.1, .55, .72), (0, -.4, 0), 1.1, .3, 5., (.72, .84, 1.), only=True)
+    k.area((-.1, .55, .72), (0, -.4, 0), 1.1, .3, 3.2, (.72, .84, 1.), only=True)
     END = 20; m, n, l, o = k.nodes('way'); p = n.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value = (.62, .63, .66, 1); p.inputs['Metallic'].default_value = 1; p.inputs['Roughness'].default_value = .4; e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (.03, .85, .22, 1); a = n.new('ShaderNodeAddShader'); l.new(p.outputs[0], a.inputs[0]); l.new(e.outputs[0], a.inputs[1]); l.new(a.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
-    g = n.new('ShaderNodeNewGeometry'); x = n.new('ShaderNodeSeparateXYZ'); l.new(g.outputs['Position'], x.inputs[0]); way = n.new('ShaderNodeMapRange'); l.new(x.outputs[1], way.inputs[0]); way.inputs[3].default_value = 0; way.inputs[4].default_value = 1.1; l.new(way.outputs[0], e.inputs[1]); strip('line', -.00034, .00034, Y0 - YEAR * END, -.037, m)   # what is paid is green
+    g = n.new('ShaderNodeNewGeometry'); x = n.new('ShaderNodeSeparateXYZ'); l.new(g.outputs['Position'], x.inputs[0]); way = n.new('ShaderNodeMapRange'); l.new(x.outputs[1], way.inputs[0]); way.inputs[3].default_value = 0; way.inputs[4].default_value = 1.1; l.new(way.outputs[0], e.inputs[1]); strip('line', -.00025, .00025, Y0 - YEAR * END, -.037, m)   # what is paid is green
     marks = []
     for i in range(END):
         y = Y0 - YEAR * i; m, n, l, o = k.nodes(f'mark{i}'); p = n.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value = (.62, .63, .66, 1); p.inputs['Metallic'].default_value = 1; p.inputs['Roughness'].default_value = .38; e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (.03, .85, .22, 1); a = n.new('ShaderNodeAddShader'); l.new(p.outputs[0], a.inputs[0]); l.new(e.outputs[0], a.inputs[1]); l.new(a.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
         c = n.new('ShaderNodeTexCoord'); x = n.new('ShaderNodeSeparateXYZ'); l.new(c.outputs['Object'], x.inputs[0]); ab = n.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; l.new(x.outputs[0], ab.inputs[0]); r = n.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs[3].default_value = 1.; r.inputs[4].default_value = 0.; l.new(ab.outputs[0], r.inputs[0]); q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = 0.; l.new(r.outputs[0], q.inputs[0]); l.new(q.outputs[0], e.inputs[1])
-        strip(f'year{i}', -.021, .021, y - .00045, y + .00045, m); marks.append((r, q)); k.lathe('cup', [(.0041, -.0001), (.0041, .00025), (.0038, .00040), (.0034, .00025), (.0034, -.0001)], nick, (0, y, 0), n=64); k.cyl('well', .0034, .0002, cut, (0, y, 0), n=48)
-        for j in range(1, 12): w = .0055 if j % 3 else .0085; yy = y - YEAR * j / 12; strip('mo', -w, w, yy - .00020, yy + .00020, nick, .00012)
+        strip(f'year{i}', -.021, .021, y - .00030, y + .00030, m); marks.append((r, q)); k.lathe('cup', [(.0041, -.0001), (.0041, .00025), (.0038, .00040), (.0034, .00025), (.0034, -.0001)], nick, (0, y, 0), n=64); k.cyl('well', .0034, .0002, cut, (0, y, 0), n=48)
+        for j in (1, 2, 3): yy = y - YEAR * j / 4; strip('mo', -.0045, .0045, yy - .00016, yy + .00016, nick, .00012)
+    k.join([o for o in k.D.objects if o.name.split('.')[0] in ('mo', 'moc')], 'months')
     pearls = []
     for i in range(NL):
         m, n, l, o = k.nodes(f'pearl{i}'); e = n.new('ShaderNodeEmission'); lw = n.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; r = n.new('ShaderNodeMapRange'); r.inputs[3].default_value = 1.; r.inputs[4].default_value = .22; q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; l.new(lw.outputs[1], r.inputs[0]); l.new(r.outputs[0], q.inputs[0]); l.new(q.outputs[0], e.inputs[1]); l.new(e.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
         R_ = .0027; o_ = k.lathe('pearl', [(R_ * math.cos(t), R_ * math.sin(t)) for t in np.linspace(-1.5707, 1.5707, 25)], m, n=40); d = k.D.lights.new('pl', 'POINT'); d.shadow_soft_size = R_; pl = k.link(k.D.objects.new('pl', d)); pl.visible_glossy = False; o_.visible_shadow = False; pearls.append((o_, e, q, d))
         for j in range(2 * 747, 2 * 807 + 1): p_, g, b = light_at(i, j / 2); o_.location = p_; o_.keyframe_insert('location', frame=j / 2); pl.location = (p_[0], p_[1], p_[2] + .0004); pl.keyframe_insert('location', frame=j / 2)
-    c = k.D.collections['only']; [c.objects.link(o) for o in k.D.objects if o.type == 'MESH' and o.name.split('.')[0].rstrip('0123456789') in ('line', 'year', 'mo', 'cup')]
+    c = k.D.collections['only']; [c.objects.link(o) for o in k.D.objects if o.type == 'MESH' and o.name.split('.')[0].rstrip('0123456789') in ('line', 'year', 'months', 'cup')]
     grow = k.area((.0, .30, .16), (0, -.3, 0), .9, .08, 0., GREEN, glossy=False)
     for f in range(746, 808):                               # low over the lacquer, going back with the lights: the way grows longer
-        p = (f - 755) / 44; p = p + .06 * math.sin(6.2832 * p) * -.5; y = -.330 - .500 * p; new = Y0 - YEAR * max(-.4, (f - LAND0 + 2.) / BEAT - .35); foc = max(new, y + .20); k.look(f, (.044 + .010 * p, y, .074 + .030 * p), (.006 - .004 * p, y + .5, .030 + .008 * p), (0, foc * lerp(.62, .84, sm(p)), 0), 12.)
+        p = (f - 755) / 44; p = p + .06 * math.sin(6.2832 * p) * -.5; y = -.395 - .560 * p; new = Y0 - YEAR * max(-.4, (f - LAND0 + 2.) / BEAT - .35); foc = max(new, y + .24); k.look(f, (.044 + .010 * p, y, .074 + .030 * p), (.006 - .004 * p, y + .5, .006 + .008 * p), (0, foc * lerp(.62, .84, sm(p)), 0), 12.)
     def up(f):
         done = 0
         for i, (o_, e, q, d) in enumerate(pearls):
@@ -451,15 +470,15 @@ def look(a, ex=1.):
 def develop(shot, fr, out=None):
     import cv2; out = out or f'{LF}/hero/{shot}'; os.makedirs(out, exist_ok=True)
     for f in fr: cv2.imwrite(f'{out}/{f:05d}.png', (look(load_exr(f'{T}/{shot}/{f:05d}.exr'))[..., ::-1] * 65535 + .5).astype(np.uint16))
-def develop_stage(fr, out=None):
+def develop_table(name, fr, out=None):
     """NNNNN.png = RGBA 16 bit, premultiplied, display values: the counter and below it its mirror image (which covers what the table showed there). NNNNN_light.png = additive light: bloom and green on the lacquer"""
-    import cv2; out = out or f'{LF}/hero/stage'; os.makedirs(out, exist_ok=True); A = np.clip(load_exr(f'{T}/stage/a.exr')[..., 3:], 0, 1); M = np.clip(load_exr(f'{T}/stage/m.exr')[::-1, :, 3:], 0, 1); h = A.shape[0] / 1920; yy = np.arange(A.shape[0], dtype=np.float32)[:, None, None] / h; M = cv2.GaussianBlur(M, (0, 0), 2.5 * h)[..., None] * np.clip(1 - (yy - 1490) / 420, 0, 1) * .9; K = A + (1 - A) * M
+    import cv2; out = out or f'{LF}/hero/{name}'; os.makedirs(out, exist_ok=True); A = np.clip(load_exr(f'{T}/{name}/a.exr')[..., 3:], 0, 1); M = np.clip(load_exr(f'{T}/{name}/m.exr')[::-1, :, 3:], 0, 1); h = A.shape[0] / 1920; yy = np.arange(A.shape[0], dtype=np.float32)[:, None, None] / h; M = cv2.GaussianBlur(M, (0, 0), 2.5 * h)[..., None] * np.clip(1 - (yy - 960 - 711 / STAGE[name]) / 420, 0, 1) * .9; K = A + (1 - A) * M
     for f in fr:
-        x = np.maximum(load_exr(f'{T}/stage/{f:05d}.exr')[..., :3], 0); c = enc(tone(x / np.maximum(K, 1e-3)) * (K > 2e-3)) * K; g = enc(tone(x * (1 - K) + bloom(x))) - enc(0 * x)
+        x = np.maximum(load_exr(f'{T}/{name}/{f:05d}.exr')[..., :3], 0); c = enc(tone(x / np.maximum(K, 1e-3)) * (K > 2e-3)) * K; g = enc(tone(x * (1 - K) + bloom(x))) - enc(0 * x)
         cv2.imwrite(f'{out}/{f:05d}.png', (np.clip(np.concatenate([c[..., ::-1], K], -1), 0, 1) * 65535 + .5).astype(np.uint16)); cv2.imwrite(f'{out}/{f:05d}_light.png', (np.clip(g[..., ::-1], 0, 1) * 65535 + .5).astype(np.uint16))
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == 'paint': paint()
-    elif a[0] == 'develop' and a[1] == 'stage': develop_stage(frames(a[2]), *a[3:])
+    elif a[0] == 'develop' and a[1] in STAGE: develop_table(a[1], frames(a[2]), *a[3:])
     elif a[0] == 'develop': develop(a[1], frames(a[2]), *a[3:])
-    else: dict(counter=counter, stage=stage, shop=shop, time=time_)[a[1]](frames(a[2]), float(a[3]) if len(a) > 3 else 1., int(a[4]) if len(a) > 4 else 24)
+    else: dict(counter=counter, counter_table=lambda *q: table_layer('counter_table', *q), shop_table=lambda *q: table_layer('shop_table', *q), shop=shop, time=time_)[a[1]](frames(a[2]), float(a[3]) if len(a) > 3 else 1., int(a[4]) if len(a) > 4 else 24)
