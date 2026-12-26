@@ -67,7 +67,7 @@ def put(P, s, x, y, w=W, h=H, flags=cv2.INTER_LINEAR):
     if s < .72: k = .5 if s < .52 else None; q = s if k is None else .5; n = (max(1, round(P.shape[1] * q)), max(1, round(P.shape[0] * q))); sx, sy = n[0] / P.shape[1], n[1] / P.shape[0]; P = cv2.resize(P, n, interpolation=cv2.INTER_AREA); M = np.float32([[s / sx, 0, x], [0, s / sy, y]])
     else: M = np.float32([[s, 0, x], [0, s, y]])
     M[0, 2] += (M[0, 0] - 1) / 2; M[1, 2] += (M[1, 1] - 1) / 2; return cv2.warpAffine(P, M, (w, h), flags=flags, borderMode=cv2.BORDER_CONSTANT)
-def crisp(X, A, k, amount=.55):
+def crisp(X, A, k, amount=.42):
     """a little of what the lens and the enlargement took: unsharp mask on brightness, radius of one source pixel, limited to a few per cent so that no halo can grow, not at his outline"""
     l = np.sqrt(np.maximum(X @ LUM, 0)); sg = max(.8, .72 * k); d = np.clip(l - G(l, sg), -.022, .022) * amount * np.clip((G(A, 2.) - .9) / .1, 0, 1); return X * (np.maximum(l + d, 0) / np.maximum(l, 1e-3))[..., None] ** 2
 # ---------------------------------------------------------------- frame
