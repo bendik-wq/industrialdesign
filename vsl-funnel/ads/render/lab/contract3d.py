@@ -179,16 +179,16 @@ def lookthrough(W, H):
     fi = np.zeros((H, W), np.float32)
     for _ in range(int(2.6 * W / ppm * H / ppm)):               # single fibres in the depth of the sheet, unsharp
         L_ = r.gamma(3., .8) * ppm; an = r.uniform(0, 6.283); aa = an + r.normal(0, 1.3) * np.linspace(0, 1, 8) + r.normal(0, .3, 8).cumsum() * .4; pt = np.stack([np.cos(aa), np.sin(aa)], 1).cumsum(0) * L_ / 8 + r.uniform(0, 1, 2) * (W, H); cv2.polylines(fi, [(pt * 16).astype(np.int32)], False, float(r.uniform(.2, 1.) * r.choice((1, 1, -.6))), max(1, int(round(.05 * ppm))), cv2.LINE_AA, 4)
-    fi = cv2.GaussianBlur(fi, (0, 0), max(.4, .055 * ppm)); mass = .098 * fl + .16 * (fib - .5) + .20 * fi - .12 * HS          # natural log; where the stamp pressed, the sheet is thinner
-    base = np.stack([np.exp(-mass * k) for k in (1., 1.05, 1.14)], -1); lg = math.log(10); D = np.clip(D * 1.25, 0, 1.08) * np.where(im, 1.25, 2.0); print('density I M / rest', round(float(np.median(D[im & (D > .8)])), 2), round(float(np.median(D[~im & (D > 1.4)])), 2))
-    return (base * np.exp(-lg * 2.3 * P ** 1.25)[..., None] * np.stack([np.exp(-lg * D * k) for k in (.54, 1., .96)], -1)).astype(np.float32), mx, my
+    fi = cv2.GaussianBlur(fi, (0, 0), max(.4, .055 * ppm)); mass = .073 * fl + .12 * (fib - .5) + .15 * fi - .10 * HS          # natural log; where the stamp pressed, the sheet is thinner
+    base = np.stack([np.exp(-mass * k) for k in (1., 1.015, 1.04)], -1); lg = math.log(10); D = np.clip(D * 1.25, 0, 1.08) * np.where(im, 1.25, 2.0); print('density I M / rest', round(float(np.median(D[im & (D > .8)])), 2), round(float(np.median(D[~im & (D > 1.4)])), 2))
+    return (base * np.exp(-lg * 2.3 * P ** 1.25)[..., None] * np.stack([np.exp(-lg * D * k) for k in (.37, 1.06, 1.)], -1)).astype(np.float32), mx, my
 def held(fr, scale=1, out=None):
     """the still of `held` and the lamp that moves in behind it, in linear light: front * its lamp + what comes through. No pixel outside the sheet is touched"""
     import cv2, OpenEXR; c = OpenEXR.File(f'{RAW}/held/00476.exr').channels(); F = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 60); F = F if float(scale) == 1 else cv2.resize(F, None, fx=float(scale), fy=float(scale), interpolation=cv2.INTER_CUBIC); H, W = F.shape[:2]; Tr, mx, my = lookthrough(W, H); out = out or f'{LF}/hero/held'; os.makedirs(out, exist_ok=True)
     for f in frames(fr):
         a = (1 - smooth(484.5, 493.5, f)) ** 1.2; q = smooth(483.5, 498.5, f) * .8 + np.clip((f - 483.5) / 15, 0, 1) * .2; lx, ly = 8 + 97 * q, 160 - 13 * q; h = 62 - 8 * q; e = smooth(484, 488, f)                      # lamp: place behind the page, distance, how far it is up
         d2 = (mx - lx) ** 2 + ((my - ly) * 1.38) ** 2; E = (1 + d2 / h ** 2) ** -3.1 * (54 / h) ** 1.4 + .42 * np.exp(-d2 / (2 * 16. ** 2)); E = np.maximum(E - .007, 0)
-        X = F * (a + .006 * (1 - a)) + (E * e * 1.45)[..., None].astype(np.float32) * Tr * np.float32((1., .835, .60)); s = 1 + .010 * smooth(497, 520, f)
+        X = F * (a + .006 * (1 - a)) + (E * e * 1.45)[..., None].astype(np.float32) * Tr * np.float32((1., .945, .865)); s = 1 + .010 * smooth(497, 520, f)
         y = develop(X)[..., ::-1]; M = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H * .469 * (1 - s)]]); y = cv2.warpAffine(y, M, (W, H), flags=cv2.INTER_CUBIC) if s > 1.0001 else y; r = np.random.default_rng(f); y = np.clip(y, 0, 1)
         if 'hero4k' in out: cv2.imwrite(f'{out}/{f:05d}.jpg', np.clip(y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32) + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         else: cv2.imwrite(f'{out}/{f:05d}.png', (y * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
