@@ -131,7 +131,7 @@ def room(out, which, scale=1., spp=64):
         area((x, y, z + .02), (0, 0, 0), .16, .16, 3., (1., .60, .30)); area((x, y, z + .2), (180, 0, 0), .16, .16, 2., (1., .60, .30))
     if on('warm'):                                          # practicals: a lamp on the low table side, strips in the ceiling (they show in the glass), a floor lamp left
         W_ = mat('strip', emit=(1., .60, .28), st=5.); box('strip', -2.2, -.2, 1.19, 1.21, 3.3, 3.32, W_, rot=.16)
-        area((1.6, 3.2, 2.6), (0, 0, 0), .5, .5, 9, (1., .62, .34)); area((-1.9, 4.2, 2.5), (0, 0, 0), .4, .4, 5, (1., .58, .30))
+        [setattr(q, 'visible_glossy', False) for q in (area((1.6, 3.2, 2.6), (0, 0, 0), .5, .5, 9, (1., .62, .34)), area((-1.9, 4.2, 2.5), (0, 0, 0), .4, .4, 5, (1., .58, .30)))]
     if on('glow'):                                          # hidden colour strip under the sill and behind the sofas, white here, tinted later
         area((0, Y - .22, .2), (100, 0, 0), 7, .06, 26, (1, 1, 1)); area((0, 5.45, .45), (180, 0, 0), 7, .1, 22, (1, 1, 1)); area((-2.6, 3.4, 2.4), (0, -38, 0), .3, 2.6, 26, (1, 1, 1)); area((2.6, 3.4, 2.4), (0, 38, 0), .3, 2.6, 26, (1, 1, 1))
     if on('soft'): area((0, .6, 2.7), (25, 0, 0), 2.4, 1.2, 26, (.80, .90, 1.)).visible_glossy = False

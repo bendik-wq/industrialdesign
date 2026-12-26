@@ -21,21 +21,21 @@ def load(k):
         p = f'{ROOM}/{k}.npy'
         if not os.path.exists(p): import OpenEXR; c = OpenEXR.File(f'{ROOM}/{k}.exr').channels(); a = (c.get('RGB') or c.get('RGBA')).pixels[..., 2::-1].astype(np.float32); np.save(p, cv2.resize(a, (810, 1440), interpolation=cv2.INTER_AREA if a.shape[1] > 810 else cv2.INTER_CUBIC).astype(np.float16))
         r = np.load(p).astype(np.float32)
-        if k == 'city': l = np.maximum(r @ LUM, 1e-5)[..., None]; r = l + (r - l) * 1.35; r = np.maximum(r, 0) * np.clip((l / .16) ** .55, .18, 1.9)       # a night exposure: walls sink, lit windows stay
+        if k == 'city': l = np.maximum(r @ LUM, 1e-5)[..., None]; r = np.maximum(l + (r - l) * 1.2, 0); w = np.clip((r[..., 2:] / (r[..., :1] + 1e-4) - 1.2) / 1.2, 0, 1); r = r * (1 - w + w * np.float32((.95, .80, 1.06))) * np.clip((l / .20) ** .62, .14, 2.2)       # a night exposure: walls sink, lit windows stay
         _R[k] = r
     return _R[k]
 # how much of each light; glow and wall take a colour (linear). ex = exposure of the room
 MOOD = dict(
-    blue=dict(city=1.05, sky=.55, warm=.45, lamp=0., glow=.10, glowc=(.35, .55, 1.), soft=.22, wall=0., ex=1.),
-    red=dict(city=.62, sky=.30, warm=.30, glow=.55, glowc=(1., .035, .05), soft=.05, wall=0., ex=1.),
-    green=dict(city=.80, sky=.55, warm=.40, glow=.50, glowc=(.08, .95, .30), soft=.08, wall=0., ex=1.),
-    violet=dict(city=.72, sky=.50, warm=.35, glow=.55, glowc=(.40, .12, 1.), soft=.06, wall=0., ex=1.),
-    calm=dict(city=.62, sky=.42, warm=1.1, lamp=.9, glow=.05, glowc=(1., .6, .3), soft=.20, wall=0., ex=.92),
-    dim=dict(city=.13, sky=.10, warm=.08, glow=.03, glowc=(.4, .55, 1.), soft=.03, wall=0., ex=1.),
-    wallred=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.95, wallc=(1., .012, .02), ex=1.),
-    wallblue=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.80, wallc=(.02, .16, 1.), ex=1.),
-    wallgreen=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.70, wallc=(.01, .75, .30), ex=1.),
-    wallviolet=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.85, wallc=(.20, .03, 1.), ex=1.))
+    blue=dict(city=1.05, sky=.55, warm=.45, lamp=.35, glow=.12, glowc=(.45, .62, 1.), soft=.75, wall=0., ex=.80),
+    red=dict(city=.85, sky=.34, warm=.30, glow=.55, glowc=(1., .035, .05), soft=.05, wall=0., ex=.80),
+    green=dict(city=.80, sky=.55, warm=.40, glow=.50, glowc=(.08, .95, .30), soft=.08, wall=0., ex=.80),
+    violet=dict(city=.72, sky=.50, warm=.35, glow=.55, glowc=(.40, .12, 1.), soft=.06, wall=0., ex=.80),
+    calm=dict(city=.62, sky=.42, warm=1.1, lamp=1., glow=.05, glowc=(1., .6, .3), soft=.20, wall=0., ex=.92),
+    dim=dict(city=.13, sky=.10, warm=.08, glow=.03, glowc=(.4, .55, 1.), soft=.03, wall=0., ex=.80),
+    wallred=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.95, wallc=(1., .012, .02), ex=.80),
+    wallblue=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.80, wallc=(.02, .16, 1.), ex=.80),
+    wallgreen=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.70, wallc=(.01, .75, .30), ex=.80),
+    wallviolet=dict(city=0, sky=0, warm=0, glow=0, glowc=(1, 1, 1), soft=0, wall=.85, wallc=(.20, .03, 1.), ex=.80))
 def mix(a, b, p):
     """mood between two moods (names or dicts)"""
     a, b = (MOOD[x] if isinstance(x, str) else x for x in (a, b)); o = {}
@@ -50,7 +50,7 @@ def room(m, z=1., x=540., y=700., dx=0., dy=0.):
         if g > .001: c = {'glow': m.get('glowc'), 'wall': m.get('wallc', (1, 1, 1))}.get(k); r += load(k) * (g if c is None else bgr(*c) * g)
     s = z / .6; ox, oy = (W - 1350) / 2, (H - 2400) / 2; M = np.float32([[s, 0, x - (x - ox) * z + dx], [0, s, y - (y - oy) * z + dy]]); M[:, 2] += (s - 1) / 2; return np.maximum(cv2.warpAffine(r * m.get('ex', 1.), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
 # ---------------------------------------------------------------- him
-GRADE = dict(ex=.90, wb=(1.07, .975, .90), con=1.16, piv=.20, sat=1.05, cloth=1.7)
+GRADE = dict(ex=.88, wb=(1.12, .935, .885), con=1.24, piv=.22, sat=1.22, cloth=2.3)
 def grade(F, g=GRADE):
     """him as a whole: exposure, white balance, contrast round middle grey, nothing local. display 0..255 uint8 -> linear"""
     x = _L8[F] * (bgr(*g['wb']) * g['ex']); l = (x @ LUM)[..., None]; x = l + (x - l) * g['sat']; x = np.maximum(x, 1e-5); l = np.maximum(l, 1e-4); k = (l / g['piv']) ** (g['con'] - 1); return x * k
@@ -79,7 +79,7 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
     A = np.zeros((H, W), np.float32); X = np.zeros((H, W, 3), np.float32); SK = A
     if him is not None:
         F, a, (fx, fy) = him; k = s / .75; g = grade(F) * a[..., None]; y1 = min(H, tb + 6)
-        c = np.clip(1 - skin(F) - np.clip((np.arange(len(F))[:, None] * k + y - fy * k < face[1] + 150 * s / .62), 0, 1), 0, 1)[..., None]; g *= 1 + (GRADE['cloth'] - 1) * c      # his black shirt a little more open, as under a soft box
+        ry_ = (np.arange(len(F), dtype=np.float32)[:, None] * k + y - fy * k - face[1]) / (s / .62); lm = cv2.resize(cv2.resize(F, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA).astype(np.float32).max(2), F.shape[1::-1]); c = (np.clip(1 - 1.6 * skin(F), 0, 1) * np.clip((86 - lm) / 34, 0, 1) * np.clip((ry_ - 60) / 190, 0, 1))[..., None]; g = g + ((g @ LUM)[..., None] * bgr(1.02, .98, 1.06) - g) * (.55 * c); g *= 1 + (GRADE['cloth'] - 1) * c      # his black shirt a little more open, as under a soft box
         X = put(g, k, x - fx * k, y - fy * k); A = put(a, k, x - fx * k, y - fy * k); SK = put(skin(F) * a, k, x - fx * k, y - fy * k)
         # light on him: soft from the front, a little less at the sides and lower down
         d = np.hypot((xx - face[0]) / 620, (yy - face[1]) / 900); f = 1 - .52 * np.clip((d - .30) / .85, 0, 1) ** 1.2; X *= (f * key * dimhim)[..., None]
@@ -102,8 +102,8 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
         for l in layers:
             if l.get('light') is not None: gl += up(l['light'])
         gs = gl[max(0, tb - h):tb][::-1]; gs = np.vstack([gs, np.repeat(gs[-1:], h - len(gs), 0)]) if len(gs) < h else gs
-        q = cv2.resize(src + gs * .05, (W // 4, max(2, h // 4)), interpolation=cv2.INTER_AREA); b = [G(q, 3, 4), G(q, 7, 14), G(q, 14, 34)]; b = [cv2.resize(v, (W, h), interpolation=cv2.INTER_CUBIC) for v in b]; t = (np.arange(h, dtype=np.float32) / 520)[:, None, None]; c1 = np.clip(t / .16, 0, 1); c2 = np.clip((t - .16) / .4, 0, 1); rf = (b[0] * (1 - c1) + b[1] * c1) * (1 - c2) + b[2] * c2
-        fr = .17 * np.exp(-t * 1.7) + .035; base = bgr(.0042, .0040, .0046) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
+        q = cv2.resize(src + gs * .09, (W // 4, max(2, h // 4)), interpolation=cv2.INTER_AREA); b = [G(q, 3, 4), G(q, 7, 14), G(q, 14, 34)]; b = [cv2.resize(v, (W, h), interpolation=cv2.INTER_CUBIC) for v in b]; t = (np.arange(h, dtype=np.float32) / 520)[:, None, None]; c1 = np.clip(t / .16, 0, 1); c2 = np.clip((t - .16) / .4, 0, 1); rf = (b[0] * (1 - c1) + b[1] * c1) * (1 - c2) + b[2] * c2
+        fr = .115 * np.exp(-t * 2.6) + .012; base = bgr(.0030, .0024, .0034) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
         ed = np.exp(-((np.arange(h, dtype=np.float32) - 1.2) / 1.5) ** 2)[:, None, None]; tab += ed * (amb.mean((0), keepdims=True) * .50 + .0022)
         e = np.clip(yy - table + .5, 0, 1)[tb - 1 if tb > 0 else 0:][:h][..., None]; P[tb:] = tab if h == H - tb else P[tb:]; P[tb - 1:tb] = P[tb - 1:tb] * .5 + tab[:1] * .5
     v = 1 - .30 * np.clip(np.hypot((xx - 540) / 700, (yy - 900) / 1250) - .55, 0, 1) ** 1.5; P *= v[..., None]
