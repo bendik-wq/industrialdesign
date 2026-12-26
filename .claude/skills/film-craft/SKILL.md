@@ -23,6 +23,17 @@ Applies to every new edit; where an older rule or an older reel is busier, this 
 - **Test:** pause anywhere. Is it a frame you would hang on a wall? Play it without sound: do you feel calm and pulled in? If it feels busy, take the weakest thing out and look again.
 - **No faces that can be read as a caricature of a people.** Drawn people get paper-white faces and hands with dark lines, never a face filled black with white eyes and mouth.
 
+## The professional look (Bendik, 26 Dec 2026: "more professional, like devinjatho, focus on quality")
+Fewer edits, each one finished. Judged from 30 full-size stills of ten of his Shorts (stills only: pacing, moves and sound were not seen). Take the finish, not the logo: Josh keeps his own words, rooms and calm.
+- **A dark, expensive room.** Half to four fifths of the frame is darker than 40 of 255. He is warm and clearly lit, wears black, sits at a dark table; behind him the room is out of focus with a few small warm or cold lights. Our best footage for it: the black marble boardroom, the glass studio at dusk. In a bright room take the room down (`dim`), never him.
+- **Interface, not cartoon.** The picture is a real-looking screen, card, chart, table, map or document: thin lines, 24 to 40 px corners, one soft shadow, real spacing. No doodles, no figures, no faces, no marker lettering in this look. Only numbers and facts he says; never an invented screenshot, message, review or result.
+- **One graphic at a time, and it has a place:** behind his head at 25 to 45 % brightness with him cut out in front; or the upper half with a soft fade into him in the lower half; or one card at chest height.
+- **Type.** Wide, heavy, clean sans in capitals for the two or three words that matter, 80 to 110 px, tight lines, centred on his chest just under the chin. The rest in a light, normal-width sans, sentence case, about 60 px. White; red only for the loss, green only for the gain. A faint soft glow on dark ground at most. Never two type styles in motion at once.
+- **Depth:** screen or room behind, him sharp, table edge soft in front.
+- **Motion:** everything slides or fades 6 to 14 frames with a long ease out and lands without bounce; the camera pushes in very slowly all the time (2 to 4 % over a sentence); a cut or a size change every 2 to 4 s, on a word. No flashes, no shake, no spin.
+- **Length 25 to 45 s.** One claim, one proof, one consequence.
+- **Finish check at full size:** hair edge clean, text margins equal, lines on whole pixels, no banding in the dark, every frame could be a thumbnail.
+
 ## 1. Story before pictures (write this down first, six lines)
 1. **Who wants what, and what is in the way?** Seller wants their price. Nobody pays it.
 2. **Join every beat with BUT or THEREFORE, never AND THEN** (Parker and Stone). "No one pays your price" BUT "I might, if the structure changes" THEREFORE "$10M over 10 years" BUT "there are 23,000 of these" THEREFORE "I only need 150" THEREFORE "here is how to contact and negotiate". A beat that only fits "and then" gets cut.
