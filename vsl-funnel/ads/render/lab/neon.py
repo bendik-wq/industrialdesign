@@ -268,6 +268,21 @@ def keys(tau, dur, labels=('1', '2', '3'), tones=('red', 'yellow', 'blue'), lit=
         cv.save(); cv.clipRRect(R, skia.ClipOp.kIntersect, True); cv.drawRect(skia.Rect.MakeXYWH(x, yy, w, h), paint(shader=spot(x + w / 2, yy + h * .98, w * .56, [(0, e, .20 * v * a), (1, e, 0)]))); cv.drawRect(skia.Rect.MakeXYWH(x, yy, w, h * .5), paint(shader=grad((0, yy), (0, yy + h * .5), [(0, (255, 255, 255), .08 * a * k), (1, (255, 255, 255), 0)]))); cv.restore()
         cv.drawRRect(rrect(x + 1.2, yy + 1.2, w - 2.4, h - 2.4, 14), paint(stroke=2.4, shader=grad((0, yy), (0, yy + h), [(0, e, a * k), (.5, e, .55 * a * k), (1, e, .9 * a * k)]))); txt(cv, labels[i], x + w / 2, yy + h / 2 + 34, 62, 'slant', (0, 0, 0), .35 * a * k, 'c'); txt(cv, labels[i], x + w / 2, yy + h / 2 + 31, 62, 'slant', (255, 255, 255), a * lerp(.30, 1, v), 'c')
     return piece(tau, dur, (X, y - 4, cx * 2 - X, y + h + 34), lambda cv, tau, f, n: [one(cv, i, f) for i in range(n0)], lambda cv, tau, f, n: [one(cv, i, f, True) for i in range(n0)], inn=inn, nin=kw.pop('nin', 1), out=out, z=z, power=.8 * power, spill=.8 * spill, sh=(.6, 18, 12), **kw)
+def steps(tau, dur, rows, x=90, y=965, w=900, rowh=146, gap=6, tone='green', start=0, step=3, out='fade', z='front', power=.8, spill=.9, **kw):
+    """numbered lines on dark glass: a square in the message colour with the number, the words beside it. rows = [(big words, frame, quiet words, frame), ...]; every word comes at its own frame, the row that is spoken shines, the others wait or sink back. all=frame lights all of them"""
+    n0 = len(rows); H0 = n0 * rowh + (n0 - 1) * gap; end = kw.pop('all', 1e9); c0, c1, e, k = TONE[tone]; first = [min(r[1], r[3] if len(r) > 3 else 1e9) for r in rows]
+    def on(i, f): v = ease(fr(f, first[i] - 1, first[i] + 5)); nx = first[i + 1] if i + 1 < n0 else 1e9; return max(v * lerp(1., .34, ease(fr(f, nx, nx + 7))), v * ease(fr(f, end, end + 8)))
+    def row(cv, i, f, light=False):
+        p = ease(fr(f, start + i * step, start + 7 + i * step)); Y = y + i * (rowh + gap) + 22 * (1 - out3(p)); v = on(i, f); big, f1, q, f2 = (tuple(rows[i]) + (None, 1e9))[:4]
+        if p <= 0: return
+        a = p * (.10 + .90 * v); d = lambda c, m: tuple(u * m for u in c)
+        if light: cv.drawRect(skia.Rect.MakeXYWH(x, Y, rowh, rowh), paint(k, .62 * p * v)); 
+        else:
+            cv.drawRect(skia.Rect.MakeXYWH(x + rowh, Y, w - rowh, rowh), paint(a=1, shader=grad((0, Y), (0, Y + rowh), [(0, (44, 45, 50), .90 * p), (1, (24, 25, 29), .93 * p)]))); cv.drawRect(skia.Rect.MakeXYWH(x + rowh, Y, w - rowh, 1.6), paint((255, 255, 255), (.10 + .12 * v) * p))
+            m = lerp(.17, 1., v); cv.drawRect(skia.Rect.MakeXYWH(x, Y, rowh, rowh), paint(a=1, shader=grad((0, Y), (0, Y + rowh), [(0, d(c0, m), p), (1, d(c1, m), p)]))); txt(cv, str(i + 1), x + rowh / 2, Y + rowh / 2 + 32, 64, 'black', (255, 255, 255), p * lerp(.38, 1, v), 'c')
+        X, wm = x + rowh + 44, w - rowh - 88; cb = min(52, fit(big, 'bold', wm)); yb = Y + (rowh / 2 + 6 if q else rowh / 2 + cb / 2); reveal(cv, big, X, yb, cb, 'bold', (255, 255, 255), fr(f, f1 - 1, f1 + 6), (.36 + .64 * v) * (1 if not light else .8))
+        if q and not light: reveal(cv, q, X + 2, Y + rowh - 31, 23, 'quiet', (206, 208, 214), fr(f, f2 - 1, f2 + 6), .40 + .60 * v)
+    return piece(tau, dur, (x, y, x + w, y + H0 + 24), lambda cv, tau, f, n: [row(cv, i, f) for i in range(n0)], lambda cv, tau, f, n: [row(cv, i, f, True) for i in range(n0)], inn='cut', out=out, z=z, power=power, spill=spill, amp=.5, sh=(.5, 24, 14), **kw)
 def bar(tau, dur, p0=0., p1=.55, a=2, b=22, parts=(.76, 1.), tone='red', w=880, h=22, cx=CX, cy=1150, rest=(168, 168, 172), inn='fade', out='fade', z='front', power=1., spill=.8, **kw):
     """progress bar with a knob, runs from p0 to p1 between frames a and b. parts = where the rail is cut"""
     c0, c1, e, k = TONE[tone]; x, y = cx - w / 2, cy - h / 2; P = lambda f: lerp(p0, p1, 1 - (1 - fr(f, a, b)) ** 3); G = 7

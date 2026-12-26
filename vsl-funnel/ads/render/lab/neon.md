@@ -27,6 +27,7 @@ P = [(0., 2.1, 'title', (('100% VENDOR FINANCE', 'IS IMPOSSIBLE'), dict(hot=1)))
 | `card(label, value, sub, count=(a, b, frames), fmt)` | glass card with a number |
 | `chart(pts, label, value, xl, yl, head)` | glass card, the line draws itself (monotone curve, never past a point) |
 | `keys(labels, tones, lit)` | coloured keys; `lit=[(frame, number)]` leaves one on |
+| `steps(rows, all)` | numbered lines on dark glass, rows = [(big words, frame, quiet words, frame)], the spoken one shines |
 | `bar(p0, p1, a, b, parts)`, `toggle(text, flip)`, `search(text, type0, rate, send)` | progress bar, switch, typed text |
 | `camera(x0, y0, x1, y1, start)` | corners and running timecode |
 | `terms(rows, head, lit)` | dark screen behind him (z 'back'): room to near black, glass sheet with rows; `dark(d)` = only the dark |
