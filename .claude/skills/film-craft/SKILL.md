@@ -34,6 +34,24 @@ Fewer edits, each one finished. Judged from 30 full-size stills of ten of his Sh
 - **Length 25 to 45 s.** One claim, one proof, one consequence.
 - **Finish check at full size:** hair edge clean, text margins equal, lines on whole pixels, no banding in the dark, every frame could be a thumbnail.
 
+### Studio reels: how the first one was built (`reels_motion/r_pro2_impossible.py`, Dec 2026)
+- **One object, one trick, one light.** Write the film as a sentence about a thing (a stamped contract) that changes once, and one light that goes out on the accusation and for the wait and comes on where the answer is. Only two real blackouts in a film; a third is an invitation to swipe.
+- **Chain of open questions:** the next one opens before the last is answered; each is answered truthfully; repeat a long one on screen every 8 to 10 s. The hidden clue must really be in the picture (paler letters), so that a second viewing pays.
+- **Always say what goes OUT** for a new idea. Let one person attack the plan before anything is built. Order: ending, first three seconds, the middle.
+- **The request:** the word alone and large, one quiet line under it, fully lit for more than two seconds, on screen only (never a made-up voice).
+- **Numbers as he says them** ("30, 40 years", not "40"); an amount he does not name stays dots.
+- **A vanish** needs the eye already on it, a clear before, a camera that stands still and a real process run backwards (wet ink leaving fibre), never a fade.
+- **4K:** he comes from the 4K take (`studio_cut.py` at full size), letters and room are drawn at 4K (`OUT=2`), 3D at 200 % with half the samples costs about twice 1080. The 1080 copy is made from the master. No AI on his face.
+
+| Idea in the sentence | Use |
+|---|---|
+| him in a dark room with true depth, light that travels, words behind him | `studio`, `studio_deep`, `studio_cut`, `neon` |
+| a document, a decision, a signature, a word that changes | `contract3d` |
+| money, a count, a business, money over time | `figures3d` |
+| years, a career, waiting | the forty office windows in `r_pro2_impossible.py` |
+| glass cards and panels | `glass` |
+Research behind it: `lab/unskippable.md`, `lab/retention.md`.
+
 ## 1. Story before pictures (write this down first, six lines)
 1. **Who wants what, and what is in the way?** Seller wants their price. Nobody pays it.
 2. **Join every beat with BUT or THEREFORE, never AND THEN** (Parker and Stone). "No one pays your price" BUT "I might, if the structure changes" THEREFORE "$10M over 10 years" BUT "there are 23,000 of these" THEREFORE "I only need 150" THEREFORE "here is how to contact and negotiate". A beat that only fits "and then" gets cut.
