@@ -5,7 +5,7 @@
 import os
 import cv2, numpy as np, studio as S
 W, H, PXM = S.W, S.H, 1742 * 1.6; HE = 1.6                                    # he sits 1.6 m away
-D = dict(back=(280., 760.), near=(47., 520.), streak=(10.8, 300.), frame=(6., 230.), room=(4.5, 0.), wall=(3.5, 0.))         # distance in metres, extra way for the wave
+D = dict(back=(280., 760.), near=(47., 520.), streak=(10.8, 300.), frame=(6., 230.), room=(4.5, 0.), air=(4., 0.), wall=(3.5, 0.))         # distance in metres, extra way for the wave
 LIGHTS = dict(back=('city', 'sky'), near=('city', 'sky'), frame=('sky', 'warm', 'glow', 'soft'), room=('sky', 'warm', 'lamp', 'glow', 'soft')); _L = {}
 def load(layer, k):
     """-> (light, alpha) at .6 of the frame's pixels"""
@@ -21,6 +21,9 @@ def load(layer, k):
         _L[layer, k] = (r, a[..., 3])
     return _L[layer, k]
 def lit(layer, m):
+    if layer == 'air':                                                        # what the coloured light does to the air of the room: soft, brightest low behind him. mood keys air (strength), airc (colour)
+        if 'A' not in _L: y, x = np.mgrid[0:1440, 0:810].astype(np.float32) / .6; _L['A'] = (np.exp(-((x - 675) / 520) ** 2 - ((y - 1330) / 420) ** 2) + .55 * np.exp(-((x - 675) / 900) ** 2 - ((y - 1250) / 800) ** 2))[..., None].astype(np.float32)
+        return _L['A'] * (m.get('air', 0.) * S.bgr(*m.get('airc', (1, 1, 1))) * m.get('ex', 1.)), None
     if layer == 'wall': return S.load('wall') * (m.get('wall', 0) * S.bgr(*m.get('wallc', (1, 1, 1))) * m.get('ex', 1.)), None
     if layer == 'streak':
         r = S.load('warm').copy(); r[640:] = 0; r[560:640] *= np.linspace(1, 0, 80)[:, None, None]; return r * (m.get('warm', 0) * m.get('ex', 1.)), None
@@ -38,13 +41,13 @@ def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def room(mood, cam=None, wave=None):
     cam = cam or {}; m = S.MOOD[mood] if isinstance(mood, str) else mood; m2 = None
     if wave: m2 = S.MOOD[wave['to']] if isinstance(wave['to'], str) else wave['to']
-    names = ('wall',) if max(m.get('wall', 0), (m2 or {}).get('wall', 0)) > .001 else ('back', 'near', 'streak', 'frame', 'room'); P = np.zeros((H, W, 3), np.float32)
+    names = ('wall',) if max(m.get('wall', 0), (m2 or {}).get('wall', 0)) > .001 else ('back', 'near', 'streak', 'frame', 'air', 'room'); P = np.zeros((H, W, 3), np.float32)
     for n in names:
         c, a = lit(n, m); s, x, y = place(n, cam)
         if m2 is not None:
             c2, _ = lit(n, m2); h, w = c.shape[:2]; X = np.arange(w, dtype=np.float32)[None] * s + x; Y = np.arange(h, dtype=np.float32)[:, None] * s + y; q = (wave['r'] - np.hypot(X - wave['o'][0], Y - wave['o'][1]) - D[n][1] * wave.get('deep', 1.)) / wave.get('w', 420.); p = smooth(q)[..., None]; ed = np.exp(-((q - .45) / .38) ** 2)[..., None] * wave.get('crest', .55); c = c * (1 - p) + c2 * (p * (1 + ed))
         M = np.float32([[s, 0, x + (s - 1) / 2], [0, s, y + (s - 1) / 2]]); c = cv2.warpAffine(c, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        if a is None: P = P + c if n == 'streak' else c
+        if a is None: P = P + c if n in ('streak', 'air') else c
         else: a = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None]; P = P * (1 - np.clip(a, 0, 1)) + np.maximum(c, 0)
     return np.maximum(P, 0)
 def disc(P, r):

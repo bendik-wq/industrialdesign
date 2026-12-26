@@ -11,7 +11,7 @@ def ez(u): u = min(1., max(0., u)); return u * u * u * (u * (6 * u - 15) + 10)  
 def go(n, a, b): return ez((n - a) / max(1, b - a))
 # ---------------------------------------------------------------- pictures: (from, kind, dict)
 # him: s = size from -> to, px = his place, tx = metres the camera travels sideways, tilt = looks down (pixels), mood, wave = (frame it starts, mood, origin, pixels a frame), tint = light on him
-RED = dict(S.MOOD['red'], city=.10, sky=.10, warm=.05, glow=.95); NIGHT = dict(S.MOOD['blue'], city=1.15, sky=.6, soft=.9); GREEN = dict(S.MOOD['green'], city=.95, sky=.55, glow=.62)
+RED = dict(S.MOOD['red'], lamp=.10, city=.10, sky=.10, warm=.05, glow=3.2, air=.085, airc=(1., .012, .02)); NIGHT = dict(S.MOOD['blue'], lamp=.14, city=1.15, sky=.6, soft=.9); GREEN = dict(S.MOOD['green'], lamp=.10, city=.70, sky=.30, glow=2.0, air=.050, airc=(.02, 1., .30))
 CALM = dict(S.MOOD['calm'], city=.60, warm=1.5, lamp=1.8, soft=.35); BLACK = dict(S.MOOD['dim'], city=.035, sky=.02, warm=.01, lamp=.0, glow=0., soft=0.); DIM = dict(S.MOOD['dim'], city=.10, sky=.06)
 SHOT = [(0, 'hero', dict(name='contract')),
     (32, 'him', dict(s=(.70, .725), low=1590, mood='wallred')),
@@ -58,7 +58,7 @@ def rack(l, r):
 @functools.lru_cache(2)
 def tunnel(n):
     """forty thin frames of light, one behind the other, 2.3 to 22 metres behind the lens; they come on one after another, his 30 and his 40 on time"""
-    c = camera(n); xv = 806 + c['tx'] * Z.PXM * .30; yv, yc = 585., 800.; lit = np.interp(n, (398, 408, 422, 432), (0., 9., 30., 40.)); z = c['tz']; A = N.Sheet((0, 0, W, H)); G_ = N.Sheet((0, 0, W, H)); run = (n - 440) * 1.25
+    c = camera(n); xv = 806 + c['tx'] * Z.PXM * .30; yv, yc = 585., 800.; lit = np.interp(n, (398, 408, 421, 427, 433), (0., 10., 30., 30.9, 40.)); z = c['tz']; A = N.Sheet((0, 0, W, H)); G_ = N.Sheet((0, 0, W, H)); run = (n - 440) * 1.25
     for i in range(39, -1, -1):
         d = 2.25 * 1.0605 ** i - z * .9; on = N.ease((lit - i) / 1.6); q = Z.HE / d; x, y = xv + (c['px'] - xv) * q, yv + (yc - yv) * q; w, h = 1.02 * Z.PXM / d, 1.86 * Z.PXM / d; haze = np.exp(-d / 34.); wave = np.exp(-((i - run) / 2.2) ** 2) if n >= 440 else 0.
         new = np.exp(-max(0., lit - i - 1) / 2.4) if on > 0 else 0.; b = (.075 + .925 * on * (.62 + .38 * new + .38 * wave)) * haze; lw = max(1.5, .0056 * Z.PXM / d); col = (222, 234, 255) if i not in (29, 39) else (255, 255, 255); b *= 1.35 if i in (29, 39) and on > 0 else 1
@@ -78,7 +78,7 @@ def words(n, c):
     L += quiet(n, 180, 205, 'for myself', cap=62, cy=1110)
     # 5  the word has its place in the room: 2.6 m away, the camera travels past it
     L += quiet(n, 212, 250, "as someone who's literally", cap=50, cy=1120)
-    if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=250, width=1000, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=330, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
+    if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=250, width=930, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=330, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
     L += quiet(n, 283, 303, 'most acquirers', cap=62, cy=1100 - c['tilt'])
     if 306 <= n < 341: L += [N.caption((n - 306) / F, 35 / F, 'WHO SIGNS|THIS?', cap=92, cy=560, inn='drift', nin=9, out='fade', power=.7)]
     L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130)
@@ -92,9 +92,11 @@ def words(n, c):
     L += quiet(n, 488, 517, 'check out the deal', cap=60, cy=c['table'] - 440)
     L += quiet(n, 546, 561, 'amazing.', cap=84, cy=1150, face='hand', inn='letters', nin=8)
     L += quiet(n, 577, 612, "never seen someone", cap=56, cy=1265); L += quiet(n, 613, 638, 'pull off a deal like you.', cap=56, cy=1265)
-    L += quiet(n, 670, 705, 'people who are|motivated to sell', key='motivated to sell', tone='green', cap=60, cy=1090)
+    L += quiet(n, 670, 686, 'people who are', cap=60, cy=1090, out='cut'); L += quiet(n, 686, 705, 'people who are|motivated to sell', key='motivated to sell', tone='green', cap=60, cy=1090)
     L += quiet(n, 746, 755, 'happy to accept', cap=60, cy=1110)
-    L += quiet(n, 806, 830, 'only these people|will accept', cap=60, cy=1120)
+    L += quiet(n, 806, 830, 'only these types|of people will accept', cap=56, cy=1120)
+    # small and quiet over the 3D pictures, for everybody who watches without sound
+    L += quiet(n, 159, 176, 'cash, straight away', cap=46, cy=1540); L += quiet(n, 642, 661, 'that says something.', cap=56, cy=1110); L += quiet(n, 706, 733, 'outside of financial gain', cap=46, cy=1540); L += quiet(n, 764, 800, 'money over time', cap=50, cy=1540); L += quiet(n, 844, 866, 'no money down', cap=50, cy=1540)
     return L
 # ---------------------------------------------------------------- frames
 def hero(n, name):
