@@ -150,7 +150,7 @@ def build(t, name, style, slant=0.):
     L, R = {}, {}
     for ch, (_, _, l, r) in G.items(): L.setdefault(r, []).append('g%04X' % ord(ch)); R.setdefault(l, []).append('g%04X' % ord(ch))
     cl = {'t': 'o', 'O': 'o'}
-    fea = 'languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature kern {\n' + ''.join(f'  pos [{" ".join(L[a])}] [{" ".join(R[b])}] {round(v * CAPU)};\n' for (a, b), v in KERN.items() if a in L and b in R and v) + '} kern;\n'
+    fea = 'languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature kern {\n  pos g0054 g0027 26;\n' + ''.join(f'  pos [{" ".join(L[a])}] [{" ".join(R[b])}] {round(v * CAPU)};\n' for (a, b), v in KERN.items() if a in L and b in R and v) + '} kern;\n'
     fb.addOpenTypeFeatures(fea); o = f'{OUT}/{name}-{style}.otf'; fb.save(o); return o
 if __name__ == '__main__':
     for t, st, sl in ((0., 'Bold', 0), (1., 'Black', 0), (0., 'BoldSlant', 13.), (1., 'BlackSlant', 13.)): print(build(t, 'Boardroom', st, sl))
