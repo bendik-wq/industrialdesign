@@ -33,6 +33,12 @@ One take, 830-952: signature; the camera comes closer until the stamp fills the 
 - Frame 900 stands for 900-940: four times the samples, not averaged with its neighbours. Final run: `830-900,941-952`.
 - The page now has the line "Buyer" (y 268) instead of the small print at the foot. What lies in hero/ (not hero4k/) was rendered before that.
 
+## Held to the light
+`held` 476-518: one clean still from the front (`render held 476 2 16`), then `held 476-518` lays the lamp behind it, in linear light and page coordinates: front * its lamp + lamp on the back * what the sheet lets through (`lookthrough`). That is: pulp in clouds of 0.7 to 8 mm, single fibres, the same relief as on the front, print and stamp as optical densities (I and M 1.3, the rest 2.0; red ink lets more red through). The sheet lies flat to the lens (curl 0), so front and back fit without tracking. Outside the sheet nothing glows. Large or strong clouds look like old parchment.
+
+## Beside a running render
+`RAW=folder` puts the raw frames elsewhere. Without it a test overwrites the raw frames of a long run of the same shot.
+
 ## 200 %
 `run finale 830-900,941-952 2 4 $LF/hero4k/finale` writes jpg (4:4:4, quality 97, dithered, 1.4 to 1.7 MB); no steps to be seen in the dark at four times the contrast. 4 samples at 2160 x 3840: 155 to 195 CPU seconds a frame, less noise than 8 samples at 1080 (57 to 108 s); 6 samples 290 s, a little more fibre.
 

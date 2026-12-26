@@ -6,7 +6,7 @@
 Metres. Page A4, x to the right, y to the head of the page, z up, middle of the page at 0, table at z = 0. Page positions in mm from its top left corner."""
 import sys, os, math, subprocess
 import numpy as np
-LF = os.environ['LF']; T = LF + '/tmp/c3d'; FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../remotion/public/fonts/')
+LF = os.environ['LF']; T = LF + '/tmp/c3d'; RAW = os.environ.get('RAW', T + '/raw'); FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../remotion/public/fonts/')
 PW, PH = 210., 297.; K = 28                                 # page mm, pixels per mm of the print
 STC, STR, STS = (107., 146.), 4.5, (128., 38.)              # stamp: middle on the page, turn in degrees, picture size in mm
 SGO, SGS = (30., 172.), (150., 56.)                         # signature picture: top left corner on the page, size
@@ -113,7 +113,7 @@ def sigpath():
 # ================================================================ light -> display
 def frames(s): return [f for q in s.split(',') for f in (range(int(q.split('-')[0]), int(q.split('-')[-1]) + 1))]
 def raw(shot, f):
-    import OpenEXR; p = f'{T}/raw/{shot}/{f:05d}.exr'
+    import OpenEXR; p = f'{RAW}/{shot}/{f:05d}.exr'
     if not os.path.exists(p): return None
     c = OpenEXR.File(p).channels(); return np.clip(np.nan_to_num((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32)), 0, 60)
 def camera(o, W, H):
@@ -165,9 +165,36 @@ def grade(shot, fr, out=None):
         y = develop(steady(shot, f, 0 if shot == 'finale' and f == 900 else 2) if shot != 'lab' else raw(shot, f))[..., ::-1]
         if 'hero4k' in out: r = np.random.default_rng(f); y = y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32); cv2.imwrite(f'{out}/{f:05d}.jpg', np.clip(y + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         else: cv2.imwrite(f'{out}/{f:05d}.png', (y * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
+def lookthrough(W, H):
+    """what a sheet lets through when a lamp stands behind it, in the pixels of the shot `held`: paper (cloudy, fibres), print and stamp as optical densities. W x H x 3, 1 = clear paper"""
+    import cv2; r = np.random.default_rng(77); M = np.linalg.inv(np.array([[1, 0, -.5], [0, 1, -.5], [0, 0, 1.]]) @ page_to_frame('held', 476, W, H)[0]); X, Y = np.meshgrid(np.arange(W, dtype=np.float64), np.arange(H, dtype=np.float64)); q = np.stack([X, Y, np.ones_like(X)], -1) @ M.T; mx, my = (q[..., 0] / q[..., 2] * 1000 + PW / 2), (PH / 2 - q[..., 1] / q[..., 2] * 1000); ppm = W / 150.
+    def pic(n, u, v, k, wrap=False):                        # k = pixels a mm in the picture
+        a = cv2.imread(f'{T}/{n}.png', -1); a = a.astype(np.float32) / (65535 if a.dtype == np.uint16 else 255); s = k / ppm
+        if s > 1: a = cv2.GaussianBlur(a, (0, 0), .45 * s)
+        return cv2.remap(a, (u * k - .5).astype(np.float32), (v * k - .5).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP if wrap else cv2.BORDER_CONSTANT).clip(0, 1.2)
+    P = pic('print', mx, my, K); t = math.radians(STR); a, b = mx - STC[0], -(my - STC[1]); su, sv = a * math.cos(t) + b * math.sin(t) + STS[0] / 2, STS[1] / 2 - (-a * math.sin(t) + b * math.cos(t)); D = pic('stamp', su, sv, 40) * 1.2; im = pic('back', su, sv, 40) < .55; im &= (su > 6) & (su < 30) & (sv > 5.6) & (sv < STS[1] - 5.6); HS = pic('stampress', su, sv, 20)
+    c, s_ = math.cos(.5), math.sin(.5); fx, fy = mx + 185, my + 265; fu, fv = (c * fx - s_ * fy), (s_ * fx + c * fy); fib = pic('fibre', fu % 80, (-fv) % 80, 4096 / 80., True)          # the same relief as on the front
+    def cloud(mm): n = max(4, int(W / ppm / mm) + 4); a = r.standard_normal((int(n * H / W) + 4, n)).astype(np.float32); a = cv2.resize(a, None, fx=mm * ppm, fy=mm * ppm, interpolation=cv2.INTER_CUBIC)[int(ppm * mm):, int(ppm * mm):][:H, :W]; return a / a.std()
+    fl = cloud(.7) * .34 + cloud(1.5) * .42 + cloud(3.2) * .34 + cloud(8.) * .30; fl = (fl + .16 * fl ** 2); fl -= fl.mean()                       # flocs: the pulp never lies evenly
+    fi = np.zeros((H, W), np.float32)
+    for _ in range(int(2.6 * W / ppm * H / ppm)):               # single fibres in the depth of the sheet, unsharp
+        L_ = r.gamma(3., .8) * ppm; an = r.uniform(0, 6.283); aa = an + r.normal(0, 1.3) * np.linspace(0, 1, 8) + r.normal(0, .3, 8).cumsum() * .4; pt = np.stack([np.cos(aa), np.sin(aa)], 1).cumsum(0) * L_ / 8 + r.uniform(0, 1, 2) * (W, H); cv2.polylines(fi, [(pt * 16).astype(np.int32)], False, float(r.uniform(.2, 1.) * r.choice((1, 1, -.6))), max(1, int(round(.05 * ppm))), cv2.LINE_AA, 4)
+    fi = cv2.GaussianBlur(fi, (0, 0), max(.4, .055 * ppm)); mass = .098 * fl + .16 * (fib - .5) + .20 * fi - .12 * HS          # natural log; where the stamp pressed, the sheet is thinner
+    base = np.stack([np.exp(-mass * k) for k in (1., 1.05, 1.14)], -1); lg = math.log(10); D = np.clip(D * 1.25, 0, 1.08) * np.where(im, 1.25, 2.0); print('density I M / rest', round(float(np.median(D[im & (D > .8)])), 2), round(float(np.median(D[~im & (D > 1.4)])), 2))
+    return (base * np.exp(-lg * 2.3 * P ** 1.25)[..., None] * np.stack([np.exp(-lg * D * k) for k in (.54, 1., .96)], -1)).astype(np.float32), mx, my
+def held(fr, scale=1, out=None):
+    """the still of `held` and the lamp that moves in behind it, in linear light: front * its lamp + what comes through. No pixel outside the sheet is touched"""
+    import cv2, OpenEXR; c = OpenEXR.File(f'{RAW}/held/00476.exr').channels(); F = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 60); F = F if float(scale) == 1 else cv2.resize(F, None, fx=float(scale), fy=float(scale), interpolation=cv2.INTER_CUBIC); H, W = F.shape[:2]; Tr, mx, my = lookthrough(W, H); out = out or f'{LF}/hero/held'; os.makedirs(out, exist_ok=True)
+    for f in frames(fr):
+        a = (1 - smooth(484.5, 493.5, f)) ** 1.2; q = smooth(483.5, 498.5, f) * .8 + np.clip((f - 483.5) / 15, 0, 1) * .2; lx, ly = 8 + 97 * q, 160 - 13 * q; h = 62 - 8 * q; e = smooth(484, 488, f)                      # lamp: place behind the page, distance, how far it is up
+        d2 = (mx - lx) ** 2 + ((my - ly) * 1.38) ** 2; E = (1 + d2 / h ** 2) ** -3.1 * (54 / h) ** 1.4 + .42 * np.exp(-d2 / (2 * 16. ** 2)); E = np.maximum(E - .007, 0)
+        X = F * (a + .006 * (1 - a)) + (E * e * 1.45)[..., None].astype(np.float32) * Tr * np.float32((1., .835, .60)); s = 1 + .010 * smooth(497, 520, f)
+        y = develop(X)[..., ::-1]; M = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H * .469 * (1 - s)]]); y = cv2.warpAffine(y, M, (W, H), flags=cv2.INTER_CUBIC) if s > 1.0001 else y; r = np.random.default_rng(f); y = np.clip(y, 0, 1)
+        if 'hero4k' in out: cv2.imwrite(f'{out}/{f:05d}.jpg', np.clip(y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32) + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+        else: cv2.imwrite(f'{out}/{f:05d}.png', (y * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
 def run(shot, fr, scale=1, spp=8, out=None):
     """six frames at a time: light, then display, raw files go once their neighbours are done. What is there already is skipped"""
-    out = out or f'{LF}/hero/{shot}'; al = frames(fr); os.makedirs(out, exist_ok=True); done = lambda f: os.path.exists(f'{out}/{f:05d}.' + ('jpg' if 'hero4k' in out else 'png')); ex = lambda f: f'{T}/raw/{shot}/{f:05d}.exr'
+    out = out or f'{LF}/hero/{shot}'; al = frames(fr); os.makedirs(out, exist_ok=True); done = lambda f: os.path.exists(f'{out}/{f:05d}.' + ('jpg' if 'hero4k' in out else 'png')); ex = lambda f: f'{RAW}/{shot}/{f:05d}.exr'
     need = [f for f in al if any(g in al and not done(g) for g in range(f - 2, f + 3)) and not os.path.exists(ex(f))]
     for i in range(0, len(need) + 1, 6):
         q = need[i:i + 6]
@@ -209,7 +236,7 @@ def band(loc, y0, y1, turn, lux, x=105., w=188., soft=.045, col=WARM, gloss=True
     aim = at(x, (y0 + y1) / 2); d = np.array(loc) - aim; r = np.linalg.norm(d); return slab(tuple(loc), aim, w, y1 - y0, turn, lux * r ** 3 / d[2], col, soft, gloss)     # as bright on the page wherever the lamp hangs
 def glow(x, y, lux, col, loc=(.24, .34, .52), spread=34):
     aim = at(x, y); d = np.array(loc) - aim; r = np.linalg.norm(d); return L(loc, aim, (.10, .10), lux * r ** 3 / d[2] / GL, col, spread, gloss=False)     # the colour of the mood: a round soft light, strongest beside the white, gone at the edge of the picture
-GL, BOOST = 15., 40.
+GL, BOOST, PENIN = 15., 40., .092
 def opening(t):
     """light round the impact: t = reel frame, 0 = first frame; also used for the last frame of the film, so the seam is one picture"""
     hit = smooth(3, 11, t); lo = mixv(HIGH, RAKE, smooth(1, 10, t))
@@ -222,13 +249,16 @@ def state(shot, t):
         p = pose_stamp(t); o['stamp'] = p; o['paper'] = p; k = smooth(2, 31, t); c = SEAM['cam']; o['cam'] = dict(c, d=c['d'] * (1 - .105 * k), aim=c['aim'] * (1 - k) + at(106, 129, TOP) * k); fz = smooth(7, 15, t); o['focus'] = at(105, 103, TOP) * (1 - fz) + at(107, 139, TOP) * fz
         o['lens'], o['f'] = SEAM['lens'], SEAM['f']; o['ink'] = float(t > 11.5); o['wet'] = 1. - .35 * smooth(16, 40, t); o['lights'] = opening(t); o['sheen'] = (at(78 + 60 * smooth(15, 26, t), 143, TOP), .38 * smooth(15, 18, t) * (1 - .88 * smooth(20, 25, t)), (.050, .020))
     elif shot == 'line':
-        k = smooth(298, 338, t) * .75 + np.clip((t - 298) / 42, 0, 1) * .25; a0, a1 = at(88, 158, TOP), at(66, 202.5, TOP); aim = a0 * (1 - k) + a1 * k; o['cam'] = dict(aim=aim, el=37 - 3 * k, az=-15 + 7 * k, d=.285 - .02 * k, roll=0.); o['lens'], o['f'] = 85, 5.; o['focus'] = aim * (1 - k) + at(62, 210.5, TOP) * k; o['wet'] = .4
+        k = smooth(298, 338, t) * .75 + min((t - 298) / 42, 1) * .25; a0, a1 = at(88, 158, TOP), at(66, 202.5, TOP); aim = a0 * (1 - k) + a1 * k; o['cam'] = dict(aim=aim, el=37 - 3 * k, az=-15 + 7 * k, d=.285 - .02 * k, roll=0.); o['lens'], o['f'] = 85, 5.; o['focus'] = aim * (1 - k) + at(62, 210.5, TOP) * k; o['wet'] = .4
         g = smooth(303, 319, t); dn = 1 + .22 * smooth(322, 336, t); o['lights'] = dict(key=L((-.40, .36, .34), at(90, 150), (.20, .10), .50 * (1 - .93 * g), WARM, 60), pool=slab((-.40, .30, .27), at(68, 206.5), 84, 23, -2, 6.0 * g * dn, (1., .94, .85), .022), glow=glow(100, 146, .55 * (1 - .78 * g), (1., .045, .04), (-.20, .40, .50), 30), fill=L((0, -.3, .8), aim, (.6, .6), .006, COLD)); o['back'] = .25
     elif shot == 'slide':
         T0, Ts = 336.5, 27.; q = np.clip((t - T0) / Ts, 0, 1); s = .62 * (1 - q) ** 2 - .026; o['doc'] = (.035 * (1 - q) ** 2, s, math.radians(-3.2 + 13 * (1 - q) ** 2.)); k = np.clip((t - 339) / 33, 0, 1)
         o['cam'] = dict(aim=np.array([.0, -.030, 0]), el=24.5 - .8 * k, az=3.5 - 2.0 * k, d=.350 - .02 * k, roll=0.); o['lens'], o['f'] = 50, 30.; fz = smooth(357, 367, t); o['focus'] = np.array([0, s - .140, TOP]) * (1 - fz) + np.array([0, -.075, TOP]) * fz; o['back'] = .75 + 1.1 * smooth(339, 354, t); o['ior'] = 2.1; o['bz'] = -.02; o['wet'] = .4
         o['paper'] = dict(curl=1.6, front=.0045 + .0125 * (1 - smooth(352, 366, t)), lift=.0014 * (1 - smooth(357, 367, t)))
         o['lights'] = dict(pool=band((-.24, .50, .66), 36, 214, 7, 10.5, w=215, soft=.12, gloss=False), glow=L((.03, -.50, .022), (0, -.13, .008), (.50, .02), .17, mixv(COLD, WARM, .5), 46, gloss=False), fill=L((0, -.5, 1.), (0, 0, 0), (.8, .8), .02, COLD))
+    elif shot == 'held':                                        # the sheet from the front, flat to the lens, one still. The lamp behind it: held()
+        o['cam'] = dict(aim=at(105.4, 154.4, TOP), el=89.5, az=0., d=.4375, roll=0.); o['lens'], o['f'] = 70, 11.; o['focus'] = at(107, 146, TOP); o['wet'] = .3; o['im'] = .625; o['paper'] = dict(curl=0.); o['back'] = 0.; o['amb'] = .05
+        o['lights'] = dict(pool=dict(band((-.36, .36, .34), 124, 158, 2, 11.5, x=106, w=165, soft=.062, col=(1., .97, .93), gloss=False), shape='ELLIPSE', round=1.), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .006, COLD))
     elif shot == 'deal':
         o['im'] = .5                                            # the plant: I and M have already lost half their ink
         k = np.clip((t - 487) / 31, 0, 1); o['cam'] = dict(aim=at(107, 146, TOP), el=74, az=-4 + 3 * k, d=.60 - .025 * k, roll=-10 + 4 * k); o['lens'], o['f'] = 60, 4.; o['focus'] = at(107, 128, TOP); o['wet'] = .45; w = smooth(490, 513, t)
@@ -251,7 +281,10 @@ def state(shot, t):
     elif shot == 'finale':                                      # one take: signature, closer for the two letters, back to the last picture (locked 900-940), the dark
         T0, T1 = 832., 856.; p, tm, wd = PATH; q = np.clip((t - T0) / (T1 - T0), 0, 1); o['sign'] = (t - T0) / 24; x = np.interp(q, tm, p[:, 0]); y = np.interp(q, tm, p[:, 1]); a = max(t - T1, 0); b = max(T0 - t, 0); tt = t - 953; o['im'] = .5; o['rev'] = (t - 866) / 14.
         if t < 868: o['pen'] = dict(p=at(x + 2.2 * a ** 1.75 - 2 * b, y - 1.0 * a ** 1.6 - .6 * b, TOP + .00004 + .0030 * a ** 1.5 + .0016 * b ** 1.4), lean=43 + .5 * math.sin(t * .5), turn=-14 + 3 * q)
-        u = np.clip((t - 824) / 30, 0, 1); u = u * u * (3 - 2 * u) * .5 + u * .5; k = smooth(847, 865.5, t); br = np.clip((t - 862) / 24, 0, 1); k2 = smooth(884.5, 900, t); c = SEAM['cam']; m_ = smooth(941.4, 948.4, t)
+        if t < 830:                                         # 819 without pen; it comes in along its own axis and is in pose and speed of 830 at 830
+            e_ = 830 - t; ax = np.array([.660, -.165, .731]); o['pen']['p'] = np.array(at(p[0, 0] - 4, p[0, 1] - 1.2, TOP + .00004 + .0016 * 2 ** 1.4)) + np.array([-.002 * e_, .0006 * e_, .00296 * e_]) + ax * PENIN * (e_ / 11) ** 2.1
+            if t < 819.3: o['pen'] = None
+        u = np.clip((t - 824) / 30, 0, 1); u = u * u * (3 - 2 * u) * .5 + u * .5; u = u if t >= 830 else .152 - .0327 * 5.5 * (1 - max((t - 819) / 11, 0) ** 2); k = smooth(847, 865.5, t); br = np.clip((t - 862) / 24, 0, 1); k2 = smooth(884.5, 900, t); c = SEAM['cam']; m_ = smooth(941.4, 948.4, t)
         C_ = [dict(aim=at(70 + 32 * u, 197, TOP), el=40., az=-10 + 6 * u, d=.27 - .01 * u, roll=0.), dict(aim=at(106.5 - .5 * br, 149, TOP), el=57., az=-4 + 2. * br, d=.398 - .012 * br, roll=1.8), dict(aim=at(99, 211.5, TOP), el=68., az=0., d=.477, roll=0.), c]
         W_ = ((1 - k) * (1 - m_), k * (1 - k2) * (1 - m_), k * k2 * (1 - m_), m_); mx = lambda *v: sum(w_ * np.asarray(v_, float) for w_, v_ in zip(W_, v)); o['cam'] = {h_: mx(*(q_[h_] for q_ in C_)) for h_ in c}; o['lens'] = 70; f2 = smooth(942, 947, t)
         o['f'] = float(mx(5., 4.5, 16., 16.)) * (1 - f2) + SEAM['f'] * f2; o['focus'] = mx(at(66 + 34 * u, 202, TOP), at(84, 148, TOP), at(100, 172, TOP), at(100, 172, TOP)) * (1 - f2) + at(105, 103, TOP) * f2
@@ -432,13 +465,13 @@ def setframe(B, shot, f):
         if k == 'pool': B['gobo'].hide_render = not (g and 'gobo' in g)
     sc.frame_set(f)
 def render(shot, fr, scale=1., spp=8):
-    global PATH; import bpy, time, resource; PATH = sigpath(); B = build(shot in ('sign', 'finale'), shot in ('deal', 'finale')); sc = B['sc']; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = max(8, int(spp) // 2); y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.denoising_prefilter = os.environ.get('PRE', 'FAST')
+    global PATH; import bpy, time, resource; PATH = sigpath(); B = build(shot in ('sign', 'finale'), shot in ('deal', 'finale', 'held')); sc = B['sc']; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = max(8, int(spp) // 2); y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.denoising_prefilter = os.environ.get('PRE', 'FAST')
     y.max_bounces = 4; y.diffuse_bounces = 2; y.glossy_bounces = 3; y.transmission_bounces = 0; y.transparent_max_bounces = 2; y.sample_clamp_indirect = 3; y.sample_clamp_direct = 30; y.caustics_reflective = y.caustics_refractive = False; y.use_light_tree = True; y.blur_glossy = .5
     R = sc.render; R.threads_mode = 'FIXED'; R.threads = int(os.environ.get('THR', 4)); R.resolution_x, R.resolution_y = 1080, 1920; R.resolution_percentage = int(round(100 * float(scale))); R.use_persistent_data = True; R.use_motion_blur = True; R.motion_blur_shutter = .5; R.motion_blur_position = 'CENTER'
     if os.environ.get('CROP'): R.use_border = R.use_crop_to_border = True; R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = (float(v) for v in os.environ['CROP'].split(','))
-    R.image_settings.file_format = 'OPEN_EXR'; R.image_settings.color_depth = '16'; R.image_settings.color_mode = 'RGB'; sc.view_settings.view_transform = 'Raw'; os.makedirs(f'{T}/raw/{shot}', exist_ok=True)
+    R.image_settings.file_format = 'OPEN_EXR'; R.image_settings.color_depth = '16'; R.image_settings.color_mode = 'RGB'; sc.view_settings.view_transform = 'Raw'; os.makedirs(f'{RAW}/{shot}', exist_ok=True)
     for f in frames(fr):
-        out = f'{T}/raw/{shot}/{f:05d}.exr'
+        out = f'{RAW}/{shot}/{f:05d}.exr'
         t = time.time(); c0 = sum(resource.getrusage(0)[:2]); setframe(B, shot, f); y.seed = f + int(os.environ.get('SEED', 0)); y.samples = int(spp) * (4 if shot == 'finale' and f == 900 else 1)      # 900 stands for forty frames
         R.filepath = out + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(out + '.tmp.exr', out); print(f'FRAME {shot} {f} {time.time() - t:.1f}s cpu {sum(resource.getrusage(0)[:2]) - c0:.0f}s', flush=True)
 if __name__ == '__main__':
@@ -446,4 +479,5 @@ if __name__ == '__main__':
     elif sys.argv[1] == 'grade': grade(*sys.argv[2:])
     elif sys.argv[1] == 'render': render(*sys.argv[2:])
     elif sys.argv[1] == 'run': run(*sys.argv[2:])
+    elif sys.argv[1] == 'held': held(*sys.argv[2:])
     elif sys.argv[1] == 'buyer': buyer(sys.argv[2])
