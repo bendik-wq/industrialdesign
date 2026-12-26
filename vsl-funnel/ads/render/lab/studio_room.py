@@ -1,5 +1,6 @@
 """The living room at night behind him, built in Blender (Cycles, true lens blur), one linear picture per light.
     python3 studio_room.py paint OUTDIR                 the city as HDR pictures (numpy)
+    $BPY studio_room.py room OUTDIR PASS SCALE SPP LAYER   one depth alone with alpha: back (sky, far city) | near (tower) | frame (window) | room (sofas, floor)  -> OUTDIR/LAYER_PASS.exr (1890 x 2160)
     $BPY studio_room.py room OUTDIR PASS [SCALE SPP]    PASS = city | sky | warm | lamp | glow | soft | wall   -> OUTDIR/PASS.exr (1350 x 2400)
 Metres. Camera at (0, 0, 1.05) looking along +y, he sits at y = 1.6, window at 6, near tower at 38, the rest of the city to 600 m. All own drawing: no real building."""
 import sys, os, math
@@ -66,7 +67,9 @@ def finish(sc, out, which, scale, spp):
     import bpy
     sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.max_bounces = 6; y.transparent_max_bounces = 8; y.sample_clamp_indirect = 6; y.use_adaptive_sampling = True; y.adaptive_threshold = .012; y.caustics_reflective = False
     sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('THR', 2)); sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.resolution_percentage = int(100 * float(scale)); sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '16'; sc.render.filepath = f'{out}/{which}.exr'; bpy.ops.render.render(write_still=True)
-def room(out, which, scale=1., spp=64):
+def room(out, which, scale=1., spp=64, layer=None):
+    global W, H
+    if layer: W, H = 1890, 2160                               # one depth only, with a clear edge round it, wider for sideways travels
     import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; D = bpy.data; r = np.random.default_rng(4)
     on = lambda k: which in k.split('+')
     def link(o): sc.collection.objects.link(o); return o
@@ -109,7 +112,7 @@ def room(out, which, scale=1., spp=64):
         return finish(sc, out, which, scale, spp)
     # the room
     blk = mat('blk', (.012, .013, .015), .35, .6); wall = mat('wall', (.10, .10, .11), .7); Y = 6.
-    for px, wd in ((-120, .10), (28, .095), (486, .085), (928, .10), (1200, .085)): x = x_at(px, Y); box('mul', x - wd / 2, x + wd / 2, Y - .10, Y + .08, -.2, 6., blk)
+    for px, wd in ((-860, .10), (-500, .085), (-120, .10), (28, .095), (486, .085), (928, .10), (1200, .085), (1500, .10), (1800, .085)): x = x_at(px, Y); box('mul', x - wd / 2, x + wd / 2, Y - .10, Y + .08, -.2, 6., blk)
     box('sill', -4, 4, Y - .16, Y + .1, -.1, .16, blk); box('trans', x_at(165, Y), x_at(905, Y), Y - .05, Y + .05, .40, .455, blk) if 0 else None
     box('floor', -5, 5, -1, Y + .2, -.12, -.02, mat('fl', (.10, .085, .075), .28)); box('ceil', -5, 5, -3, Y + .2, 5.6, 5.7, wall); box('backwall', -5, 5, -3.1, -3., 0, 5.6, wall)
     fab = mat('fab', (.42, .40, .385), .95, bump=.5, scale_=90); fabd = mat('fabd', (.30, .29, .285), .95, bump=.5, scale_=90)
@@ -121,8 +124,9 @@ def room(out, which, scale=1., spp=64):
     sofa(x_at(700, 4.7), 2.6, 3.9, 4.9, arm=(x_at(690, 4.4), x_at(690, 4.4) + .2)); sofa(-2.8, x_at(330, 4.9), 4.3, 5.25, back=.72, f=fabd)
     box('pillow', x_at(905, 4.5), x_at(905, 4.5) + .44, 4.40, 4.54, .52, .92, mat('pil', (.20, .16, .13), .95), .06, 6, .25)
     wood = mat('wood', (.22, .12, .06), .4); bpy.ops.mesh.primitive_cylinder_add(radius=.36, depth=.045, location=(x_at(1010, 3.3), 3.3, .56), vertices=96); bpy.context.object.data.materials.append(wood); bpy.ops.mesh.primitive_cylinder_add(radius=.05, depth=.55, location=(x_at(1010, 3.3), 3.3, .28)); bpy.context.object.data.materials.append(blk)
-    # glass: a thin mirror, five per cent
-    g = D.materials.new('glass'); g.use_nodes = True; n = g.node_tree.nodes; l = g.node_tree.links; n.clear(); o = n.new('ShaderNodeOutputMaterial'); mx = n.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .055; t = n.new('ShaderNodeBsdfTransparent'); gl = n.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .015; l.new(t.outputs[0], mx.inputs[1]); l.new(gl.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], o.inputs[0]); quad('glass', [(-5, Y, 6), (5, Y, 6), (5, Y, 0), (-5, Y, 0)], g)
+    if not layer:
+     # glass: a thin mirror, five per cent
+     g = D.materials.new('glass'); g.use_nodes = True; n = g.node_tree.nodes; l = g.node_tree.links; n.clear(); o = n.new('ShaderNodeOutputMaterial'); mx = n.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .055; t = n.new('ShaderNodeBsdfTransparent'); gl = n.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .015; l.new(t.outputs[0], mx.inputs[1]); l.new(gl.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], o.inputs[0]); quad('glass', [(-5, Y, 6), (5, Y, 6), (5, Y, 0), (-5, Y, 0)], g)
     def area(loc, rot, sx, sy, e, col):
         a = D.lights.new('a', 'AREA'); a.shape = 'RECTANGLE'; a.size, a.size_y, a.energy, a.color = sx, sy, e, col; o = link(D.objects.new('a', a)); o.location = loc; o.rotation_euler = [math.radians(q) for q in rot]; o.visible_camera = False; return o
     if on('lamp'):
@@ -136,6 +140,11 @@ def room(out, which, scale=1., spp=64):
         area((0, Y - .22, .2), (100, 0, 0), 7, .06, 26, (1, 1, 1)); area((0, 5.45, .45), (180, 0, 0), 7, .1, 22, (1, 1, 1)); area((-2.6, 3.4, 2.4), (0, -38, 0), .3, 2.6, 26, (1, 1, 1)); area((2.6, 3.4, 2.4), (0, 38, 0), .3, 2.6, 26, (1, 1, 1))
     if on('soft'): area((0, .6, 2.7), (25, 0, 0), 2.4, 1.2, 26, (.80, .90, 1.)).visible_glossy = False
     if sky: w = D.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.035, .06, .13, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.
+    if layer:
+        IN = dict(back=('sky', 'far', 'carpet'), near=('near',), frame=('mul', 'sill'), room=('seat', 'cu', 'se', 'bk', 'ar', 'pillow', 'floor', 'Cylinder', 'shade', 'st'))[layer]
+        for o in sc.objects:
+            if o.type == 'MESH': o.visible_camera = o.name.split('.')[0].startswith(IN) and not (layer != 'back' and o.name.startswith('strip')); o.hide_render = layer in ('back', 'near') and not o.visible_camera and not o.name.startswith(('mul',)) or (layer == 'back' and o.name.startswith(('near', 'mul')))
+        sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; finish(sc, out, f'{layer}_{which}', scale, spp); return
     finish(sc, out, which, scale, spp)
 if __name__ == '__main__':
     if sys.argv[1] == 'paint': os.makedirs(sys.argv[2], exist_ok=True); paint(sys.argv[2])
