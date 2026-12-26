@@ -280,8 +280,8 @@ def steps(tau, dur, rows, x=90, y=965, w=900, rowh=146, gap=6, tone='green', sta
         else:
             cv.drawRect(skia.Rect.MakeXYWH(x + rowh, Y, w - rowh, rowh), paint(a=1, shader=grad((0, Y), (0, Y + rowh), [(0, (44, 45, 50), .90 * p), (1, (24, 25, 29), .93 * p)]))); cv.drawRect(skia.Rect.MakeXYWH(x + rowh, Y, w - rowh, 1.6), paint((255, 255, 255), (.10 + .12 * v) * p))
             m = lerp(.17, 1., v); cv.drawRect(skia.Rect.MakeXYWH(x, Y, rowh, rowh), paint(a=1, shader=grad((0, Y), (0, Y + rowh), [(0, d(c0, m), p), (1, d(c1, m), p)]))); txt(cv, str(i + 1), x + rowh / 2, Y + rowh / 2 + 32, 64, 'black', (255, 255, 255), p * lerp(.38, 1, v), 'c')
-        X, wm = x + rowh + 44, w - rowh - 88; cb = min(52, fit(big, 'bold', wm)); yb = Y + (rowh / 2 + 6 if q else rowh / 2 + cb / 2); reveal(cv, big, X, yb, cb, 'bold', (255, 255, 255), fr(f, f1 - 1, f1 + 6), (.36 + .64 * v) * (1 if not light else .8))
-        if q and not light: reveal(cv, q, X + 2, Y + rowh - 31, 23, 'quiet', (206, 208, 214), fr(f, f2 - 1, f2 + 6), .40 + .60 * v)
+        X, wm = x + rowh + 44, w - rowh - 88; cb = min(52, fit(big, 'bold', wm)); yb = Y + (rowh / 2 + 2 if q else rowh / 2 + cb / 2); reveal(cv, big, X, yb, cb, 'bold', (255, 255, 255), fr(f, f1 - 1, f1 + 6), (.36 + .64 * v) * (1 if not light else .8))
+        if q and not light: reveal(cv, q, X + 2, Y + rowh - 29, min(28, fit(q, 'quiet', wm)), 'quiet', (206, 208, 214), fr(f, f2 - 1, f2 + 6), .40 + .60 * v)
     return piece(tau, dur, (x, y, x + w, y + H0 + 24), lambda cv, tau, f, n: [row(cv, i, f) for i in range(n0)], lambda cv, tau, f, n: [row(cv, i, f, True) for i in range(n0)], inn='cut', out=out, z=z, power=power, spill=spill, amp=.5, sh=(.5, 24, 14), **kw)
 def bar(tau, dur, p0=0., p1=.55, a=2, b=22, parts=(.76, 1.), tone='red', w=880, h=22, cx=CX, cy=1150, rest=(168, 168, 172), inn='fade', out='fade', z='front', power=1., spill=.8, **kw):
     """progress bar with a knob, runs from p0 to p1 between frames a and b. parts = where the rail is cut"""

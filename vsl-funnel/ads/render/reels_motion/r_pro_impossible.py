@@ -21,7 +21,7 @@ SHOT = [(0., WIDE, 'red', {}), (t(17.34), MID, 'red', {}), (t(21.80), WIDE, 'red
         (t(42.43), CLOSE, 'calm', {}), (t(46.05), .64, 'dim', dict(low=1832)),
         (t(52.21), WIDE, 'wallgreen', {}), (t(54.08), MID, 'wallgreen', {}),
         (t(55.74), CLOSE, 'calm', {}), (t(61.94), WIDE, 'blue', {}), (t(63.05), MID, 'blue', {}), (t(72.38), .87, 'dim', {}),
-        (t(.61), WIDE, 'wallblue', {}), (t(6.18), MID, 'wallblue', {}), (t(10.82), WIDE, 'wallblue', {})]
+        (t(.61), WIDE, 'wallblue', {}), (t(6.18), MID, 'wallblue', {}), (t(10.82), WIDE, 'wallgreen', dict(blend=12))]
 STARTS = [s[0] for s in SHOT]
 _fc = np.load(LF + '/face.npz')['p']; PX = np.nanmean(_fc[P.SRC][:, C.OVAL, 0], 1); CH = np.nanmax(_fc[P.SRC][:, C.OVAL, 1], 1)      # his face in the take, along the reel
 for a, b in zip(P.START, P.START[1:]): q = PX[a:b]; q[~np.isfinite(q)] = np.nanmedian(q); PX[a:b] = gaussian_filter1d(q, 16, mode='nearest')
@@ -49,7 +49,7 @@ PLAN = [(-3 / F, t(17.34), 'title', (('100% VENDOR FINANCE', 'IS IMPOSSIBLE'), d
     cap(39.82, 40.76, 'MOST|ACQUIRERS', inn='mosaic'), cap(40.76, 41.23, 'OUT THERE SAY', cap=76), (t(41.23), t(42.43), 'stamp', dict(text='IMPOSSIBLE', width=880, inn='press', cy=1030)), (t(41.52), t(42.43), 'strike', dict(w=960, cy=1030, tone='green', h=20, tilt=-3.2)),
     qt(42.43, 43.62, 'now when i|showed it', **CL), qt(43.62, 44.11, 'to my', **CL), cap(44.11, 45.40, 'BILLIONAIRE|MENTOR', key='BILLIONAIRE', tone='blue', **CL), qt(45.40, 46.05, 'i said,', **CL),
     (t(46.05), t(52.21), 'terms', dict(y=232, rowh=122, size=(34, 28), room=.80, head='my first ever deal', rows=[('Vendor finance', '100%'), ('Cash straight away', 'SIX FIGURES')], step=8, lit=[(f_(46.05, 49.70), 0, 'green')], tone='green')),
-    cap(46.05, 46.78, 'CHECK OUT|THE DEAL', cy=1420), cap(46.78, 47.54, 'THAT I DID', cy=1420, inn='mosaic'), cap(47.54, 49.68, 'MY FIRST|EVER DEAL', cy=1420), cap(49.68, 52.21, '100% VENDOR|FINANCE', key='100% VENDOR', tone='green', cy=1420, inn='mosaic'),
+    cap(46.05, 46.78, 'CHECK OUT|THE DEAL', cy=1376), cap(46.78, 47.54, 'THAT I DID', cy=1376, inn='mosaic'), cap(47.54, 49.68, 'MY FIRST|EVER DEAL', cy=1376), cap(49.68, 52.21, '100% VENDOR|FINANCE', key='100% VENDOR', tone='green', cy=1376, inn='mosaic'),
     (t(52.21), t(54.08), 'card', dict(label='Pulled out', value='SIX FIGURES', sub='cash, straight away', small=(30, 32), tone='green', w=840, h=330, cap=100, cy=1080)), cap(54.08, 55.74, 'FOR MYSELF', key='MYSELF', tone='green', cy=1050),
     qt(55.74, 56.39, 'and he goes', **CL), (t(56.39), t(57.90), 'hand', dict(text='amazing.', cap=120, **CL)), (t(57.90), t(58.50), 'hand', dict(text='fantastic.', cap=112, nin=5, **CL)), qt(58.50, 59.31, "i've never seen", **CL), qt(59.31, 61.94, 'something like|this before.', **CL),
     cap(61.94, 63.02, 'THIS IS A GUY|THAT HAS A', cap=76), cap(63.02, 64.30, '30, 40|YEAR CAREER', key='30, 40', tone='blue', cap=100, lead=.24, cy=1050), cap(64.30, 72.38, 'IN CORPORATE|FINANCE.', cy=1050, inn='mosaic'),
