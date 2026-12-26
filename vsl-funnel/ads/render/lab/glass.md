@@ -21,6 +21,7 @@ Order in one frame: room, shadows and glass, a shade round him, him, falling lig
 | depth | transform the panel with `skia.Matrix().setPolyToPoly` to four projected corners: same drawing, true perspective, still sharp (see `project`, `row`) |
 | he stands in front | `G.behind_him(bg, m, k)`: a wide soft shade and a tight one; loose hair sinks into it |
 | his hair | `G.hair(im, m, face outline, k)`: closed-form matting in a band round the head |
+| edge does not breathe | `G.steady(m, face, frame number, k)`: mixes with the frame before, carried along with his head; stills work without it |
 | no banding | `G.dither(bg, frame number)`, always last |
 
 ## Docking (why it reads without sound)
@@ -29,7 +30,7 @@ One company is a piece of glass **exactly** 248 px high, its upper edge is the l
 ## What was learned
 - **The room:** rebuilt plate, gamma 2.15, 36 % down, blue window light taken out, blur 7 px. Lamps must be removed from the plate and drawn back as clean soft points, or they turn into flat grey discs. Where he always sat the plate is a guess: make it dark. The plate may be moved sideways behind him, nobody sees it, and it takes a bright window out of the frame.
 - **Cream clothes:** do not darken him; let the light fall off from just under his chin to black at the caption. It must be black before the lower edge of his picture (`floor_`).
-- **Hair in front of glass:** the net (RVM) keeps a finger of the wall round his hair. Dark marble does not show, its bright veins do. Closed-form matting decides from the real colours; lit marble that hangs together with the wall outside is declared wall first. Exceptions that cost time: the crown under a lamp (there the net is right, if the spot has texture), an open mouth in profile (below the eyes the net is right), pinholes between ear and hair (closed). Look at 1:1 at a turned head, a bowed head and a lamp behind the crown.
+- **Hair in front of glass:** the net (RVM) keeps a finger of the wall round his hair. Dark marble does not show, its bright veins do. Closed-form matting decides from the real colours; lit marble that hangs together with the wall outside is declared wall first. Exceptions that cost time: the crown under a lamp (there the net is right, if the spot has texture), a head turned towards the wall (loose temple curls: the net again), an open mouth in profile (below the eyes the net is right), pinholes between ear and hair (closed). Look at 1:1 at a turned head, a bowed head and a lamp behind the crown.
 - **The panel does not move or scale** while he is pushed in and cut between two sizes: text stays on whole pixels, margins stay 72 px. He is placed so that he never covers the number (`him`: at most 64 px off centre).
 - Tried and dropped: comparing with the empty plate to find wall pixels (black hair equals dark wall), a big frame round both panels (hides the room), a chart with a time axis (nobody says a time), text on the light cloth.
 

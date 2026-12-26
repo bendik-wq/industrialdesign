@@ -102,12 +102,12 @@ def project(P, T):
     u = turn(T); drift = .5 * ease((T - TLOW - 3) / 6) * u; th = math.radians(38 * u + 2 * drift); z = lerp(1., .84, u); P = np.asarray(P, float); x, y, d = P[..., 0] - 540, P[..., 1], P[..., 2]; X, D = x * math.cos(th) + d * math.sin(th), -x * math.sin(th) + d * math.cos(th); X = X - 170 * u; D = D + 60 * u; ey = lerp(620., 60., u); s = FOC / (FOC + D) * z; return np.stack([540 + X * s, ey + (y - ey) * s + 10 * u], -1)
 def quad(cv, q, shader): p = G.curve(*np.asarray(q).T); p.close(); cv.drawPath(p, G.paint(shader=shader))
 def row(cv, T, i, dx, words):
-    import skia; z0 = i * STEP; u = turn(T); r = lerp(30, 10, u); B = [(X0, Y10), (X1, Y10), (X1, Y0), (X0, Y0)]; at_ = lambda pts, z: project([(x + dx, y, z0 + z) for x, y in pts], T); fr, bk = at_(B, 0), at_(B, DEEP)
+    import skia; z0 = i * STEP; u = turn(T); r = lerp(30, 8, ease(u / .10)); v = ease((u - .03) / .12); B = [(X0, Y10), (X1, Y10), (X1, Y0), (X0, Y0)]; at_ = lambda pts, z: project([(x + dx, y, z0 + z) for x, y in pts], T); fr, bk = at_(B, 0), at_(B, DEEP)
     if u > .02:
         G.shadow(cv, *(lambda a, b: (a[0], a[1], b[0] - a[0], b[1] - a[1]))(fr.min(0), fr.max(0)), a=.35 * u)
-        quad(cv, [fr[1], bk[1], bk[2], fr[2]], G.fade(fr[1], bk[1], [(0, (30, 34, 38), .97), (1, (13, 15, 17), .97)])); quad(cv, [fr[0], fr[1], bk[1], bk[0]], G.fade(fr[0], bk[0], [(0, (34, 58, 48), .97), (1, (22, 30, 28), .97)])); e = G.paint((255, 255, 255), .16 * u, stroke=1.3)
+        quad(cv, [fr[1], bk[1], bk[2], fr[2]], G.fade(fr[1], bk[1], [(0, (30, 34, 38), .97 * v), (1, (13, 15, 17), .97 * v)])); quad(cv, [fr[0], fr[1], bk[1], bk[0]], G.fade(fr[0], bk[0], [(0, (34, 58, 48), .97 * v), (1, (22, 30, 28), .97 * v)])); e = G.paint((255, 255, 255), .16 * v, stroke=1.3)
         for a, b in ((bk[0], bk[1]), (fr[0], bk[0]), (fr[1], bk[1]), (bk[1], bk[2]), (fr[2], bk[2])): cv.drawLine(*map(float, a), *map(float, b), e)
-        m = at_([(X1, Y5)], 0)[0], at_([(X1, Y5)], DEEP)[0]; cv.drawLine(*map(float, m[0]), *map(float, m[1]), G.paint((255, 255, 255), .14 * u, stroke=1.3))
+        m = at_([(X1, Y5)], 0)[0], at_([(X1, Y5)], DEEP)[0]; cv.drawLine(*map(float, m[0]), *map(float, m[1]), G.paint((255, 255, 255), .14 * v, stroke=1.3))
     mt = skia.Matrix(); mt.setPolyToPoly([skia.Point(x, y) for x, y in B], [skia.Point(float(x), float(y)) for x, y in fr]); cv.save(); cv.concat(mt)
     company(cv, Y5, 'You, today', rt=0, rb=r, words=words); company(cv, Y10, 'Your competitor', rt=r, rb=0, tint=GREEN, tint_a=.13, words=words); G.level(cv, XS, XS * 0 + Y5, Y5, INK, .20, 1.5, 0, 0, 0); G.level(cv, XS, XS * 0 + Y10, Y10, GREEN, 1., 3.5, 0, words, .2); cv.restore()
 def structure(bg, T, k):
@@ -138,7 +138,7 @@ def type_(bg, T, k):
         l = G.Layer(k, 1380, 1600); fade_ = min(ease((T - a) / .16) if a > 0 else 1., 1 - ease((T - b + .13) / .13) if b < END else 1.); n = g[-1][0] + 1
         for j in range(n):
             ws = [q for q in g if q[0] == j]; big = key and (j == n - 1 or ws[0][1] in ('the',)); st = (BIG, 800, 125, -14) if big else (56, 500, 100, 0); ws = [(j, t.upper().rstrip('.,') if big else t.rstrip('.,') if t == g[-1][1] else t, t0, t1) for j, t, t0, t1 in ws]; full = ' '.join(t for _, t, *_ in ws); w = G.text(full, *st)[1]; y = YT - (n - 1 - j) * (100 if big else 102); x = 540 - w / 2; done = ''
-            for _, t, t0, _ in ws: wx = G.text(done + t, *st)[1] - G.text(t, *st)[1]; l.cv.save(); l.cv.translate(x + wx, y + 2); l.cv.drawPath(G.text(t, *st)[0], G.paint((0, 0, 0), .42 * fade_, blur=15)); l.cv.restore(); G.write(l.cv, t, x + wx, y, st[0], INK, fade_ * (1. if key else .40 + .60 * ease((T - t0 + .06) / .18)), *st[1:]); done += t + ' '
+            for _, t, t0, _ in ws: wx = G.text(done + t, *st)[1] - G.text(t, *st)[1]; l.cv.save(); l.cv.translate(x + wx, y + 2); l.cv.drawPath(G.text(t, *st)[0], G.paint((0, 0, 0), (.6 if key else .42) * fade_, blur=15)); l.cv.restore(); G.write(l.cv, t, x + wx, y, st[0], INK, fade_ * (1. if key else .40 + .60 * ease((T - t0 + .06) / .18)), *st[1:]); done += t + ' '
         l.over(bg); return
 # ---------------------------------------------------------------- one frame
 TAB = 1640; _fl = {}
@@ -155,7 +155,7 @@ _FP = {}
 def cut(im, m, T, K):
     """his cloth and hands from the net, his hair strand by strand"""
     if 'f' not in _FP: _FP['f'] = np.load(V.LF + '/face.npz')['p']
-    v = view(T); P = _FP['f'][V.srcf(T)][matte.OVAL]; P = (P @ v[:2, :2].T + v[:2, 2]) * K; return G.hair(im, m, P if np.isfinite(P).all() else None, 2 * K)
+    v = view(T); P = _FP['f'][V.srcf(T)][matte.OVAL]; P = (P @ v[:2, :2].T + v[:2, 2]) * K; P = P if np.isfinite(P).all() else None; f, a = G.hair(im, m, P, 2 * K); i = V._i(T); return f, G.steady(a, P, i if shot_at(T)[0] == shot_at(max(0., T - 1 / F))[0] else -9, 2 * K)
 def compose(im, m, T, K, raw=None):
     k = 2 * K; h, w = im.shape[:2]; im, m = cut(matte.clean_edge(im, dict(matte=m, L=1.)) if raw is None else raw, m, T, K); bg = room(T, K); alone = THOW - HF <= T < TLOW - HF
     if TLOW - HF <= T: structure(bg, T, k)
