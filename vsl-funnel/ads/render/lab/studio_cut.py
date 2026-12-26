@@ -56,7 +56,7 @@ def cut(im4, a4, f, face=None, hands=None, dbg=None):
     for h_ in (hands if hands is not None else ()):
         h_ = h_[np.isfinite(h_[:, 0])] * S - (x0, y0)
         if len(h_) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round(h_).astype(np.int32)), 1)
-    df = np.abs(ib - B).mean(2); so = np.uint8(sk & (hr <= 0) & (((df > 20) & (Tr > .35)) | ((hm > 0) & (df > 9))) & (a > .02)); so = cv2.morphologyEx(cv2.morphologyEx(so, cv2.MORPH_OPEN, E(4 * u)), cv2.MORPH_CLOSE, E(9 * u)); n, lb, st, _ = cv2.connectedComponentsWithStats(so); hit = np.unique(lb[(a > .9) & (so > 0)]); so = np.float32(np.isin(lb, hit[hit > 0])); a = np.maximum(a, G(cv2.erode(so, E(2 * u)), 1.5 * u))
+    df = np.abs(ib - B).mean(2); so = np.uint8((hr <= 0) & ((sk & (((df > 20) & (Tr > .35)) | ((hm > 0) & (df > 9))) & (a > .02)) | ((ib.mean(2) > 96) & (ib[..., 2] - ib[..., 0] > 0) & (a > .22)) | (sk & (a > .35)))); so = cv2.morphologyEx(cv2.morphologyEx(so, cv2.MORPH_OPEN, E(4 * u)), cv2.MORPH_CLOSE, E(9 * u)); n, lb, st, _ = cv2.connectedComponentsWithStats(so); hit = np.unique(lb[(a > .9) & (so > 0)]); so = np.float32(np.isin(lb, hit[hit > 0])); a = np.maximum(a, G(cv2.erode(so, E(2 * u)), 1.5 * u))
     er = lambda m, r: cv2.erode(cv2.copyMakeBorder(np.uint8(m), 0, r, 0, 0, cv2.BORDER_REPLICATE), E(r))[:H] > 0
     if face is not None:                                    # the black thing that stands behind his neck in that room: half believed by the net, so it goes
         nz = np.clip((Y - t - .50 * fh) / (.06 * fh), 0, 1) * np.clip((t + 1.0 * fh - Y) / (.05 * fh), 0, 1) * np.clip((l + .06 * fw - X) / 8, 0, 1) * np.clip((X - l + .42 * fw) / 20, 0, 1) * np.clip((62 - G(I, 1.5).mean(2)) / 14, 0, 1); a = a * (1 - nz) + np.clip((a - .88) / .10, 0, 1) * nz
@@ -101,7 +101,8 @@ def run(fr, W=0, n=1):
             if len(b) < 3840 * 2160 * 3: break
             im = np.frombuffer(b, np.uint8).reshape(2160, 3840, 3); a = M(im)
             if f < want[0]: continue
-            face = P[f] if np.isfinite(P[f]).all() else P[max(0, f - 3):f + 4][np.isfinite(P[max(0, f - 3):f + 4]).all((1, 2))][0]; face = face[OVAL]; F, al, o = cut(im, shape(im, a, face, HN[f]), f, face, HN[f]); F = specks(F.astype(np.float32), al, face[:, 1].max() * S - o[1] + 40); u, v = files(f); cv2.imwrite(u, F.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); np.save(u[:-4] + '.npy', np.int32(o)); cv2.imwrite(v[:-4] + '.t.png', (al * 255 + .5).astype(np.uint8)); os.replace(v[:-4] + '.t.png', v)
+            # a hand the tracker lost for a moment is taken from the frames around
+            face = P[f] if np.isfinite(P[f]).all() else P[max(0, f - 3):f + 4][np.isfinite(P[max(0, f - 3):f + 4]).all((1, 2))][0]; face = face[OVAL]; hs = HN[f] if np.isfinite(HN[f][:, 0, 0]).all() else HN[max(0, f - 3):f + 4].reshape(-1, 21, 2); F, al, o = cut(im, shape(im, a, face, hs), f, face, HN[f]); F = specks(F.astype(np.float32), al, face[:, 1].max() * S - o[1] + 40); u, v = files(f); cv2.imwrite(u, F.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); np.save(u[:-4] + '.npy', np.int32(o)); cv2.imwrite(v[:-4] + '.t.png', (al * 255 + .5).astype(np.uint8)); os.replace(v[:-4] + '.t.png', v)
         p.stdout.close(); p.terminate()
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 def solve(I, fg, bg, d, lam, un, eps=1e-5):
