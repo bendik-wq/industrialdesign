@@ -220,7 +220,7 @@ def counter_anim(k, D_, f0, f1):
         for j in range(2 * f0, 2 * f1 + 1): o.rotation_euler = (math.radians(drum(i, j / 2)), 0, 0); o.keyframe_insert('rotation_euler', frame=j / 2)
 def counter_light(k, L_, op, f):
     tot = 0
-    for i, (v, a) in enumerate(L_): q = locked(i, f); q = q * (1 + .9 * math.exp(-max(0, f - LOCK[i] - .5) / 2.6) * (f >= LOCK[i])); v.default_value = q; a.data.energy = .16 * q; tot += min(q, 1.) / 6
+    for i, (v, a) in enumerate(L_): q = locked(i, f); q = q * (1 + .9 * math.exp(-max(0, f - LOCK[i] - .5) / 2.6) * (f >= LOCK[i])); v.default_value = q; a.data.energy = .34 * q; tot += min(q, 1.) / 6
     g = sm(tot, .75, 1.); op.inputs[0].default_value = (*lerp((1., .97, .92), (.16, 1., .42), g), 1); op.inputs[1].default_value = 2.2 + .9 * g; return tot
 def counter_lamps(k, root, g=1.):
     k.back(-4.5, 1.2, 4., .5, flip=True, cam=False)
@@ -417,7 +417,7 @@ def table_layer(name, fr, scale, spp):
         tb.hide_render = True
         for n, z in (('a', .255), ('m', -.255)): k.look(0, (0, -d, z), (0, 0, z), at, keys=False); r.border_min_y, r.border_max_y = (0, .52) if n == 'a' else (.48, 1); k.sc.frame_set(190); r.filepath = f'{T}/{name}/{n}.exr'; r.use_file_extension = True; k.b.ops.render.render(write_still=True)
 # ---------------------------------------------------------------- 3 money over time: a scale of years in the lacquer, a light for every mark
-Y0, YEAR, LAND0, BEAT, NL = -.110, .066, 760, 5, 8          # first mark, metres a year, frame of the first landing, frames between two landings
+Y0, YEAR, LAND0, BEAT, NL = -.110, .066, 760, 5, 12         # first mark, metres a year, frame of the first landing, frames between two landings
 def light_at(i, f):
     """place of light i at frame f, how far it has turned green, how bright"""
     L = LAND0 + BEAT * i; ye = Y0 - YEAR * i; D_ = 12.5 + .75 * i; t = (f - (L - D_)) / D_
@@ -454,7 +454,7 @@ def time_(fr, scale, spp):
             p_, g, b = light_at(i, f); c = lerp((1., .60, .26), (.10, 1., .36), g); o_.hide_render = b <= 0; e.inputs[0].default_value = (*c, 1); q.inputs[1].default_value = lerp(9., 6., g) * b; d.color = c; d.energy = lerp(.0060, .0050, g) * b; done += g
             r, m = marks[i]; r.inputs[1].default_value = .021 * g - .006; r.inputs[2].default_value = .021 * g + .004; m.inputs[1].default_value = 1.5 * g * (1 + .8 * math.exp(-max(0, f - LAND0 - BEAT * i) / 3))
         w = max(0., done); y = -.034 + (Y0 + .034) * min(w, 1.) - YEAR * max(0., w - 1.); way.inputs[1].default_value = y; way.inputs[2].default_value = y + .006
-        mixv.default_value = .85 * sm(done, 1.5, 8); grow.data.energy = .9 * sm(done, 1, 8)
+        mixv.default_value = sm(done, 1, 7); grow.data.energy = 3.2 * sm(done, 1, 7)
     k.render('time', fr, up)
 # ---------------------------------------------------------------- develop
 def load_exr(p):
@@ -474,7 +474,7 @@ def develop_table(name, fr, out=None):
     """NNNNN.png = RGBA 16 bit, premultiplied, display values: the counter and below it its mirror image (which covers what the table showed there). NNNNN_light.png = additive light: bloom and green on the lacquer"""
     import cv2; out = out or f'{LF}/hero/{name}'; os.makedirs(out, exist_ok=True); A = np.clip(load_exr(f'{T}/{name}/a.exr')[..., 3:], 0, 1); M = np.clip(load_exr(f'{T}/{name}/m.exr')[::-1, :, 3:], 0, 1); h = A.shape[0] / 1920; yy = np.arange(A.shape[0], dtype=np.float32)[:, None, None] / h; M = cv2.GaussianBlur(M, (0, 0), 2.5 * h)[..., None] * np.clip(1 - (yy - 960 - 711 / STAGE[name]) / 420, 0, 1) * .9; K = A + (1 - A) * M
     for f in fr:
-        x = np.maximum(load_exr(f'{T}/{name}/{f:05d}.exr')[..., :3], 0); c = enc(tone(x / np.maximum(K, 1e-3)) * (K > 2e-3)) * K; g = enc(tone(x * (1 - K) + bloom(x))) - enc(0 * x)
+        x = np.maximum(load_exr(f'{T}/{name}/{f:05d}.exr')[..., :3], 0); x = x * (A + (1 - A) * .6); c = enc(tone(x / np.maximum(K, 1e-3)) * (K > 2e-3)) * K; g = enc(tone(x * (1 - K) + bloom(x))) - enc(0 * x)
         cv2.imwrite(f'{out}/{f:05d}.png', (np.clip(np.concatenate([c[..., ::-1], K], -1), 0, 1) * 65535 + .5).astype(np.uint16)); cv2.imwrite(f'{out}/{f:05d}_light.png', (np.clip(g[..., ::-1], 0, 1) * 65535 + .5).astype(np.uint16))
 if __name__ == '__main__':
     a = sys.argv[1:]
