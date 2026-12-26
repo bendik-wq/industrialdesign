@@ -1,7 +1,7 @@
 """Version 2 of the reel "impossible": one contract carries the film, the end runs into the beginning (idea and shot plan: treat/pro2.txt; cut: pro2_cut.py). He stands in the room in depth (../lab/studio_deep.py), the contract, the counter, the shop and the line of money come as finished pictures from $LF/hero/NAME/FFFFF.png; what is not there yet is a grey board with its name.
     python3 r_pro2_impossible.py still OUT.jpg N [N ...]      frames (K=.5 smaller)
     python3 r_pro2_impossible.py strip OUT.jpg N0 N1 COUNT COLS
-    python3 r_pro2_impossible.py part W/N ; join OUT.mp4"""
+    python3 r_pro2_impossible.py check ; part W/N (W from 0) ; join OUT.mp4 ; small MASTER.mp4 OUT.mp4 ; OUT=2 for 4K"""
 import functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']
 import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, neon as N, studio_cut as C
@@ -100,14 +100,12 @@ def prop(n, name, c):
 def shade(y0, y1, w, q, sy=62.):
     """a soft dark place behind small words: w = half width, q = depth"""
     a, b = int(y0 - 2 * sy), int(y1 + 2 * sy); y, x = np.mgrid[a * Q:b * Q, 0:OW].astype(np.float32) / Q; d = np.maximum(np.maximum(y0 - y, y - y1), 0); r = np.zeros((OH, OW, 4), np.float32); r[a * Q:b * Q, :, 3] = q / (1 + (np.abs(x - 540) / w) ** 6) * np.exp(-(d / sy) ** 2); return dict(rgba=r, z='front', box=(0, a * Q, OW, b * Q))
-def point(n, a, b, no, text, **k):
-    """a line that belongs to number `no`: the small green number stands before it, both together are centred"""
-    if not a <= n < b: return []
-    cap, cx = k.pop('cap'), k.pop('cx', 540); w, m = N.word(text, 'quiet', cap)[1], N.word(no, 'bold', cap)[1]; g = cap * .62; x = cx - (w + g + m) / 2; e = {**k, 'tone': 'green', 'key': None}
-    return quiet(n, a, b, no, cap=cap, cx=x + m / 2, face='bold', **e) + quiet(n, a, b, text, cap=cap, cx=x + m + g + w / 2, **k)
-def sub(n, a, b, text, no=None, **k):
+def point(n, a, b, no, text, cap, cx, cy, **k):
+    """where a point begins: its number alone above the line, twice as high, both flush left"""
+    k = {'inn': 'fade', **k}; m = N.word(no, 'black', 2 * cap)[1]; x = cx - N.word(text, 'quiet', cap)[1] / 2; return big(n, a, b, N.caption, no, tone='green', key=no, face='black', cap=2 * cap, width=400, cx=x + m / 2, cy=cy - cap * 2.15, inn='fade', nin=5, out='cut', power=.6) + quiet(n, a, b, text, cap=cap, cx=cx, cy=cy, **k)
+def sub(n, a, b, text, **k):
     """the small line over a finished picture: always the same place and size, on a soft shade of its own so that no reflection shines through it"""
-    k = {**dict(cap=48, cy=1500, shadow=.75, nin=4), **k}; l = point(n, a, b, no, text, **k) if no else quiet(n, a, b, text, **k)
+    k = {**dict(cap=48, cy=1500, shadow=.75, nin=4), **k}; l = quiet(n, a, b, text, **k)
     if l: l.insert(0, shade(1500, 1500, N.word(text, 'quiet', 48)[1] / 2 + 60, .62 * float(N.ease((n - a + 1) / 4.)) * float(N.ease((b - n) / 4.))))
     return l
 def owner(n, a=884, b=929):
@@ -130,20 +128,21 @@ def words(n, c):
     if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=214, width=900, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=338, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
     L += quiet(n, 283, 303, 'most acquirers', cap=62, cy=1100 - c['tilt'])
     if 306 <= n < 341: L += [N.caption((n - 306) / F, 35 / F, 'WHO SIGNS|THIS?', cap=92, cy=560, inn='drift', nin=9, out='fade', power=.7)]
-    L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130); L += quiet(n, 383, 395, 'his answer:', cap=40, cy=1222, nin=3) if os.environ.get('LOOPD') else []
+    L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130)
     # 8  forty years
     if 395 <= n < 476:
         L += [tunnel(n)[1]]
         for a, b, s in ((422, 431, '30'), (431, 476, '40')):
             if a <= n < b: L += [stand(N.caption((n - a) / F, (b - a) / F, s, tone='white', cap=250, width=700, face='black', cx=752, cy=1290, inn='mosaic' if s == '30' else 'press', nin=3 if s == '30' else 4, out='cut' if s == '30' else 'fade', power=.9), c['table'] + 16, .26, 24.)]
         L += quiet(n, 441, 476, 'years in|corporate finance', cap=38, cx=752, cy=c['table'] + 112, lead=.42)
+    L += [{**l, **{k: l[k] * .62 for k in ('rgba', 'glow') if l.get(k) is not None}} for l in quiet(n, 530, 545, 'his answer:', cap=44, cy=1150, power=.2, inn='fade', nin=6, nout=4)]      # he speaks until 531, the light goes with his last word
     L += quiet(n, 546, 561, 'amazing.', cap=84, cy=1150, face='hand', inn='letters', nin=8)
     L += quiet(n, 577, 604, "never seen someone", cap=56, cy=1196, shadow=.6); L += quiet(n, 615, 638, 'pull off a deal like you.', cap=56, cy=1210, shadow=.6, nin=4, out='cut')
-    L += point(n, 670, 694, '1', 'people who are', cap=52, cx=c['px'] - 12, cy=1050, out='cut'); L += quiet(n, 685, 694, 'motivated to sell', key='motivated to sell', tone='green', cap=52, cx=c['px'] - 12, cy=1130, inn='mosaic', out='cut', nin=3)
-    L += point(n, 735, 755, '2', 'people who are happy', cap=56, cy=1105)
+    L += point(n, 670, 694, '1', 'people who are', 52, c['px'] - 12, 1050, out='cut'); L += quiet(n, 685, 694, 'motivated to sell', key='motivated to sell', tone='green', cap=52, cx=c['px'] - 12 + (N.word('motivated to sell', 'quiet', 52)[1] - N.word('people who are', 'quiet', 52)[1]) / 2, cy=1130, inn='mosaic', out='cut', nin=3)
+    L += point(n, 735, 755, '2', 'people who are happy', 56, 540, 1105)
     L += quiet(n, 808, 830, 'only these types|of people will accept', cap=56, cy=1120)
     # small and quiet over the 3D pictures, for everybody who watches without sound
-    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', '1', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain', '1', inn='cut') + sub(n, 757, 806, 'to accept money over time', '2') + sub(n, 844, 863, 'no money down') + sub(n, 490, 518, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
+    L += sub(n, 159, 182, 'cash, straight away') + sub(n, 694, 707, 'motivated to sell', inn='cut', key='motivated to sell', tone='green') + sub(n, 707, 733, 'outside of financial gain') + sub(n, 757, 806, 'to accept money over time') + sub(n, 844, 863, 'no money down') + sub(n, 490, 518, 'Look closely.'); L += quiet(n, 638, 661, 'Look for 2 things.', key='2', tone='green', cap=62, cy=1002)
     return L + owner(n)
 def geometry():
     """for the 3D bench: where the table edge and the camera are in the frames in which something stands in front of him -> $LF/tmp/V3_geometry.json (pixels of 1080 x 1920; push = size of him against the widest shot, tx = camera to the side in metres, tz = forward)"""
@@ -164,9 +163,28 @@ def pic_(a): return a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 
 def him(n):
     f = P.SRC[n]; q = f'{LF}/cut_full/{f:05d}'
     if os.path.exists(q + '.png'): Fg, a = cv2.imread(q + '.jpg'), cv2.imread(q + '.png', -1); return nape((Fg, a.astype(np.float32) / 255, tuple(float(v) for v in np.load(q + '.npy'))), f, 1.), float(PX[n]), 1.
+    if Q > 1 and not LOOSE: sys.exit(f'STOP: no full-size cut-out for frame {n} (frame {f} of the take): {q}.png is missing. LOOSE=1 takes the smaller one, for tests only.')
     if not os.path.exists(C.files(f)[1]): assert os.environ.get('LOOSE'), f'no cut-out for frame {f}'; f = min((int(os.path.basename(x)[:5]) for x in glob.glob(os.path.dirname(C.files(0)[1]) + '/?????.png')), key=lambda q: abs(q - f)); return nape(C.read(f), f), float(np.nanmean(_fc[f][C.OVAL, 0])), C.S
     return nape(C.read(f), f), float(PX[n]), C.S
 from r_pro_impossible import nape
+LOOSE = bool(os.environ.get('LOOSE'))
+def missing():
+    """what the 4K master still lacks: (cut-outs, 3D pictures that exist nowhere, 3D pictures that are only there at 1080)"""
+    cut, none, small = [], [], []
+    for n in range(NF):
+        kind, o = shot(n)[3:5]; f = P.SRC[n] if kind == 'him' else 0
+        if kind == 'him' and not all(os.path.exists(f'{LF}/cut_full/{f:05d}{e}') for e in ('.png', '.jpg', '.npy')): cut.append(n)
+        name = o.get('name') if kind == 'hero' else o.get('prop')
+        if name:
+            a, b = (any(os.path.exists(f'{LF}/{d}/{name}/{m:05d}{e}') for e in ('.png', '.jpg') for m in ((n,) if kind == 'hero' else (n, n + 1))) for d in ('hero4k', 'hero'))      # a prop may borrow its neighbour
+            if not a: (small if b else none).append(f'{name} {n}')
+    return cut, none, small
+def check():
+    c, a, b = missing(); short = lambda l: ', '.join(map(str, l[:4])) + (f' ... {l[-1]}' if len(l) > 4 else ''); by = lambda l: ', '.join(f'{k} {sum(x.split()[0] == k for x in l)}' for k in dict.fromkeys(x.split()[0] for x in l))
+    if c: print(f'MISSING {len(c)} full-size cut-outs, frames {short(c)}')
+    if a: print(f'MISSING {len(a)} 3D pictures: {short(a)}')
+    if b: print(f'only at 1080, will be enlarged: {by(b)}')
+    return not c and not a
 def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n); c = camera(n) if kind == 'him' else dict(dx=0, tx=0, tz=0, tilt=0, table=1400, px=540.); L = [l for l in (words(n, c) if w else []) if l]
     if kind == 'hero':
@@ -206,13 +224,15 @@ def voice(path):
 if __name__ == '__main__':
     m = sys.argv[1]
     if m == 'geometry': geometry()
+    if m == 'check': sys.exit(0 if check() else 1)
     if m == 'still': k = float(os.environ.get('K', 1)); I = [frame(int(x)) for x in sys.argv[3:]]; cv2.imwrite(sys.argv[2], np.hstack([cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k != 1 else i for i in I]), [cv2.IMWRITE_JPEG_QUALITY, 95])
     elif m == 'strip':
         a, b, c, w = map(int, sys.argv[3:7]); O = []
         for x in np.linspace(a, b, c).round().astype(int): i = cv2.resize(frame(x), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(x), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); O.append(i)
         O += [O[0] * 0] * (-len(O) % w); cv2.imwrite(sys.argv[2], np.vstack([np.hstack(O[i:i + w]) for i in range(0, len(O), w)]), [cv2.IMWRITE_JPEG_QUALITY, 92])
     elif m == 'part':
-        W_, k = map(int, sys.argv[2].split('/')); d = LF + ('/pro2' if Q == 1 else '/pro4k'); os.makedirs(d, exist_ok=True)
+        if Q > 1 and not LOOSE and not check(): sys.exit('STOP: the 4K master would be incomplete, nothing rendered. LOOSE=1 renders all the same, for tests only.')
+        W_, k = map(int, sys.argv[2].split('/')); d = os.environ.get('DIR') or LF + ('/pro2' if Q == 1 else '/pro4k'); os.makedirs(d, exist_ok=True)
         for a in list(range(0, NF, 48))[W_::k]:
             p = f'{d}/{a:05d}.mp4'
             if os.path.exists(p): continue
@@ -220,7 +240,7 @@ if __name__ == '__main__':
             for i in range(a, min(NF, a + 48)): e.stdin.write(frame(i).tobytes())
             e.stdin.close(); assert e.wait() == 0; os.replace(p + '.t.mp4', p); print(a, flush=True)
     elif m == 'join':
-        import json; d = LF + ('/pro2' if Q == 1 else '/pro4k'); l = d + '/l.txt'; open(l, 'w').write(''.join(f"file '{d}/{a:05d}.mp4'\n" for a in range(0, NF, 48))); voice(d + '/v.wav'); r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', d + '/v.wav', '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i'])
+        import json; d = os.environ.get('DIR') or LF + ('/pro2' if Q == 1 else '/pro4k'); gone = [a for a in range(0, NF, 48) if not os.path.exists(f'{d}/{a:05d}.mp4')]; gone and sys.exit(f'STOP: pieces are missing: {gone}'); l = d + '/l.txt'; open(l, 'w').write(''.join(f"file '{d}/{a:05d}.mp4'\n" for a in range(0, NF, 48))); voice(d + '/v.wav'); r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', d + '/v.wav', '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i'])
         sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', d + '/v.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'volume={-14 - I:.2f}dB,alimiter=limit=.84:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{NF / F:.5f}', sys.argv[2]], check=True)
     elif m == 'small':                                                                                                             # 1080 x 1920 out of the 4K master: r_pro2_impossible.py small MASTER.mp4 OUT.mp4
         sp.run(['ffmpeg', '-v', 'error', '-y', '-i', sys.argv[2], '-vf', 'scale=1080:1920:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-profile:v', 'high', '-preset', 'slow', '-threads', '2', '-g', '48', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'copy', '-movflags', '+faststart', sys.argv[3]], check=True)
