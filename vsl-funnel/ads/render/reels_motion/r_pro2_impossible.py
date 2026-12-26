@@ -14,22 +14,23 @@ def go(n, a, b): return ez((n - a) / max(1, b - a))
 RED = dict(S.MOOD['red'], lamp=.10, city=.10, sky=.10, warm=.05, glow=3.2, air=.085, airc=(1., .012, .02)); NIGHT = dict(S.MOOD['blue'], lamp=.14, city=1.15, sky=.6, soft=.9); GREEN = dict(S.MOOD['green'], lamp=.10, city=.70, sky=.30, glow=2.0, air=.050, airc=(.02, 1., .30))
 CALM = dict(S.MOOD['calm'], city=.60, warm=1.5, lamp=1.8, soft=.35); BLACK = dict(S.MOOD['dim'], city=.035, sky=.02, warm=.01, lamp=.0, glow=0., soft=0.); DIM = dict(S.MOOD['dim'], city=.10, sky=.06)
 SHOT = [(0, 'hero', dict(name='contract')),
-    (32, 'him', dict(s=(.70, .725), low=1590, mood='wallred')),
-    (68, 'him', dict(s=(.735, .765), low=1505, tx=(.02, -.015), mood=RED, wave=(70, NIGHT, (540, -500), 95.), rim=.4, soft=[(96, 0), (106, 5.5), (127, 5.5), (134, 1.)])),
+    (32, 'him', dict(s=(.795, .815), low=1850, cover=(446, 440), dy=(235, 240), mood='wallred')),
+    (68, 'him', dict(s=(.735, .765), low=1505, tx=(.02, -.015), mood=RED, wave=(70, NIGHT, (540, -500), 95.), rim=.4, soft=[(96, 0), (101, 1.8), (110, 1.8), (118, 0.)])),
     (135, 'hero', dict(name='counter')),
-    (176, 'him', dict(s=(.70, .72), mood=NIGHT, wave=(172, GREEN, (540, 1500), 110.))),
-    (205, 'him', dict(s=(.605, .745), tx=(.21, -.17), px=(585, 520), mood=GREEN, travel=(205, 268))),
+    (176, 'him', dict(s=(.68, .70), px=(715, 700), tx=(.03, -.01), prop='counter_table', mood=NIGHT, wave=(172, GREEN, (540, 1500), 110.))),
+    (205, 'him', dict(s=(.605, .70), tx=(.21, -.17), px=(585, 520), drop=(20, 112), mood=GREEN, travel=(205, 268))),
     (279, 'him', dict(s=(.66, .70), tx=(-.05, .0), mood=GREEN, wave=(276, NIGHT, (-200, 400), 130.), tilt=(0, 420), fall=(290, 306), dark=(294, 304))),
     (303, 'hero', dict(name='contract')),
     (373, 'him', dict(s=(.80, .815), tx=(.03, .015), mood=dict(CALM, city=.8, lamp=.6))),
-    (395, 'him', dict(s=(.60, .655), px=(372, 352), tx=(.13, -.05), mood=dict(DIM, city=.05, sky=.03), travel=(395, 470), rim=1.7, gloss=2.2, tint=(.80, .84, .92))),
-    (476, 'him', dict(s=(.66, .69), tilt=(250, 280), mood=DIM, tint=(.78, .79, .84), desk=True)),
+    (395, 'him', dict(s=(.60, .655), px=(372, 352), tx=(.17, -.07), mood=dict(DIM, city=.007, sky=.012, warm=0., glow=0., soft=.012), travel=(388, 490), rim=3.2, gloss=2.2, tint=(.80, .84, .92))),
+    (476, 'him', dict(s=(.735, .75), mood=dict(DIM, city=.25, sky=.15), tint=(.86, .86, .90))),
+    (487, 'hero', dict(name='deal')),
     (519, 'him', dict(s=(.80, .80), mood=dict(CALM, city=.25, warm=.35, lamp=.3, soft=.1), wave=(545, CALM, (60, 900), 95.), breath=True)),
-    (561, 'him', dict(s=(.88, .985), low=1800, tx=(-.045, .055), mood=CALM, travel=(561, 640), tint=(1.03, .99, .95))),
+    (561, 'him', dict(s=(.88, .985), low=1800, tx=(-.075, .075), mood=CALM, travel=(556, 644), tint=(1.03, .99, .95))),
     (638, 'him', dict(s=(.66, .67), mood=dict(CALM, city=.8))),
-    (661, 'him', dict(s=(.66, .70), tx=(.05, -.03), mood=NIGHT)),
+    (661, 'him', dict(s=(.665, .70), px=(730, 705), tx=(.08, -.05), prop='shop_table', travel=(658, 712), mood=NIGHT)),
     (705, 'hero', dict(name='shop')),
-    (733, 'him', dict(s=(.73, .75), mood=NIGHT, wave=(731, GREEN, (540, 1500), 120.))),
+    (733, 'him', dict(s=(.73, .75), cover=(105, 105), mood=NIGHT, wave=(731, GREEN, (540, 1500), 120.))),
     (755, 'hero', dict(name='money')),
     (800, 'him', dict(s=(.74, .80), tx=(-.03, .03), mood=GREEN)),
     (830, 'hero', dict(name='contract')), (P.N, 'end', {})]
@@ -40,7 +41,7 @@ DROP = float(2160 - np.nanmedian(np.nanmax(_fc[P.SRC][:, C.OVAL, 1], 1)))
 def pair(v): return v if isinstance(v, tuple) else (v, v)
 def camera(n):
     i, a, b, _, o = shot(n); u = (n - a) / max(1, b - a); tr = o.get('travel'); e = go(n, *tr) if tr else u; s0, s1 = pair(o['s']); s = lerp(s0, s1, e) * (1 if tr else 1 - .022 * np.exp(-(n - a) / 3.2)); px = lerp(*pair(o.get('px', 540)), e); tx = lerp(*pair(o.get('tx', 0.)), e if tr else u); f = o.get('fall'); tilt = lerp(*pair(o.get('tilt', 0.)), go(n, *f) if f else u)
-    base = o.get('low', 868 + (s0 - WIDE) * 330 + DROP * s0); fy = base - (DROP + 400) * s0; table = fy + (base - fy) * s / s0 - tilt; tz = Z.HE * (1 - WIDE / s); return dict(s=s, px=px, tx=tx, tz=tz, tilt=tilt, table=table, face=(px, fy - tilt), dx=px - 540, dy=-tilt)
+    base = o.get('low', 868 + (s0 - WIDE) * 330 + DROP * s0); fy = base - (DROP + 400) * s0; foot = fy + (base - fy) * s / s0 - tilt + lerp(*pair(o.get('drop', 0.)), e); fy += lerp(*pair(o.get('drop', 0.)), e); table = foot - lerp(*pair(o.get('cover', 0.)), u); tz = Z.HE * (1 - WIDE / s); return dict(s=s, px=px, tx=tx, tz=tz, tilt=tilt, table=table, foot=foot, face=(px, fy - tilt), dx=px - 540, dy=-tilt + lerp(*pair(o.get('dy', 0.)), u) + .6 * lerp(*pair(o.get('drop', 0.)), e))
 # ---------------------------------------------------------------- words, graphics
 def quiet(n, a, b, text, **k): return [N.quiet((n - a) / F, (b - a) / F, text, **{**dict(cap=54, cy=1060, power=.55, nin=5), **k})] if a <= n < b else []
 def big(n, a, b, fn, *v, **k): return [fn((n - a) / F, (b - a) / F, *v, **k)] if a <= n < b else []
@@ -55,58 +56,75 @@ def rack(l, r):
     """a piece that is not in focus yet: the true disc of the lens"""
     if r > .6: a = Z.disc(l['rgba'], r); g = np.where(l['rgba'][..., 3:] > .5, l['rgba'][..., :3] * .55, l['glow']); l['glow'] = Z.disc(g, r) * (1 - a[..., 3:]); l['rgba'] = a; l['box'] = (0, 0, W, H)
     return l
+def rrdist(x, y, w, h, r):
+    """distance of every point to the line of a rounded rectangle round 0, 0"""
+    qx, qy = np.abs(x) - w / 2 + r, np.abs(y) - h / 2 + r; return np.abs(np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r)
 @functools.lru_cache(2)
 def tunnel(n):
-    """forty thin frames of light, one behind the other, 2.3 to 22 metres behind the lens; they come on one after another, his 30 and his 40 on time"""
-    c = camera(n); xv = 806 + c['tx'] * Z.PXM * .30; yv, yc = 585., 800.; lit = np.interp(n, (398, 408, 421, 427, 433), (0., 10., 30., 30.9, 40.)); z = c['tz']; A = N.Sheet((0, 0, W, H)); G_ = N.Sheet((0, 0, W, H)); run = (n - 440) * 1.25
+    """forty tubes of light, bent to frames, one every 62 cm from two metres to the far end: a hot thin core, light that falls off softly with the distance, haze that takes the far ones. They come on one after another, 30 and 40 on his words; on 40 a wave runs through all of them. -> linear light picture, small number, light map"""
+    c = camera(n); xv = 800 + c['tx'] * Z.PXM * .30; yv, yc = 575., 790.; lit = np.interp(n, (398, 408, 421, 427, 433), (0., 10., 30., 30.9, 40.)); z = c['tz']; k = 2; y, x = np.mgrid[0:H // k, 0:W // k].astype(np.float32) * k + (k - 1) / 2; P_ = np.zeros((H // k, W // k, 3), np.float32); yy, xx = None, None; full = np.zeros((H, W), np.float32); run = (n - 431) * 1.75 - 2
     for i in range(39, -1, -1):
-        d = 2.25 * 1.0605 ** i - z * .9; on = N.ease((lit - i) / 1.6); q = Z.HE / d; x, y = xv + (c['px'] - xv) * q, yv + (yc - yv) * q; w, h = 1.02 * Z.PXM / d, 1.86 * Z.PXM / d; haze = np.exp(-d / 34.); wave = np.exp(-((i - run) / 2.2) ** 2) if n >= 440 else 0.
-        new = np.exp(-max(0., lit - i - 1) / 2.4) if on > 0 else 0.; b = (.075 + .925 * on * (.62 + .38 * new + .38 * wave)) * haze; lw = max(1.5, .0056 * Z.PXM / d); col = (222, 234, 255) if i not in (29, 39) else (255, 255, 255); b *= 1.35 if i in (29, 39) and on > 0 else 1
-        R = N.rrect(x - w / 2, y - h / 2, w, h, .03 * Z.PXM / d); A.cv.drawRRect(R, N.paint((5, 8, 14), .040 * haze)); A.cv.drawRRect(R, N.paint(col, min(1., b * 1.4), stroke=lw)); on > .02 and G_.cv.drawRRect(R, N.paint((150, 190, 255), min(1., b), stroke=lw * 2.6))
-    k = int(lit); k > 0 and lit < 39.9 and N.txt(A.cv, str(k), xv + (c['px'] - xv) * .07, 604, 38, 'ui', (235, 242, 255), .85, 'c')
-    r = A.pix(); g = G_.pix(); E = N.lin(np.clip(g[..., :3], 0, 1)); gl, li = N.shine(E, 0, 0, 2.3, 1.5, 3.2); return dict(rgba=r, glow=gl, light=li, z='back', box=(0, 0, W, H))
-def paper_stub(n, c):
-    """stands in for the contract on the table until the 3D picture is there: a white sheet in true perspective, out of focus towards us"""
-    import skia; y0 = c['table'] + 70; A = N.Sheet((0, 0, W, H)); p = skia.Path(); [p.moveTo(*v) if i == 0 else p.lineTo(*v) for i, v in enumerate(((330, y0), (790, y0), (960, y0 + 560), (150, y0 + 560)))]; p.close(); A.cv.drawPath(p, N.paint(a=1, shader=N.grad((0, y0), (0, y0 + 560), [(0, (205, 204, 200), 1), (1, (120, 120, 122), 1)]))); r = Z.disc(A.pix(), 7.); m = np.zeros((H // 8, W // 8, 3), np.float32); m[int(y0 / 8) - 6:, 30:105] = .9; return dict(rgba=r, light=cv2.GaussianBlur(m, (0, 0), 16) * .9, z='front', box=(0, 0, W, H))
+        d = 1.92 + .62 * i - z * .9; q = Z.HE / d; cx, cy = xv + (c['px'] - xv) * q, yv + (yc - yv) * q; m = Z.PXM / d; w, h, r = 1.06 * m, 1.92 * m, .035 * m
+        on = float(N.ease((lit - i) / 1.3)); new = float(np.exp(-max(0., lit - i - 1) / 1.8)) * on; wave = float(np.exp(-((i - run) / 2.6) ** 2)) if n >= 431 else 0.; wave += .42 * float(np.exp(-((i - (40 - (n - 457) * 2.1)) / 3.4) ** 2)) if n >= 455 else 0.; breathe = .5 * (1 + np.sin(n / 9. - i * .33)) if n > 456 else .5
+        b = (.012 + on * (.50 + 1.1 * new + 2.4 * wave + .10 * breathe)) * np.exp(-d / 14.); edge = float(np.clip((w - 560) / 700, 0, 1)); b *= 1 - .25 * edge
+        D = rrdist(x - cx, y - cy, w, h, r); t = .0052 * m; core = np.exp(-(D / max(1.3, t * .8)) ** 2) * min(1., t * .8 / 1.3) ** .8;      # a tube thinner than a pixel gives less light, not a grey line
+        soft = .20 / (1 + (D / (t * 1.9)) ** 2) + .016 / (1 + (D / (t * 9)) ** 2); soft *= np.exp(-D / (t * 20))
+        P_ += (b * (core * .5 + soft))[..., None] * S.bgr(.16, .42, 1.); P_ += (b * core ** 2 * 1.5)[..., None] * S.bgr(.86, .93, 1.)
+        # haze between two frames: what is behind loses a little and turns the colour of the air
+        P_ *= .985; P_ += .00006 * S.bgr(.25, .5, 1.) * (.2 + .8 * on)
+    glow_end = np.exp(-(np.hypot(x - xv, (y - yv) * .75) / 210) ** 2) * (lit / 40) ** 2 * (.012 + .05 * float(np.exp(-((run - 38) / 7) ** 2) if n >= 431 else 0)); P_ += glow_end[..., None] * S.bgr(.30, .56, 1.)
+    R = cv2.resize(P_, (W, H), interpolation=cv2.INTER_CUBIC); li = cv2.resize(cv2.GaussianBlur(cv2.resize(P_, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 3), (W // 8, H // 8)); A = N.Sheet((0, 0, W, H)); q = int(lit); q > 0 and n < 421 and N.txt(A.cv, str(q), xv, yv + 14, 34, 'ui', (225, 236, 255), .9, 'c'); return np.maximum(R, 0), dict(rgba=A.pix(), light=li * 5., z='back', box=(0, 0, W, H))
+def prop(n, name, c):
+    """a thing of the 3D bench that stands on the table in front of him (RGBA and its light), or a stub with its name"""
+    p = f'{LF}/hero/{name}/{n:05d}'
+    if os.path.exists(p + '.png'):
+        r, l = (cv2.imread(p + e, -1) for e in ('.png', '_light.png')); f = lambda a: cv2.resize(a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.), (W, H), interpolation=cv2.INTER_CUBIC) if a is not None else None; r, l = f(r), f(l); return dict(rgba=r, light=None if l is None else cv2.resize(N.lin(l[..., :3]), (W // 8, H // 8), interpolation=cv2.INTER_AREA), z='front', box=(0, 0, W, H))
+    A = N.Sheet((0, 0, W, H)); w, h = (520, 330) if 'shop' in name else (600, 250); x, y = 300 if 'shop' in name else 345, c['table'] + 74; A.cv.drawRRect(N.rrect(x - w / 2, y - h, w, h, 10), N.paint((74, 76, 80), 1.)); N.txt(A.cv, name.replace('_', ' ').upper() + ' (3D)', x, y - h / 2 + 10, 26, 'ui', (200, 200, 204), 1., 'c'); l = np.zeros((H // 8, W // 8, 3), np.float32); l[int(y - h) // 8:int(y) // 8, int(x - w / 2) // 8:int(x + w / 2) // 8] = S.bgr(1., .66, .34) if 'shop' in name else S.bgr(.1, 1., .4); return stand(dict(rgba=A.pix(), glow=np.zeros((H, W, 3), np.float32), light=cv2.GaussianBlur(l, (0, 0), 13) * .9, z='front', box=(0, 0, W, H)), y, .3)
 def words(n, c):
     L = []; dep = lambda d: 540 + c['dx'] + c['tx'] * Z.PXM * (1 / (Z.HE - c['tz']) - 1 / (d - c['tz']))                  # where something stands that is d metres away
     # 2  the word stands behind his head, in the red room
-    L += big(n, 49, 68, N.caption, 'SCAM.', tone='hot', key='SCAM.', face='black', cap=286, width=1010, cx=536, cy=432, inn='press', nin=4, out='cut', z='back', power=1.2, spill=1.5, lead=0); L += quiet(n, 34, 68, 'what most people|who teach this say', cap=44, cy=1330, out='cut')
+    L += quiet(n, 34, 68, 'what most people who teach this say', cap=33, cy=262, out='cut', z='back'); L += big(n, 48, 68, N.caption, 'SCAM.', tone='hot', key='SCAM.', face='black', cap=250, width=1000, cx=540, cy=444, inn='press', nin=4, out='cut', z='back', power=1.2, spill=1.5, lead=0)
     # 3  but: my first ever deal
     L += quiet(n, 72, 97, 'my first ever deal', cap=62, cy=1130)
     if 97 <= n < 135: L += [stand(N.title((n - 97) / F, 38 / F, '100%', 'VENDOR FINANCE', tone='green', hot=0, width=800, caps=(250, 112), gap=18, cy=1352, inn='mosaic', nin=5, out='cut', shadow=.45), c['table'] + 52)]
-    L += quiet(n, 180, 205, 'for myself', cap=62, cy=1110)
+    L += quiet(n, 180, 205, 'for myself', cap=58, cx=c['px'], cy=1120)
     # 5  the word has its place in the room: 2.6 m away, the camera travels past it
     L += quiet(n, 212, 250, "as someone who's literally", cap=50, cy=1120)
-    if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=250, width=930, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=330, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
+    if 252 <= n < 279: L += [N.caption((n - 252) / F, 27 / F, 'DONE', tone='green', key='DONE', face='black', cap=214, width=900, cx=540 + dep(2.6) - 540 - (camera(270)['tx'] * Z.PXM * (1 / (Z.HE - camera(270)['tz']) - 1 / (2.6 - camera(270)['tz'])) + camera(270)['dx']), cy=338, inn='fade', nin=4, z='back', power=1.1, spill=1.5)]; rack(L[-1], 26 * (1 - go(n, 250, 262))); L += quiet(n, 260, 279, 'the deals', cap=62, cy=1120)
     L += quiet(n, 283, 303, 'most acquirers', cap=62, cy=1100 - c['tilt'])
     if 306 <= n < 341: L += [N.caption((n - 306) / F, 35 / F, 'WHO SIGNS|THIS?', cap=92, cy=560, inn='drift', nin=9, out='fade', power=.7)]
     L += quiet(n, 374, 395, 'my billionaire mentor', key='billionaire', tone='blue', cap=60, cy=1130)
     # 8  forty years
     if 395 <= n < 476:
-        L += [tunnel(n)]
+        L += [tunnel(n)[1]]
         for a, b, s in ((422, 431, '30'), (431, 476, '40')):
-            if a <= n < b: L += [stand(N.caption((n - a) / F, (b - a) / F, s, tone='white', cap=250, width=700, face='black', cx=752, cy=1322 + (c['table'] - 1385) * .5, inn='mosaic' if s == '30' else 'press', nin=3 if s == '30' else 4, out='cut' if s == '30' else 'fade', power=.9), 1449 + (c['table'] - 1385) * .5, .2)]
-        L += quiet(n, 441, 476, 'years in|corporate finance', cap=42, cx=752, cy=1545, lead=.4)
-    if 476 <= n < 519: L += [paper_stub(n, c)]
-    L += quiet(n, 488, 517, 'check out the deal', cap=60, cy=c['table'] - 440)
+            if a <= n < b: L += [stand(N.caption((n - a) / F, (b - a) / F, s, tone='white', cap=250, width=700, face='black', cx=752, cy=1290, inn='mosaic' if s == '30' else 'press', nin=3 if s == '30' else 4, out='cut' if s == '30' else 'fade', power=.9), c['table'] + 16, .26, 24.)]
+        L += quiet(n, 441, 476, 'years in|corporate finance', cap=38, cx=752, cy=c['table'] + 112, lead=.42)
+    L += quiet(n, 490, 518, 'check out the deal', cap=46, cy=1500)
     L += quiet(n, 546, 561, 'amazing.', cap=84, cy=1150, face='hand', inn='letters', nin=8)
     L += quiet(n, 577, 612, "never seen someone", cap=56, cy=1265); L += quiet(n, 613, 638, 'pull off a deal like you.', cap=56, cy=1265)
-    L += quiet(n, 670, 686, 'people who are', cap=60, cy=1090, out='cut'); L += quiet(n, 686, 705, 'people who are|motivated to sell', key='motivated to sell', tone='green', cap=60, cy=1090)
+    L += quiet(n, 670, 686, 'people who are', cap=56, cx=c['px'], cy=1090, out='cut'); L += quiet(n, 686, 705, 'people who are|motivated to sell', key='motivated to sell', tone='green', cap=56, cx=c['px'], cy=1090)
     L += quiet(n, 746, 755, 'happy to accept', cap=60, cy=1110)
     L += quiet(n, 806, 830, 'only these types|of people will accept', cap=56, cy=1120)
     # small and quiet over the 3D pictures, for everybody who watches without sound
-    L += quiet(n, 159, 176, 'cash, straight away', cap=46, cy=1540); L += quiet(n, 642, 661, 'that says something.', cap=56, cy=1110); L += quiet(n, 706, 733, 'outside of financial gain', cap=46, cy=1540); L += quiet(n, 764, 800, 'money over time', cap=50, cy=1540); L += quiet(n, 844, 866, 'no money down', cap=50, cy=1540)
+    L += quiet(n, 159, 176, 'cash, straight away', cap=46, cy=1500); L += quiet(n, 642, 661, 'that says something.', cap=56, cy=1110); L += quiet(n, 706, 733, 'outside of financial gain', cap=46, cy=1500); L += quiet(n, 764, 800, 'money over time', cap=46, cy=1500); L += quiet(n, 844, 866, 'no money down', cap=46, cy=1500)
     return L
+def geometry():
+    """for the 3D bench: where the table edge and the camera are in the frames in which something stands in front of him -> $LF/tmp/V3_geometry.json (pixels of 1080 x 1920; push = size of him against the widest shot, tx = camera to the side in metres, tz = forward)"""
+    import json; g = {}
+    for a, b in ((176, 205), (661, 705)):
+        for n in range(a, b): c = camera(n); g[n] = dict(table_edge_y=round(c['table'], 2), foot_y=round(c['table'] + 74, 2), him_x=round(c['px'], 2), push=round(c['s'] / WIDE, 5), tx=round(c['tx'], 5), tz=round(c['tz'], 5))
+    json.dump(g, open(LF + '/tmp/V3_geometry.json', 'w'), indent=0)
 # ---------------------------------------------------------------- frames
 def hero(n, name):
     p = f'{LF}/hero/{name}/{n:05d}.png'
     if os.path.exists(p): a = cv2.imread(p, -1); a = a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.); return cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC) if a.shape[:2] != (H, W) else a
-    y = np.linspace(.20, .10, H, dtype=np.float32)[:, None, None]; o = np.repeat(np.repeat(y, W, 1), 3, 2); q = (o * 255).astype(np.uint8).copy(); cv2.rectangle(q, (60, 60), (W - 60, H - 60), (90, 90, 90), 3); [cv2.putText(q, s, (110, 1080 + 90 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.9 - .7 * (i > 0), (190, 190, 190), 4 - 2 * (i > 0), cv2.LINE_AA) for i, s in enumerate((name.upper() + '  (3D)', f'frame {n}', {0: 'stamp falls: IMPOSSIBLE', 135: 'six drums lock', 303: 'glide to the empty line' if n < 340 else 'contract slides to us', 705: 'the shop, lights on', 755: 'one light a beat', 830: 'the pen signs, shadow grows'}.get(shot(n)[1], '')))]; return q.astype(np.float32) / 255
+    y = np.linspace(.20, .10, H, dtype=np.float32)[:, None, None]; o = np.repeat(np.repeat(y, W, 1), 3, 2); q = (o * 255).astype(np.uint8).copy(); cv2.rectangle(q, (60, 60), (W - 60, H - 60), (90, 90, 90), 3); [cv2.putText(q, s, (110, 1080 + 90 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.9 - .7 * (i > 0), (190, 190, 190), 4 - 2 * (i > 0), cv2.LINE_AA) for i, s in enumerate((name.upper() + '  (3D)', f'frame {n}', {0: 'stamp falls: IMPOSSIBLE', 135: 'six drums lock', 303: 'glide to the empty line' if n < 340 else 'contract slides to us', 705: 'the shop, lights on', 755: 'one light a beat', 487: 'the contract, his first deal', 830: 'the pen signs, shadow grows'}.get(shot(n)[1], '')))]; return q.astype(np.float32) / 255
 def him(n):
-    f = P.SRC[n]
-    if not os.path.exists(C.files(f)[1]): assert os.environ.get('LOOSE'), f'no cut-out for frame {f}'; f = min((int(os.path.basename(x)[:5]) for x in glob.glob(os.path.dirname(C.files(0)[1]) + '/?????.png')), key=lambda q: abs(q - f)); return nape(C.read(f), f), float(np.nanmean(_fc[f][C.OVAL, 0]))
-    return nape(C.read(f), f), float(PX[n])
+    f = P.SRC[n]; q = f'{LF}/cut_full/{f:05d}'
+    if os.path.exists(q + '.png'): Fg, a = cv2.imread(q + '.jpg'), cv2.imread(q + '.png', -1); return nape((Fg, a.astype(np.float32) / 255, tuple(float(v) for v in np.load(q + '.npy'))), f, 1.), float(PX[n]), 1.
+    if not os.path.exists(C.files(f)[1]): assert os.environ.get('LOOSE'), f'no cut-out for frame {f}'; f = min((int(os.path.basename(x)[:5]) for x in glob.glob(os.path.dirname(C.files(0)[1]) + '/?????.png')), key=lambda q: abs(q - f)); return nape(C.read(f), f), float(np.nanmean(_fc[f][C.OVAL, 0])), C.S
+    return nape(C.read(f), f), float(PX[n]), C.S
 from r_pro_impossible import nape
 def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n); c = camera(n) if kind == 'him' else dict(dx=0, tx=0, tz=0, tilt=0, table=1400); L = [l for l in (words(n, c) if w else []) if l]
@@ -120,10 +138,15 @@ def frame(n, w=True):
     dark = 1.
     if o.get('breath'): dark = lerp(.62, .075, go(n, 527, 535)) if n < 544 else lerp(.075, 1., go(n, 543, 552)); m = {k: (v * dark if k in ('city', 'sky', 'warm', 'lamp', 'soft', 'glow') else v) for k, v in m.items()}; tint = tint * dark * (np.float32((.86, .94, 1.06)) if n < 544 else np.float32((1.04, .98, .92)))
     if o.get('dark'): q = 1 - .85 * go(n, *o['dark']); tint = tint * q; m = dict(m, ex=m.get('ex', 1.) * q); wave = dict(wave, to=dict(wave['to'], ex=wave['to'].get('ex', 1.) * q)) if wave else None
-    R = Z.room(m, c, wave); (Fg, al, of), px = him(n)
-    return S.frame((Fg, al, (px * C.S - of[0], 2160 * C.S - of[1])), L, mood=m, s=c['s'], x=c['px'], y=c['table'] + 6, table=c['table'], n=n, face=c['face'], roompic=R, rim=o.get('rim', .9), soft=float(np.interp(n, *zip(*o['soft']))) if 'soft' in o else 0., gloss=o.get('gloss', 1.), tint=tuple(float(v) for v in tint))
+    if o.get('prop') and n >= dict(shop_table=668, counter_table=176)[o['prop']]: L.insert(0, prop(n, o['prop'], c))
+    if 561 <= n < 661 or 545 <= n: m = dict(m, lamp=m.get('lamp', 0) * (1 + .22 * np.sin((n - 545) * 2 * np.pi / 78)))      # the lamp breathes
+    R = Z.room(m, c, wave)
+    if 395 <= n < 476: R = R + tunnel(n)[0]
+    (Fg, al, of), px, cs = him(n)
+    return S.frame((Fg, al, (px * cs - of[0], 2160 * cs - of[1])), L, mood=m, s=c['s'], x=c['px'], y=c['foot'] + 6, table=c['table'], n=n, face=c['face'], roompic=R, rim=o.get('rim', .9), soft=float(np.interp(n, *zip(*o['soft']))) if 'soft' in o else 0., gloss=o.get('gloss', 1.), cs=cs, tint=tuple(float(v) for v in tint))
 if __name__ == '__main__':
     m = sys.argv[1]
+    if m == 'geometry': geometry()
     if m == 'still': k = float(os.environ.get('K', 1)); I = [frame(int(x)) for x in sys.argv[3:]]; cv2.imwrite(sys.argv[2], np.hstack([cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k != 1 else i for i in I]), [cv2.IMWRITE_JPEG_QUALITY, 95])
     elif m == 'strip':
         a, b, c, w = map(int, sys.argv[3:7]); O = []

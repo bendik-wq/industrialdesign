@@ -72,14 +72,14 @@ def over(o, l):
     r = l.get('rgba')
     if r is not None: b = l.get('box') or (0, 0, W, H); x0, y0, x1, y1 = (int(v) for v in b); x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1); s = (slice(y0, y1), slice(x0, x1)); q = r[s]; o[s] = o[s] * (1 - q[..., 3:]) + q[..., :3]
     return o
-def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1., roompic=None, rim=0., soft=0., tint=None, gloss=1.):
+def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1., roompic=None, rim=0., soft=0., tint=None, gloss=1., cs=.75):
     """him = (F uint8, alpha, (fx, fy)): cut-out at .75 of 4K, (fx, fy) = pixel of the piece that lands on (x, y). s = frame pixels per 4K pixel. table = height of the far table edge. rz rx ry = the room's own scale and slide. face = where his face is (light falls off from there). layers from the type kit"""
     m = MOOD[mood] if isinstance(mood, str) else mood; layers = [l for l in layers if l]; Z = lambda z: [l for l in layers if l.get('z', 'front') == z]; tb = int(round(table)); yy = np.arange(H, dtype=np.float32)[:, None]; xx = np.arange(W, dtype=np.float32)[None]
     R = room(m, rz, face[0], face[1], rx, ry) if roompic is None else roompic.copy(); back = Z('back')
     if back: d = enc(R); [over(d, l) for l in back]; R = lin(np.clip(d, 0, 1))
     A = np.zeros((H, W), np.float32); X = np.zeros((H, W, 3), np.float32); SK = A
     if him is not None:
-        F, a, (fx, fy) = him; k = s / .75; g = grade(F) * a[..., None]; y1 = min(H, tb + 6)
+        F, a, (fx, fy) = him; k = s / cs; g = grade(F) * a[..., None]; y1 = min(H, tb + 6)
         ry_ = (np.arange(len(F), dtype=np.float32)[:, None] * k + y - fy * k - face[1]) / (s / .62); lm = cv2.resize(cv2.resize(F, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA).astype(np.float32).max(2), F.shape[1::-1]); c = (np.clip(1 - 1.6 * skin(F), 0, 1) * np.clip((86 - lm) / 34, 0, 1) * np.clip((ry_ - 60) / 190, 0, 1))[..., None]; g = g + ((g @ LUM)[..., None] * bgr(1.02, .98, 1.06) - g) * (.55 * c); g *= 1 + (GRADE['cloth'] - 1) * c      # his black shirt a little more open, as under a soft box
         X = put(g, k, x - fx * k, y - fy * k); A = put(a, k, x - fx * k, y - fy * k); SK = put(skin(F) * a, k, x - fx * k, y - fy * k)
         # light on him: soft from the front, a little less at the sides and lower down
@@ -97,7 +97,8 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
             for l in back:
                 if l.get('light') is not None: Lb += l['light']
             if Lb.max() > .001:
-                a2 = cv2.resize(A, (W // 2, H // 2), interpolation=cv2.INTER_AREA); b1 = np.clip((1 - G(a2, 5)) * 1.9, 0, 1) * a2; b2 = np.clip((1 - G(a2, 1.8)) * 1.9, 0, 1) * a2; e = cv2.resize((.35 * b1 ** 1.6 + .75 * b2)[..., None], (W, H), interpolation=cv2.INTER_LINEAR); o = X @ LUM; tx = np.clip(o / (up(G(cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA), 5)) + .002), .4, 2.2); X += up(G(Lb, 5, 6) + .5 * G(Lb, 22, 24)) * (rim * .55 * e * tx * (1 - .82 * SK / np.maximum(A, .05)))[..., None]
+                a2 = cv2.resize(A, (W // 2, H // 2), interpolation=cv2.INTER_AREA); a2 = np.maximum(a2, cv2.morphologyEx(a2, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))) * (np.arange(H // 2)[:, None] * 2 > face[1] + 330));      # no light edge in the small gaps under his arms
+                b1 = np.clip((1 - G(a2, 5)) * 1.9, 0, 1) * a2; b2 = np.clip((1 - G(a2, 1.8)) * 1.9, 0, 1) * a2; wd = .0 if rim < 2 else .05 * np.clip((1 - G(a2, 9)) * 1.8, 0, 1) * a2; e = cv2.resize((.35 * b1 ** 1.6 + .75 * b2 + wd)[..., None], (W, H), interpolation=cv2.INTER_LINEAR); o = X @ LUM; e *= np.clip((table - 14 - yy) / 40, 0, 1)[..., None] if e.ndim == 3 else np.clip((table - 14 - yy) / 40, 0, 1); tx = np.clip(o / (up(G(cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA), 5)) + .002), .4, 2.2); X += up(G(Lb, 5, 6) + .5 * G(Lb, 22, 24)) * (rim * .55 * e * tx * (1 - .82 * SK / np.maximum(A, .05)))[..., None]
         if soft > .5: from studio_deep import disc; q = disc(np.dstack([X, A]), soft); X, A = q[..., :3], q[..., 3]
         # contact: the room is a little darker right round him, and its light wraps on his edge
         q = cv2.resize(A, (W // 8, H // 8), interpolation=cv2.INTER_AREA); sh = up(G(cv2.warpAffine(q, np.float32([[1, 0, 0], [0, 1, 2]]), q.shape[::-1], borderMode=cv2.BORDER_REPLICATE), 6)); R *= (1 - .42 * np.clip(sh, 0, 1))[..., None]

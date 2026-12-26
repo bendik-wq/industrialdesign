@@ -56,11 +56,11 @@ PLAN = [(-3 / F, t(17.34), 'title', (('100% VENDOR FINANCE', 'IS IMPOSSIBLE'), d
     cap(72.38, .61, 'THAT SAYS|SOMETHING.', cap=92, cy=1130),
     cap(.61, 1.22, 'YOU WANT TO|LOOK FOR', cap=78), cap(1.22, 1.63, 'PEOPLE|WHO ARE', inn='mosaic'),
     (t(1.63), END, 'steps', dict(tone='green', rows=[('MOTIVATED TO SELL', 1, 'outside of financial gain', f_(1.63, 2.24)), ('NO MONEY DOWN DEALS', f_(1.63, 7.98), 'only these types of people will accept', f_(1.63, 6.21)), ('MONEY OVER TIME', f_(1.63, 12.09), 'people who are happy to accept', f_(1.63, 10.85))], all=f_(1.63, 13.06), out='cut'))]
-def nape(him, f):
+def nape(him, f, cs=C.S):
     """beside his neck, below the ears: short hair and the last bits of the black gym gear behind him carried a brown edge from the skin next door. What is dark there goes neutral and quiet; skin is bright and stays"""
     F_, a, o = him; q = _fc[f] if np.isfinite(_fc[f]).all() else None
     if q is None: return him
-    q = q[C.OVAL] * C.S - o; l, r, t0, b = q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max(); fw, fh = r - l, b - t0; y0, y1, x0, x1 = int(t0 + .58 * fh), int(t0 + 1.0 * fh), int(max(0, l - .5 * fw)), int(min(F_.shape[1], r + .5 * fw)); R = F_[y0:y1, x0:x1].astype(np.float32); y = (np.arange(y0, y1, dtype=np.float32)[:, None] - t0) / fh; x = np.arange(x0, x1, dtype=np.float32)[None]
+    q = q[C.OVAL] * cs - o; l, r, t0, b = q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max(); fw, fh = r - l, b - t0; y0, y1, x0, x1 = int(t0 + .58 * fh), int(t0 + 1.0 * fh), int(max(0, l - .5 * fw)), int(min(F_.shape[1], r + .5 * fw)); R = F_[y0:y1, x0:x1].astype(np.float32); y = (np.arange(y0, y1, dtype=np.float32)[:, None] - t0) / fh; x = np.arange(x0, x1, dtype=np.float32)[None]
     c = lambda v: np.clip(v, 0, 1); w = c((y - .60) / .08) * c((.99 - y) / .10) * np.maximum(c((l + .12 * fw - x) / (.05 * fw)) * c((x - l + .45 * fw) / (.2 * fw)), c((x - r + .12 * fw) / (.05 * fw)) * c((r + .45 * fw - x) / (.2 * fw))); m = R.max(2); w = cv2.GaussianBlur(w * c((92 - m) / 26), (0, 0), 1.2)[..., None]; lum = R @ np.float32((.114, .587, .299)); F_ = F_.copy(); F_[y0:y1, x0:x1] = R * (1 - w) + np.minimum(lum, 26)[..., None] * np.float32((1.02, .98, 1.)) * .62 * w; return F_, a, o
 def him(n):
     f = P.SRC[n]
