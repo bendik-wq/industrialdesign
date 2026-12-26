@@ -122,7 +122,7 @@ def steady(shot, f, n=2):
     if os.environ.get('CROP'): a, b, c, d = (float(v) for v in os.environ['CROP'].split(',')); W, H = w / (b - a), h / (d - c); ox, oy = a * W, (1 - d) * H
     S = np.array([[1, 0, -ox - .5], [0, 1, -oy - .5], [0, 0, 1.]]); P0, q = page_to_frame(shot, f, W, H); P0 = S @ P0; page = np.zeros((h, w), np.float32); cv2.fillConvexPoly(page, np.round(q - (ox, oy)).astype(np.int32), 1.); page = np.clip(cv2.GaussianBlur(cv2.erode(page, np.ones((9, 9))), (0, 0), 3) * 2 - 1, 0, 1); en = lambda v: np.sqrt(np.minimum(v, 1.5)); e0 = en(x); A = x.copy(); B = np.ones((h, w), np.float32)
     for k in range(-n, n + 1):
-        y = raw(shot, f + k) if k else None
+        y = raw(shot, f + k) if k and state(shot, float(f + k)).get('gone', 0.) == state(shot, float(f)).get('gone', 0.) else None
         if y is None or y.shape != x.shape: continue
         y = np.maximum(cv2.warpPerspective(y, P0 @ np.linalg.inv(S @ page_to_frame(shot, f + k, W, H)[0]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(-9, -9, -9)), -1); ok = (cv2.erode(y.min(2), np.ones((5, 5))) > -.5).astype(np.float32); y = np.maximum(y, 0)
         d = np.abs(cv2.GaussianBlur(en(y) - e0, (0, 0), 3.5 * W / 1080)).max(2); g = page * ok * np.exp(-(d / .035) ** 2); g = cv2.erode(g, np.ones((5, 5))); A += y * g[..., None]; B += g
