@@ -17,7 +17,7 @@ python3 figures3d.py develop counter 129-181               # bloom, tone curve -
 | `shop_table` | one still | the lit shop on the stage table, right third, layer |
 | `time` | 749-805 | nine lights leave the door and land on nine year marks (`LAND`: 762 ... 793, the beat quickens from five frames to three); the last one lands large before the lens, the lacquer shines green |
 
-**Layers** (`*_table`): `NNNNN.png` = RGBA, premultiplied, display values: the figure and below it its mirror image in the lacquer (alpha .9 running out downwards, so it covers what the table showed there). `NNNNN_light.png` = additive: bloom and light on the table. Put down: `o = o * (1 - a) + rgb`, then `o += light * (1 - o)`. Stage camera of `studio_room.py`: eye 1.05 m, table .795 m, distance to the figure in `STAGE`.
+**Layers** (`*_table`): `NNNNN.png` = RGBA, premultiplied, display values: the figure and below it its mirror image in the lacquer (alpha .9 running out downwards, so it covers what the table showed there). `NNNNN_light.png` = additive: bloom and light on the table. Put down: `o = o * (1 - a) + rgb`, then `o += light * (1 - o)`. Where the picture stands still, the frame numbers after it are links to the last one (counter 185-210 -> 184, shop 662-706 -> 690). Stage camera of `studio_room.py`: eye 1.05 m, table .795 m, distance to the figure in `STAGE`.
 
 ## What makes it look photographed
 - Real bevels on every edge, holes cut out of one plate (curve with holes, extruded, rounded), brushed metal = noise stretched 80 : 1 in bump and roughness plus anisotropy along the brush.
