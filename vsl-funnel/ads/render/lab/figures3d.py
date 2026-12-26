@@ -28,8 +28,8 @@ def paint():
     import cv2; from PIL import Image, ImageDraw, ImageFont
     os.makedirs(T, exist_ok=True); sys.path.insert(0, HERE); import studio
     s = 400; w = int(s * .0375 / SLOT); im = Image.new('L', (w * 2, s * 2 * SLOTS), 0); d = ImageDraw.Draw(im); ft = ImageFont.truetype(FONTS + '/Boardroom-Black.otf', int(2 * s * .0278 / SLOT / .7))
-    for k, c in enumerate('5371809246583'): b = ft.getbbox(c); y = (k + .5) * 2 * s; d.text((w - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2), c, fill=255, font=ft)
-    a = np.asarray(im).astype(np.float32) / 255; a = cv2.resize(a, (w, s * SLOTS), interpolation=cv2.INTER_AREA); stop = a.copy(); stop[:3 * s] = 0; stop[-3 * s:] = 0      # stop ring: digits only from slot 3 to 10, the dot sits at 0
+    for k, c in enumerate('5378269246583'): b = ft.getbbox(c); y = (k + .5) * 2 * s; d.text((w - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2), c, fill=255, font=ft)
+    a = np.asarray(im).astype(np.float32) / 255; a = cv2.resize(a, (w, s * SLOTS), interpolation=cv2.INTER_AREA); stop = a.copy(); stop[:3 * s] = 0; stop[-3 * s:] = 0      # no 1 in it: so narrow that it reads even as a streak; stop ring: digits only from slot 3 to 10, the dot sits at 0
     dot = np.zeros_like(a); yy, xx = np.mgrid[0:s * SLOTS, 0:w].astype(np.float32); yy = (yy + s * SLOTS / 2) % (s * SLOTS) - s * SLOTS / 2
     dot = np.clip(s * .0080 / SLOT - np.hypot(xx - w / 2 + .5, yy) + .5, 0, 1) * np.clip(1.12 - .62 * (np.hypot(xx - w / 2 + .5, yy) / (s * .0080 / SLOT)) ** 2, 0, 1); np.save(T + '/drum.npy', np.stack([stop, dot, a], -1).astype(np.float16))
     for k, m in dict(blue=dict(studio.MOOD['blue'], warm=.35), green=dict(studio.MOOD['green'], city=.6)).items():
