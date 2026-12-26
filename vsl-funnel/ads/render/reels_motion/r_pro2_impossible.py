@@ -28,7 +28,7 @@ SHOT = [(0, 'hero', dict(name='contract')),
     (519, 'him', dict(s=(.80, .80), mood=dict(CALM, city=.25, warm=.35, lamp=.3, soft=.1), wave=(545, CALM, (60, 900), 95.), breath=True)),
     (561, 'him', dict(s=(.88, .985), low=1800, tx=(-.075, .075), mood=CALM, travel=(556, 644), tint=(1.03, .99, .95))),
     (638, 'him', dict(s=(.66, .67), mood=dict(CALM, city=.8))),
-    (661, 'him', dict(s=(.665, .70), px=(730, 705), tx=(.08, -.05), prop='shop_table', travel=(658, 712), mood=NIGHT)),
+    (661, 'him', dict(s=(.665, .70), px=(352, 372), tx=(-.08, .05), prop='shop_table', travel=(658, 712), mood=NIGHT)),
     (705, 'hero', dict(name='shop')),
     (733, 'him', dict(s=(.73, .75), cover=(105, 105), mood=NIGHT, wave=(731, GREEN, (540, 1500), 120.))),
     (755, 'hero', dict(name='money')),
@@ -78,8 +78,9 @@ def prop(n, name, c):
     """a thing of the 3D bench that stands on the table in front of him (RGBA and its light), or a stub with its name"""
     p = f'{LF}/hero/{name}/{n:05d}'
     if os.path.exists(p + '.png'):
-        r, l = (cv2.imread(p + e, -1) for e in ('.png', '_light.png')); f = lambda a: cv2.resize(a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.), (W, H), interpolation=cv2.INTER_CUBIC) if a is not None else None; r, l = f(r), f(l); return dict(rgba=r, light=None if l is None else cv2.resize(N.lin(l[..., :3]), (W // 8, H // 8), interpolation=cv2.INTER_AREA), z='front', box=(0, 0, W, H))
-    A = N.Sheet((0, 0, W, H)); w, h = (520, 330) if 'shop' in name else (600, 250); x, y = 300 if 'shop' in name else 345, c['table'] + 74; A.cv.drawRRect(N.rrect(x - w / 2, y - h, w, h, 10), N.paint((74, 76, 80), 1.)); N.txt(A.cv, name.replace('_', ' ').upper() + ' (3D)', x, y - h / 2 + 10, 26, 'ui', (200, 200, 204), 1., 'c'); l = np.zeros((H // 8, W // 8, 3), np.float32); l[int(y - h) // 8:int(y) // 8, int(x - w / 2) // 8:int(x + w / 2) // 8] = S.bgr(1., .66, .34) if 'shop' in name else S.bgr(.1, 1., .4); return stand(dict(rgba=A.pix(), glow=np.zeros((H, W, 3), np.float32), light=cv2.GaussianBlur(l, (0, 0), 13) * .9, z='front', box=(0, 0, W, H)), y, .3)
+        r, l = (cv2.imread(p + e, -1) for e in ('.png', '_light.png')); f = lambda a: cv2.resize(a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.), (W, H), interpolation=cv2.INTER_CUBIC) if a is not None else None; r, l = f(r), f(l); fx, fy, k, x = dict(shop_table=(870., 1562., 1., 846.), counter_table=(540., 1479., .84, 372.))[name]      # its foot in the delivered picture, size, place on the stage
+        c0 = camera(dict(shop_table=668, counter_table=177)[name]); q = lambda c: 1.36 - c['tz']; k *= q(c0) / q(c); x = 540 + (x - 540) * q(c0) / q(c) - (c['tx'] - c0['tx']) * Z.PXM * (1 / q(c) - 1 / (Z.HE - c['tz'])); y = c['table'] + dict(shop_table=74, counter_table=62)[name]; M = np.float32([[k, 0, x - fx * k], [0, k, y - fy * k]]); r, l = (None if v is None else cv2.warpAffine(v, M, (W, H), flags=cv2.INTER_LINEAR) for v in (r, l)); return dict(rgba=r, light=None if l is None else cv2.resize(N.lin(l[..., :3]), (W // 8, H // 8), interpolation=cv2.INTER_AREA), z='front', box=(0, 0, W, H))
+    A = N.Sheet((0, 0, W, H)); w, h = (520, 330) if 'shop' in name else (600, 250); x, y = 846 if 'shop' in name else 372, c['table'] + 74; A.cv.drawRRect(N.rrect(x - w / 2, y - h, w, h, 10), N.paint((74, 76, 80), 1.)); N.txt(A.cv, name.replace('_', ' ').upper() + ' (3D)', x, y - h / 2 + 10, 26, 'ui', (200, 200, 204), 1., 'c'); l = np.zeros((H // 8, W // 8, 3), np.float32); l[int(y - h) // 8:int(y) // 8, int(x - w / 2) // 8:int(x + w / 2) // 8] = S.bgr(1., .66, .34) if 'shop' in name else S.bgr(.1, 1., .4); return stand(dict(rgba=A.pix(), glow=np.zeros((H, W, 3), np.float32), light=cv2.GaussianBlur(l, (0, 0), 13) * .9, z='front', box=(0, 0, W, H)), y, .3)
 def words(n, c):
     L = []; dep = lambda d: 540 + c['dx'] + c['tx'] * Z.PXM * (1 / (Z.HE - c['tz']) - 1 / (d - c['tz']))                  # where something stands that is d metres away
     # 2  the word stands behind his head, in the red room
