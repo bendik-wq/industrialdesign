@@ -72,10 +72,10 @@ def over(o, l):
     r = l.get('rgba')
     if r is not None: b = l.get('box') or (0, 0, W, H); x0, y0, x1, y1 = (int(v) for v in b); x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1); s = (slice(y0, y1), slice(x0, x1)); q = r[s]; o[s] = o[s] * (1 - q[..., 3:]) + q[..., :3]
     return o
-def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1.):
+def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1., rx=0., ry=0., n=0, face=(540, 640), key=1., dimhim=1., grain=1., roompic=None, rim=0., soft=0., tint=None, gloss=1.):
     """him = (F uint8, alpha, (fx, fy)): cut-out at .75 of 4K, (fx, fy) = pixel of the piece that lands on (x, y). s = frame pixels per 4K pixel. table = height of the far table edge. rz rx ry = the room's own scale and slide. face = where his face is (light falls off from there). layers from the type kit"""
     m = MOOD[mood] if isinstance(mood, str) else mood; layers = [l for l in layers if l]; Z = lambda z: [l for l in layers if l.get('z', 'front') == z]; tb = int(round(table)); yy = np.arange(H, dtype=np.float32)[:, None]; xx = np.arange(W, dtype=np.float32)[None]
-    R = room(m, rz, face[0], face[1], rx, ry); back = Z('back')
+    R = room(m, rz, face[0], face[1], rx, ry) if roompic is None else roompic.copy(); back = Z('back')
     if back: d = enc(R); [over(d, l) for l in back]; R = lin(np.clip(d, 0, 1))
     A = np.zeros((H, W), np.float32); X = np.zeros((H, W, 3), np.float32); SK = A
     if him is not None:
@@ -91,6 +91,14 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
         if Lm.max() > .002:
             Lm = Lm * .8 + G(Lm, 16, 20) * .75
             o = X @ LUM; q = cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA); aq = cv2.resize(A, (W // 4, H // 4), interpolation=cv2.INTER_AREA); mean = up(G(q, 14) / (G(aq, 14) + .02)); fold = np.clip((o + .0012) / (mean + .0012), .35, 2.6) ** .75; cl = np.clip(A - SK, 0, 1); X += up(Lm) * (.030 * fold * cl + .012 * SK)[..., None]
+        if tint is not None: X *= bgr(*tint)                          # the light of the whole scene on him (dark, warm), never on his face alone
+        if rim > 0:                                                   # what shines behind him draws his edge: shoulders and hair, hardly skin
+            Lb = np.zeros((H // 8, W // 8, 3), np.float32)
+            for l in back:
+                if l.get('light') is not None: Lb += l['light']
+            if Lb.max() > .001:
+                a2 = cv2.resize(A, (W // 2, H // 2), interpolation=cv2.INTER_AREA); b1 = np.clip((1 - G(a2, 5)) * 1.9, 0, 1) * a2; b2 = np.clip((1 - G(a2, 1.8)) * 1.9, 0, 1) * a2; e = cv2.resize((.35 * b1 ** 1.6 + .75 * b2)[..., None], (W, H), interpolation=cv2.INTER_LINEAR); o = X @ LUM; tx = np.clip(o / (up(G(cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA), 5)) + .002), .4, 2.2); X += up(G(Lb, 5, 6) + .5 * G(Lb, 22, 24)) * (rim * .55 * e * tx * (1 - .82 * SK / np.maximum(A, .05)))[..., None]
+        if soft > .5: from studio_deep import disc; q = disc(np.dstack([X, A]), soft); X, A = q[..., :3], q[..., 3]
         # contact: the room is a little darker right round him, and its light wraps on his edge
         q = cv2.resize(A, (W // 8, H // 8), interpolation=cv2.INTER_AREA); sh = up(G(cv2.warpAffine(q, np.float32([[1, 0, 0], [0, 1, 2]]), q.shape[::-1], borderMode=cv2.BORDER_REPLICATE), 6)); R *= (1 - .42 * np.clip(sh, 0, 1))[..., None]
         wr = np.clip(G(1 - A, 2.2) * 1.1, 0, 1) * A; Rb = cv2.resize(G(cv2.resize(R, (W // 4, H // 4), interpolation=cv2.INTER_AREA), 5), (W, H), interpolation=cv2.INTER_LINEAR); X += Rb * (.38 * wr)[..., None]
@@ -104,7 +112,7 @@ def frame(him, layers=(), mood='blue', s=.62, x=540., y=1404., table=1398., rz=1
             if l.get('light') is not None: gl += up(l['light'])
         gs = gl[max(0, tb - h):tb][::-1]; gs = np.vstack([gs, np.repeat(gs[-1:], h - len(gs), 0)]) if len(gs) < h else gs
         q = cv2.resize(src + gs * .09, (W // 4, max(2, h // 4)), interpolation=cv2.INTER_AREA); b = [G(q, 3, 4), G(q, 7, 14), G(q, 14, 34)]; b = [cv2.resize(v, (W, h), interpolation=cv2.INTER_CUBIC) for v in b]; t = (np.arange(h, dtype=np.float32) / 520)[:, None, None]; c1 = np.clip(t / .16, 0, 1); c2 = np.clip((t - .16) / .4, 0, 1); rf = (b[0] * (1 - c1) + b[1] * c1) * (1 - c2) + b[2] * c2
-        fr = .115 * np.exp(-t * 2.6) + .012; base = bgr(.0030, .0024, .0034) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
+        fr = (.115 * np.exp(-t * 2.6) + .012) * gloss; base = bgr(.0030, .0024, .0034) * (1.0 - .45 * np.clip(t, 0, 1)); amb = cv2.resize(G(cv2.resize(R[max(0, tb - 500):tb], (54, 25), interpolation=cv2.INTER_AREA), 6), (W, h)); tab = base + rf * fr + amb.mean(0, keepdims=True) * .05 * np.exp(-t * 1.2)
         ed = np.exp(-((np.arange(h, dtype=np.float32) - 1.2) / 1.5) ** 2)[:, None, None]; tab += ed * (amb.mean((0), keepdims=True) * .50 + .0022)
         e = np.clip(yy - table + .5, 0, 1)[tb - 1 if tb > 0 else 0:][:h][..., None]; P[tb:] = tab if h == H - tb else P[tb:]; P[tb - 1:tb] = P[tb - 1:tb] * .5 + tab[:1] * .5
     v = 1 - .30 * np.clip(np.hypot((xx - 540) / 700, (yy - 900) / 1250) - .55, 0, 1) ** 1.5; P *= v[..., None]
