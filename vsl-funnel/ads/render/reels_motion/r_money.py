@@ -169,7 +169,7 @@ def frame(n, w=True):
     if w: O = captions(O, n)
     return S.finish(O, n, 0.)
 # ---------------------------------------------------------------- his voice, and the room while he says nothing
-TONE = [(12.585, 12.96), (32.77, 33.37), (20.60, 20.90), (32.12, 32.42), (32.77, 33.37), (20.60, 20.90), (12.585, 12.97)]      # seconds of the take in which nobody speaks: first what really follows his last word, at the end what really comes before his first
+TONE = [(12.585, 12.96), (32.04, 32.42), (37.28, 37.62), (33.12, 33.42), (38.16, 38.60), (35.16, 35.46), (11.02, 11.36), (12.585, 12.97)]      # seconds of the take in which nobody speaks: first what really follows his last word, at the end what really comes before his first
 def voice(path):
     w = wave.open(LF + '/final.wav'); sr, ch = w.getframerate(), w.getnchannels(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32); w.close(); y = np.zeros((round(NF / F * sr), ch), np.float32); r = round(.010 * sr); X = round(.10 * sr); up = lambda k: np.sin(np.linspace(0, np.pi / 2, k))[:, None]
     for i, ((a, b), s) in enumerate(zip(FR, AT)):
@@ -177,8 +177,8 @@ def voice(path):
         if i: p[:r] *= up(r)
         p[-r:] *= up(r)[::-1]; c = max(0, -lo); y[max(0, lo):lo + len(p)] += p[c:]
     t0, n = round(TALK / F * sr) - r // 2, len(y); at = t0; need = n - t0; L = [x[round(p * sr):round(q * sr)].copy() for p, q in TONE]; over = sum(map(len, L)) - X * (len(L) - 1) - need; assert over >= 0, over / sr
-    for j in (5, 4, 3, 2, 1):                                  # what is too much goes from the middle ones
-        c = min(over, max(0, len(L[j]) - 3 * X)); L[j] = L[j][:len(L[j]) - c]; over -= c
+    for j in (4, 1, 2, 6, 3, 5):                                  # what is too much goes from the middle ones
+        c = min(over, max(0, len(L[j]) - 5 * X // 2)); L[j] = L[j][:len(L[j]) - c]; over -= c
     assert over == 0, over
     for j, c in enumerate(L):
         c[:r if j == 0 else X] *= up(r if j == 0 else X)
