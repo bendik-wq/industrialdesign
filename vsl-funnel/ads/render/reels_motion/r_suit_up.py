@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + 
 for k, v in (('ROOM', '/club'), ('CLUB', '/club'), ('AURA', '/aura')): os.environ.setdefault(k, HOUSE + v)
 import cv2, numpy as np, studio as S, study as Y, neon as N, studio_cut as C, grade as GR, club_aura as A, bare_room as BR, props_office as PO
 from scipy.ndimage import gaussian_filter1d
+BR.OFF = (-.16, -.10)                                       # measured for the cut-outs of studio_cut.py (d1/s_align.py: phase correlation on his face); with the test cut of the module it was -.79
 cv2.setNumThreads(1); F = 24000 / 1001; Q = S.Q; W, H = 1080, 1920; OW, OH = W * Q, H * Q; lerp = N.lerp; LOOSE = bool(os.environ.get('LOOSE')); bgr = S.bgr; LUM = S.LUM; PXM = Y.PXM
 def sm(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u * u * (3 - 2 * u)
 def ez(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u ** 3 * (u * (6 * u - 15) + 10)
@@ -15,14 +16,14 @@ def G(a, s, sy=None): return cv2.GaussianBlur(a, (0, 0), s, sigmaY=sy or s)
 # ---------------------------------------------------------------- the cut, in frames of clean.mp4; edges read on the spectrogram
 FR = [(368, 562), (16, 67), (82, 151), (209, 321), (572, 597), (616, 654), (706, 756), (819, 863), (896, 940), (951, 995), (1033, 1081)]
 # every day before ... the calls | pop the suit on | what does he look like | and then you look at | hello | the owner, please | you get better and better | you realize | go out there | I don't know enough | you just learn
-AT = np.cumsum([0] + [b - a for a, b in FR]).tolist(); TALK = AT[-1]; NF = TALK + 78; P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11 = AT[:11]
+AT = np.cumsum([0] + [b - a for a, b in FR]).tolist(); TALK = AT[-1]; NF = TALK + 96; P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11 = AT[:11]
 _t = np.arange(NF - TALK); SRC = [f for a, b in FR for f in range(a, b)] + [int(round(v)) for v in 1003.5 - 7. * np.cos(np.pi * _t / 26.)]     # at the end he says nothing and looks at us: 996 to 1011, there and back
 _fc = np.load(LF + '/face.npz')['p']; FX = np.nanmean(_fc[:, C.OVAL, 0], 1)
 ROW = 2150                                                  # row of the take that lies on the far edge of the table he sits at: just below the front edge of the table behind him
 # ---------------------------------------------------------------- the pieces of the set, how they go (first frame, last frame), all inside one unmoved picture
-GO = dict(town=(40, 48), books=(55, 68), wood=(72, 80), lamp=(83, 90), seat=(92, 99), desk=(100, 112)); DAY = (39, 124)      # had business | -iness | even before | (breath) | I had | anything
+GO = dict(town=(40, 48), books=(55, 68), wood=(71, 80), lamp=(83, 90), seat=(92, 99), desk=(100, 112)); DAY = (39, 124)      # had business | -iness | even before | (breath) | I had | anything
 ROWS = [('u', i) for i in (2, 1, 0)] + [('l', i) for i in range(7, -1, -1)]                                                 # shelves from the top down
-NIGHT, LAMP_ON = P5, P5 + 3
+NIGHT, LAMP_ON = P5, P5 - 1                                # his hand is a telephone for only half a second: the light must be there
 # ---------------------------------------------------------------- shots. s = his size, te = far edge of the table, px = his place, fx = a fixed place of the take (nothing swims), hall = side of the room, alone = the lens is nearer than the telephone: it is not in the picture
 SHOT = [(0, dict(name='library', s=(.645, .66), px=650, te=1417, ease=(-12, 36))),
     (P2, dict(name='pop', alone=True, s=(.76, .775), px=470, te=1500)),
@@ -30,9 +31,9 @@ SHOT = [(0, dict(name='library', s=(.645, .66), px=650, te=1417, ease=(-12, 36))
     (P3 + 26, dict(name='slick', alone=True, s=(.98, 1.0), px=520, te=1690)),
     (P4, dict(name='look', alone=True, s=(.70, .71), px=560, te=1480)),
     (P4 + 41, dict(name='near', s=.66, px=345, te=1287, view='phone_near')),
-    (P5, dict(name='hello', alone=True, s=(.625, .63), px=452, te=1390, hall=18)),
+    (P5, dict(name='hello', alone=True, s=(.625, .63), px=452, te=1345, hall=18)),
     (P6, dict(name='owner', s=(.70, .715), px=610, te=1440, hall=12)),
-    (P7, dict(name='better', s=(.63, .645), px=580, te=1405, hall=15)),
+    (P7, dict(name='better', s=(.63, .645), px=580, te=1356, hall=15)),
     (P8, dict(name='good', s=(.60, .615), px=620, te=1385, hall=15)),
     (P9, dict(name='go', alone=True, s=(.96, .99), px=450, te=1660)),
     (P10, dict(name='enough', alone=True, s=(.72, .74), px=560, te=1490, hall=5)),
@@ -53,13 +54,13 @@ def world(n):
         def off(k, L, p=2.1):
             a, b = GO[k]; f = lambda t: L * max(0., min(1.1, (t - a) / (b - a))) ** p
             w[k] = [float(n < b), f(n), f(n + .5) - f(n - .5)]
-        off('town', 1330.); off('wood', -1720.); off('lamp', -420.); off('seat', 900.); off('desk', .80, 1.7); a, b = GO['books']
+        off('town', 1330.); off('wood', -2150.); off('lamp', -420.); off('seat', 900.); off('desk', .80, 1.7); a, b = GO['books']
         for i in range(len(ROWS)): w['rows'][i] = 1 - sm(n, a + i * (b - a - 3) / (len(ROWS) - 1), a + 3 + i * (b - a - 3) / (len(ROWS) - 1))
         u = min(1., max(0., (n - DAY[0]) / (DAY[1] - DAY[0]))); w['day'] = .6 * u + .4 * u * u * (3 - 2 * u); w['mode'] = 'mix' if n > GO['town'][0] else 'set'
     if P2 <= n < NIGHT: w.update(day=1., mode='day')
     if NIGHT <= n: w['mode'] = 'night'
     if NIGHT <= n < TALK:                                   # built again: every piece is found by the light, where it always stood
-        up = lambda a, k=9: sm(n, a, a + k); on = up(LAMP_ON, 7); st.update(lamp=on, soft=.25 + .75 * up(P8 + 2, 16)); w['lamp'][0] = max(.55, on); w['him'] = lerp(.13, LIT, on)
+        up = lambda a, k=9: sm(n, a, a + k); on = up(LAMP_ON, 5); st.update(lamp=on, soft=.25 + .75 * up(P8 + 2, 16)); w['lamp'][0] = max(.55, on); w['him'] = lerp(.13, LIT, on)
         t = up(P6 + 12, 12); t2 = up(P8 + 12, 18); w['town'][0] = max(t, t2); st['city'] = .30 * t + .70 * t2; st['win'] = t2; w['one'] = t * (1 - t2)
         w['seat'][0] = up(P7 + 2, 10); T = [P7 + 16 + 5 * i for i in range(6)] + [P8 + 2 + 3 * i for i in range(5)]          # one shelf for every few words, from below
         for i in range(len(ROWS)): v = up(T[len(ROWS) - 1 - i], 6); w['lit'][i] = v; w['rows'][i] = max(v, up(P7 + 4, 14))      # the dark shelves stand, then they light up
@@ -67,7 +68,7 @@ def world(n):
     if n >= TALK: q = sm(n, ASK[0] - 12, ASK[0] + 6) * (1 - sm(n, NF - 15, NF - 2)); st.update(strip=lerp(1., .16, q), lamp=lerp(1., .22, q), soft=lerp(1., .4, q), city=lerp(1., .5, q), fill=lerp(.1, .03, q)); w.update(him=lerp(LIT, .30, q), ask=q, key=lerp(1., .3, q))
     return w
 LIT = 1.02                                                  # his light in the finished room
-ASK = (TALK - 2, NF - 9)
+ASK = (TALK + 16, NF - 9)
 # ---------------------------------------------------------------- the set, plane by plane
 _L = {}
 def kept(key, f):
@@ -253,7 +254,7 @@ INK = np.float32((.115, .10, .095))
 # (from, to, words, middle, foot, comes, goes): they lie on the table in front of him, where no hand comes; ivory on the dark wood, ink on the pale top. Only in the two big faces they stand on his shirt
 CAPS = [(0, 23, 'every day', 540, 1562, 0, 5), (26, 57, 'before I even had business', 540, 1562, 5, 4), (59, 100, 'before I had anything', 540, 1562, 5, 5), (138, 164, 'I suited up.', 540, 1562, 5, 5), (168, P2, 'I made the calls.', 540, 1562, 5, 0),
     (P2 + 34, P3, 'a deal maker', 540, 1584, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 540, 1502, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 540, 1470, 4, 3), (P3 + 53, P4, 'he looks sexy.', 540, 1470, 4, 0),
-    (P5 + 3, P6, 'Hello.', 452, 1500, 4, 0), (P6 + 3, P7, "I'd like to speak|to the owner, please.", 540, 1562, 5, 0), (P7 + 26, P8, 'better and better', 540, 1556, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1540, 6, 0),
+    (P5 + 2, P6, 'Hello.', 452, 1470, 4, 0), (P6 + 3, P7, "I'd like to speak|to the owner, please.", 540, 1562, 5, 0), (P7 + 26, P8, 'better and better', 540, 1520, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1540, 6, 0),
     (P9 + 2, P9 + 27, 'You just go out there', 540, 1450, 4, 4), (P9 + 32, P10, 'f*ck it.', 540, 1450, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 540, 1575, 4, 3), (P10 + 22, P11, 'but I know enough.', 540, 1575, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 540, 1572, 5, 0)]
 def lines(c):
     """a caption -> [(words, cap height, middle, foot)], never nearer than 96 pixels to the edge"""
