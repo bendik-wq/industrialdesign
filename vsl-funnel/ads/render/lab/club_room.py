@@ -192,6 +192,7 @@ def panels_at(st, cam, blur=0.):
         col, rel = wood_tex(side); f = VP * col.shape[1] / 2250; x0 = -st['X'] - .90 if side == 0 else st['X']; sc = k * m / f; X0, Y0 = k * (540 + m * x0) + ax, k * (960 - m * (2.25 - 1.05)) + ay; c = warp(col, sc, X0, Y0, 0); g = warp(rel, sc, X0, Y0, 0); e = (xx - (540 + m * x0)) * k * s_.Q; wd = .90 * m * k * s_.Q; a = (np.clip(e + .5, 0, 1) * np.clip(wd - e + .5, 0, 1))[None, :, None]
         inner = wd - e if side == 0 else e; arris = np.exp(-((inner - 1.6 * s_.Q) / (1.0 * s_.Q)) ** 2)[None, :, None] * (.35 if side == 0 else 1.)                      # the broken edge of the panel takes a line of light
         p = c * E * (1 + .30 * g[..., 1:] * dirx + .10 * g[..., 1:]) + Gl * np.clip(1 + .9 * g[..., :1] + .30 * g[..., 1:], .1, 2) + E * arris * .035
+        l = (p @ s_.LUM)[..., None]; p = l + (p - l) * (1 - .15 * min(1., st['lamp']))                                                                  # walnut under the lamp, not teak
         if blur > 1: n = int(min(18, blur) * s_.Q) | 1; p = cv2.blur(p * a, (n, 1)); a = cv2.blur(np.repeat(a, s_.H, 0), (n, 1))[..., None]; C = C * (1 - a) + p; A = A * (1 - a) + a
         else: C = C * (1 - a) + p * a; A = A * (1 - a) + a
     return C, A

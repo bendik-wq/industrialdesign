@@ -13,9 +13,9 @@ def screen(x, z):
     xl = (X0 - 540) / PXM * DIST; zl = 1.05 + (960 - BASE) / PXM * DIST; d = DIST + np.sin(ANG) * x; return 540 + PXM * (xl + np.cos(ANG) * x) / d, 960 - PXM * (zl + z - 1.05) / d
 def side(x, z):
     xl = (X0 - 540) / PXM * DIST; zl = 1.05 + (960 - BASE) / PXM * DIST; d = DIST + np.cos(ANG) * x; return 540 + PXM * (xl - np.sin(ANG) * x) / d, 960 - PXM * (zl + z - 1.05) / d
-def office(w, h, r, i):
+def office(w, h, r, i, col=None):
     """one room behind its glass, w x h, linear light"""
-    c = np.float32(CALL[r.choice(6, p=(.16, .27, .27, .17, .09, .04))]); y, x = np.mgrid[0:h, 0:w].astype(np.float32); y /= h; x /= w; lx, kind = r.uniform(.15, .85), i % 5
+    c = np.float32(CALL[r.choice(6, p=(.16, .27, .27, .17, .09, .04))] if col is None else col); y, x = np.mgrid[0:h, 0:w].astype(np.float32); y /= h; x /= w; lx, kind = r.uniform(.15, .85), i % 5
     wall = .20 + .80 / (1 + (np.hypot((x - lx) * w / h, y - .30) / r.uniform(.30, .55)) ** 2); wall *= 1 - .62 * np.clip((y - .50) / .5, 0, 1) ** .8; a = wall[..., None] * c * np.float32(r.uniform(.30, .62)); a[y < .10] *= .55      # back wall, ceiling
     e = r.uniform(.05, .30) if r.random() < .5 else r.uniform(.70, .95); a[:, int(min(e, .97) * w):int(min(e + .03, 1) * w)] *= .5             # a corner of the room
     for _ in range(r.integers(2, 5)): u, v, hh = r.uniform(0, .85), r.uniform(.08, .30), r.uniform(.18, .52); a[int((1 - hh) * h):, int(u * w):int((u + v) * w)] *= r.uniform(.10, .45)      # desks, chairs, shelves
@@ -32,16 +32,18 @@ def office(w, h, r, i):
     if r.random() < .3: q = r.uniform(.35, .65); a[:, int(q * w):] = a[:, int(q * w):] * r.uniform(.18, .5)                                       # one half is another, darker room
     return (a * np.float32(np.clip(np.exp(r.normal(0, .42)), .38, 1.7)))[..., ::-1]
 def build():
-    r = np.random.default_rng(40); u = 72; bw, fh = int(BAY * u), int(FLOOR * u); gx, gt, gb = int(.17 * u), int(.12 * u), int(.62 * u); n = ROWS + UP + DOWN; W_, H_ = COLS * bw + 2 * int(.6 * u), n * fh + int(1.2 * u); pad = int(.6 * u); y00 = int(1.2 * u)
+    r = np.random.default_rng(40); tone = [(1., .61, .345)] * 27 + [(.81, .90, 1.)] * 13; np.random.default_rng(7).shuffle(tone)       # 27 rooms warm, 13 cold, no dice
+    u = 72; bw, fh = int(BAY * u), int(FLOOR * u); gx, gt, gb = int(.17 * u), int(.12 * u), int(.62 * u); n = ROWS + UP + DOWN; W_, H_ = COLS * bw + 2 * int(.6 * u), n * fh + int(1.2 * u); pad = int(.6 * u); y00 = int(1.2 * u)
     F = np.zeros((H_, W_, 3), np.float32) + np.float32((.022, .016, .012)); F *= (.75 + .5 * cv2.resize(r.random((40, 9)).astype(np.float32), (W_, H_), interpolation=cv2.INTER_CUBIC))[..., None]; rooms = {}      # BGR
     for f in range(n):
         yt = y00 + f * fh; F[yt + fh - gb:yt + fh] = np.float32((.034, .024, .017)) * r.uniform(.85, 1.15); F[yt + fh - gb:yt + fh - gb + 5] *= 1.9      # parapet, its upper edge catches the sky
         for b in range(COLS):
             x0, y0 = pad + b * bw + gx, yt + gt; w, h = bw - 2 * gx, fh - gt - gb; sky = np.linspace(1.3, .55, h)[:, None, None]; F[y0:y0 + h, x0:x0 + w] = np.float32((.040, .022, .012)) * sky * r.uniform(.45, 1.05)
             row = ROWS + UP - 1 - f
-            if 0 <= row < ROWS: rooms[row, b] = (office(w, h, r, int(r.integers(0, 5))), x0, y0)
+            if 0 <= row < ROWS: rooms[row, b] = (office(w, h, r, int(r.integers(0, 5)), tone[row * COLS + b]), x0, y0)
             elif r.random() < .10: F[y0:y0 + h, x0:x0 + w] += office(w, h, r, 1) * .035
             for q in (.5,): F[y0:y0 + h, x0 + int(q * w) - 3:x0 + int(q * w) + 3] = (.012, .009, .007)
+    k = .27 / np.mean([(a @ np.float32((.0722, .7152, .2126))).mean() for a, _, _ in rooms.values()]); rooms = {q: (a * min(1., k), x, y) for q, (a, x, y) in rooms.items()}      # on the average no brighter than #C9A17C with the gain of the film (1.45)
     zt = (ROWS + UP) * FLOOR + 1.2; bx = BOX; cw, ch = int((bx[2] - bx[0]) * K), int((bx[3] - bx[1]) * K)
     def hom(fn, w, h, x0=0., z0=zt, sx=1 / u):
         p = np.float32([[0, 0], [w, 0], [w, h], [0, h]]); q = np.float32([[(a - bx[0]) * K, (b - bx[1]) * K] for a, b in (fn(x0 + x * sx, z0 - y / u) for x, y in p)]); return cv2.getPerspectiveTransform(p, q)
