@@ -47,7 +47,7 @@ def level(z, scale):
 _L = {}
 def light(X, Y, z):
     """the lamp on the page, mm: only the empty line; near, only the sentence, brightest at its left half"""
-    s = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); far = s(LY - 21, LY - 12, Y) * s(LY + 14, LY + 5, Y) * s(20, 34, X) * (1 - .78 * s(70, 190, X)); w = 1080 / z; u, v = (X - LX) / w, (Y - LY) / w; near = np.exp(-((u + .10) / .52) ** 2 - (v / .46) ** 2) * (1 - .25 * s(.1, .5, u)); q = s(math.log(24), math.log(200), math.log(z)); return .004 + far * (1 - q) + near * q
+    s = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); far = s(LY - 21, LY - 12, Y) * s(LY + 14, LY + 5, Y) * s(20, 34, X) * (1 - .78 * s(70, 190, X)); w = 1080 / z; u, v = (X - LX) / w, (Y - LY) / w; near = np.exp(-((u + .10) / .52) ** 2 - (v / .46) ** 2) * (1 - .25 * s(.1, .5, u)); q = s(math.log(14), math.log(80), math.log(z)); return .004 + far * (1 - q) + near * q
 def view(z, W, H):
     import cv2; k = W / 1080; P = None
     for l in LEVELS:

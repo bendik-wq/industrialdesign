@@ -105,9 +105,9 @@ def tex(what='page fibre stamp sign walnut'):
         r = np.random.default_rng(11); H_ = cv2.imread(T + '/fibre.png', -1).astype(np.float32) / 65535; ks = 40; w, h = int(STS[0] * ks), int(STS[1] * ks); f = ImageFont.truetype(CLL, 1000); q = 10 * ks / -f.getbbox('H', anchor='ls')[1]; f = ImageFont.truetype(CLL, 1000 * q); bb = f.getbbox('IMPOSSIBLE', anchor='ls'); x0, x1 = (w - bb[2] + bb[0]) / 2, (w + bb[2] - bb[0]) / 2
         im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im); d.text((x0 - bb[0], h / 2 + 5 * ks), 'IMPOSSIBLE', font=f, fill=255, anchor='ls'); [d.rectangle((x0, h / 2 + a * ks, x1, h / 2 + b * ks), fill=255) for a, b in ((-9.4, -8.2), (8.2, 9.4))]; M = np.asarray(im, np.float32) / 255; save('die', cv2.flip(M, 1))
         fib = np.tile(cv2.resize(H_, None, fx=ks * 80 / 4096, fy=ks * 80 / 4096), (2, 2))[:h, :w]; S = np.clip((G(M, 1.6) - .46 + (fib - .5) * .20 + noise(h, w, 6) * .02) * 3.6 + .5, 0, 1); di = cv2.distanceTransform((S > .5).astype(np.uint8), cv2.DIST_L2, 5) / ks          # ink creeps a hair into the fibres at the edge
-        pr = 1 + np.clip(noise(h, w, 420) * .012 + noise(h, w, 140) * .007, -.03, .03); x = np.mgrid[0:h, 0:w][1].astype(np.float32); mid_ = np.clip((di - .22) / .75, 0, 1); mid_ = mid_ * mid_ * (3 - 2 * mid_); D = S * (pr + .030 - .075 * np.clip((x - x0) / (x1 - x0), 0, 1)) * (1.02 + .13 * np.exp(-(di / .20) ** 2) - mid_ * np.clip(.12 + .035 * noise(h, w, 60) - .16 * (fib - .5), 0, .24))      # steel on cotton: the ink is pushed to the edges, thinner in the middle of a broad stroke, and the hand leaned to the left
-        vo = np.zeros((h, w), np.float32); qy, qx = np.nonzero((di > .16) & (fib < .42)); pk = r.choice(len(qy), 85, replace=False)
-        for a, b in zip(qx[pk], qy[pk]): cv2.ellipse(vo, (int(a * 16), int(b * 16)), (int(r.gamma(3., .75) * 16) + 14, int(r.gamma(3., .5) * 16) + 12), r.uniform(0, 180), 0, 360, float(r.uniform(.35, .95)), -1, cv2.LINE_AA, 4)
+        pr = 1 + np.clip(noise(h, w, 420) * .012 + noise(h, w, 140) * .007, -.03, .03); x = np.mgrid[0:h, 0:w][1].astype(np.float32); mid_ = np.clip((di - .22) / .75, 0, 1); mid_ = mid_ * mid_ * (3 - 2 * mid_); D = S * (pr + .030 - .075 * np.clip((x - x0) / (x1 - x0), 0, 1)) * (1.05 + .16 * np.exp(-(di / .20) ** 2) - mid_ * np.clip(.19 + .06 * noise(h, w, 60) - .20 * (fib - .5), 0, .38))      # steel on cotton: the ink is pushed to the edges, thinner in the middle of a broad stroke, and the hand leaned to the left
+        vo = np.zeros((h, w), np.float32); qy, qx = np.nonzero((di > .16) & (fib < .42)); pk = r.choice(len(qy), 120, replace=False)
+        for a, b in zip(qx[pk], qy[pk]): cv2.ellipse(vo, (int(a * 16), int(b * 16)), (int(r.gamma(3., .95) * 16) + 14, int(r.gamma(3., .6) * 16) + 12), r.uniform(0, 180), 0, 360, float(r.uniform(.35, .95)), -1, cv2.LINE_AA, 4)
         D = D * (1 - G(vo, 1.1)) / 1.2; save('stamp', D, 16); save('stampress', cv2.resize(G(M, 5.) * np.clip(pr, .3, 1.1) / 1.1, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 16)
         print('word %.1f mm' % ((x1 - x0) / ks), 'letters end', *(round((x0 - bb[0] + f.getlength(c)) / ks, 2) for c in ('I', 'IM', 'IMP')), 'P starts', round((x0 - bb[0] + f.getlength('IM') + f.getbbox('P', anchor='ls')[0]) / ks, 2)); xi = int(round((x0 - bb[0] + (f.getlength('I') + f.getbbox('I', anchor='ls')[2] + f.getbbox('M', anchor='ls')[0]) / 2) / 1))
         # when the ink leaves each spot, 0..1 (half scale, 1 = never): from left to right inside each letter, uneven, along the fibres. First M, then I; the two rules in one sweep up to the P
@@ -200,7 +200,7 @@ def grade(shot, fr, out=None):
     """16 bit png; into a folder below hero4k: 8 bit jpg, dithered, no colour subsampling"""
     import cv2; out = out or f'{LF}/hero/{shot}'; os.makedirs(out, exist_ok=True)
     for f in frames(fr):
-        y = develop(steady(shot, f, 0 if shot == 'last' or shot == 'finale' and f == 900 else 2) if shot != 'lab' else raw(shot, f))[..., ::-1]
+        y = develop(steady(shot, f, 0 if shot == 'last' or (shot, f) in (('finale', 900), ('finale', 805), ('stamp', 26)) else 2) if shot != 'lab' else raw(shot, f))[..., ::-1]
         if 'hero4k' in out: r = np.random.default_rng(f); y = y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32); cv2.imwrite(f'{out}/{f:05d}.jpg', np.clip(y + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         else: cv2.imwrite(f'{out}/{f:05d}.png', (y * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
 def lookthrough(W, H):
@@ -273,11 +273,11 @@ def slab(loc, aim, w, h, turn, e, col, soft=.045, gloss=True, spread=150, point=
 RAKE, HIGH = (-.21, .09, .135), (-.22, .22, .26)             # the slab light: low from the side (fibre, relief), or high from behind (the shadow of the stamp falls towards us)
 def band(loc, y0, y1, turn, lux, x=105., w=188., soft=.045, col=WARM, gloss=True, spread=150, at_=None):
     aim = at(x, (y0 + y1) / 2); d = np.array(loc) - aim; r = np.linalg.norm(d); return slab(tuple(loc), aim, w, y1 - y0, turn, lux * r ** 3 / d[2], col, soft, gloss, spread, None if at_ is None else at(*at_))     # as bright on the page wherever the lamp hangs
-PENIN = .092; REDINK = (.78, 4.7, 4.0)                      # what one full layer of the red ink takes from red, green, blue: #A3161C on this paper
+PENIN = .092; REDINK = (.78, 5.3, 4.6)                      # what one full layer of the red ink takes from red, green, blue: #A3161C on this paper
 def opening(t):
     """light round the impact: t = reel frame, 0 = first frame of the film and the last of the loop. One lamp behind a flag, straight edges; what is not in it is night"""
     hit = smooth(3, 11, t); lo = mixv(HIGH, RAKE, smooth(1, 10, t))
-    return dict(key=L((-.46, .34, .46), at(100, 128), (.30, .20), .9 * (.35 + .65 * hit), WARM, 70), pool=band(lo, 81 - 17 * hit, 121 + 69 * hit, 5 - 4 * hit, 6.2 - .9 * hit, x=100, w=300, soft=.015, spread=38 + 3 * hit, at_=(98 + 2 * hit, 103 + 35 * hit)),
+    return dict(key=L((-.46, .34, .46), at(100, 128), (.30, .20), .9 * (.35 + .65 * hit), WARM, 70), pool=band(lo, 81 - 17 * hit, 121 + 69 * hit, 5 - 4 * hit, 6.2 - .5 * hit, x=100, w=300, soft=.015, spread=38 + 3 * hit, at_=(98 + 2 * hit, 103 + 35 * hit)),
                 m1=L((-.30, .04, .03), (0, .002, .20), (.05, .34), .55, (1., .93, .85), 120), m2=L((.30, .08, .03), (0, .002, .20), (.04, .34), .50, (.74, .85, 1.), 120),
                 m3=L((-.24, .36, .54), (0, .002, .15), (.30, .07), .70, (1., .96, .92), 110), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .004, COLD))
 def state(shot, t):
@@ -291,7 +291,7 @@ def state(shot, t):
         if t > 27: o['stamp'] = None
     elif shot == 'held':                                        # the sheet from the front, flat to the lens, one still. The lamp behind it: held()
         o['cam'] = dict(aim=at(105.4, 154.4, TOP), el=89.5, az=0., d=.452, roll=0.); o['lens'], o['f'] = 70, 11.; o['focus'] = at(107, 146, TOP); o['wet'] = .3; o['im'] = .625; o['paper'] = dict(curl=0.); o['back'] = 0.; o['amb'] = .05
-        o['lights'] = dict(pool=band((-.27, .15, .22), 118, 170, 2, 7., x=106, w=300, soft=.022, gloss=False, spread=46, at_=(98, 145)), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .006, COLD))
+        o['lights'] = dict(pool=band((-.27, .15, .22), 99, 170, 2, 7., x=106, w=300, soft=.022, gloss=False, spread=46, at_=(98, 145)), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .006, COLD))
     elif shot in ('finale', 'schedule', 'last'):                        # one take: signature, closer for the two letters, back to the last picture, then locked. schedule = the table in the camera of 805
         V = t; t = 805. if shot == 'schedule' else 900. if shot == 'last' else t          # last: the locked camera of 900 with the lamp on the buyer's line alone. 1 = ink wet, 2 = ink dry
         T0, T1 = 832., 856.; p, tm, wd = PATH; q = np.clip((t - T0) / (T1 - T0), 0, 1); o['sign'] = (t - T0) / 24; x = np.interp(q, tm, p[:, 0]); y = np.interp(q, tm, p[:, 1]); a = max(t - T1, 0); b = max(T0 - t, 0); o['im'] = .625; o['rev'] = (t - 868) / 10.5
@@ -307,13 +307,13 @@ def state(shot, t):
                            pool=band(mixv(mixv((-.27, .05, .15), (-.26, .11, .17), k), (-.26, .08, .20), k2), 171 - 54 * k - 17 * k2, 221 - 48 * k + 104 * k2, 3 + 1.5 * k - 1.5 * k2, 6.0 - 1.2 * k2, x=100, w=300, soft=.022 - .004 * k, spread=44 - 4 * k + 10 * k2, at_=(75 + 33 * k - 4 * k2, 198 - 55 * k + 30 * k2)))
         o['wet'] = .4 - .34 * smooth(851, 858, t); o['back'] = .3
         o['sheen'] = (at(x - 6, y + 1, TOP), .5 * (1 - smooth(850, 857, t)), (.10, .05)) if t < 858 else (at(58 + 16 * smooth(860, 880, t), 148.5, TOP), .24 * smooth(857, 863, t) * (1 - smooth(878, 881, t)), (.030, .016)) if t < 884 else (at(o['fill'] - 10, LINE2, TOP), .22 * smooth(887, 889, t) * (1 - o['dry']), (.045, .020))
-        if shot == 'schedule': o.update(ink=0., sign=-1.); o['lights']['pool'] = band((-.40, .10, .24), 60, 300, 0, 5.0, x=100, w=400, soft=.01)          # lit all over: the light that glides over the rows is a flag, pay() lays it on
+        if shot == 'schedule': o.update(ink=0., sign=-1.); o['f'] = 32.; o['lights']['pool'] = band((-.62, .16, .34), 40, 330, 0, 5.6, x=85, w=600, soft=.01)          # lit all over: the light that glides over the rows is a flag, pay() lays it on
         if shot == 'last': o['dry'] = float(V > 1.5); o['lights']['pool'] = band((-.26, -.05, .16), 225, 273.5, 1.5, 4.3, x=100, w=300, soft=.010, spread=40, at_=(100, 250)); o['sheen'] = (o['sheen'][0], o['sheen'][1] * (V < 1.5), o['sheen'][2])
     elif shot == 'line':                                        # straight down on the vendor's line, evenly lit; t = pixels a mm. A level of dive3d.py, not a frame
         import dive3d as V; t = float(round(t)); o['cam'] = dict(aim=at(V.LX, V.LY + (960 - V.CY) / t, TOP), el=89.99, az=0., d=70 / 24 * 1080 / (t * 1000), roll=0.); o['lens'], o['f'] = 70, 900.; o['focus'] = at(V.LX, V.LY, TOP); o['ink'] = 0.; o['paper'] = dict(curl=0.); o['back'] = 0.; o['micro'] = float(t > 20); o['lights'] = dict(pool=band((-.62, .40, .36) if t < 20 else (-.50, .36, .55) if t < 50 else (-.42, .32, 1.1), 20, 400, 0, 5., x=91, w=600, soft=.02), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
     elif shot == 'turn':                                        # from his side of the desk: the contract turns round and moves away, to be read from over there
-        q = smooth(344, 366, t); v = np.array([.12, -.62, .40]) - (0, .45, -.04); d = np.linalg.norm(v); o['cam'] = dict(aim=np.array([0, .45, -.04]), el=math.degrees(math.asin(v[2] / d)), az=math.degrees(math.atan2(v[0], -v[1])), d=d, roll=0.); o['lens'], o['f'] = 40, 5.; o['focus'] = np.array([0, .40 * q - .02, TOP]); o['doc'] = (0., .40 * q, math.pi * q); o['ink'] = 1.; o['wet'] = .1; o['edge'] = .70; o['back'] = .6
-        o['lights'] = dict(pool=band((-.80, .80, .72), -420, 330, 4, 5.0, x=80, w=560, soft=.03), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
+        q = smooth(344, 366, t); v = np.array([.12, -.62, .40]) - (0, .45, -.04); d = np.linalg.norm(v); o['cam'] = dict(aim=np.array([0, .45, -.04]), el=math.degrees(math.asin(v[2] / d)), az=math.degrees(math.atan2(v[0], -v[1])), d=d, roll=0.); o['lens'], o['f'] = 40, 5.; fz = smooth(366, 374, t); o['focus'] = np.array([0, .40 * q - .02, TOP]) * (1 - fz) + np.array([.03, 1.62, 0.]) * fz; o['doc'] = (0., .40 * q, math.pi * q); o['ink'] = 1.; o['wet'] = .1; o['edge'] = .70; o['back'] = 1.; o['bz'] = None
+        o['lights'] = dict(pool=band((-.80, .80, .72), -420, 330, 4, 6.4, x=80, w=560, soft=.03, spread=52, at_=(95, -40)), m1=L((1.15, 2.35, .75), (.05, 1.4, -.02), (.08, .9), 7.5, (.62, .78, 1.), 120), m2=L((-.95, 1.9, .55), (-.05, 1.3, .0), (.05, .7), 1.6, (.70, .84, 1.), 120), m3=L((-.35, .1, .55), (0, 1.2, -.1), (.25, .25), 1.1, WARM, 120), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
     elif shot == 'verso':                                       # straight down on the back of the sheet: two numbers, two empty lines
         o['cam'] = dict(aim=at(105, 152, TOP), el=89.5, az=0., d=.66, roll=0.); o['lens'], o['f'] = 70, 11.; o['focus'] = at(105, 150, TOP); o['ink'] = 0.; o['back'] = .1; o['blot'] = True; o['lights'] = dict(pool=band((-.24, .06, .19), 100, 204, 2, 5.2, x=100, w=460, soft=.022, spread=60, at_=(88, 150)), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
     return o
@@ -352,10 +352,10 @@ def build(sign=True, rev=False, art=''):
         m = N('paper' if top else 'under'); uv = m.uv('uv'); mm = m.uv('mm'); fib = m.img('fibre.png', m.scale(mm, 1 / 80, .5), 'REPEAT')
         base = m.mix(fib, (.72, .702, .655), (.80, .783, .738))
         if not top: return m.bsdf(Base_Color=base, Roughness=.9, Specular_IOR_Level=.25, Normal=m.bump(m.mul(fib, .085)))
-        P = m.ramp(m.img(f'print{art if art != "line" else ""}.png', uv), .04, .86)
+        P = m.ramp(m.img(f'print{art if art[:1] == "_" else ""}.png', uv), .04, .86)
         if art == 'line':                                   # seen from nearer, the vendor's line is a sentence: dive3d.py
             import dive3d as V; sy = m.n('SeparateXYZ', (uv,)).outputs; u = m.math('FRACT', m.add(m.math('DIVIDE', m.sub(m.mul(sy[0], PW), V.LX), V.STEP), .5)); v = m.sub(m.mul(m.sub(1., sy[1]), PH), LINEY); im_ = m.img('micro.png', m.n('CombineXYZ', (u, m.sub(.5, m.math('DIVIDE', v, .40)), 0.)).outputs[0]); on_ = m.mul(m.val('micro'), m.mul(m.math('LESS_THAN', m.math('ABSOLUTE', v), .30), m.math('GREATER_THAN', m.mul(sy[0], PW), 31.5))); P = m.add(m.mul(P, m.sub(1., on_)), m.mul(im_, on_))
-        pr = m.img(f'press{art if art != "line" else ""}.png', uv); st = m.uv('st'); on = m.val('ink'); gone = m.val('gone'); wet = m.val('wet'); sp = m.val('sign', -1.); keep = m.sub(1., gone)
+        pr = m.img(f'press{art if art[:1] == "_" else ""}.png', uv); st = m.uv('st'); on = m.val('ink'); gone = m.val('gone'); wet = m.val('wet'); sp = m.val('sign', -1.); keep = m.sub(1., gone)
         ds = m.img('stamp.png', st); DS = m.mul(ds, m.mul(on, m.mul(keep, 1.2))); HS = m.mul(m.img('stampress.png', st), m.mul(on, keep)); pr = m.mul(pr, m.sub(1., m.mul(HS, .8))); lip = 0.; wi_ = 0.
         if rev:                                             # ink of I and M: paler (im), then wet and dark again, then it draws back into nothing
             ta = m.mul(m.img('back.png', st), 2.); fl = m.math('LESS_THAN', ta, 1.2); z = m.sub(m.val('rev', -9.), ta); wr = m.ramp(z, -.38, -.10); go = m.ramp(z, -.045, .045); q = m.math("DIVIDE", m.add(z, .075), .070); st_ = m.mul(m.sub(1., m.ramp(m.add(z, m.mul(m.sub(fib, .5), .16)), .0, .24)), m.mul(go, .14))        # the film draws back, a stain stays in the fibres a moment longer
@@ -392,7 +392,7 @@ def build(sign=True, rev=False, art=''):
         B['sheets'].append((me, VX, VY, dz))
     # ---- table
     m = N('walnut'); co = m.n('TexCoord').outputs['Object']; tx = m.img('walnut.png', m.scale(co, 1 / .6, .02, (.31, .22, 0)), 'REPEAT'); sp = m.n('SeparateColor', (tx,)).outputs; fg, po = sp[2], m.ramp(sp[1], .05, .75); peel = m.noise(co, 160., 2.)          # near black in the shade, brown only where the lamp stands on it: open pores and figure under a deep polish
-    B['table'] = m.bsdf(IOR=1.5, Base_Color=m.mix(po, m.mix(m.ramp(fg, .05, .95), (.0030, .0016, .0010), (.036, .0150, .0068)), (.0012, .0007, .0005)), Roughness=.5, Specular_IOR_Level=.10, Coat_Weight=1., Coat_Roughness=m.add(.045, m.mul(m.ramp(sp[0], .3, .85), .075)), Normal=m.bump(m.mul(po, -.018)), Coat_Normal=m.bump(m.sub(m.mul(peel, .008), m.mul(po, .0030))))
+    B['table'] = m.bsdf(IOR=1.5, Base_Color=m.mix(po, m.mix(m.ramp(fg, .05, .95), (.0030, .0016, .0010), (.052, .0215, .0098)), (.0012, .0007, .0005)), Roughness=.5, Specular_IOR_Level=.10, Coat_Weight=1., Coat_Roughness=m.add(.045, m.mul(m.ramp(sp[0], .3, .85), .075)), Normal=m.bump(m.mul(po, -.018)), Coat_Normal=m.bump(m.sub(m.mul(peel, .008), m.mul(po, .0030))))
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, .6, 0)); tb = B['tb'] = bpy.context.object; tb.scale = (4, 3.2, 1); bpy.ops.object.transform_apply(location=True, scale=True); tb.data.materials.append(B['table'])
     # ---- stamp: lathe and blocks. bottom of the die at 0
     def lathe(name, pr, mat, seg=96, sub=0):
@@ -436,15 +436,29 @@ def build(sign=True, rev=False, art=''):
     for o in pp: o.parent = Q
     B['pen'] = Q; B['pen_parts'] = pp
     # ---- room behind, camera, lights
-    a = np.load(T + '/back.npy')[::-1]; h, w = a.shape[:2]; i = D.images.new('back', w, h, float_buffer=True); i.colorspace_settings.name = 'Linear Rec.709'; q = np.ones((h, w, 4), np.float32); q[..., :3] = a; i.pixels.foreach_set(q.ravel()); i.update()
+    turn_ = art == 'turn'
+    if turn_: q = LF + '/tmp/club/'; a = (np.load(q + 'city.npy').astype(np.float32) * .55 + np.load(q + 'windows.npy').astype(np.float32) * 1.15)[:, 880:, ::-1]; np.save(T + '/night.npy', a)          # the city of the room behind him (club_room.py)
+    a = np.load(T + ('/night.npy' if turn_ else '/back.npy'))[::-1]; h, w = a.shape[:2]; i = D.images.new('back', w, h, float_buffer=True); i.colorspace_settings.name = 'Linear Rec.709'; q = np.ones((h, w, 4), np.float32); q[..., :3] = a; i.pixels.foreach_set(q.ravel()); i.update()
     m = N('back'); t = m.n('TexImage', {'Vector': m.uv('UVMap')}, image=i, extension='EXTEND'); e = m.n('Emission', (t.outputs[0], m.val('gain', 1.))); m.t.links.new(e.outputs[0], m.out.inputs[0]); m.m.cycles.emission_sampling = 'NONE'; B['back'] = m.m
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 2.4, .80), rotation=(math.pi / 2, 0, 0)); o = bpy.context.object; o.scale = (1.60, 1.60 * h / w, 1); o.data.materials.append(m.m); o.visible_diffuse = False; B['backo'] = o
+    if turn_:                                               # over there: glass, the city, a plain black chair with a low back, nobody in it
+        k = 1.35 * 30 / 2787; o.location = (-9.3 + w * k / 2, 30, .40 + 30 * math.tan(math.radians(6.6))); o.scale = (w * k, h * k, 1); o.location[2] = .40 + 30 * math.tan(math.radians(6.6)) + 460 * k - h * k / 2; o.visible_glossy = False; q = o.copy(); link(q); q.visible_camera = False; q.visible_glossy = True; q.location[2] += 30 * .27          # the polish of the desk looks higher up than the lens does: it gets a sky of its own with the same lights
+        m = N('wall'); dw = m.bsdf(Base_Color=(.004, .0024, .0015), Roughness=.45, Specular_IOR_Level=.3); q = block('wall', 3., .08, -.8, 2.4, dw, .004, 2); q.location[0] -= 2.36; q.location[1] = 2.9; q = block('post', .035, .06, -.8, 2.4, dw, .003, 2); q.location[0] = .50; q.location[1] = 3.1
+        m = N('leather'); co = m.n('TexCoord').outputs['Object']; v = m.n('TexVoronoi', {'Vector': co, 'Scale': 520.}, feature='DISTANCE_TO_EDGE').outputs[0]; fo = m.noise(co, 9., 3.); le = m.bsdf(Base_Color=(.0085, .0080, .0080), Roughness=m.add(.36, m.mul(fo, .14)), Specular_IOR_Level=.5, Normal=m.bump(m.add(m.mul(m.ramp(v, 0., .25), .05), m.mul(fo, 1.6))))
+        nt, ns = 96, 28; V, F = [], []; th = np.radians(np.linspace(-104, 104, nt))
+        for i_, a_ in enumerate(th):
+            e_ = smooth(1.02, .55, abs(a_)); zt = -.115 + .215 * e_ + .012 * math.cos(3 * a_) * e_; ro, tk = .315 + .018 * e_, .066 - .010 * (1 - e_); lean = .055 * e_; end = min(1., (min(i_, nt - 1 - i_) + .6) / 4.) ** .5
+            for j in range(ns):
+                b_ = 2 * math.pi * j / ns; cx, cz = math.copysign(abs(math.cos(b_)) ** .62, math.cos(b_)), math.copysign(abs(math.sin(b_)) ** (.62 if math.sin(b_) < 0 else .85), math.sin(b_)); hh = (zt + .46) / 2; z_ = -.46 + hh + cz * (hh if cz < 0 else hh); z_ = -.46 + hh + (cz * .5 * tk + (hh - .5 * tk) * np.sign(cz) if abs(cz) > 1e-6 else 0); r_ = ro + cx * tk / 2 * end + lean * (z_ + .46) / .5; V.append((r_ * math.sin(a_), r_ * math.cos(a_), z_))
+        for i_ in range(nt - 1):
+            for j in range(ns): F.append((i_ * ns + j, (i_ + 1) * ns + j, (i_ + 1) * ns + (j + 1) % ns, i_ * ns + (j + 1) % ns))
+        F += [tuple(range(ns)), tuple(reversed(range((nt - 1) * ns, nt * ns)))]; me = D.meshes.new('chair'); me.from_pydata([tuple(map(float, q)) for q in V], [], F); me.shade_smooth(); me.materials.append(le); ch = link(D.objects.new('chair', me)); ch.location = (.03, 1.12, 0); ch.rotation_euler[2] = math.radians(-13); q = ch.modifiers.new('s', 'SUBSURF'); q.levels = q.render_levels = 1; q = block('cushion', .50, .50, -.44, -.29, le, .035, 6); q.location[:2] = (.02, 1.10); q.rotation_euler[2] = math.radians(-13); B['chair'] = [ch, q]
     c = link(D.objects.new('cam', D.cameras.new('cam'))); sc.camera = c; c.data.sensor_fit = 'HORIZONTAL'; c.data.sensor_width = 24; c.data.clip_start = .005; c.data.clip_end = 50; c.data.dof.use_dof = True; c.data.dof.aperture_blades = 9; c.data.dof.aperture_rotation = .3; c.rotation_mode = 'QUATERNION'; B['cam'] = c; B['L'] = {}
     for n in ('key', 'pool', 'm1', 'm2', 'm3', 'fill'): l = D.lights.new(n, 'AREA'); l.shape = 'RECTANGLE'; o = link(D.objects.new(n, l)); o.visible_camera = False; B['L'][n] = o
     me = D.meshes.new('gobo'); me.from_pydata(flag(1., 1., 0.).tolist(), [], [(i, (i + 1) % 64, 64 + (i + 1) % 64, 64 + i) for i in range(64)]); g = link(D.objects.new('gobo', me)); m = N('gobo'); me.materials.append(m.bsdf(Base_Color=(0, 0, 0), Roughness=1.)); B['gobo'] = g
     g.visible_camera = g.visible_glossy = g.visible_diffuse = False; col = D.collections.new('cast'); [col.objects.link(o) for o in D.objects if o.type == 'MESH' and o.name != 'gobo']
     for n in ('key', 'm1', 'm2', 'm3', 'fill'): B['L'][n].light_linking.blocker_collection = col            # only the slab light sees the flag
-    rc = D.collections.new('metal'); [rc.objects.link(o) for o in parts + pp]; [setattr(B['L'][n].light_linking, 'receiver_collection', rc) for n in ('key', 'm1', 'm2', 'm3')]     # these model stamp and pen, flagged off the paper
+    rc = D.collections.new('metal'); [rc.objects.link(o) for o in parts + pp + B.get('chair', [])]; [setattr(B['L'][n].light_linking, 'receiver_collection', rc) for n in ('key', 'm1', 'm2', 'm3')]     # these model stamp and pen, flagged off the paper
     B['L']['fill'].visible_glossy = False; w = D.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.0036, .0036, .0036, 1); return B
 def flag(w, h, rnd):
     """a plane with a hole of half size w x h: rnd 0 = rectangle, 1 = ellipse"""
@@ -465,7 +479,7 @@ def setframe(B, shot, f):
     p = campos(o['cam']); v = np.array(o['cam']['aim']) - p; c.data.dof.focus_distance = float((np.array(o['focus']) - p) @ (v / np.linalg.norm(v)))
     n = B['sheets'][-1][0].materials[0].node_tree.nodes; P_, e_, w_ = o.get('sheen', ((0, 0, 0), 0., (.1, .1))); q = np.array(P_) + (np.array(P_) - p) * (.55 / p[2])          # hung where it mirrors in the wanted point
     for k, v in zip(('shx', 'shy', 'she', 'swx', 'swy'), (q[0], q[1], e_, *w_)): n[k].outputs[0].default_value = v
-    sc.world.node_tree.nodes['Background'].inputs[1].default_value = o.get('amb', 1.); B['backo'].location[2] = o.get('bz', .80); B['tb'].location[1] = .6 + o['edge'] - 2.2 if 'edge' in o else 0.; B['tb'].location[2] = -.0033 if o.get('blot') else 0.; B['blot'].hide_render = not o.get('blot'); show = o['stamp'] is not None
+    sc.world.node_tree.nodes['Background'].inputs[1].default_value = o.get('amb', 1.); B['backo'].location[2] = o.get('bz', .80) if o.get('bz', .80) is not None else B['backo'].location[2]; B['tb'].location[1] = .6 + o['edge'] - 2.2 if 'edge' in o else 0.; B['tb'].location[2] = -.0033 if o.get('blot') else 0.; B['blot'].hide_render = not o.get('blot'); show = o['stamp'] is not None
     for q in B['stamp_parts']: q.hide_render = not show
     if show:
         for t, s in ss: g = s['stamp'] or o['stamp']; b = at(*STC, TOP + g['h'] - g['dent']) + (g['dx'], g['dy'], 0); a = math.radians(-g['tilt']); key(B['stamp'], t, location=b + np.array([0, .019 * (1 - math.cos(a)), .019 * math.sin(-a) * (g['tilt'] > 0)]), rotation_euler=(a, 0, math.radians(STR)))
@@ -485,14 +499,14 @@ def setframe(B, shot, f):
         if k == 'pool': B['gobo'].hide_render = not (g and 'gobo' in g)
     sc.frame_set(f)
 def render(shot, fr, scale=1., spp=8):
-    global PATH; import bpy, time, resource; PATH = sigpath(); B = build(shot in ('finale', 'last'), shot in ('finale', 'last', 'held'), dict(schedule='_schedule', verso='_verso', line='line').get(shot, '')); sc = B['sc']; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = 4096; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.denoising_prefilter = os.environ.get('PRE', 'FAST')
+    global PATH; import bpy, time, resource; PATH = sigpath(); B = build(shot in ('finale', 'last'), shot in ('finale', 'last', 'held'), dict(schedule='_schedule', verso='_verso', line='line', turn='turn').get(shot, '')); sc = B['sc']; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.adaptive_min_samples = 4096; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.denoising_prefilter = os.environ.get('PRE', 'FAST')
     y.max_bounces = 4; y.diffuse_bounces = 2; y.glossy_bounces = 3; y.transmission_bounces = 0; y.transparent_max_bounces = 2; y.sample_clamp_indirect = 3; y.sample_clamp_direct = 30; y.caustics_reflective = y.caustics_refractive = False; y.use_light_tree = True; y.blur_glossy = .5
     R = sc.render; R.threads_mode = 'FIXED'; R.threads = int(os.environ.get('THR', 4)); R.resolution_x, R.resolution_y = 1080, 1920; R.resolution_percentage = int(round(100 * float(scale))); R.use_persistent_data = True; R.use_motion_blur = True; R.motion_blur_shutter = .5; R.motion_blur_position = 'CENTER'
     if os.environ.get('CROP'): R.use_border = R.use_crop_to_border = True; R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = (float(v) for v in os.environ['CROP'].split(','))
     R.image_settings.file_format = 'OPEN_EXR'; R.image_settings.color_depth = '16'; R.image_settings.color_mode = 'RGB'; sc.view_settings.view_transform = 'Raw'; os.makedirs(f'{RAW}/{shot}', exist_ok=True)
     for f in frames(fr):
         out = f'{RAW}/{shot}/{f:05d}.exr'
-        t = time.time(); c0 = sum(resource.getrusage(0)[:2]); setframe(B, shot, f); y.seed = f + int(os.environ.get('SEED', 0)); y.samples = int(spp) * (4 if shot == 'last' or shot == 'finale' and f == 900 else 1)      # 900 stands for forty frames
+        t = time.time(); c0 = sum(resource.getrusage(0)[:2]); setframe(B, shot, f); y.seed = f + int(os.environ.get('SEED', 0)); y.samples = int(spp) * (4 if shot == 'last' or (shot, f) in (('finale', 900), ('finale', 805), ('stamp', 26), ('held', 476), ('schedule', 755), ('verso', 638)) else 1)      # 900 stands for forty frames
         R.filepath = out + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(out + '.tmp.exr', out); print(f'FRAME {shot} {f} {time.time() - t:.1f}s cpu {sum(resource.getrusage(0)[:2]) - c0:.0f}s', flush=True)
 if __name__ == '__main__':
     if sys.argv[1] == 'tex': tex(*sys.argv[2:])
