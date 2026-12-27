@@ -20,3 +20,6 @@ Used by `reels_motion/r_pro5_impossible.py`. Linear light until the last step; o
 - `push(P, n)`: slow moves on papers that lie still, about 1 % a second; captions are not in it. The shop's 1.5 % of `figures3d.door` is divided out there: if `door` changes its growth, change it in `push` too.
 - `TRIM`: corners that are cut out of the mask of single frames of the take (door frame of the real room beside his finger, frames 847, 848, 856, 857).
 - `ranges W/N 36-134,182-296` draws only these frames of the draft.
+
+## The finished film (27 December 2026)
+`$LF/out/impossible_pro5_4k.mp4` and `_1080.mp4`, rendered from a frozen copy of the code (`$LF/tmp/fz`) by two workers (`$LF/tmp/render5.py`): 3D shots 2 to 4 s a frame, him 11 to 13 s, 70 minutes in all, 4.5 GB a worker with its encoder. `$LF/tmp/verify5.py FILM` looks for doubled frames, flicker and stretches without an interrupt; `$LF/tmp/hear5.py FILM` writes down what is heard and when.
