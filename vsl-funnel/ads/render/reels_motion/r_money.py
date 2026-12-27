@@ -1,6 +1,7 @@
 """The reel "money": five steel letters on his desk at night. MONEY turns a quarter and reads OWNER. Room ../lab/club_aura.py, desk ../lab/study.py, letters ../lab/steel_light.py (every lamp a picture of its own), grade ../lab/grade.py.
     python3 r_money.py still OUT.jpg N [N ...]   frames (K=.5 smaller) ;  strip OUT.jpg N0 N1 COUNT COLS
     python3 r_money.py frames                    frames of the take that are needed (for ../lab/studio_cut.py)
+    python3 r_money.py cut W/N A-B ...           his cut-outs (needs platebuild.py track + plate, ISNET); 501-557 once more with CUTS=1 CUTDIR=$LF/cut_full
     python3 r_money.py map                       what happens when, and stretches of more than 2.5 s without an interrupt
     python3 r_money.py check ; part W/N ; join OUT.mp4 ; draft W/N ; draftjoin OUT.mp4 ; voice OUT.wav
 The picture of him: $LF/cut (studio_cut.py) ; if missing, with LOOSE=1: $LF/cut_t/FRAME.npz (test cut) or the small copy of the take."""
@@ -21,7 +22,7 @@ A0, B0, C0, D0, F0, G0, H0 = AT[:7]
 # ---------------------------------------------------------------- shots. s = his size, te = far edge of the desk, view = letters of steel_light.VIEWS, L = their size, feet = where they stand, px = his place, blur = how far he is out of focus
 SHOT = [(0, dict(name='money', s=(.745, .775), te=1296, view='front', L=.955, feet=1400, ease=(0, 100))),
     (93, dict(name='town', s=(.60, .625), te=1262, view='front', L=.80, feet=1345, px=(384, 372), tx=(.080, .096), tower=28., X=.60)),
-    (A0 + 183, dict(name='face', s=(.965, 1.0), te=1470)),
+    (A0 + 183, dict(name='face', s=(.965, 1.0), te=1470, row=1585)),
     (C0, dict(name='chair', s=(.60, .62), te=1262, view='back', L=.90, feet=1370, closed=True)),
     (333, dict(name='last', s=(.70, .735), te=1296, view='front', L=.90, feet=1395)),
     (F0, dict(name='debt', s=(.80, .815), te=1310, view='paper', L=.985, feet=1405)),
@@ -37,7 +38,7 @@ def pair(v): return v if isinstance(v, tuple) else (v, v)
 def camera(n):
     a, b, o = shot(n); u = (n - a) / max(1, b - a); e = ez(n, *o['travel']) if 'travel' in o else (lambda w: w * w / (.12 * (2 - .12)) if w < .12 else (2 * w - .12) / (2 - .12))(u) if a == 0 else u      # the first shot starts from rest, the last one ends in it
     s0 = pair(o['s'])[0]; s = lerp(*pair(o['s']), e); r = s / s0 if 'travel' not in o else 1.; te, L, feet = (float(lerp(*pair(o.get(k, 1.)), e)) for k in ('te', 'L', 'feet')); te = 960 + (te - 960) * (1 + 1.2 * (r - 1)); kl = 1 + 1.55 * (r - 1); feet = 960 + (feet - 960) * kl
-    foot = te + (2160 - ROW) * s; px = float(lerp(*pair(o.get('px', 540)), e)); return dict(s=s, px=px, tx=lerp(*pair(o.get('tx', 0.)), e), tz=Y.HE * (1 - .625 / s), te=te, foot=foot, face=(px, foot - 1360 * s), dx=px - 540, dy=0., L=L * kl, feet=feet)
+    foot = te + (2160 - o.get('row', ROW)) * s; px = float(lerp(*pair(o.get('px', 540)), e)); return dict(s=s, px=px, tx=lerp(*pair(o.get('tx', 0.)), e), tz=Y.HE * (1 - .625 / s), te=te, foot=foot, face=(px, foot - 1360 * s), dx=px - 540, dy=0., L=L * kl, feet=feet)
 # ---------------------------------------------------------------- light, frame by frame
 T0 = H0 + 72; BACK = NF - 43                                # first frame of the turn (on "transfer"), first frame of the way back
 def turned(n):
@@ -51,7 +52,7 @@ def state(n):
     st = dict(X=.460, strip=1., city=1., win=1., lamp=1., soft=1., wall=1., fill=.10, mirror=.42); q = night(n)
     if n < 93: d = sm(n, 50, 62); st.update(strip=1 - .55 * d, lamp=1 - .75 * d, soft=1 - .5 * d, city=1 + .1 * d)
     elif n < B0: st.update(X=.60, strip=.4, city=.25, lamp=.5)
-    elif C0 <= n < 333: l = chair_light(n); st.update(X=.003, lamp=.10 + .90 * l, wall=.35 + .5 * l, fill=.05, show_lamp=0., strip=0., city=0., soft=.3)
+    elif C0 <= n < 333: l = chair_light(n); st.update(X=.003, lamp=.30 + .70 * l, wall=.52 + .33 * l, fill=.07, show_lamp=0., strip=0., city=0., soft=.3)
     if q: st.update(strip=lerp(1., .10, q), lamp=lerp(1., .12, q), soft=lerp(1., .25, q), city=lerp(1., .45, q), fill=lerp(.10, .02, q))
     return st
 def chair_light(n): return sm(n, C0 + 31, C0 + 40) * (1 - sm(n, 316, 327))
@@ -128,8 +129,13 @@ def small(f):
             if g >= f: break
         assert g == f, (g, f); _px.update(f=f, n=f + 1, v=(im.copy(), a.copy()))
     return _px['v']
+def cutout(w, fr):
+    """studio_cut.py for this take. Its third look finds gaps between arm and body; here the black shirt under a raised arm was taken for one and he had a hole in his chest; and the still-picture net bit pieces out of his shoulder. From the mouth down the video net has the last word"""
+    k = C.shape; C.shape = lambda im, a, face, hands=None: (lambda s, y: np.maximum(s, a * np.clip((np.arange(len(a), dtype=np.float32)[:, None] - y) / 60, 0, 1)))(k(im, a, face, hands), face[:, 1].max() - 230); C.run(fr, *w)
 def him(n):
-    f = SRC[n]; p = f'{LF}/cut/{f:05d}'
+    f = SRC[n]; p = f'{LF}/cut_full/{f:05d}'            # frames of the big face (CUTS=1 CUTDIR=$LF/cut_full)
+    if os.path.exists(p + '.png'): return (cv2.imread(p + '.jpg'), cv2.imread(p + '.png', -1).astype(np.float32) / 255, np.load(p + '.npy')), 1.
+    p = f'{LF}/cut/{f:05d}'
     if os.path.exists(p + '.png'): Fg, a, o = cv2.imread(p + '.jpg'), cv2.imread(p + '.png', -1).astype(np.float32) / 255, np.load(p + '.npy'); return (Fg, a, o), C.S
     if not LOOSE: sys.exit(f'STOP: no cut-out for frame {n} (frame {f} of the take)')
     t = f'{LF}/cut_t/{f}.npz'
@@ -151,7 +157,7 @@ def captions(O, n):
 def frame(n, w=True):
     n = int(n); a, b, o = shot(n); c = camera(n); st = state(n); e = expose(n); st['X'] = o.get('X', st['X']); back = o['name'] == 'chair'; tw = tower(n, c, st) if 'tower' in o else None; move = camera(max(a, n - .25)), camera(min(b - .01, n + .25)); c2 = dict(c)
     if back: c2['face'] = (540, 640.)
-    R = A.room(st, c2, n + 38, tw, move, .12 + 3.2 * chair_light(n) if back else e, **({} if not back else {}))
+    R = A.room(st, c2, 38 + n * 103 * 9 / NF, tw, move, .80 + 2.6 * chair_light(n) if back else e, **({} if not back else {}))
     if back: h, cs, px = (np.zeros((540, 960, 3), np.uint8), np.zeros((540, 960), np.float32), (0., 0.)), .25, 1860.
     else: h, cs = him(n); px = float(PX[SRC[n]])
     def desk(P, te, tb):
@@ -212,6 +218,7 @@ if __name__ == '__main__':
         q = sorted(set(SRC)); r = []
         for f in q: r[-1].__setitem__(1, f) if r and f == r[-1][1] + 1 else r.append([f, f])
         print(' '.join(f'{a}-{b}' for a, b in r))
+    elif m == 'cut': os.environ.setdefault('RVMQ', 'r50'); cutout(tuple(map(int, sys.argv[2].split('/'))), [f for r in sys.argv[3:] for f in range(int(r.split('-')[0]), int(r.split('-')[-1]) + 1)])
     elif m == 'map':
         for (a, t), (b, _) in zip(MAP, MAP[1:]): print(f'{a / F:5.1f} s  {a:4d}  {(b - a) / F:4.1f} s  {t}' + ('   <-- LONG' if (b - a) / F > 2.5 else ''))
         print(NF, 'frames', round(NF / F, 1), 's')
