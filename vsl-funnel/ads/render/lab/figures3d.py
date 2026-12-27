@@ -471,11 +471,12 @@ def finish(shot, f):
     if shot == 'shop_door': return look(door(f))
     a = steady(shot, f); return look(a * desk_fade(shot, f, *a.shape[:2]))
 def develop(shot, fr, out=None):
-    import cv2; out = out or f'{LF}/hero/{shot}'; o4 = f'{LF}/hero4k/{shot}'; os.makedirs(out, exist_ok=True)
+    """4K goes to hero4k as JPG (97, full colour, dithered), smaller pictures to hero as 16 bit PNG"""
+    import cv2; o4 = f'{LF}/hero4k/{shot}'
     for f in fr:
         a = finish(shot, f)[..., ::-1]
-        if a.shape[0] > 1920: os.makedirs(o4, exist_ok=True); r = np.random.default_rng(f).random(a.shape, np.float32); cv2.imwrite(f'{o4}/{f:05d}.jpg', np.clip(a * 255 + r, 0, 255).astype(np.uint8), [1, 97]); a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA)
-        cv2.imwrite(f'{out}/{f:05d}.png', (np.clip(a, 0, 1) * 65535 + .5).astype(np.uint16))
+        if a.shape[0] > H and not out: os.makedirs(o4, exist_ok=True); r = np.random.default_rng(f).random(a.shape, np.float32); cv2.imwrite(f'{o4}/{f:05d}.jpg', np.clip(a * 255 + r, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+        else: o = out or f'{LF}/hero/{shot}'; os.makedirs(o, exist_ok=True); a = a if a.shape[0] <= H else cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA); cv2.imwrite(f'{o}/{f:05d}.png', (np.clip(a, 0, 1) * 65535 + .5).astype(np.uint16))
 def develop_table(name, fr, out=None):
     """NNNNN.png = RGBA 16 bit, premultiplied, display values: the counter and below it its mirror image (which covers what the table showed there). NNNNN_light.png = additive light: bloom and green on the lacquer"""
     import cv2; out = out or f'{LF}/hero/{name}'; os.makedirs(out, exist_ok=True); A = np.clip(load_exr(f'{T}/{name}/a.exr')[..., 3:], 0, 1); M = np.clip(load_exr(f'{T}/{name}/m.exr')[::-1, :, 3:], 0, 1); h = A.shape[0] / 1920; yy = np.arange(A.shape[0], dtype=np.float32)[:, None, None] / h; M = cv2.GaussianBlur(M, (0, 0), 2.5 * h)[..., None]; t = np.clip((yy - 960 - 711 / STAGE[name]) / 250, 0, 1); M = M * (1 - t * t * (3 - 2 * t)) * .9; K = A + (1 - A) * M
