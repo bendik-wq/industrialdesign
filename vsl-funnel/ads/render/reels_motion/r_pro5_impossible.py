@@ -20,7 +20,7 @@ SHOT = [(0, 'hero', dict(name='stamp')),
     (182, 'him', dict(s=.66, edge=1455)),
     (205, 'him', dict(s=(.60, .66), edge=1600, px=(585, 520), tx=(.126, -.102), travel=(205, 228))),
     (279, 'him', dict(s=.60, edge=1560, closed=True)),
-    (297, 'dive', {}),
+    (297, 'hero', dict(name='line')),
     (342, 'hero', dict(name='turn')),
     (381, 'him', dict(s=.80, edge=1623)),
     (395, 'him', dict(s=(.60, .655), edge=1360, px=372, tx=.096, travel=(388, 490), tower=28.)),
@@ -88,7 +88,12 @@ def windows(n):
     elif n < 545: t = 528 + (7 - f) * 1.25 + 1.6 * _J; u = 1 - np.clip((n - t) / 5.2, 0, 1)
     else: u = np.where((f == 3) & (b == 2), np.clip((n - 620) / 6., 0, 1), 0.)
     return u * u * (3 - 2 * u)
+def one(n, c):
+    """the single window at 620: a round disc of the same lens as the town's lights (club_aura.paint), a little bigger and warmer"""
+    k, sx, sy = Y.seat(95., c); x, y, r_ = 540 + (948 - 540) * k + sx, 760 + (486 - 760) * k + sy, 14.5 * k; P_ = np.zeros((OH, OW, 3), np.float32); v = min(1., max(0., (n - 619) / 7.)); v = v * v * (3 - 2 * v); m = int((r_ + 5) * Q); X, Yy = int(x * Q), int(y * Q); yy, xx = np.mgrid[Yy - m:Yy + m, X - m:X + m].astype(np.float32); e = np.hypot(xx + .5 - x * Q, yy + .5 - y * Q) / Q; a = np.clip((r_ - e) / (3.2 * k) + .5, 0, 1) ** 1.2 * (.86 + .14 * (e / r_) ** 2); y0, y1, x0, x1 = max(0, Yy - m), min(OH, Yy + m), max(0, X - m), min(OW, X + m); P_[y0:y1, x0:x1] = (a[..., None] * ONE * (v * np.float32((v ** .7, v ** .28, 1.))))[y0 - Yy + m:y1 - Yy + m, x0 - X + m:x1 - X + m]; return P_, np.zeros((OH, OW), np.float32)
+ONE = hx('#F2AE6C') * 1.05
 def tower(n, c, o, st):
+    if n >= 545: return one(n, c)
     P_, A = TW.tower(windows(n), dict(tz=c['tz'], tx=c['tx'], dx=c['dx']), off=o.get('tower', o.get('one', 0.)), city=st['city'] * (.9 if n < 545 else .3), gain=1.45 if n < 545 else 1.7); return P_, A
 # ---------------------------------------------------------------- him
 from r_pro_impossible import nape
@@ -134,7 +139,7 @@ def pic_no(n, name):
     """which picture of a shot stands at frame n"""
     if name == 'stamp': return min(n, 26)
     if name == 'counter': return min(n, 178)
-    if name == 'turn': return min(366, max(344, n))
+    if name == 'turn': return min(374, max(344, n))
     if name == 'schedule': return 755
     if name == 'verso': return 638
     if name == 'finale': return 805 if n < 819 else min(n, 900)
@@ -143,16 +148,16 @@ NEW = LF + '/tmp/pro5_ready.txt'                                        # names 
 def ready(name): return os.path.exists(NEW) and name in open(NEW).read().split()
 FOLDERS = {'shop': ('shop_door', 'shop'), 'shop_model': ('shop_model', 'shop_table')}
 def real_path(name, k):
-    """4K pictures come from hero4k alone: in hero there are still frames of the old look"""
+    """pictures come from hero4k alone, at every size: in hero there are still frames of the old look"""
     if name == 'shop_model': k = 690
-    return next((p for d in (('hero4k',) if Q > 1 else ('hero4k', 'hero')) for f in FOLDERS.get(name, (name,)) for e in ('.png', '.jpg') for p in (f'{LF}/{d}/{f}/{k:05d}{e}',) if os.path.exists(p) and (d, f) != ('hero', 'shop')), None) if ready(name) else None
+    return next((p for f in FOLDERS.get(name, (name,)) for e in ('.png', '.jpg') for p in (f'{LF}/hero4k/{f}/{k:05d}{e}',) if os.path.exists(p)), None) if ready(name) else None
 def real(name, k):
     """a finished picture, display -> linear, or None"""
     if not ready(name): return None
     p = real_path(name, k)
     if p: a = pic_(cv2.imread(p, -1)); return S.lin(np.clip(a if a.shape[0] == OH else cv2.resize(a, (OW, OH), interpolation=cv2.INTER_AREA if a.shape[0] > OH else cv2.INTER_LANCZOS4), 0, 1))
     return None
-APPROVED = {'counter': ((174, 178, 'counter'),), 'shop': ((684, 732, 'door'),), 'stamp': ((0, 1, 'still_0000'), (22, 26, 'still_0024')), 'turn': ((344, 345, 'extra_turn_344'),), 'verso': ((638, 638, 'extra_back_640'),), 'schedule': ((755, 755, 'extra_schedule_805'),), 'finale': ((805, 818, 'still_0805'), (864, 878, 'still_0872'), (893, 900, 'still_0900')), 'last': ((1, 2, 'still_0910_last'),), 'front': ((476, 518, 'still_0476_front'),), 'held': ((476, 518, 'still_0510_held'),)}
+APPROVED = {'counter': ((174, 178, 'counter'),), 'shop': ((684, 732, 'door'),), 'stamp': ((0, 1, 'still_0000'), (22, 26, 'still_0024')), 'turn': ((344, 345, 'extra_turn_344'),), 'verso': ((638, 638, 'extra_back_640'),), 'finale': ((805, 818, 'still_0805'), (864, 878, 'still_0872'), (893, 900, 'still_0900')), 'last': ((1, 2, 'still_0910_last'),), 'front': ((476, 518, 'still_0476_front'),), 'held': ((476, 518, 'still_0510_held'),)}
 @functools.lru_cache(3)
 def approved_(f): a = cv2.imread(f'{LF}/tmp/c3d/b/report/{f}.jpg'); return None if a is None else S.lin(cv2.resize(a, (OW, OH), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255)
 def approved(name, k):
@@ -198,6 +203,7 @@ def paper(n, name):
     P_ = real(name, pic_no(n, name)); st = P_ is None; T_ = approved(name, pic_no(n, name)) if st and name != 'held' else None
     if T_ is not None and name in ('stamp', 'turn', 'verso', 'counter', 'shop'): return label(T_.copy(), 'approved still, ' + name)
     if name == 'stamp' and st: t = float(min(n, 26)); u = sm(n, 3, 11); P_ = G_.block(G_.sheet('stamp', t, lambda X, Yy: .98 * G_.band(Yy, X, lerp(81, 66, u), lerp(121, 190, u), 5.), stamp=float(n >= 12)), t)
+    elif name == 'line' and st: import study_line; return S.lin(np.clip(Y.tone(study_line.dive(n)), 0, 1))                 # the older, painted dive
     elif name == 'counter' and st: P_ = counter(n)
     elif name == 'turn' and st: P_ = turn(n)
     elif name == 'held' and st:
@@ -253,8 +259,7 @@ def written(O, n, a, b, no, text):
     s = N.Sheet((240, 1390, 840, 1410)); s.cv.drawRect(N.skia.Rect.MakeLTRB(250, 1398.5, 830, 1401.5), N.paint((255, 255, 255), 1.)); O = Y.caption(O, (s.pix()[..., 3], s.y0 * Q, s.x0 * Q), q); O = Y.caption(O, Y.mask(no, 'text', 46, 250, 1376, align='l'), q); return Y.caption(O, Y.soaked(Y.mask(text, 'written', 52.3, 306, 1376, align='l'), min(1., (n - a + 1) / 7)), q)
 def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n)
-    if kind == 'dive': import study_line; O = Y.tone(push(study_line.dive(n), n))
-    elif kind == 'hero': O = S.enc(np.clip(push(paper(n, o['name']), n), 0, 1))
+    if kind == 'hero': O = S.enc(np.clip(push(paper(n, o['name']), n), 0, 1))
     else:
         c = camera(n); st = state(n); tw = tower(n, c, o, st) if 'tower' in o or 620 <= n < 638 else None; move = camera(max(a, n - .25)), camera(min(b - .01, n + .25)); R = A.room(st, c, n, tw, move, expose(n)); h, px, cs = him(n); (Fg, al, of) = h; cl = st['X'] < .02
         lt = (lambda P_, te, tb: model(P_, n, te, tb)) if 661 <= n < 684 else things(n, c); P_ = Y.stage(R, (Fg, al, (px * cs - of[0], 2160 * cs - of[1])), c, c['te'], c['px'], c['foot'] + 6, c['s'], cs, st, c['face'], expose(n), contact=.12 if cl else .20, wrap=.10, letters=lt); O = Y.tone(A.front(P_, st, c, n, move))
@@ -277,7 +282,7 @@ def missing():
     if real_path('shop_model', 690) is None: pics['shop_model'] = {690}
     return cut, pics
 def check():
-    c, p = missing(); c and print(f'MISSING {len(c)} full-size cut-outs: {c[:4]} ... {c[-1]}'); [print(f'MISSING {k}: {len(v)} pictures, {min(v)} to {max(v)}') for k, v in p.items()]; Y.bench() or print('MISSING the layers of the room, the painted stand-in is used'); return not c and not p and Y.bench() is not None
+    c, p = missing(); c and print(f'MISSING {len(c)} full-size cut-outs: {c[:4]} ... {c[-1]}'); [print(f'MISSING {k}: {len(v)} pictures, {min(v)} to {max(v)}') for k, v in p.items()]; Y.bench() or print('MISSING the layers of the room, the painted stand-in is used'); f = f'{LF}/hero4k/finale/line.json'; e = max((abs(a - b) for k, v in json.load(open(f)).items() for a, b in zip(v, (*G_.at('finale', float(k), 32., G_.C.LINE2), *G_.at('finale', float(k), 162., G_.C.LINE2)))), default=0.) if os.path.exists(f) else 0.; e > 3 and print(f'WARNING the buyer line of the pictures and OWNER differ by {e:.1f} px'); return not c and not p and Y.bench() is not None and e <= 3
 FOLDER = lambda: os.environ.get('DIR') or LF + ('/pro5' if Q == 1 else '/pro5k')
 def pieces(w, k, d, step, size, draw, crf):
     os.makedirs(d, exist_ok=True)
