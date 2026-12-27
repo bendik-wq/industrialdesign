@@ -169,7 +169,7 @@ def frame(n, w=True):
     if w: O = captions(O, n)
     return S.finish(O, n, 0.)
 # ---------------------------------------------------------------- his voice, and the room while he says nothing
-TONE = [(12.585, 12.96), (32.04, 32.42), (37.28, 37.62), (33.12, 33.42), (38.16, 38.60), (35.16, 35.46), (11.02, 11.36), (12.585, 12.97)]      # seconds of the take in which nobody speaks: first what really follows his last word, at the end what really comes before his first
+TONE = [(12.585, 12.96), (32.04, 32.42), (37.28, 37.62), (33.12, 33.42), (38.16, 38.60), (35.16, 35.46), (11.02, 11.36), (12.585, FR[0][0] / F)]      # seconds of the take in which nobody speaks: first what really follows his last word, at the end what really comes before his first
 def voice(path):
     w = wave.open(LF + '/final.wav'); sr, ch = w.getframerate(), w.getnchannels(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32); w.close(); y = np.zeros((round(NF / F * sr), ch), np.float32); r = round(.010 * sr); X = round(.10 * sr); up = lambda k: np.sin(np.linspace(0, np.pi / 2, k))[:, None]
     for i, ((a, b), s) in enumerate(zip(FR, AT)):
