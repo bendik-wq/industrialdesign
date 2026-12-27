@@ -20,23 +20,23 @@ _t = np.arange(NF - TALK); SRC = [f for a, b in FR for f in range(a, b)] + [int(
 _fc = np.load(LF + '/face.npz')['p']; FX = np.nanmean(_fc[:, C.OVAL, 0], 1)
 ROW = 2150                                                  # row of the take that lies on the far edge of the table he sits at: just below the front edge of the table behind him
 # ---------------------------------------------------------------- the pieces of the set, how they go (first frame, last frame), all inside one unmoved picture
-GO = dict(town=(40, 48), books=(55, 68), wood=(72, 80), lamp=(83, 90), seat=(92, 99), desk=(101, 109)); DAY = (39, 118)      # had business | -iness | even before | (breath) | I had | anything
+GO = dict(town=(40, 48), books=(55, 68), wood=(72, 80), lamp=(83, 90), seat=(92, 99), desk=(100, 112)); DAY = (39, 124)      # had business | -iness | even before | (breath) | I had | anything
 ROWS = [('u', i) for i in (2, 1, 0)] + [('l', i) for i in range(7, -1, -1)]                                                 # shelves from the top down
 NIGHT, LAMP_ON = P5, P5 + 3
-# ---------------------------------------------------------------- shots. s = his size, te = far edge of the table, px = his place, fx = a fixed place of the take (nothing swims), hall = side of the room, phone / seat = moved by so many pixels
+# ---------------------------------------------------------------- shots. s = his size, te = far edge of the table, px = his place, fx = a fixed place of the take (nothing swims), hall = side of the room, alone = the lens is nearer than the telephone: it is not in the picture
 SHOT = [(0, dict(name='library', s=(.645, .66), px=650, te=1417, ease=(-12, 36))),
-    (P2, dict(name='pop', s=(.76, .775), px=470, te=1520)),
+    (P2, dict(name='pop', alone=True, s=(.76, .775), px=470, te=1500)),
     (P3, dict(name='like', s=(.62, .625), px=700, te=1330)),
-    (P3 + 26, dict(name='slick', s=(.98, 1.0), px=520, te=1690)),
-    (P4, dict(name='look', s=(.70, .71), px=560, te=1480)),
+    (P3 + 26, dict(name='slick', alone=True, s=(.98, 1.0), px=520, te=1690)),
+    (P4, dict(name='look', alone=True, s=(.70, .71), px=560, te=1480)),
     (P4 + 41, dict(name='near', s=.66, px=345, te=1287, view='phone_near')),
-    (P5, dict(name='hello', s=(.625, .63), px=452, te=1390, hall=18, phone=(420, 0))),
-    (P6, dict(name='owner', s=(.70, .715), px=600, te=1480, hall=12)),
+    (P5, dict(name='hello', alone=True, s=(.625, .63), px=452, te=1390, hall=18)),
+    (P6, dict(name='owner', s=(.70, .715), px=610, te=1440, hall=12)),
     (P7, dict(name='better', s=(.63, .645), px=580, te=1405, hall=15)),
     (P8, dict(name='good', s=(.60, .615), px=620, te=1385, hall=15)),
-    (P9, dict(name='go', s=(.96, .99), px=450, te=1660)),
-    (P10, dict(name='enough', s=(.72, .74), px=560, te=1490, hall=5)),
-    (P11, dict(name='learn', s=(.86, .845), px=560, te=1590)),
+    (P9, dict(name='go', alone=True, s=(.96, .99), px=450, te=1660)),
+    (P10, dict(name='enough', alone=True, s=(.72, .74), px=560, te=1490, hall=5)),
+    (P11, dict(name='learn', alone=True, s=(.82, .805), px=560, te=1500)),
     (TALK, dict(name='end', s=.645, px=650, te=1417)), (NF, {})]
 def shot(n): i = max(k for k, x in enumerate(SHOT[:-1]) if n >= x[0]); return SHOT[i][0], SHOT[i + 1][0], SHOT[i][1]
 def pair(v): return v if isinstance(v, tuple) else (v, v)
@@ -50,10 +50,10 @@ def world(n):
     """town, wood, lamp, seat, desk: (is it there 0..1, how far has it slid, its speed); rows: is it there, is it lit; day = 0 night of the set .. 1 the day outside; q = how far he himself stands in that day"""
     w = {k: [1., 0., 0.] for k in ('town', 'wood', 'lamp', 'seat', 'desk')}; w['rows'] = np.ones(len(ROWS)); w['lit'] = np.ones(len(ROWS)); st = dict(X=.62, strip=1., city=1., win=1., lamp=1., soft=1., fill=.10, mirror=.42); w.update(st=st, day=0., mode='set', him=LIT, key=1.)
     if n < P2:                                              # taken away
-        def off(k, L):
-            a, b = GO[k]; f = lambda t: L * max(0., min(1.1, (t - a) / (b - a))) ** 2.1
+        def off(k, L, p=2.1):
+            a, b = GO[k]; f = lambda t: L * max(0., min(1.1, (t - a) / (b - a))) ** p
             w[k] = [float(n < b), f(n), f(n + .5) - f(n - .5)]
-        off('town', 1330.); off('wood', -1720.); off('lamp', -420.); off('seat', 900.); off('desk', .80); a, b = GO['books']
+        off('town', 1330.); off('wood', -1720.); off('lamp', -420.); off('seat', 900.); off('desk', .80, 1.7); a, b = GO['books']
         for i in range(len(ROWS)): w['rows'][i] = 1 - sm(n, a + i * (b - a - 3) / (len(ROWS) - 1), a + 3 + i * (b - a - 3) / (len(ROWS) - 1))
         u = min(1., max(0., (n - DAY[0]) / (DAY[1] - DAY[0]))); w['day'] = .6 * u + .4 * u * u * (3 - 2 * u); w['mode'] = 'mix' if n > GO['town'][0] else 'set'
     if P2 <= n < NIGHT: w.update(day=1., mode='day')
@@ -62,8 +62,8 @@ def world(n):
         up = lambda a, k=9: sm(n, a, a + k); on = up(LAMP_ON, 7); st.update(lamp=on, soft=.25 + .75 * up(P8 + 2, 16)); w['lamp'][0] = max(.55, on); w['him'] = lerp(.13, LIT, on)
         t = up(P6 + 12, 12); t2 = up(P8 + 12, 18); w['town'][0] = max(t, t2); st['city'] = .30 * t + .70 * t2; st['win'] = t2; w['one'] = t * (1 - t2)
         w['seat'][0] = up(P7 + 2, 10); T = [P7 + 16 + 5 * i for i in range(6)] + [P8 + 2 + 3 * i for i in range(5)]          # one shelf for every few words, from below
-        for i in range(len(ROWS)): v = up(T[len(ROWS) - 1 - i], 6); w['rows'][i] = w['lit'][i] = v
-        w['wood'][0] = up(P7 + 14, 26); w['desk'][0] = up(P8 + 1, 12)
+        for i in range(len(ROWS)): v = up(T[len(ROWS) - 1 - i], 6); w['lit'][i] = v; w['rows'][i] = max(v, up(P7 + 4, 14))      # the dark shelves stand, then they light up
+        w['wood'][0] = up(P7 + 4, 14); w['desk'][0] = up(P8 + 1, 12)
     if n >= TALK: q = sm(n, ASK[0] - 12, ASK[0] + 6) * (1 - sm(n, NF - 15, NF - 2)); st.update(strip=lerp(1., .16, q), lamp=lerp(1., .22, q), soft=lerp(1., .4, q), city=lerp(1., .5, q), fill=lerp(.1, .03, q)); w.update(him=lerp(LIT, .30, q), ask=q, key=lerp(1., .3, q))
     return w
 LIT = 1.02                                                  # his light in the finished room
@@ -97,13 +97,13 @@ def smear(a, v, ax):
 def scenery(n, c, w):
     """what stands behind him -> (light, already times its cover ; cover)"""
     slim(); st = w['st']; B = Y.bench(); g = lambda k: st.get(k, 1.)
-    def hall(): a, b = A.graze(), A.exr('hall_soft', A.GAIN['blur']); z = A.zmap(); return A.far(np.concatenate([A.soft(a[..., :3] * A.GAIN['strip'], .16) * bgr(1.10, .77, .80), b[..., 3:]], -1), z, c), A.far(b[..., :3], z, c) * A.GAIN['soft'], A.far(A.lampfar(), z, c) * A.GAIN['lamp']
+    def hall(): a, b = A.graze(), A.exr('hall_soft', A.GAIN['blur']); z = A.zmap(); return A.far(np.concatenate([A.soft(a[..., :3] * A.GAIN['strip'], .16) * bgr(1.10, .77, .80) * 1.35, b[..., 3:]], -1), z, c), A.far(b[..., :3], z, c) * A.GAIN['soft'], A.far(A.lampfar(), z, c) * A.GAIN['lamp']
     # the town
     t = w['town']; Gb = B.GAIN
     def town(): l = lambda a: a * np.where(a @ LUM > .14, (.14 + .18 * (1 - np.exp(-np.maximum(a @ LUM - .14, 0) / .20))) / np.maximum(a @ LUM, 1e-4), 1.)[..., None]; a, b = A.npy('city2') * Gb['city'], A.npy('rooms2') * Gb['win']; return B.sheet(l(a), c, B.D['city']), B.sheet(l(a + b), c, B.D['city'])
     P = np.zeros((OH, OW, 3), np.float32); cov = np.zeros((OH, OW), np.float32)
     if t[0] > 0:
-        a, b = kept(ck(c, 'town'), town); T = (a + (b - a) * st['win']) * st['city']; T = A.beacon(T, st, c, n)
+        a, b = kept(ck(c, 'town'), town); T = (a + (b - a) * st['win']) * st['city'] * 1.2; T = A.beacon(T, st, c, n)
         if w.get('one', 0) > 0: x, y = ONE; k_, sx, sy = A.seat(95., c); A.spots(T, [(540 + (x - 540) * k_ + sx, 760 + (y - 760) * k_ + sy, 11., bgr(1., .70, .42) * (.42 * w['one']))])
         cv = np.full((OH, OW), t[0], np.float32); T = T * t[0]
         if t[1] > 0: T = smear(shift(T, 0, t[1]), t[2], 'y'); cv = smear(shift(cv, 0, t[1]), t[2], 'y')
@@ -139,11 +139,15 @@ def prop(view):
     p = f'{LF}/tmp/props/{view}.npz'
     if not os.path.exists(p):
         assert LOOSE, f'missing: {p}'; return None
-    z = np.load(p); return {k: z[k].astype(np.float32) / (255 if z[k].dtype == np.uint8 else 1) for k in z.files}
-def shine(w, day):
+    z = np.load(p); D = {k: z[k].astype(np.float32) / (255 if z[k].dtype == np.uint8 else 1) for k in z.files}; h, w = D['a'].shape; y, x = np.mgrid[0:h, 0:w]; e = np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 70., 0, 1); e = np.float32(e * e * (3 - 2 * e))
+    for k in D:                                             # the shadow ends inside its picture ; no spark of a lamp in the polish
+        if k[:2] == 's_': r = np.float32(np.median(np.concatenate([D[k][-12:].ravel(), D[k][:, :12].ravel()]))); D[k] = 1 - np.clip(1 - D[k] / max(r, .5), 0, 1) * e
+        if k[:2] == 'm_': D[k] = np.minimum(D[k], .35)
+    return D
+def shine(w, day, view=''):
     """strength of every lamp on them -> {lamp: colour}"""
-    st = w['st']; a = dict(lamp=bgr(1., .66, .40) * .55 * st['lamp'], cold=bgr(.42, .62, 1.) * .55 * st['city'], key=bgr(1., .86, .74) * .22 * w['him'] / LIT * w['key'], day=bgr(1., 1., 1.) * 0, win=bgr(1., 1., 1.) * 0, env=bgr(.9, .95, 1.) * .012)
-    return dict(lamp=a['lamp'] * 0, cold=a['cold'] * 0, key=bgr(1., .98, .96) * .25, day=bgr(1., 1., 1.02) * .85, win=bgr(.95, .98, 1.04) * .8, env=bgr(1., 1., 1.) * .75) if day else a
+    st = w['st']; a = dict(lamp=bgr(1., .66, .40) * .8 * st['lamp'], cold=bgr(.42, .62, 1.) * .27 * st['city'], rim=bgr(1., .78, .56) * .30 * (.15 + .85 * st['lamp']), key=bgr(1., .86, .74) * .30 * w['him'] / LIT * w['key'], day=bgr(1., 1., 1.) * 0, win=bgr(1., 1., 1.) * 0, env=bgr(.9, .95, 1.) * .012)
+    return dict(lamp=a['lamp'] * 0, cold=a['cold'] * 0, rim=a['rim'] * 0, key=bgr(1., .98, .96) * .25, day=bgr(1., 1., 1.02) * (.85 if view == 'chair' else .42), win=bgr(.95, .98, 1.04) * .8, env=bgr(1., 1., 1.) * (.75 if view == 'chair' else .30)) if day else a
 def place(view, c, o):
     """where the render stands in this shot: it belongs to the take, so it grows with him about the edge of the table -> matrix"""
     v = PO.VIEWS[view]; x0, y0, _, _ = v['box']; s0 = 1.; d = prop(view); f = d['a'].shape[1] / (v['box'][2] - x0)
@@ -155,12 +159,12 @@ def lit(D, L, pre=''): return np.maximum(sum(D[pre + k] * v for k, v in L.items(
 def phone(P, W_, c, o, w, focus=0.):
     """on both tables: its shadow, its picture in the polish, itself. -> P, W, its cover"""
     view = o.get('view', 'phone'); D = prop(view)
-    if D is None: return P, W_, np.zeros((OH, OW), np.float32)
+    if D is None or o.get('alone'): return P, W_, np.zeros((OH, OW), np.float32)
     M = place(view, c, o); a = warp(D['a'], M); r = []; te = int(c['te'] * Q); a = A.disc(a, focus * Q) if focus else a
     for I, day in ((P, 0), (W_, 1)):
         if I is None: r.append(None); continue
         L = shine(w, day); g = {k: float(v @ LUM) for k, v in L.items()}; g = {k: v * {'day': 1., 'win': .35, 'env': .5, 'key': .5}.get(k, 1.) for k, v in g.items()}; s = sum(g.values()) + 1e-6; sh = warp(1 - sum(D['s_' + k] * v for k, v in g.items()) / s, M) if 's_day' in D else a * 0; sh[:te] = 0; I = I * (1 - np.clip(sh, 0, 1) * (.92 if day else .85))[..., None]
-        if 'ma' in D: m = lit(D, L, 'm_'); mm = warp(m, M); ma = warp(D['ma'], M); mm[:te] = 0; ma[:te] = 0; b = 7. if day else 2.2; rf = .07 if day else .30; I = I * (1 - rf * np.clip(G(ma, b, b * 2), 0, 1))[..., None] + G(mm, b, b * 2) * rf
+        if 'ma' in D: m = lit(D, L, 'm_'); mm = warp(m, M); ma = warp(D['ma'], M); mm[:te] = 0; ma[:te] = 0; b = 7. if day else 3.2; rf = .07 if day else .30; I = I * (1 - rf * np.clip(G(ma, b, b * 2), 0, 1))[..., None] + G(mm, b, b * 2) * rf
         X = warp(lit(D, L), M); X = A.disc(X, focus * Q) if focus else X; r.append(I * (1 - a[..., None]) + X)
     return r[0], r[1], a
 def plastic(c):
@@ -210,8 +214,8 @@ def privacy(im, a):
         o[big_] = np.clip(o[big_] * (1 - k[..., None]) + b * k[..., None], 0, 255)
     return o
 def cloth(F_):
-    """the black shirt carries blue daylight of the glass door on one shoulder: in the night of the set the cloth loses that colour, skin is not touched"""
-    f = F_.astype(np.float32); l = f @ np.float32((.114, .587, .299)); sk = G(np.clip(S.skin(F_) * 1.6, 0, 1), 3.); k = np.clip((120 - l) / 40, 0, 1) * np.clip((f[..., 0] - f[..., 2] + 2) / 10, 0, 1) * (1 - sk); return np.clip(f + (l[..., None] * np.float32((1.03, 1., .985)) - f) * (.8 * k)[..., None] - (np.maximum(l - 34, 0) * .35 * k)[..., None], 0, 255).astype(np.uint8)
+    """the light of the take: the glass door behind him lies as a pale veil over everything dark, blue on one shoulder. In the night of the set the veil goes (one black point for all of him, a little less colour), and the black shirt is black"""
+    f = F_.astype(np.float32); V = np.float32((.114, .587, .299)); sk = G(np.clip(S.skin(F_) * 1.6, 0, 1), 3.); l = f @ V; k = np.clip((125 - l) / 45, 0, 1) * (1 - sk); kb = np.clip((190 - l) / 60, 0, 1) * (1 - sk) * np.clip((f[..., 0] - f[..., 2] - 2) / 12, 0, 1); k = np.maximum(k, kb); f = np.maximum(f - 13., 0) * (255 / 242.); l = np.maximum(l - 13, 0) * (255 / 242.); f = l[..., None] + (f - l[..., None]) * (.93 - .86 * k * np.clip((f[..., 0] - f[..., 2] + 6) / 10, 0, 1))[..., None]; t = l * (.52 + .26 * np.clip((l - 20) / 90, 0, 1) * (1 - kb)); g = np.where(l > .5, (l + (t - l) * k) / np.maximum(l, .5), 1.); return np.clip(f * g[..., None], 0, 255).astype(np.uint8)
 def cafe(n, c, A_=None):
     """the take in the frame, untouched where he is -> linear"""
     f = SRC[n]; im = big(f); (Fg, a, of), cs = him(n) if not (LOOSE and os.environ.get('SMALL')) else ((None, small(f)[1], (0., 0.)), .25); a4 = np.zeros((2160, 3840), np.float32)
@@ -232,6 +236,10 @@ def laminate(I, Al, c, w, day):
         L = w['st']['lamp']; r2 = (u - Y.LAMP[0]) ** 2 + (d - Y.LAMP[2]) ** 2; z = Y.LAMP[1] - Y.DESK[1]; E = z / (r2 + z * z) ** 1.5; P = PALE * (g * (1 - touch * .8))[..., None] * ((L * .170 * E ** 1.5)[..., None] * bgr(1., .70, .44) + bgr(.6, .8, 1.) * (.0035 + .006 * w['st']['city']) + bgr(1., .86, .72) * .006 * w['him'] / LIT); P = P + mir * .13 * np.exp(-dy / 260.)[:, None, None]
         k_, sx, _ = Y.seat(Y.LAMP[2], c); xl = 540 + (100 - 540) * k_ + sx; P = P + (L * .060 * np.exp(-((x - xl) / 110) ** 2 - np.maximum(1660 - y[:, None], 0) / 330.) * (1 - .8 * ha))[..., None] * bgr(1., .80, .60)
     edge = np.exp(-((dy - 1.2) / 1.6) ** 2)[:, None, None]; return P * (1 + .05 * edge), tb
+def night_room(Wr, c, st):
+    """the cafe after closing time: street light in its windows, blue in its depth, and what the one lamp gives to ceiling and wall"""
+    k, sx, sy = Y.seat(Y.LAMP[2], c); lx, ly = 540 + (100 - 540) * k + sx, 760 + (640 - 760) * k + sy; y, x = np.mgrid[0:H // 8, 0:W // 8].astype(np.float32) * 8 + 4; r = np.hypot(x - lx, (y - ly) * .9); up_ = .75 + .25 * np.clip((ly - y) / 260 + .5, 0, 1); g = Y.up((np.exp(-r / 150.) * .9 + np.exp(-r / 420.) * .55) * up_)[..., None]; l = Wr @ LUM; far = Y.up(np.exp(-((y - (c['te'] - 330 * c['s'] / .62)) / 170) ** 2))[..., None]
+    return Wr ** 1.45 * bgr(.52, .80, 1.24) * (.024 + .085 * far) + Wr ** 1.15 * bgr(1., .66, .40) * g * (.17 * st['lamp'])
 def pulled(D, tb, c, u, v):
     """the walnut top drawn towards the lens, u metres: what lies at depth d now lay at d + u -> picture, cover"""
     h = len(D); te = c['te'] * Q
@@ -241,20 +249,42 @@ def pulled(D, tb, c, u, v):
 def on(n, a, b, i=5, o=5):
     if not a <= n < b: return 0.
     e = lambda u: u * u * (3 - 2 * u); return e(min(1., (n - a + 1) / i) if i else 1.) * e(min(1., (b - n) / (o + 1)) if o else 1.)
-CAPS = [(0, 22, 'every day', 650, 1118, 0, 5), (25, 58, 'before I even had business', 625, 1118, 5, 4), (60, 116, 'before I had anything', 640, 1118, 5, 6), (138, 164, 'I suited up.', 640, 1118, 5, 5), (168, P2, 'I made the calls.', 640, 1118, 5, 0),
-    (P2 + 34, P3, 'a deal maker', 470, 1370, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 760, 1150, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 520, 1500, 4, 3), (P3 + 53, P4, 'he looks sexy.', 520, 1500, 4, 0),
-    (P5 + 3, P6, 'Hello.', 452, 1225, 4, 0), (P6 + 3, P7, "I'd like to speak to the owner, please.", 540, 1330, 5, 0),
-    (P7 + 26, P8, 'better and better', 580, 1125, 5, 0), (P8 + 4, P9, 'how good you can be', 620, 1105, 6, 0), (P9 + 2, P9 + 27, 'You just go out there', 450, 1420, 4, 4), (P9 + 32, P10, 'f*ck it.', 450, 1420, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 560, 1310, 4, 3), (P10 + 22, P11, 'but I know enough.', 560, 1310, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 560, 1405, 5, 0)]
+INK = np.float32((.115, .10, .095))
+# (from, to, words, middle, foot, comes, goes): they lie on the table in front of him, where no hand comes; ivory on the dark wood, ink on the pale top. Only in the two big faces they stand on his shirt
+CAPS = [(0, 23, 'every day', 540, 1562, 0, 5), (26, 57, 'before I even had business', 540, 1562, 5, 4), (59, 100, 'before I had anything', 540, 1562, 5, 5), (138, 164, 'I suited up.', 540, 1562, 5, 5), (168, P2, 'I made the calls.', 540, 1562, 5, 0),
+    (P2 + 34, P3, 'a deal maker', 540, 1584, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 540, 1502, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 540, 1470, 4, 3), (P3 + 53, P4, 'he looks sexy.', 540, 1470, 4, 0),
+    (P5 + 3, P6, 'Hello.', 452, 1500, 4, 0), (P6 + 3, P7, "I'd like to speak|to the owner, please.", 540, 1562, 5, 0), (P7 + 26, P8, 'better and better', 540, 1556, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1540, 6, 0),
+    (P9 + 2, P9 + 27, 'You just go out there', 540, 1450, 4, 4), (P9 + 32, P10, 'f*ck it.', 540, 1450, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 540, 1575, 4, 3), (P10 + 22, P11, 'but I know enough.', 540, 1575, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 540, 1572, 5, 0)]
+def lines(c):
+    """a caption -> [(words, cap height, middle, foot)], never nearer than 96 pixels to the edge"""
+    _, _, t, x, y, _, _ = c; L = t.split('|'); cap = 47.; w = max(Y.width(l, 'caption', cap, 1.2) for l in L); cap = min(cap, cap * 760 / w); h = w * cap / 47. / 2; x = min(W - 96 - h, max(96 + h, x)); return [(l, cap, x, y + 60 * i) for i, l in enumerate(L)]
+def ink(O, m, q): m = Y.full(m)[..., None] * q; return O * (1 - m) + m * INK
 def captions(O, n):
-    for a, b, t, x, y, i, o in CAPS:
+    for c in CAPS:
+        q = on(n, c[0], c[1], c[5], c[6])
+        if q:
+            pale = world(n)['mode'] != 'night' and 116 < n and shot(n)[2]['name'] != 'slick'
+            for l, cap, x, y in lines(c): m = Y.mask(l, 'caption', cap, x, y, 1.2); O = ink(O, m, q) if pale else Y.caption(O, m, q)
+    for a, b, t, i, o in ((P4 + 43, P4 + 70, ('What does he', 'actually do?'), 5, 6), (P4 + 83, P5, ('He makes', 'the calls.'), 5, 0)):      # on the pale wall beside him
         q = on(n, a, b, i, o)
-        if q: cap = 40. if len(t) > 30 else 38. if t[-5:] == 'like?' else 43. if len(t) > 23 else 49.; h = Y.width(t, 'caption', cap, 1.2) / 2; O = Y.caption(O, Y.mask(t, 'caption', cap, min(W - 76 - h, max(76 + h, x)), y, 1.2), q)
-    for a, b, t, i, o in ((P4 + 43, P4 + 70, ('What does he', 'actually do?'), 5, 6), (P4 + 83, P5, ('He makes', 'the calls.'), 5, 0)):      # on the pale wall beside him, in the dark of his shirt
-        q = on(n, a, b, i, o)
-        for j, l in enumerate(t if q else ()): m = Y.full(Y.mask(l, 'caption', 36., 712, 610 + 66 * j, 1., 'l'))[..., None] * q; O = O * (1 - m) + m * np.float32((.115, .10, .095))
+        for j, l in enumerate(t if q else ()): O = ink(O, Y.mask(l, 'caption', 36., 702, 610 + 64 * j, 1., 'l'), q)
     q = on(n, ASK[0] + 6, ASK[1], 8, 7)
-    if q: O = Y.caption(O, Y.mask('Comment', 'caption', 54., 540, 1318, 1.4), q); O = Y.caption(O, Y.mask('to implement', 'caption', 45., 540, 1618, 1.4), q); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 45., 540, 1682, 1.4), q)
+    if q: O = Y.caption(O, Y.mask('Comment', 'caption', 54., 540, 1290, 1.4), q); O = Y.caption(O, Y.mask('to implement', 'caption', 45., 540, 1582, 1.4), q); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 45., 540, 1644, 1.4), q)
     return O
+def hands():
+    """is a hand in the words? every caption, every frame"""
+    HN = np.concatenate([np.load(LF + f'/hands_{i}.npz')['p'] for i in range(4)]); bad = {}
+    for c in CAPS:
+        for n in range(c[0], c[1]):
+            q = camera(n); k = q['s']; te = q['te']
+            for h in HN[SRC[n]]:
+                h = h[np.isfinite(h[:, 0])]
+                if len(h) < 5: continue
+                x = q['px'] + (h[:, 0] - q['fx']) * k; y = q['foot'] + (h[:, 1] - 2160) * k; r = 45 * k / .62
+                for l, cap, mx, foot in lines(c):
+                    b = Y.width(l, 'caption', cap, 1.2) / 2 + 8; ok = y - r < te
+                    if (ok & (np.abs(x - mx) < b + r) & (y + r > foot - cap - 6) & (y - r < min(te, foot + 14)) & (foot - cap - 6 < te)).any(): bad.setdefault(c[2], []).append(n)
+    return bad
 # ---------------------------------------------------------------- frames
 def focus(n):
     """the near shot: first he is sharp, then the telephone -> (blur of him, blur of the telephone)"""
@@ -264,13 +294,13 @@ def frame(n, w_=True, parts=None):
     (Fg, al, of), cs = him(n); Fg = Fg if mode == 'day' else cloth(Fg); X0, Y0 = (c['px'] - (c['fx'] * cs - of[0]) * c['s'] / cs) * Q, (c['foot'] - (2160 * cs - of[1]) * c['s'] / cs) * Q; Al = np.clip(S.put(al, c['s'] / cs * Q, X0, Y0), 0, 1); Al[tb:] = 0
     if mode != 'set':                                       # the room as it was filmed, the table, what stands there
         Wr = cafe(n, c)
-        if mode == 'night': NV = Wr ** 1.5 * bgr(.60, .84, 1.15) * (.012 + .009 * st['lamp'])
+        if mode == 'night': NV = night_room(Wr, c, st)
         else:
             fo = focus(n) if near else (0., 0.)
             if near: Wr = A.disc(Wr, fo[0] * Q) if fo[0] > .6 else Wr
             pl = plastic(c); ch = None
-            if pl is not None and not near: M = place('chair', c, {}); ch = A.disc(warp(pl['a'], M), 2.5 * Q) * (1 - Al); X = A.disc(warp(lit(pl, shine(w, 1)), M), 2.5 * Q); Wr = Wr * (1 - ch[..., None]) + X * (1 - Al)[..., None]
-            T, _ = laminate(Wr, Al, c, w, True); Wr[tb:] = T; _, Wd, ph = phone(None, Wr, c, o, w, fo[1]); keep = np.maximum(Al, ph); keep = keep if ch is None else np.maximum(keep, ch)
+            if pl is not None and not near: M = place('chair', c, {}); ch = A.disc(warp(pl['a'], M), 2.5 * Q) * (1 - Al); X = A.disc(warp(lit(pl, shine(w, 1, 'chair')), M), 2.5 * Q); Wr = Wr * (1 - ch[..., None]) + X * (1 - Al)[..., None]
+            T, _ = laminate(Wr, Al, c, w, True); Wr[tb:] = T * (lerp(.45, 1., sm(n, GO['desk'][0], DAY[1])) if mode == 'mix' else 1.); _, Wd, ph = phone(None, Wr, c, o, w, fo[1]); keep = np.maximum(Al, ph); keep = keep if ch is None else np.maximum(keep, ch)
     if mode == 'day': O = S.enc(Wd)
     else:
         P, cov = scenery(n, c, w); P[tb:] = P[tb:]
@@ -279,7 +309,7 @@ def frame(n, w_=True, parts=None):
         if mode == 'night': T, _ = laminate(P, Al, c, w, False); P[tb:] = T * (1 - d[0]) + D * d[0]
         else: D, dc = pulled(D, tb, c, d[1] if d[0] else 9., d[2]); P[tb:] = D; cov = np.maximum(cov * (1 - Al), 0); cov[tb:] = dc
         P, _, ph2 = phone(P, None, c, o, w)
-        if w.get('ask', 0) > .01: P = Y.block(P, 'OWNER', 'claim', 118., 540, 1530, w['ask'] * .95, track=5., reflect=.05)
+        if w.get('ask', 0) > .01: P = Y.block(P, 'OWNER', 'claim', 118., 540, 1500, w['ask'] * .95, track=5., reflect=.05)
         O = Y.tone(P); O = O if os.environ.get('NOGRADE') else GR.grade(O.astype(np.float32), n + 1000, scene_='office')
         if mode == 'mix':
             q = w['day']; e = .017 ** (1 - q); L = S.lin(np.clip(O, 0, 1)); B_ = L + Wd ** (1 + .5 * (1 - q)) * bgr(1 - .25 * (1 - q), 1., 1 + .25 * (1 - q)) * (e * (1 - np.clip(cov, 0, 1)))[..., None]; Hm = np.exp((1 - q) * np.log(L + .0015) + q * np.log(Wd + .0015)) - .0015 * (1 - q) - .0015 * q
@@ -301,7 +331,13 @@ def voice(path):
     w = wave.open(path, 'wb'); w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.clip(np.round(y), -32768, 32767).astype(np.int16).tobytes()); w.close()
 # ---------------------------------------------------------------- the map of interrupts
 MAP = [(0, 'library, slow push, "every day"'), (25, 'words: before I even had business'), (GO['town'][0], 'the town falls (taking away)'), (GO['books'][0], 'shelf after shelf goes'), (GO['wood'][0], 'gallery and woodwork fly up'), (GO['lamp'][0], 'the lamp leaves'), (GO['seat'][0], 'the leather chair sinks'), (GO['desk'][0], 'the walnut is pulled away: the cafe (BIG, hold)'), (138, 'words: I suited up.'), (168, 'words: I made the calls.'), (P2, 'closer: pop the suit on (size)'), (P2 + 34, 'words: a deal maker'), (P3, 'wide, plastic chair beside him (truth)'), (P3 + 26, 'big: he looks slick, T-shirt, plain cafe (joke by contrast)'), (P3 + 53, 'words: he looks sexy'), (P4, 'half size: and then you look at'), (P4 + 41, 'the telephone near, him sharp behind it (depth)'), (P4 + 66, 'focus moves to the telephone (gaze, wait)'), (P4 + 83, 'words: he makes the calls'), (P5, 'night, his hand is a telephone, the lamp comes on alone (light)'), (P6, 'closer'), (P6 + 12, 'one far window (depth)'), (P7, 'the leather chair (object)'), (P7 + 16, 'shelves from below, one after another'), (P8, 'wide: gallery, walnut'), (P8 + 12, 'the town, full (scale)'), (P9, 'his face, big (size)'), (P9 + 32, 'words: f*ck it'), (P10, 'half size'), (P10 + 22, 'words: but I know enough'), (P11, 'closer: you just learn as you go'), (TALK, 'wide and still, he looks at us, the plastic chair is there (answer)'), (ASK[0] + 6, 'OWNER on the desk, the request'), (NF, 'loop')]
-def quarter(n): i = cv2.resize(frame(n), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(n), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); return i
+_q = {}
+def quarter(n):
+    """every second frame is enough for a draft, except in the reveal and at the cuts"""
+    m = n if os.environ.get('FULL') or 36 <= n < 130 or NIGHT <= n < NIGHT + 14 or n in [x[0] for x in SHOT] else n - n % 2
+    if m not in _q: _q.clear(); _q[m] = quarter_(m)
+    return _q[m]
+def quarter_(n): i = cv2.resize(frame(n), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(n), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); return i
 def pieces(w, k, d, step, size, draw, crf):
     os.makedirs(d, exist_ok=True)
     for a in list(range(0, NF, step))[w::k]:
@@ -323,20 +359,26 @@ if __name__ == '__main__':
         for x in sys.argv[3:]: i = frame(int(x)); I.append(cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k != 1 else i)
         cv2.imwrite(sys.argv[2], np.hstack(I), [cv2.IMWRITE_JPEG_QUALITY, 94])
     elif m == 'strip':
-        a, b, c, w = map(int, sys.argv[3:7]); O = [quarter(int(x)) for x in np.linspace(a, b, c).round()]; O += [O[0] * 0] * (-len(O) % w); cv2.imwrite(sys.argv[2], np.vstack([np.hstack(O[i:i + w]) for i in range(0, len(O), w)]))
+        a, b, c, w = map(int, sys.argv[3:7]); O = [quarter_(int(x)) for x in np.linspace(a, b, c).round()]; O += [O[0] * 0] * (-len(O) % w); cv2.imwrite(sys.argv[2], np.vstack([np.hstack(O[i:i + w]) for i in range(0, len(O), w)]))
     elif m == 'frames':
         r = []
         for f in wanted(): r[-1].__setitem__(1, f) if r and f == r[-1][1] + 1 else r.append([f, f])
         print(' '.join(f'{a}-{b}' for a, b in r), len(wanted()))
     elif m == 'cut':
         os.environ.setdefault('RVMQ', 'r50'); kk = C.shape; C.shape = lambda im, a, face, hands=None: (lambda s, y: np.maximum(s, a * np.clip((np.arange(len(a), dtype=np.float32)[:, None] - y) / 60, 0, 1)))(kk(im, a, face, hands), face[:, 1].max() + 60)      # under the chin the video net has the last word (r_money.py)
-        W_, n_ = map(int, sys.argv[2].split('/')); C.run([f for r in sys.argv[3:] for f in range(int(r.split('-')[0]), int(r.split('-')[-1]) + 1)], W_, n_)
+        kc = C.cut
+        def cut(im4, a4, f, face=None, hands=None, dbg=None):
+            """between the fingers of a raised hand the net keeps pieces of the red refrigerator, they have the colour of skin: what looks exactly like the empty room there is the empty room"""
+            g = {}; F_, al, o = kc(im4, a4, f, face, hands, g); d = cv2.GaussianBlur(np.abs(g['I'] - g['B']).mean(2), (0, 0), 1.5); h, w = al.shape; x = np.arange(w, dtype=np.float32)[None] + o[0]; y = np.arange(h, dtype=np.float32)[:, None] + o[1]; l, r, b = face[:, 0].min() * C.S, face[:, 0].max() * C.S, face[:, 1].max() * C.S; z = np.maximum(np.clip((l - 210 - x) / 60, 0, 1), np.clip((x - r - 330) / 60, 0, 1)) * np.clip((y - b + 260) / 60, 0, 1) * g['T'] * np.float32(g['I'].max(2) > 70); q = z * (1 - np.clip((d - 13) / 13, 0, 1)); m = np.uint8(q > .4); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, C.E(6)); k_, lb, st, _ = cv2.connectedComponentsWithStats(m); out_ = cv2.dilate(np.uint8(al < .3), C.E(4)); keep_ = [i for i in range(1, k_) if st[i, 4] > 500 and out_[lb == i].any()]; m = cv2.dilate(np.uint8(np.isin(lb, keep_)), C.E(7)); a2 = al * (1 - q * cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5))      # only whole pieces that touch the outside: skin that happens to have the colour of the room stays
+            a2 = np.maximum(a2, np.minimum(cv2.morphologyEx(a2, cv2.MORPH_CLOSE, C.E(5)), al) * np.float32(z > .5)); return F_, a2, o
+        C.cut = cut; W_, n_ = map(int, sys.argv[2].split('/')); C.run([f for r in sys.argv[3:] for f in range(int(r.split('-')[0]), int(r.split('-')[-1]) + 1)], W_, n_)
     elif m == 'map':
         for (a, t), (b, _) in zip(MAP, MAP[1:]): print(f'{a / F:5.1f} s  {a:4d}  {(b - a) / F:4.1f} s  {t}' + ('   <-- LONG' if (b - a) / F > 2.5 else ''))
         print(NF, 'frames', round(NF / F, 1), 's')
+    elif m == 'hands': print({k: (min(v), max(v), len(v)) for k, v in hands().items()} or 'no hand in any caption')
     elif m == 'check': sys.exit(0 if check() else 1)
     elif m == 'voice': voice(sys.argv[2])
     elif m == 'part': check() or LOOSE or sys.exit('STOP: something is missing'); pieces(*map(int, sys.argv[2].split('/')), os.environ.get('DIR') or LF + '/part', 48, (OW, OH), frame, 14)
     elif m == 'join': glue(os.environ.get('DIR') or LF + '/part', 48, sys.argv[2], True)
     elif m == 'draft': os.environ['SMALL'] = '1'; pieces(*map(int, sys.argv[2].split('/')), LF + '/tmp/draft', 27, (270, 480), quarter, 18)
-    elif m == 'draftjoin': glue(LF + '/tmp/draft', 27, sys.argv[2], False)
+    elif m == 'draftjoin': glue(LF + '/tmp/draft', 27, sys.argv[2], True)
