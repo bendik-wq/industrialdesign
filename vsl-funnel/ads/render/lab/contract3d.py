@@ -68,14 +68,14 @@ def tex(what='page fibre stamp sign walnut'):
     def put(name, pg, groove=False):                        # ink with the breath of a press; its bite; laid lines; the buyer's line pressed without ink
         I = pg.ink(); q = I * np.clip(1.0 - .025 * np.abs(noise(*I.shape, 11)) - .012 * np.abs(noise(*I.shape, 90)), .85, 1); save(name, q); B = G(I, 2.2); h, w = I.shape; Z = np.clip(B, 0, 1) / 1.3
         if groove: y, x = np.mgrid[0:h, 0:w].astype(np.float32) / K; e = np.clip((.23 - np.abs(y - LINE2)) / .09 + .5, 0, 1) * np.clip((x - 32) / .15 + .5, 0, 1) * np.clip((162 - x) / .15 + .5, 0, 1); Z = np.maximum(Z, e * e * (3 - 2 * e) * .98)
-        lo = cv2.resize(Z, (w // 2, h // 2), interpolation=cv2.INTER_AREA); lo = np.clip(lo + .205 * laid(h // 2, w // 2, K // 2) * (1 - .6 * np.clip(lo * 2, 0, 1)), 0, 1); save(name.replace('print', 'press'), lo, 16); return I
+        lo = cv2.resize(Z, (w // 2, h // 2), interpolation=cv2.INTER_AREA); lo = np.clip(lo + .29 * laid(h // 2, w // 2, K // 2) * (1 - .6 * np.clip(lo * 2, 0, 1)), 0, 1); save(name.replace('print', 'press'), lo, 16); return I
     if 'page' in what:
         p = Page(); print('title cap', p.fit('BUSINESS PURCHASE AGREEMENT', L0, L1, 25, TXT, .10)); p.rule(L0, L1, 29.6, .18); ends = [p.para(TEXT['pre'], L0, L1, 37)]
         for n, k, y in (('1', 'c1', 51.6), ('2', 'c2', 66.2), ('3', 'c3', 80.8), ('5', 'c5', 177.)): p.text(n, L0, y, TXT, 3.05); ends.append(p.para(TEXT[k], L0 + 9, L1, y))
         p.text('4', L0, 95.4, TXT, 3.05); p.text('Purchase price', L0 + 9, 95.4, BLD, 3.05); print('claim cap', p.fit('100% VENDOR FINANCE', L0, L1, 106.5, CLS, .012), 'last lines', ends)
         for y in (111.5, 122.4): p.rule(L0, L1, y, .12)
         for x, a, b in ((L0, 'Deposit: ', 'none'), (108., 'Paid: ', 'over time')): p.text(b, p.text(a, x, 118.2, TXT, 4.1), 118.2, BLD, 4.1)
-        p.rule(L0, 150, LINEY, .25); p.text('Vendor', 150, LINEY + 6.2, TXT, 4.1, right=True); p.text('Buyer', 162, LINE2 + 6.2, TXT, 4.1, right=True); p.text(FOOT, L0, 289, TXT, 2.3); front = put('print', p, True)
+        p.rule(L0, 150, LINEY, .25); p.text('Vendor', L0, LINEY + 6.2, TXT, 3.8); p.text('Buyer', L0, LINE2 + 6.2, TXT, 3.8); p.text(FOOT, L0, 289, TXT, 2.3); front = put('print', p, True)
         # Schedule 2: the empty row at 208 is the vendor's line of the next picture, so the rules have its length and its weight
         p = Page(); mm = 146 / p.wid('BUSINESS PURCHASE AGREEMENT', TXT, 1., .10); p.text('SCHEDULE 2', L0, 25, TXT, mm, .10); p.rule(L0, L1, 29.6, .18); p.text('Payments', L0, 41.5, BLD, 5.6)
         y = 52.
@@ -105,7 +105,10 @@ def tex(what='page fibre stamp sign walnut'):
         r = np.random.default_rng(11); H_ = cv2.imread(T + '/fibre.png', -1).astype(np.float32) / 65535; ks = 40; w, h = int(STS[0] * ks), int(STS[1] * ks); f = ImageFont.truetype(CLL, 1000); q = 10 * ks / -f.getbbox('H', anchor='ls')[1]; f = ImageFont.truetype(CLL, 1000 * q); bb = f.getbbox('IMPOSSIBLE', anchor='ls'); x0, x1 = (w - bb[2] + bb[0]) / 2, (w + bb[2] - bb[0]) / 2
         im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im); d.text((x0 - bb[0], h / 2 + 5 * ks), 'IMPOSSIBLE', font=f, fill=255, anchor='ls'); [d.rectangle((x0, h / 2 + a * ks, x1, h / 2 + b * ks), fill=255) for a, b in ((-9.4, -8.2), (8.2, 9.4))]; M = np.asarray(im, np.float32) / 255; save('die', cv2.flip(M, 1))
         fib = np.tile(cv2.resize(H_, None, fx=ks * 80 / 4096, fy=ks * 80 / 4096), (2, 2))[:h, :w]; S = np.clip((G(M, 1.6) - .46 + (fib - .5) * .20 + noise(h, w, 6) * .02) * 3.6 + .5, 0, 1); di = cv2.distanceTransform((S > .5).astype(np.uint8), cv2.DIST_L2, 5) / ks          # ink creeps a hair into the fibres at the edge
-        pr = 1 + np.clip(noise(h, w, 420) * .012 + noise(h, w, 140) * .007, -.03, .03); D = S * (pr + .07 * np.exp(-(di / .16) ** 2) + .05 * (fib - .5)) / 1.2; save('stamp', D, 16); save('stampress', cv2.resize(G(M, 5.) * np.clip(pr, .3, 1.1) / 1.1, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 16)
+        pr = 1 + np.clip(noise(h, w, 420) * .012 + noise(h, w, 140) * .007, -.03, .03); x = np.mgrid[0:h, 0:w][1].astype(np.float32); mid_ = np.clip((di - .22) / .75, 0, 1); mid_ = mid_ * mid_ * (3 - 2 * mid_); D = S * (pr + .030 - .075 * np.clip((x - x0) / (x1 - x0), 0, 1)) * (1.02 + .13 * np.exp(-(di / .20) ** 2) - mid_ * np.clip(.12 + .035 * noise(h, w, 60) - .16 * (fib - .5), 0, .24))      # steel on cotton: the ink is pushed to the edges, thinner in the middle of a broad stroke, and the hand leaned to the left
+        vo = np.zeros((h, w), np.float32); qy, qx = np.nonzero((di > .16) & (fib < .42)); pk = r.choice(len(qy), 85, replace=False)
+        for a, b in zip(qx[pk], qy[pk]): cv2.ellipse(vo, (int(a * 16), int(b * 16)), (int(r.gamma(3., .75) * 16) + 14, int(r.gamma(3., .5) * 16) + 12), r.uniform(0, 180), 0, 360, float(r.uniform(.35, .95)), -1, cv2.LINE_AA, 4)
+        D = D * (1 - G(vo, 1.1)) / 1.2; save('stamp', D, 16); save('stampress', cv2.resize(G(M, 5.) * np.clip(pr, .3, 1.1) / 1.1, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 16)
         print('word %.1f mm' % ((x1 - x0) / ks), 'letters end', *(round((x0 - bb[0] + f.getlength(c)) / ks, 2) for c in ('I', 'IM', 'IMP')), 'P starts', round((x0 - bb[0] + f.getlength('IM') + f.getbbox('P', anchor='ls')[0]) / ks, 2)); xi = int(round((x0 - bb[0] + (f.getlength('I') + f.getbbox('I', anchor='ls')[2] + f.getbbox('M', anchor='ls')[0]) / 2) / 1))
         # when the ink leaves each spot, 0..1 (half scale, 1 = never): from left to right inside each letter, uneven, along the fibres. First M, then I; the two rules in one sweep up to the P
         a_i, a_m = x0, x0 - bb[0] + f.getlength('I') + f.getbbox('M', anchor='ls')[0]; b_i, b_m = x0 - bb[0] + f.getbbox('I', anchor='ls')[2], x0 - bb[0] + f.getlength('I') + f.getbbox('M', anchor='ls')[2]; ap = x0 - bb[0] + f.getlength('IM') + f.getbbox('P', anchor='ls')[0]; BK = np.ones((h, w), np.float32); cut = int((b_i + a_m) / 2); X = np.mgrid[0:h, 0:w][1].astype(np.float32); nn = np.clip(noise(h, w, 130) * .33 + noise(h, w, 60) * .06 + .5, 0, 1); fb = np.clip(G(fib, 4) * 1.6 - .3, 0, 1); mid = np.s_[int(h / 2 - 6.6 * ks):int(h / 2 + 6.6 * ks)]
@@ -242,8 +245,8 @@ def develop(x):
     """a lens and a film: a little bloom, soft shoulder, deep but open blacks"""
     import cv2; h, w = x.shape[:2]; k = w / 1080; x = np.clip(np.nan_to_num(x), 0, 60); hi = np.minimum(x, 6.); q = cv2.resize(hi, (w // 4, h // 4), interpolation=cv2.INTER_AREA); up = lambda a: cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC)
     x = x * .93 + cv2.GaussianBlur(hi, (0, 0), 1.6 * k) * .03 + up(cv2.GaussianBlur(q, (0, 0), 3.5 * k)) * .022 + up(cv2.GaussianBlur(q, (0, 0), 16 * k)) * .018
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); x *= (1 - .22 * np.clip(np.hypot((xx / w - .5) * 1.1, (yy / h - .5) * 1.25) - .30, 0, 1) ** 1.4)[..., None]
-    x = np.maximum(x * .92, 0); y = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); y = .72 * y + .28 * (1 - np.exp(-1.55 * x)); y = np.clip(y, 0, 1); l = y @ np.float32((.2126, .7152, .0722)); y = np.clip(l[..., None] + (y - l[..., None]) * 1.06, 0, 1)
+
+    x = np.maximum(x * .92, 0); y = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); y = .72 * y + .28 * (1 - np.exp(-1.55 * x)); y = np.clip(y, 0, 1); l = y @ np.float32((.2126, .7152, .0722)); y = np.clip(y, 0, 1)
     return np.where(y <= .0031308, y * 12.92, 1.055 * np.maximum(y, 1e-9) ** (1 / 2.4) - .055).astype(np.float32)
 # ================================================================ the scene (Blender)
 def at(px, py, z=0.): return np.array([(px - PW / 2) / 1000, (PH / 2 - py) / 1000, z])
@@ -263,17 +266,18 @@ def pose_stamp(t):
     up_ = max(t - 17, 0) / 6; h += .24 * up_ ** 2.; tilt = 26 * smooth(17, 21, t); lift = .0012 * math.exp(-max(t - 11.6, 0) / 3.4) * math.sin(max(t - 11.3, 0) * 1.15) if t > 11.3 else 0.
     return dict(h=h, tilt=tilt, dent=dent if t > 10.9 else 0., lift=lift, dx=.25 * smooth(-5.2, -12.5, t), dy=.075 * smooth(-.6, -4.2, t))
 SEAM = dict(cam=dict(aim=at(105, 131, TOP), el=57, az=0., d=.492, roll=0.), lens=70, f=9.)
-WARM, COLD = (1., .92, .82), (.62, .76, 1.)                  # one warm lamp; the room is night
+WARM, COLD = (1., .945, .875), (1., 1., 1.)                  # one lamp, ivory; the dark is neutral, the colourist (grade.py) makes the night
 def L(loc, aim, size, e, col, spread=100, gloss=True): return dict(loc=loc, aim=aim, size=size, e=e, col=col, spread=spread, gloss=gloss)
-def slab(loc, aim, w, h, turn, e, col, soft=.045, gloss=True): return dict(loc=loc, aim=aim, size=(soft, soft), e=e, col=col, spread=150, gloss=gloss, gobo=(w / 1000, h / 1000, turn))        # a sheet of light w x h mm on the page, cut by a flag
-RAKE, HIGH = (-.40, .30, .33), (-.16, .36, .90)             # the slab light: low from the side (fibre, relief), or high from behind (the shadow of the stamp falls towards us)
-def band(loc, y0, y1, turn, lux, x=105., w=188., soft=.045, col=WARM, gloss=True):
-    aim = at(x, (y0 + y1) / 2); d = np.array(loc) - aim; r = np.linalg.norm(d); return slab(tuple(loc), aim, w, y1 - y0, turn, lux * r ** 3 / d[2], col, soft, gloss)     # as bright on the page wherever the lamp hangs
+def cone(sp): a = math.radians(sp / 2); return math.tan(a) / (math.tan(a) - a)      # how bright the middle of a lamp gets when its spread is narrowed
+def slab(loc, aim, w, h, turn, e, col, soft=.045, gloss=True, spread=150, point=None): return dict(loc=loc, aim=aim, point=aim if point is None else point, size=(soft, soft), e=e * cone(150) / cone(spread), col=col, spread=spread, gloss=gloss, gobo=(w / 1000, h / 1000, turn))        # a sheet of light w x h mm on the page, cut by a flag
+RAKE, HIGH = (-.21, .09, .135), (-.22, .22, .26)             # the slab light: low from the side (fibre, relief), or high from behind (the shadow of the stamp falls towards us)
+def band(loc, y0, y1, turn, lux, x=105., w=188., soft=.045, col=WARM, gloss=True, spread=150, at_=None):
+    aim = at(x, (y0 + y1) / 2); d = np.array(loc) - aim; r = np.linalg.norm(d); return slab(tuple(loc), aim, w, y1 - y0, turn, lux * r ** 3 / d[2], col, soft, gloss, spread, None if at_ is None else at(*at_))     # as bright on the page wherever the lamp hangs
 PENIN = .092; REDINK = (.78, 4.7, 4.0)                      # what one full layer of the red ink takes from red, green, blue: #A3161C on this paper
 def opening(t):
     """light round the impact: t = reel frame, 0 = first frame of the film and the last of the loop. One lamp behind a flag, straight edges; what is not in it is night"""
     hit = smooth(3, 11, t); lo = mixv(HIGH, RAKE, smooth(1, 10, t))
-    return dict(key=L((-.46, .34, .46), at(100, 128), (.30, .20), .9 * (.35 + .65 * hit), WARM, 70), pool=band(lo, 81 - 17 * hit, 121 + 69 * hit, 5 - 4 * hit, 5.8 - 1.0 * hit, soft=.015),
+    return dict(key=L((-.46, .34, .46), at(100, 128), (.30, .20), .9 * (.35 + .65 * hit), WARM, 70), pool=band(lo, 81 - 17 * hit, 121 + 69 * hit, 5 - 4 * hit, 6.2 - .9 * hit, x=100, w=300, soft=.015, spread=38 + 3 * hit, at_=(98 + 2 * hit, 103 + 35 * hit)),
                 m1=L((-.30, .04, .03), (0, .002, .20), (.05, .34), .55, (1., .93, .85), 120), m2=L((.30, .08, .03), (0, .002, .20), (.04, .34), .50, (.74, .85, 1.), 120),
                 m3=L((-.24, .36, .54), (0, .002, .15), (.30, .07), .70, (1., .96, .92), 110), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .004, COLD))
 def state(shot, t):
@@ -282,12 +286,12 @@ def state(shot, t):
     if shot in ('stamp', 'loop'):                               # loop = the eight frames before frame 0 in the camera of frame 0
         if shot == 'loop': t = t - 972
         p = pose_stamp(t); o['stamp'] = p; o['paper'] = pose_stamp(min(t, 26)); k = np.clip(t / 11, 0, 1) ** 2; o['cam'] = dict(c, d=c['d'] * (1 - .06 * k), aim=c['aim'] + np.array([0, .0015, 0]) * k); fz = smooth(5, 11, t); o['focus'] = at(105, 103, TOP) * (1 - fz) + at(107, 139, TOP) * fz        # at the hit the camera stops with the stamp
-        o['lens'], o['f'] = SEAM['lens'], SEAM['f']; o['ink'] = float(t > 11.5); o['wet'] = 1. - .35 * smooth(16, 40, min(t, 26)); o['lights'] = opening(max(t, 0)); o['back'] = .15; o['sheen'] = (at(128, 141, TOP), .03, (.040, .012))
+        o['lens'], o['f'] = SEAM['lens'], SEAM['f']; o['ink'] = float(t > 11.5); o['wet'] = 1. - .35 * smooth(16, 40, min(t, 26)); o['lights'] = opening(max(t, 0)); o['back'] = .15; o['blot'] = True; gl = smooth(17.5, 23.5, t); o['sheen'] = (at(92 + 36 * gl, 146 - 5 * gl, TOP), .34 - .31 * gl, (.045, .018))
         if shot == 'loop': up = smooth(-5.4, -.4, t); o['ink'] = 0.; [q.update(e=q['e'] * up + 1e-6) for q in o['lights'].values()]; o['amb'] = up; o['back'] *= up
         if t > 27: o['stamp'] = None
     elif shot == 'held':                                        # the sheet from the front, flat to the lens, one still. The lamp behind it: held()
         o['cam'] = dict(aim=at(105.4, 154.4, TOP), el=89.5, az=0., d=.452, roll=0.); o['lens'], o['f'] = 70, 11.; o['focus'] = at(107, 146, TOP); o['wet'] = .3; o['im'] = .625; o['paper'] = dict(curl=0.); o['back'] = 0.; o['amb'] = .05
-        o['lights'] = dict(pool=band((-.36, .36, .34), 120, 168, 2, 8.5, x=106, w=230, soft=.030, gloss=False), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .006, COLD))
+        o['lights'] = dict(pool=band((-.27, .15, .22), 118, 170, 2, 7., x=106, w=300, soft=.022, gloss=False, spread=46, at_=(98, 145)), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .006, COLD))
     elif shot in ('finale', 'schedule', 'last'):                        # one take: signature, closer for the two letters, back to the last picture, then locked. schedule = the table in the camera of 805
         V = t; t = 805. if shot == 'schedule' else 900. if shot == 'last' else t          # last: the locked camera of 900 with the lamp on the buyer's line alone. 1 = ink wet, 2 = ink dry
         T0, T1 = 832., 856.; p, tm, wd = PATH; q = np.clip((t - T0) / (T1 - T0), 0, 1); o['sign'] = (t - T0) / 24; x = np.interp(q, tm, p[:, 0]); y = np.interp(q, tm, p[:, 1]); a = max(t - T1, 0); b = max(T0 - t, 0); o['im'] = .625; o['rev'] = (t - 868) / 10.5
@@ -300,16 +304,16 @@ def state(shot, t):
         W_ = ((1 - k), k * (1 - k2), k * k2); mx = lambda *v: sum(w_ * np.asarray(v_, float) for w_, v_ in zip(W_, v)); o['cam'] = {h_: mx(*(q_[h_] for q_ in C_)) for h_ in c}; o['f'] = float(mx(5., 4.5, 16.)); o['focus'] = mx(at(66 + 34 * u, 202, TOP), at(84, 148, TOP), at(100, 172, TOP))
         g = smooth(834, 852, t); o['fill'] = 32 + 130 * smooth(887, 899, t) if t > 887 else 0.; o['dry'] = smooth(901, 910, t)
         o['lights'] = dict(key=L((-.46, .34, .46), at(100, 170), (.30, .20), .32, WARM, 70), m1=L((-.52, .10, .15), at(80, 170), (.60, .06), .20, (1., .93, .85), 110), m2=L((.50, .28, .20), at(140, 150), (.50, .05), .26, (.74, .85, 1.), 110), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD),
-                           pool=band(mixv(RAKE, (-.30, .30, .30), k), 171 - 54 * k - 2 * k2, 221 - 48 * k + 92 * k2, 3 + 1.5 * k - 1.5 * k2, 5.1 + .3 * k - .5 * k2, soft=.030 - .008 * k))
+                           pool=band(mixv(mixv((-.27, .05, .15), (-.26, .11, .17), k), (-.26, .08, .20), k2), 171 - 54 * k - 17 * k2, 221 - 48 * k + 104 * k2, 3 + 1.5 * k - 1.5 * k2, 6.0 - 1.2 * k2, x=100, w=300, soft=.022 - .004 * k, spread=44 - 4 * k + 10 * k2, at_=(75 + 33 * k - 4 * k2, 198 - 55 * k + 30 * k2)))
         o['wet'] = .4 - .34 * smooth(851, 858, t); o['back'] = .3
         o['sheen'] = (at(x - 6, y + 1, TOP), .5 * (1 - smooth(850, 857, t)), (.10, .05)) if t < 858 else (at(58 + 16 * smooth(860, 880, t), 148.5, TOP), .24 * smooth(857, 863, t) * (1 - smooth(878, 881, t)), (.030, .016)) if t < 884 else (at(o['fill'] - 10, LINE2, TOP), .22 * smooth(887, 889, t) * (1 - o['dry']), (.045, .020))
-        if shot == 'schedule': o.update(ink=0., sign=-1.)
-        if shot == 'last': o['dry'] = float(V > 1.5); o['lights']['pool'] = band((-.40, .10, .33), 225, 273.5, 1.5, 3.2, soft=.010); o['sheen'] = (o['sheen'][0], o['sheen'][1] * (V < 1.5), o['sheen'][2])
+        if shot == 'schedule': o.update(ink=0., sign=-1.); o['lights']['pool'] = band((-.40, .10, .24), 60, 300, 0, 5.0, x=100, w=400, soft=.01)          # lit all over: the light that glides over the rows is a flag, pay() lays it on
+        if shot == 'last': o['dry'] = float(V > 1.5); o['lights']['pool'] = band((-.26, -.05, .16), 225, 273.5, 1.5, 4.3, x=100, w=300, soft=.010, spread=40, at_=(100, 250)); o['sheen'] = (o['sheen'][0], o['sheen'][1] * (V < 1.5), o['sheen'][2])
     elif shot == 'turn':                                        # from his side of the desk: the contract turns round and moves away, to be read from over there
         q = smooth(344, 366, t); v = np.array([.12, -.62, .40]) - (0, .45, -.04); d = np.linalg.norm(v); o['cam'] = dict(aim=np.array([0, .45, -.04]), el=math.degrees(math.asin(v[2] / d)), az=math.degrees(math.atan2(v[0], -v[1])), d=d, roll=0.); o['lens'], o['f'] = 40, 5.; o['focus'] = np.array([0, .40 * q - .02, TOP]); o['doc'] = (0., .40 * q, math.pi * q); o['ink'] = 1.; o['wet'] = .1; o['edge'] = .70; o['back'] = .6
         o['lights'] = dict(pool=band((-.80, .80, .72), -420, 330, 4, 5.0, x=80, w=560, soft=.03), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
     elif shot == 'verso':                                       # straight down on the back of the sheet: two numbers, two empty lines
-        o['cam'] = dict(aim=at(105, 152, TOP), el=89.5, az=0., d=.66, roll=0.); o['lens'], o['f'] = 70, 11.; o['focus'] = at(105, 150, TOP); o['ink'] = 0.; o['back'] = .1; o['lights'] = dict(pool=band(RAKE, 104, 200, 2, 5.0, x=105, w=300, soft=.026), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
+        o['cam'] = dict(aim=at(105, 152, TOP), el=89.5, az=0., d=.66, roll=0.); o['lens'], o['f'] = 70, 11.; o['focus'] = at(105, 150, TOP); o['ink'] = 0.; o['back'] = .1; o['blot'] = True; o['lights'] = dict(pool=band((-.24, .06, .19), 100, 204, 2, 5.2, x=100, w=460, soft=.022, spread=60, at_=(88, 150)), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD))
     return o
 PATH = None
 def build(sign=True, rev=False, art=''):
@@ -393,6 +397,7 @@ def build(sign=True, rev=False, art=''):
         p = np.array(p, float); P = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); t = np.linspace(0, 1, n, endpoint=False)[:, None]; o = [.5 * (2 * P[i] + (P[i + 1] - P[i - 1]) * t + (2 * P[i - 1] - 5 * P[i] + 4 * P[i + 1] - P[i + 2]) * t ** 2 + (3 * P[i] - P[i - 1] - 3 * P[i + 1] + P[i + 2]) * t ** 3) for i in range(1, len(P) - 2)]; return np.vstack(o + [p[-1:]])
     def block(name, sx, sy, z0, z1, mat, bev, seg=5):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (z0 + z1) / 2)); o = bpy.context.object; o.name = name; o.scale = (sx, sy, z1 - z0); bpy.ops.object.transform_apply(location=False, scale=True); b = o.modifiers.new('b', 'BEVEL'); b.width = bev; b.segments = seg; b.harden_normals = False; o.data.shade_smooth(); w = o.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = False; o.data.materials.append(mat); return o
+    m = N('blotter'); co = m.n('TexCoord').outputs['Object']; nz = m.noise(co, 900., 4.); q = block('blotter', .56, .42, -.0032, -.0001, m.bsdf(Base_Color=m.mix(nz, (.0042, .0100, .0074), (.0062, .0146, .0110)), Roughness=.88, Specular_IOR_Level=.22, Normal=m.bump(m.mul(nz, .030))), .0012, 3); q.location[1] += .01; B['blot'] = q          # heavy blotting paper, bottle green, only where it is asked for
     m = N('steel'); co = m.n('TexCoord').outputs['Object']; br = m.noise(m.n('Mapping', {'Vector': co, 'Scale': (40, 2600, 2600)}).outputs[0], 1., 3.); wr = m.noise(co, 55., 5.); steel = m.bsdf(Base_Color=m.mix(wr, (.20, .20, .21), (.34, .34, .35)), Metallic=1., Roughness=m.add(.24, m.mul(m.ramp(wr, .35, .75), .16)), Normal=m.bump(m.mul(br, .0035)))
     def black(name, sc_):                                   # steel, brushed, then blackened in oil: neutral, a little lighter where a hand has been
         m = N(name); co = m.n('TexCoord').outputs['Object']; br = m.noise(m.n('Mapping', {'Vector': co, 'Scale': sc_}).outputs[0], 1., 4., .6); cl = m.noise(co, 42., 5., .6); return m.bsdf(Base_Color=m.mix(m.ramp(cl, .35, .72), (.036, .036, .040), (.058, .058, .063)), Metallic=1., Roughness=m.add(.25, m.add(m.mul(m.ramp(cl, .3, .75), .09), m.mul(br, .05))), Specular_IOR_Level=.5, Normal=m.bump(m.mul(br, .0030)))
@@ -435,7 +440,7 @@ def build(sign=True, rev=False, art=''):
     g.visible_camera = g.visible_glossy = g.visible_diffuse = False; col = D.collections.new('cast'); [col.objects.link(o) for o in D.objects if o.type == 'MESH' and o.name != 'gobo']
     for n in ('key', 'm1', 'm2', 'm3', 'fill'): B['L'][n].light_linking.blocker_collection = col            # only the slab light sees the flag
     rc = D.collections.new('metal'); [rc.objects.link(o) for o in parts + pp]; [setattr(B['L'][n].light_linking, 'receiver_collection', rc) for n in ('key', 'm1', 'm2', 'm3')]     # these model stamp and pen, flagged off the paper
-    B['L']['fill'].visible_glossy = False; w = D.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.0035, .0045, .0075, 1); return B
+    B['L']['fill'].visible_glossy = False; w = D.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.0036, .0036, .0036, 1); return B
 def flag(w, h, rnd):
     """a plane with a hole of half size w x h: rnd 0 = rectangle, 1 = ellipse"""
     a = np.arange(64) * 2 * math.pi / 64; c = np.stack([np.cos(a), np.sin(a)], 1); q = c / np.abs(c).max(1, keepdims=True); return np.float32(np.c_[np.vstack([q * .9, (q * (1 - rnd) + c * rnd) * (w, h)]), np.zeros(128)])
@@ -455,7 +460,7 @@ def setframe(B, shot, f):
     p = campos(o['cam']); v = np.array(o['cam']['aim']) - p; c.data.dof.focus_distance = float((np.array(o['focus']) - p) @ (v / np.linalg.norm(v)))
     n = B['sheets'][-1][0].materials[0].node_tree.nodes; P_, e_, w_ = o.get('sheen', ((0, 0, 0), 0., (.1, .1))); q = np.array(P_) + (np.array(P_) - p) * (.55 / p[2])          # hung where it mirrors in the wanted point
     for k, v in zip(('shx', 'shy', 'she', 'swx', 'swy'), (q[0], q[1], e_, *w_)): n[k].outputs[0].default_value = v
-    sc.world.node_tree.nodes['Background'].inputs[1].default_value = o.get('amb', 1.); B['backo'].location[2] = o.get('bz', .80); B['tb'].location[1] = .6 + o['edge'] - 2.2 if 'edge' in o else 0.; show = o['stamp'] is not None
+    sc.world.node_tree.nodes['Background'].inputs[1].default_value = o.get('amb', 1.); B['backo'].location[2] = o.get('bz', .80); B['tb'].location[1] = .6 + o['edge'] - 2.2 if 'edge' in o else 0.; B['tb'].location[2] = -.0033 if o.get('blot') else 0.; B['blot'].hide_render = not o.get('blot'); show = o['stamp'] is not None
     for q in B['stamp_parts']: q.hide_render = not show
     if show:
         for t, s in ss: g = s['stamp'] or o['stamp']; b = at(*STC, TOP + g['h'] - g['dent']) + (g['dx'], g['dy'], 0); a = math.radians(-g['tilt']); key(B['stamp'], t, location=b + np.array([0, .019 * (1 - math.cos(a)), .019 * math.sin(-a) * (g['tilt'] > 0)]), rotation_euler=(a, 0, math.radians(STR)))
@@ -467,7 +472,7 @@ def setframe(B, shot, f):
     n = B['sheets'][-1][0].materials[0].node_tree.nodes; n['ink'].outputs[0].default_value = o['ink']; n['wet'].outputs[0].default_value = o['wet']; n['sign'].outputs[0].default_value = o['sign']; n['gone'].outputs[0].default_value = o.get('gone', 0.); [setattr(n[k].outputs[0], 'default_value', o[k]) for k in ('rev', 'im', 'fill', 'dry') if k in n and k in o]; B['back'].node_tree.nodes['gain'].outputs[0].default_value = o['back']
     for k, l in B['L'].items():
         g = o['lights'].get(k); l.hide_render = g is None
-        if g: l.location = g['loc']; l.rotation_mode = 'QUATERNION'; l.rotation_quaternion = lookat(g['loc'], g['aim']); l.data.size, l.data.size_y = g['size']; l.data.shape = g.get('shape', 'RECTANGLE'); l.data.energy = g['e']; l.data.color = g['col']; l.data.spread = math.radians(g['spread'])
+        if g: l.location = g['loc']; l.rotation_mode = 'QUATERNION'; l.rotation_quaternion = lookat(g['loc'], g.get('point', g['aim'])); l.data.size, l.data.size_y = g['size']; l.data.shape = g.get('shape', 'RECTANGLE'); l.data.energy = g['e']; l.data.color = g['col']; l.data.spread = math.radians(g['spread'])
         l.visible_glossy = bool(g and g.get('gloss', True) and k != 'fill')
         if g and k == 'pool' and 'gobo' in g:
             w, h, tu = g['gobo']; p, a = np.array(g['loc']), np.array(g['aim']); q = .45; o_ = B['gobo']; o_.location = p + (a - p) * q; o_.rotation_euler = (0, 0, math.radians(tu)); w, h = w * q / 2, h * q / 2
