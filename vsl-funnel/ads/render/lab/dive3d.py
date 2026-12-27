@@ -15,14 +15,15 @@ def tile():
     import cv2; from PIL import Image, ImageDraw, ImageFont
     w, h = int(round(STEP * TPM)), int(.40 * TPM); p = C.FONTS + 'StudyClaimS.ttf'; s = 'WHO SIGNS THIS?'; f = ImageFont.truetype(p, 400); b = f.getbbox(s, anchor='ls'); f = ImageFont.truetype(p, 400 * WIDE * TPM / (b[2] - b[0])); b = f.getbbox(s, anchor='ls'); cap = -f.getbbox('H', anchor='ls')[1]
     im = Image.new('L', (w, h), 0); ImageDraw.Draw(im).text(((w - b[2] - b[0]) / 2, (h + cap) / 2), s, font=f, fill=255, anchor='ls'); a = np.asarray(im, np.float32); cv2.imwrite(T + '/micro.png', cv2.GaussianBlur(a, (0, 0), 1.5)); print('cap mm', cap / TPM, 'tile', w, h)
-def fibres(w=9.4, h=16.6, cover=9., seed=5):
+def fibres(w=9.4, h=16.6, cover=6.5, seed=5):
     """cotton as it settles on the wire: one fibre after the other lies down on those that are there. mm, middle at 0 -> points, radius, points per fibre"""
     r = np.random.default_rng(seed); g = 60.; gw, gh = int(w * g), int(h * g); Hm = np.zeros((gh, gw), np.float32); out, rad, num = [], [], []; area = 0.; k_ = np.exp(-np.linspace(-2, 2, 9) ** 2); k_ /= k_.sum()
     while area < cover * w * h:
-        fine = r.random() < .45; ra = r.uniform(.0016, .0030) if fine else r.uniform(.0042, .0076); L = r.gamma(3., .50) if fine else 1.0 + r.gamma(3., .85); st = .040; n = max(6, int(L / st)); a = r.uniform(0, 2 * math.pi) + np.cumsum(r.normal(0, .060, n)) + np.cumsum(np.full(n, r.normal(0, .040))) + .34 * np.sin(np.arange(n) * r.uniform(.05, .22) + r.uniform(0, 6)); p = np.cumsum(np.stack([np.cos(a), np.sin(a)], 1) * st, 0); p += (r.uniform(-w / 2, w / 2), r.uniform(-h / 2, h / 2)) - p[n // 2]
+        fine = r.random() < .45; ra = r.uniform(.0011, .0019) if fine else r.uniform(.0026, .0048); L = .12 + r.gamma(3., .20) if fine else .30 + r.gamma(3., .30); st = .030; n = max(6, int(L / st)); a = r.uniform(0, 2 * math.pi) + np.cumsum(r.normal(0, .060, n)) + np.cumsum(np.full(n, r.normal(0, .040))) + .34 * np.sin(np.arange(n) * r.uniform(.05, .22) + r.uniform(0, 6)); p = np.cumsum(np.stack([np.cos(a), np.sin(a)], 1) * st, 0); p += (r.uniform(-w / 2, w / 2), r.uniform(-h / 2, h / 2)) - p[n // 2]
         ix = np.clip(((p[:, 0] + w / 2) * g).astype(int), 0, gw - 1); iy = np.clip(((p[:, 1] + h / 2) * g).astype(int), 0, gh - 1); u = Hm[iy, ix]; q = np.pad(u, 4, mode='edge'); s = np.convolve(q, k_, 'valid'); z = np.maximum(s, u * .55 + s * .45) * (.80 if not fine else .92) + ra * .9          # it bends over what lies there and sinks in a little: wet cotton is pressed
         Hm[iy, ix] = np.maximum(Hm[iy, ix], z + ra * .8); Hm *= 1.; out.append(np.c_[p, z]); tw = 1 + .30 * np.sin(np.arange(n) * r.uniform(.25, .7) + r.uniform(0, 6)); rad.append(ra * tw * np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 3 + .3, 0, 1)); num.append(n); area += 2 * ra * L
-    P = np.concatenate(out); top = np.percentile(P[:, 2], 97); P[:, 2] = np.where(P[:, 2] > top * .6, top * .6 + (P[:, 2] - top * .6) * .55, P[:, 2]); return P.astype(np.float32), np.concatenate(rad).astype(np.float32), np.array(num), float(np.percentile(P[:, 2], 90))          # calendered: the top is rolled flatter
+    P = np.concatenate(out); P[:, 2] = P[:, 2] * .19 + .004 * np.cos(2 * math.pi * P[:, 1]) + .006          # pressed between rollers: a fifth of the relief; under it the wires of the mould, 1 mm apart, as on the whole sheet
+    top = np.percentile(P[:, 2], 97); return P.astype(np.float32), np.concatenate(rad).astype(np.float32), np.array(num), float(np.percentile(P[:, 2], 90))          # calendered: the top is rolled flatter
 def mat(level, scale=1., spp=48):
     import bpy, time; level = int(level); t0 = time.time(); P, R, num, top = fibres(); print('fibres', len(num), 'points', len(P), 'top', top, '%.0fs' % (time.time() - t0), flush=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; D = bpy.data; cu = D.hair_curves.new('f'); cu.add_curves(num.tolist()); cu.points.foreach_set('position', P.ravel()); (cu.attributes.get('radius') or cu.attributes.new('radius', 'FLOAT', 'POINT')).data.foreach_set('value', R); o = D.objects.new('f', cu); sc.collection.objects.link(o); sc.cycles_curves.shape = 'THICK'
@@ -37,13 +38,15 @@ def mat(level, scale=1., spp=48):
     cu.materials.append(material('cotton', (.86, .84, .79), (.012, .011, .012))); bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); bpy.context.object.data.materials.append(material('bed', (.60, .575, .53), (.03, .028, .028)))
     w = 1080 / level; cam = D.objects.new('c', D.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; cam.data.sensor_fit = 'HORIZONTAL'; cam.data.ortho_scale = w * 1920 / 1080 if 0 else w; cam.location = (0, -(960 - CY) / level, 30); cam.data.clip_end = 100
     def lamp(loc, size, e, col): l = D.lights.new('l', 'AREA'); l.size = size; l.energy = e; l.color = col; q = D.objects.new('l', l); q.location = loc; from mathutils import Vector; q.rotation_mode = 'QUATERNION'; q.rotation_quaternion = (-Vector(loc)).to_track_quat('-Z', 'Y'); sc.collection.objects.link(q)
-    lamp((-150, 95, 92), 20, 1.05e6, (1., .955, .895)); lamp((60, -30, 150), 120, 6e4, (1., 1., 1.))
+    lamp((-150, 95, 150), 60, 1.2e6, (1., .955, .895)); lamp((60, -30, 150), 120, 6e4, (1., 1., 1.))
     y = sc.cycles; sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = int(spp); y.use_adaptive_sampling = False; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; y.max_bounces = 5; y.diffuse_bounces = 4; y.transmission_bounces = 4; y.sample_clamp_indirect = 4
     R_ = sc.render; R_.threads_mode = 'FIXED'; R_.threads = int(os.environ.get('THR', 2)); R_.resolution_x, R_.resolution_y = 1080, 1920; R_.resolution_percentage = int(round(100 * float(scale))); R_.image_settings.file_format = 'OPEN_EXR'; R_.image_settings.color_depth = '16'; R_.image_settings.color_mode = 'RGB'; sc.view_settings.view_transform = 'Raw'; os.makedirs(D_, exist_ok=True); R_.filepath = f'{D_}/{level:05d}.exr'; bpy.ops.render.render(write_still=True); print(f'FRAME mat {level} {time.time() - t0:.0f}s')
 # ---------------------------------------------------------------- the frames
 def level(z, scale):
     """an evenly lit level, linear, paper = 1 -> picture"""
-    import OpenEXR, cv2; c = OpenEXR.File(f'{D_}/{z:05d}.exr').channels(); a = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 9); s = cv2.resize(a, (108, 192), interpolation=cv2.INTER_AREA); m = s.max(2); ok = (m > np.percentile(m, 55) * .8).astype(np.float32); q = [cv2.GaussianBlur(v, (0, 0), 16) for v in [ok] + [s[..., i] * ok for i in range(3)]]; lo = np.stack([v / np.maximum(q[0], 1e-3) for v in q[1:]], -1); return a / cv2.resize(lo, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC)
+    import OpenEXR, cv2; c = OpenEXR.File(f'{D_}/{z:05d}.exr').channels(); a = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 9); s = cv2.resize(a, (108, 192), interpolation=cv2.INTER_AREA); m = s.max(2); ok = (m > np.percentile(m, 55) * .8).astype(np.float32); q = [cv2.GaussianBlur(v, (0, 0), 16) for v in [ok] + [s[..., i] * ok for i in range(3)]]; lo = np.stack([v / np.maximum(q[0], 1e-3) for v in q[1:]], -1); a = a / cv2.resize(lo, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC)
+    if z in (27, 81): w = np.clip((a.min(2, keepdims=True) - .45) / .30, 0, 1); a = a + (1 + (a - 1) * .5 - a) * w * w * (3 - 2 * w)          # seen in full motion only: calmer paper, the ink as it is
+    return a
 _L = {}
 def light(X, Y, z):
     """the lamp on the page, mm: only the empty line; near, only the sentence, brightest at its left half"""
@@ -55,7 +58,7 @@ def view(z, W, H):
         a = _L.setdefault(l, level(l, 1)); s = z / l * W / a.shape[1]; M = np.float32([[s, 0, CX * k - CX * a.shape[1] / 1080 * s], [0, s, CY * k - CY * a.shape[1] / 1080 * s]]); w = cv2.GaussianBlur(a, (0, 0), .42 / s) if s < .7 else a; q = cv2.warpAffine(w, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         if P is None: P = q; continue
         h_, w_ = 540 * z / l * k, 960 * z / l * k; x = np.arange(W) + .5 - CX * k; y = np.arange(H) + .5 - CY * k; cy = (960 - CY) * z / l * k; e = lambda v, r: np.clip((r - np.abs(v)) / (.30 * r) , 0, 1); m = (e(x, h_)[None] * e(y - cy, w_)[:, None]).astype(np.float32); m = m * m * (3 - 2 * m)
-        if h_ >= W / 2 and w_ >= H / 2 + abs(cy): m[:] = 1
+        if h_ >= W / 2 * .999 and w_ >= (H / 2 + abs(cy)) * .99 or z >= l * .999: m[:] = 1          # it fills the picture
         t = min(1., max(0., (math.log(z / l) - math.log(.30)) / math.log(1.6))); P = P * (1 - (m * t)[..., None]) + q * (m * t)[..., None]
     x = LX + (np.arange(0, W, 4) + 2 - CX * k) / (z * k); y = LY + (np.arange(0, H, 4) + 2 - CY * k) / (z * k); X, Y = np.meshgrid(x, y); return P * cv2.resize(light(X, Y, z).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)[..., None]
 def frame(n, W, H):
@@ -65,7 +68,7 @@ def frame(n, W, H):
 def run(fr, scale=1, out=None):
     import cv2; W, H = int(1080 * float(scale)), int(1920 * float(scale)); out = out or f'{C.LF}/hero/line'; os.makedirs(out, exist_ok=True); last = None
     for n in C.frames(fr):
-        key = (zoom(n - .25), zoom(n + .25)); y = last[1] if last and last[0] == key else C.develop(frame(n, W, H) * np.float32((.62, .592, .545)))[..., ::-1]; last = (key, y)
+        key = (zoom(n - .25), zoom(n + .25)); y = last[1] if last and last[0] == key else C.develop(frame(n, W, H) * np.float32((.66, .619, .558)))[..., ::-1]; last = (key, y)
         if 'hero4k' in out: r = np.random.default_rng(n); cv2.imwrite(f'{out}/{n:05d}.jpg', np.clip(y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32) + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         else: cv2.imwrite(f'{out}/{n:05d}.png', (np.clip(y, 0, 1) * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
         print(n, round(zoom(n), 1), flush=True)

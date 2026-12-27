@@ -30,7 +30,7 @@ Ink pushed to the edges (+16 %), up to a third less in the middle of broad strok
 `turn` has its own room: city and windows of club_room.py (`tmp/club`) on a plane 30 m away, a glass post, a black chair with a low back, lit by two cold edges only. The desk's polish mirrors a second copy of the city that hangs higher: the true one lies too low to be mirrored there.
 
 ## The line that is a sentence (dive3d.py)
-Five evenly lit levels (9, 27, 81 pixels a mm: the page; 123, 369: a mat of 54 000 cotton fibres, each a curve that lies down on those before it), blended by distance; the lamp is laid on in page millimetres, so nothing jumps. The ink sits on the upper fibres and reaches less into the depth. `mat 369 2 12` takes about half an hour alone.
+Five evenly lit levels (9, 27, 81 pixels a mm: the page; 123, 369: a mat of 174 000 short, fine cotton fibres, each a curve that lies down on those before it, then pressed to a fifth of its height under a high soft lamp: with more relief the paper fights with the sentence), blended by distance; the lamp is laid on in page millimetres, so nothing jumps. The ink sits on the upper fibres and reaches less into the depth. `mat 369 2 12` takes about half an hour alone.
 
 ## 4K of the whole film
 `$LF/tmp/c3d/queue5.sh` (frozen script and textures: frozen5, b4k; log queue5.log; can be started again, finished pictures are skipped), `check5.py SHOT FRAMES` afterwards.
