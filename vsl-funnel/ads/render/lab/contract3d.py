@@ -196,11 +196,14 @@ def steady(shot, f, n=2):
         M = P0 @ np.linalg.inv(S @ page_to_frame(shot, f + k, W, H)[0]); fr = F0 * (cv2.warpPerspective(free(f + k), M, (w, h)) > .99); y = np.maximum(cv2.warpPerspective(y, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(-9, -9, -9)), -1); ok = (cv2.erode(y.min(2), np.ones((5, 5))) > -.5).astype(np.float32); y = np.maximum(y, 0)
         d = np.abs(cv2.GaussianBlur(en(y) - e0, (0, 0), 3.5 * W / 1080)).max(2); g = page * ok * fr * np.exp(-(d / sg) ** 2); g = cv2.erode(g, np.ones((5, 5))); A += y * g[..., None]; B += g
     return A / B[..., None]
+FAST = {'finale': set(range(849, 860)) | set(range(889, 897))}     # the camera runs, everything is blurred by far more than a pixel: half the size, a quarter of the time
 def grade(shot, fr, out=None):
     """16 bit png; into a folder below hero4k: 8 bit jpg, dithered, no colour subsampling"""
     import cv2; out = out or f'{LF}/hero/{shot}'; os.makedirs(out, exist_ok=True)
     for f in frames(fr):
-        y = develop(steady(shot, f, 0 if shot == 'last' or (shot, f) in (('finale', 900), ('finale', 805), ('stamp', 26)) else 2) if shot != 'lab' else raw(shot, f))[..., ::-1]
+        z_ = steady(shot, f, 0 if shot == 'last' or (shot, f) in (('finale', 900), ('finale', 805), ('stamp', 26)) else 2) if shot != 'lab' else raw(shot, f)
+        if 'hero4k' in out and f in FAST.get(shot, ()) and z_.shape[1] == 1080: z_ = np.maximum(cv2.resize(z_, (2160, 3840), interpolation=cv2.INTER_CUBIC), 0)
+        y = develop(z_)[..., ::-1]
         if 'hero4k' in out: r = np.random.default_rng(f); y = y * 255 + r.random(y.shape, np.float32) - r.random(y.shape, np.float32); cv2.imwrite(f'{out}/{f:05d}.jpg', np.clip(y + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         else: cv2.imwrite(f'{out}/{f:05d}.png', (y * 65535 + .5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 3])
 def lookthrough(W, H):
@@ -507,7 +510,7 @@ def render(shot, fr, scale=1., spp=8):
     for f in frames(fr):
         out = f'{RAW}/{shot}/{f:05d}.exr'
         t = time.time(); c0 = sum(resource.getrusage(0)[:2]); setframe(B, shot, f); y.seed = f + int(os.environ.get('SEED', 0)); y.samples = int(spp) * (4 if shot == 'last' or (shot, f) in (('finale', 900), ('finale', 805), ('stamp', 26), ('held', 476), ('schedule', 755), ('verso', 638)) else 1)      # 900 stands for forty frames
-        R.filepath = out + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(out + '.tmp.exr', out); print(f'FRAME {shot} {f} {time.time() - t:.1f}s cpu {sum(resource.getrusage(0)[:2]) - c0:.0f}s', flush=True)
+        R.resolution_percentage = int(round(100 * (1 if float(scale) > 1.5 and f in FAST.get(shot, ()) else float(scale)))); R.filepath = out + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(out + '.tmp.exr', out); print(f'FRAME {shot} {f} {time.time() - t:.1f}s cpu {sum(resource.getrusage(0)[:2]) - c0:.0f}s', flush=True)
 if __name__ == '__main__':
     if sys.argv[1] == 'tex': tex(*sys.argv[2:])
     elif sys.argv[1] == 'grade': grade(*sys.argv[2:])
