@@ -1,6 +1,6 @@
-"""THE CONTRACT: one paper, one stamp, one pen, one lacquer table, five cameras (Blender Cycles). How-to: contract3d.md
-    python3 contract3d.py tex                                    prints, ink, fibre, lacquer, backdrop as pictures -> $LF/tmp/c3d
-    $BPY contract3d.py render SHOT FRAMES [SCALE SPP]            SHOT = stamp line slide deal sign, FRAMES = 11 or 0-31 or 0,6,11   -> tmp/c3d/raw/SHOT/FFFFF.exr
+"""THE CONTRACT: one paper, one stamp, one pen, one walnut desk (Blender Cycles). How-to: contract3d.md
+    python3 contract3d.py tex                                    prints, ink, fibre, walnut, backdrop as pictures -> $C3D or $LF/tmp/c3d/b
+    $BPY contract3d.py render SHOT FRAMES [SCALE SPP]            SHOT = stamp loop turn held verso schedule finale last, FRAMES = 11 or 0-31 or 0,6,11   -> $RAW/SHOT/FFFFF.exr
     python3 contract3d.py grade SHOT FRAMES [OUTDIR]             light -> display, 16 bit png (default $LF/hero/SHOT)
     python3 contract3d.py run SHOT FRAMES [SCALE SPP OUTDIR]     both, resumable, raw files are removed again
 Metres. Page A4, x to the right, y to the head of the page, z up, middle of the page at 0, table at z = 0. Page positions in mm from its top left corner."""
@@ -108,8 +108,8 @@ def tex(what='page fibre stamp sign walnut'):
         pr = 1 + np.clip(noise(h, w, 420) * .012 + noise(h, w, 140) * .007, -.03, .03); D = S * (pr + .07 * np.exp(-(di / .16) ** 2) + .05 * (fib - .5)) / 1.2; save('stamp', D, 16); save('stampress', cv2.resize(G(M, 5.) * np.clip(pr, .3, 1.1) / 1.1, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 16)
         print('word %.1f mm' % ((x1 - x0) / ks), 'letters end', *(round((x0 - bb[0] + f.getlength(c)) / ks, 2) for c in ('I', 'IM', 'IMP')), 'P starts', round((x0 - bb[0] + f.getlength('IM') + f.getbbox('P', anchor='ls')[0]) / ks, 2)); xi = int(round((x0 - bb[0] + (f.getlength('I') + f.getbbox('I', anchor='ls')[2] + f.getbbox('M', anchor='ls')[0]) / 2) / 1))
         # when the ink leaves each spot, 0..1 (half scale, 1 = never): from left to right inside each letter, uneven, along the fibres. First M, then I; the two rules in one sweep up to the P
-        a_i, a_m = x0, x0 - bb[0] + f.getlength('I') + f.getbbox('M', anchor='ls')[0]; b_i, b_m = x0 - bb[0] + f.getbbox('I', anchor='ls')[2], x0 - bb[0] + f.getlength('I') + f.getbbox('M', anchor='ls')[2]; ap = x0 - bb[0] + f.getlength('IM') + f.getbbox('P', anchor='ls')[0]; BK = np.ones((h, w), np.float32); cut = int((b_i + a_m) / 2); X = np.mgrid[0:h, 0:w][1].astype(np.float32); nn = np.clip(noise(h, w, 110) * .30 + noise(h, w, 44) * .12 + .5, 0, 1); fb = np.clip(G(fib, 4) * 1.6 - .3, 0, 1); mid = np.s_[int(h / 2 - 6.6 * ks):int(h / 2 + 6.6 * ks)]
-        for a, b, lo, hi, t0, t1 in ((0, cut, a_i, b_i, .45, 1.), (cut, int((b_m + ap) / 2), a_m, b_m, 0., .60)): q = (mid, np.s_[a:b]); v = .80 * (X[q] - lo) / (hi - lo) + .11 * nn[q] + .12 * fb[q]; ins = M[q] > .4; e = np.sort(v[ins])[::97]; BK[q] = (t0 + (t1 - t0) * np.interp(v, e, np.linspace(0, 1, len(e)))) / 2
+        a_i, a_m = x0, x0 - bb[0] + f.getlength('I') + f.getbbox('M', anchor='ls')[0]; b_i, b_m = x0 - bb[0] + f.getbbox('I', anchor='ls')[2], x0 - bb[0] + f.getlength('I') + f.getbbox('M', anchor='ls')[2]; ap = x0 - bb[0] + f.getlength('IM') + f.getbbox('P', anchor='ls')[0]; BK = np.ones((h, w), np.float32); cut = int((b_i + a_m) / 2); X = np.mgrid[0:h, 0:w][1].astype(np.float32); nn = np.clip(noise(h, w, 130) * .33 + noise(h, w, 60) * .06 + .5, 0, 1); fb = np.clip(G(fib, 4) * 1.6 - .3, 0, 1); mid = np.s_[int(h / 2 - 6.6 * ks):int(h / 2 + 6.6 * ks)]
+        for a, b, lo, hi, t0, t1 in ((0, cut, a_i, b_i, .45, 1.), (cut, int((b_m + ap) / 2), a_m, b_m, 0., .60)): q = (mid, np.s_[a:b]); v = .80 * (X[q] - lo) / (hi - lo) + .10 * nn[q] + .04 * G(fb, 9)[q]; ins = M[q] > .4; e = np.sort(v[ins])[::97]; BK[q] = (t0 + (t1 - t0) * np.interp(v, e, np.linspace(0, 1, len(e)))) / 2
         for q in (np.s_[:int(h / 2 - 6.6 * ks)], np.s_[int(h / 2 + 6.6 * ks):]): v = (X[q] - x0) / (ap - x0); BK[q] = np.where(v < 1, np.clip(.04 + .92 * v + .05 * (nn[q] - .5) + .05 * (fb[q] - .5), 0, 1) / 2, 1.)
         save('back', BK, 16)
     if 'sign' in what:                                      # the signature: a stroke, no letters. time map (when the nib was there) + ink
@@ -215,13 +215,13 @@ def lookthrough(W, H):
     for _ in range(int(2.6 * W / ppm * H / ppm)):               # single fibres in the depth of the sheet, unsharp
         L_ = r.gamma(3., .8) * ppm; an = r.uniform(0, 6.283); aa = an + r.normal(0, 1.3) * np.linspace(0, 1, 8) + r.normal(0, .3, 8).cumsum() * .4; pt = np.stack([np.cos(aa), np.sin(aa)], 1).cumsum(0) * L_ / 8 + r.uniform(0, 1, 2) * (W, H); cv2.polylines(fi, [(pt * 16).astype(np.int32)], False, float(r.uniform(.2, 1.) * r.choice((1, 1, -.6))), max(1, int(round(.05 * ppm))), cv2.LINE_AA, 4)
     fi = cv2.GaussianBlur(fi, (0, 0), max(.4, .055 * ppm)); la = pic('press', mx, my, K / 2) - pic('print', mx, my, K) / 1.3; mass = .073 * fl + .12 * (fib - .5) + .15 * fi - .10 * HS - .42 * np.clip(la, 0, .3)          # natural log; where the stamp pressed, the sheet is thinner
-    base = np.stack([np.exp(-mass * k) for k in (1., 1.015, 1.04)], -1); lg = math.log(10); D = np.clip(D, 0, 1.08) * np.where(im, 1.25, 2.0); print('density I M / rest', round(float(np.median(D[im & (D > .8)])), 2), round(float(np.median(D[~im & (D > 1.4)])), 2))
+    base = np.stack([np.exp(-mass * k) for k in (1., 1.015, 1.04)], -1); lg = math.log(10); D = np.clip(D, 0, 1.08) * np.where(im, 1.10, 2.0); print('density I M / rest', round(float(np.median(D[im & (D > .8)])), 2), round(float(np.median(D[~im & (D > 1.4)])), 2))
     return (base * np.exp(-lg * 2.3 * P ** 1.25)[..., None] * np.stack([np.exp(-lg * D * k) for k in (.37, 1.06, 1.)], -1)).astype(np.float32), mx, my
 def held(fr, scale=1, out=None):
     """the still of `held` and the lamp that moves in behind it, in linear light: front * its lamp + what comes through. No pixel outside the sheet is touched"""
     import cv2, OpenEXR; c = OpenEXR.File(f'{RAW}/held/00476.exr').channels(); F = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 60); F = F if float(scale) == 1 else cv2.resize(F, None, fx=float(scale), fy=float(scale), interpolation=cv2.INTER_CUBIC); H, W = F.shape[:2]; Tr, mx, my = lookthrough(W, H); out = out or f'{LF}/hero/held'; os.makedirs(out, exist_ok=True)
     for f in frames(fr):
-        a = (1 - smooth(484.5, 493.5, f)) ** 1.2; q = smooth(483.5, 498.5, f) * .8 + np.clip((f - 483.5) / 15, 0, 1) * .2; lx, ly = 8 + 97 * q, 160 - 13 * q; h = 62 - 8 * q; e = smooth(484, 488, f)                      # lamp: place behind the page, distance, how far it is up
+        a = (1 - smooth(484.5, 493.5, f)) ** 1.2; q = smooth(483.5, 498.5, f) * .8 + np.clip((f - 483.5) / 15, 0, 1) * .2; lx, ly = 8 + 84 * q, 160 - 13 * q; h = 62 - 2 * q; e = smooth(484, 488, f)                      # lamp: place behind the page, distance, how far it is up
         d2 = (mx - lx) ** 2 + ((my - ly) * 1.38) ** 2; E = (1 + d2 / h ** 2) ** -3.1 * (54 / h) ** 1.4 + .42 * np.exp(-d2 / (2 * 16. ** 2)); E = np.maximum(E - .007, 0)
         X = F * (a + .006 * (1 - a)) + (E * e * 1.45)[..., None].astype(np.float32) * Tr * np.float32((1., .925, .80)); s = 1 + .010 * smooth(497, 520, f)
         y = develop(X)[..., ::-1]; M = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H * .469 * (1 - s)]]); y = cv2.warpAffine(y, M, (W, H), flags=cv2.INTER_CUBIC) if s > 1.0001 else y; r = np.random.default_rng(f); y = np.clip(y, 0, 1)
@@ -281,7 +281,7 @@ def state(shot, t):
     o = dict(stamp=None, pen=None, doc=(0., 0., 0.), ink=1., wet=.25, sign=-1., paper={}, lens=70, f=5.6, back=.5, bk=(0., 0.)); c = SEAM['cam']
     if shot in ('stamp', 'loop'):                               # loop = the eight frames before frame 0 in the camera of frame 0
         if shot == 'loop': t = t - 972
-        p = pose_stamp(t); o['stamp'] = p; o['paper'] = pose_stamp(min(t, 26)); k = np.clip(t / 11, 0, 1) ** 2; o['cam'] = dict(c, d=c['d'] * (1 - .06 * k), aim=c['aim'] + np.array([0, -.0012, 0]) * k); fz = smooth(5, 11, t); o['focus'] = at(105, 103, TOP) * (1 - fz) + at(107, 139, TOP) * fz        # at the hit the camera stops with the stamp
+        p = pose_stamp(t); o['stamp'] = p; o['paper'] = pose_stamp(min(t, 26)); k = np.clip(t / 11, 0, 1) ** 2; o['cam'] = dict(c, d=c['d'] * (1 - .06 * k), aim=c['aim'] + np.array([0, .0015, 0]) * k); fz = smooth(5, 11, t); o['focus'] = at(105, 103, TOP) * (1 - fz) + at(107, 139, TOP) * fz        # at the hit the camera stops with the stamp
         o['lens'], o['f'] = SEAM['lens'], SEAM['f']; o['ink'] = float(t > 11.5); o['wet'] = 1. - .35 * smooth(16, 40, min(t, 26)); o['lights'] = opening(max(t, 0)); o['back'] = .15; o['sheen'] = (at(128, 141, TOP), .03, (.040, .012))
         if shot == 'loop': up = smooth(-5.4, -.4, t); o['ink'] = 0.; [q.update(e=q['e'] * up + 1e-6) for q in o['lights'].values()]; o['amb'] = up; o['back'] *= up
         if t > 27: o['stamp'] = None
@@ -296,11 +296,11 @@ def state(shot, t):
             e_ = 830 - t; ax = np.array([.660, -.165, .731]); o['pen']['p'] = np.array(at(p[0, 0] - 4, p[0, 1] - 1.2, TOP + .00004 + .0016 * 2 ** 1.4)) + np.array([-.002 * e_, .0006 * e_, .00296 * e_]) + ax * PENIN * (e_ / 11) ** 2.1
             if t < 819.3: o['pen'] = None
         u = np.clip((t - 824) / 30, 0, 1); u = u * u * (3 - 2 * u) * .5 + u * .5; u = u if t >= 830 else .152 - .0327 * 5.5 * (1 - max((t - 819) / 11, 0) ** 2); k = smooth(847, 862, t); k2 = smooth(887, 899, t)
-        C_ = [dict(aim=at(70 + 32 * u, 197, TOP), el=40., az=-10 + 6 * u, d=.27 - .01 * u, roll=0.), dict(aim=at(104.5, 149, TOP), el=57., az=-3., d=.430, roll=1.5), dict(aim=at(97, 206.24, TOP), el=68., az=0., d=.5106, roll=0.)]
+        C_ = [dict(aim=at(70 + 32 * u, 197, TOP), el=40., az=-10 + 6 * u, d=.27 - .01 * u, roll=0.), dict(aim=at(104.8, 149, TOP), el=57., az=-3., d=.450, roll=1.5), dict(aim=at(97, 206.24, TOP), el=68., az=0., d=.5106, roll=0.)]
         W_ = ((1 - k), k * (1 - k2), k * k2); mx = lambda *v: sum(w_ * np.asarray(v_, float) for w_, v_ in zip(W_, v)); o['cam'] = {h_: mx(*(q_[h_] for q_ in C_)) for h_ in c}; o['f'] = float(mx(5., 4.5, 16.)); o['focus'] = mx(at(66 + 34 * u, 202, TOP), at(84, 148, TOP), at(100, 172, TOP))
         g = smooth(834, 852, t); o['fill'] = 32 + 130 * smooth(887, 899, t) if t > 887 else 0.; o['dry'] = smooth(901, 910, t)
         o['lights'] = dict(key=L((-.46, .34, .46), at(100, 170), (.30, .20), .32, WARM, 70), m1=L((-.52, .10, .15), at(80, 170), (.60, .06), .20, (1., .93, .85), 110), m2=L((.50, .28, .20), at(140, 150), (.50, .05), .26, (.74, .85, 1.), 110), fill=L((0, -.35, .9), at(105, 150), (.8, .8), .008, COLD),
-                           pool=band(mixv(RAKE, (-.30, .30, .30), k), 171 - 50 * k - 6 * k2, 221 - 48 * k + 92 * k2, 3 + 1.5 * k - 1.5 * k2, 5.1 + .3 * k - .5 * k2, soft=.030 - .008 * k))
+                           pool=band(mixv(RAKE, (-.30, .30, .30), k), 171 - 54 * k - 2 * k2, 221 - 48 * k + 92 * k2, 3 + 1.5 * k - 1.5 * k2, 5.1 + .3 * k - .5 * k2, soft=.030 - .008 * k))
         o['wet'] = .4 - .34 * smooth(851, 858, t); o['back'] = .3
         o['sheen'] = (at(x - 6, y + 1, TOP), .5 * (1 - smooth(850, 857, t)), (.10, .05)) if t < 858 else (at(58 + 16 * smooth(860, 880, t), 148.5, TOP), .24 * smooth(857, 863, t) * (1 - smooth(878, 881, t)), (.030, .016)) if t < 884 else (at(o['fill'] - 10, LINE2, TOP), .22 * smooth(887, 889, t) * (1 - o['dry']), (.045, .020))
         if shot == 'schedule': o.update(ink=0., sign=-1.)
@@ -352,10 +352,10 @@ def build(sign=True, rev=False, art=''):
             ta = m.mul(m.img('back.png', st), 2.); fl = m.math('LESS_THAN', ta, 1.2); z = m.sub(m.val('rev', -9.), ta); wr = m.ramp(z, -.38, -.10); go = m.ramp(z, -.045, .045); q = m.math("DIVIDE", m.add(z, .075), .070); st_ = m.mul(m.sub(1., m.ramp(m.add(z, m.mul(m.sub(fib, .5), .16)), .0, .24)), m.mul(go, .14))        # the film draws back, a stain stays in the fibres a moment longer
             lip = m.mul(fl, m.mul(m.math('EXPONENT', m.mul(m.mul(q, q), -1.)), m.sub(1., go)))
             le = m.math('LESS_THAN', m.math('ABSOLUTE', m.sub(m.n('SeparateXYZ', (st,)).outputs[1], .5)), 7.2 / STS[1]); pal = m.add(m.mul(le, m.val('im', 1.)), m.sub(1., le)); am = m.mul(m.add(m.n('MapRange', {0: wr, 1: 0., 2: 1., 3: pal, 4: 1.12}).outputs[0], m.mul(lip, .35)), m.sub(1., go)); am = m.add(am, st_); DS = m.mul(DS, m.add(m.sub(1., fl), m.mul(fl, am))); wi_ = m.mul(m.mul(m.mul(fl, wr), m.sub(1., go)), m.ramp(DS, .10, .45)); HS = m.mul(HS, m.sub(1., m.mul(m.mul(fl, go), .86))); lip = m.mul(lip, m.ramp(ds, .2, .5))
-        w_ = m.mul(m.ramp(DS, .30, .75), wet); w_ = m.math('MAXIMUM', w_, wi_) if rev else w_; h = m.add(m.sub(m.mul(fib, m.sub(.095, m.mul(w_, .091))), m.add(m.mul(pr, .0975), m.mul(HS, .20))), m.mul(w_, .005)); h = m.add(h, m.mul(lip, .055)) if rev else h
+        w_ = m.mul(m.ramp(DS, .30, .75), wet); w_ = m.math('MAXIMUM', w_, wi_) if rev else w_; h = m.add(m.sub(m.mul(fib, m.sub(.095, m.mul(w_, .091))), m.add(m.mul(pr, .0975), m.mul(HS, .20))), m.mul(w_, .005)); h = m.add(h, m.mul(lip, .022)) if rev else h
         ink = m.n('CombineColor', [m.math('EXPONENT', m.mul(DS, -v)) for v in REDINK]).outputs[0]
         base = m.mix(m.mul(P, .992), base, (.009, .009, .010)); base = m.mulc(base, ink)
-        hw = m.add(m.mul(ds, .010), m.mul(lip, .075)) if rev else m.mul(ds, .010)
+        hw = m.add(m.mul(ds, .010), m.mul(lip, .022)) if rev else m.mul(ds, .010)
         if sign:                                            # the pen's ink costs three more pictures, only where it is needed
             sg = m.uv('sg'); tw = m.mul(m.img('sigt.png', sg), 3.); GD = m.mul(m.mul(m.ramp(m.img('sigd.png', sg), .08, .70), m.math('LESS_THAN', tw, sp)), keep); gw = m.mul(m.mul(wet, 2.5), m.mul(m.ramp(m.math('EXPONENT', m.mul(m.sub(sp, tw), -2.2)), 0., 1., .45, 1.), m.ramp(GD, .3, .8)))
             base = m.mix(m.math('MINIMUM', GD, .994), base, (.004, .0045, .008)); w_ = m.math('MAXIMUM', w_, gw); hs_ = m.mul(m.mul(m.img('sigh.png', sg), GD), .07); h = m.sub(m.add(h, m.mul(hs_, 1.5)), m.mul(fib, m.mul(m.ramp(GD, .3, .8), .080))); hw = m.add(hw, hs_) if rev else hs_
