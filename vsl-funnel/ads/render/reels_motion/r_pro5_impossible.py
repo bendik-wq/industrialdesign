@@ -1,10 +1,12 @@
 """The reel "impossible" as an aristocratic secret-agent film, ALREADY ON THE DESK (treat/pro5.txt, spec_edit.txt, bible.txt): one desk, one lamp, one night. Cut and voice are those of pro2_cut.py. Room, desk and letters: ../lab/study.py; paper shots: pictures of ../lab/contract3d.py; the old look stays in r_pro2_impossible.py.
     python3 r_pro5_impossible.py still OUT.jpg N [N ...]      frames (K=.5 smaller)
     python3 r_pro5_impossible.py strip OUT.jpg N0 N1 COUNT COLS
+    python3 r_pro5_impossible.py check ; part W/N (W from 0) ; join OUT.mp4 ; small MASTER.mp4 OUT.mp4
+    python3 r_pro5_impossible.py draft W/N ; draftjoin OUT.mp4      silent, a quarter of the size, frame numbers in the corner
 OUT=2 for 4K; LOOSE=1 takes what is there."""
 import json, functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']; os.environ.setdefault('ROOM', os.environ['LF'] + '/tmp/club'); os.makedirs(os.environ['ROOM'], exist_ok=True)
-import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, study as Y, neon as N, studio_cut as C, studio_tower as TW
+import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, study as Y, study_page as G_, neon as N, studio_cut as C, studio_tower as TW
 from scipy.ndimage import gaussian_filter1d
 F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 972; WIDE = .625; lerp = N.lerp; hx = Y.hx; LOOSE = bool(os.environ.get('LOOSE')) or Q == 1; EXPO = float(os.environ.get('EXPO', 1.))
 def sm(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u * u * (3 - 2 * u)
@@ -48,7 +50,7 @@ def camera(n):
 REST = .460
 def state(n):
     st = dict(X=REST, strip=1., city=1., win=1., lamp=1., soft=1., wall=1., fill=.10)
-    if n < 68: r = .40 + .60 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r * .50, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
+    if n < 68: r = .72 + .28 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r * .85, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
     elif n < 135:
         g = lambda t: .003 + (REST - .003) * sm(t, 68, 88); st.update(X=g(n), dX=g(n + .5) - g(n - .5))
     elif 182 <= n < 205: st['city'] = lerp(1., 1.6, sm(n, 190, 196)); st['lamp'] = lerp(1., .55, sm(n, 190, 196))
@@ -61,8 +63,8 @@ def state(n):
     elif 545 <= n < 638: q = sm(n, 545, 553); st.update(strip=.0, city=.02, lamp=q, soft=.12, fill=.012 + .05 * q)
     elif 661 <= n < 684: st.update(X=.60)
     if 50 <= n < 80: st['scam'] = [.15, .45, .75, .93, 1.][min(4, int(n) - 50)]
-    if n < 68: k = 2.6 / (2.6 - camera(n)['tz']) / (2.6 / (2.6 - camera(58)['tz'])); st['scam_at'] = (128 * k, 760 + (514 - 760) * k)
-    else: st['scam_at'] = (96., 338.)
+    if n < 68: k = 2.6 / (2.6 - camera(n)['tz']) / (2.6 / (2.6 - camera(58)['tz'])); st['scam_at'] = (150 * k, 760 + (514 - 760) * k)
+    else: st['scam_at'] = (112., 338.)
     return st
 def expose(n):
     """his light: one number for the whole cut-out"""
@@ -104,7 +106,7 @@ def empty(O, n, a, b, label, i=5):
     if not q: return O
     s = N.Sheet((240, 1170, 840, 1190)); s.cv.drawRect(N.skia.Rect.MakeLTRB(250, 1178.5, 830, 1181.5), N.paint((255, 255, 255), 1.)); return cap(Y.caption(O, (s.pix()[..., 3], s.y0 * Q, s.x0 * Q), q), n, a, b, label, 1244, i=i, o=0)
 def captions(O, n):
-    O = cap(O, n, 36, 68, 'most who teach this say:', 262, o=0); O = cap(O, n, 76, 97, 'my first ever deal', 990)
+    O = cap(O, n, 36, 68, 'most who teach this say:', 262, o=0); O = cap(O, n, 80, 97, 'my first ever deal', 990)
     O = cap(O, n, 160, 181, 'cash, straight away', 1430); O = cap(O, n, 191, 205, 'HOW?', 1120, size=112, face='claim', track=0., o=0)
     O = cap(O, n, 263, 297, 'the deals most acquirers', 1112, o=0); O = cap(O, n, 263, 297, 'say are impossible', 1182, o=0); O = cap(O, n, 374, 393, 'my billionaire mentor', 1090)
     if 422 <= n < 474: O = Y.caption(O, Y.mask('30,', 'claim', 104, 550, 1350, align='l'), on(n, 422, 474)); O = Y.caption(O, Y.mask('40', 'claim', 104, 831, 1350, align='l'), on(n, 431, 474)); O = cap(O, n, 441, 474, 'years in corporate finance', 1470)
@@ -117,28 +119,150 @@ def things(n, c):
     """letters that stand on the desk in front of him: 100% on its far edge, VENDOR FINANCE nearer"""
     if not 68 <= n < 135: return None
     def f(P_, te, tb):
-        k = c['s'] / .66; P_ = Y.block(P_, '100%', 'claim', 118 * k, 540, te + 1, lerp(0., .95, sm(n, 96, 103))); return Y.block(P_, 'VENDOR FINANCE', 'claims', 46 * k, 540, te + 74 * k, lerp(0., .95, sm(n, 109, 115)), track=2., side=2.)
+        k = c['s'] / .66; big = 46 * Y.width('VENDOR FINANCE', 'claims', 100, 2.) / Y.width('100%', 'claim', 100); P_ = Y.block(P_, '100%', 'claim', big * k, 540, te + 1, lerp(0., 1., sm(n, 96, 103))); return Y.block(P_, 'VENDOR FINANCE', 'claims', 46 * k, 540, te + 76 * k, lerp(0., 1., sm(n, 109, 115)), track=2., side=2.)
     return f
-# ---------------------------------------------------------------- pictures of the 3D bench
+# ---------------------------------------------------------------- pictures of the 3D bench, or a stand-in
 def pic_(a): a = a[..., :3]; return a.astype(np.float32) / (65535. if a.dtype == np.uint16 else 255.)
-def hero(n, name):
+def pic_no(n, name):
+    """which picture of a shot stands at frame n"""
+    if name == 'stamp': return min(n, 26)
+    if name == 'turn': return min(366, max(344, n))
+    if name == 'schedule': return 755
+    if name == 'verso': return 638
+    if name == 'finale': return 805 if n < 819 else min(n, 900)
+    return n
+NEW = LF + '/tmp/pro5_ready.txt'                                        # names of the shots whose pictures already have the new look, one a line: the old look used the same names
+def ready(name): return os.path.exists(NEW) and name in open(NEW).read().split()
+def real(name, k):
+    """a finished picture, display -> linear, or None"""
+    if not ready(name): return None
     for d in (('hero4k', 'hero') if Q > 1 else ('hero', 'hero4k')):
         for e in ('.png', '.jpg'):
-            p = f'{LF}/{d}/{name}/{n:05d}{e}'
-            if os.path.exists(p): a = pic_(cv2.imread(p, -1)); return a if a.shape[0] == OH else cv2.resize(a, (OW, OH), interpolation=cv2.INTER_AREA if a.shape[0] > OH else cv2.INTER_LANCZOS4)
-    q = np.full((H, W, 3), 26, np.uint8); [cv2.putText(q, t, (110, 960 + 90 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (120, 120, 120), 3, cv2.LINE_AA) for i, t in enumerate((name.upper() + '  (3D)', f'frame {n}'))]; return cv2.resize(pic_(q), (OW, OH))
+            p = f'{LF}/{d}/{name}/{k:05d}{e}'
+            if os.path.exists(p): a = pic_(cv2.imread(p, -1)); return S.lin(np.clip(a if a.shape[0] == OH else cv2.resize(a, (OW, OH), interpolation=cv2.INTER_AREA if a.shape[0] > OH else cv2.INTER_LANCZOS4), 0, 1))
+    return None
+def label(P_, t): O = S.enc(np.clip(P_, 0, 1)); q = (O * 255).astype(np.uint8).copy(); cv2.putText(q, 'stand-in: ' + t, (40 * Q, 1890 * Q), cv2.FONT_HERSHEY_SIMPLEX, .8 * Q, (110, 110, 110), 2 * Q, cv2.LINE_AA); return S.lin(q.astype(np.float32) / 255)
+ROWS = (156., 169., 182., 195., 208.); PAID = (762, 772, 782, 792)
+def pool(n):
+    """the light on the schedule: one row high, straight edges, it glides at one speed from the first row (762) to the empty fifth (802); at 798 to 804 the others sink"""
+    yc = 150.5 + 13 * (n - 762) / 10 if n < 802 else 150.5 + 52; rest = lerp(.17, .05, sm(n, 797, 803)); return lambda X, Yy: rest * G_.band(Yy, X, 128, 216, 12.) + (.98 - rest) * G_.band(Yy, X, yc - 6.5, yc + 7.5, 2.6)
+def shopfront(n):
+    """at the door of the shop: the floor goes dark, one window upstairs stays"""
+    a = cv2.imread(f'{LF}/hero/shop/00704.jpg'); a = S.lin(cv2.resize(a, (OW, OH), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255); l = (a @ S.LUM)[..., None]; g = np.clip((a[..., 1:2] - np.maximum(a[..., 2:], a[..., :1])) / (l + 1e-3) * 4, 0, 1); a = a * (1 - g) + l * g * .5; y, x = Y.grid(4); k = sm(n, 713, 721); low = Y.sm((y - 760) / 60); up_ = Y.sm((760 - y) / 60); right = Y.sm((x - 560) / 30); m = 1 - k * (.97 * low + .985 * up_ * right); z = 1 + .015 * sm(n, 684, 721); a = a * Y.up(m.astype(np.float32))[..., None] * .9; return cv2.warpAffine(a, np.float32([[z, 0, OW / 2 * (1 - z)], [0, z, OH * .6 * (1 - z)]]), (OW, OH), flags=cv2.INTER_LINEAR)
+def counter(n):
+    """six wheels that stop on an X"""
+    P_ = np.zeros((OH, OW, 3), np.float32) + Y.hx('#0A0706'); x0 = 540 - 3.6 * 118; y, x = Y.grid(4); box = Y.sm((190 - np.abs(y - 860)) / 6) * Y.sm((500 - np.abs(x - 540)) / 6); P_ += Y.up(box.astype(np.float32))[..., None] * Y.hx('#4A4846') * (1.1 - .5 * np.linspace(0, 1, OW))[None, :, None]; P_ = P_ * (1 - Y.full(Y.mask('$', 'claims', 100, x0 - 20, 905, 2.))[..., None]) + Y.full(Y.mask('$', 'claims', 100, x0 - 20, 905, 2.))[..., None] * Y.hx('#EEEAE0') * .8
+    for i, t in enumerate((140, 144, 150, 159, 166, 174)):
+        c = x0 + 100 + i * 118 + (34 if i > 2 else 0); w = np.zeros((OH, OW), np.float32); w[int(790 * Q):int(930 * Q), int((c - 48) * Q):int((c + 48) * Q)] = 1; P_ = P_ * (1 - w[..., None]) + w[..., None] * Y.hx('#E8E2D4') * .75
+        if n >= t: m = Y.full(Y.mask('X', 'claims', 84, c, 902)); P_ = P_ * (1 - m[..., None] * .98)
+        else: b = np.zeros((OH, OW), np.float32); b[int(790 * Q):int(930 * Q), int((c - 30) * Q):int((c + 30) * Q)] = .5; P_ = P_ * (1 - b[..., None])
+    m = Y.full(Y.mask(',', 'claims', 100, x0 + 100 + 2.5 * 118 + 17, 905)); return P_ * (1 - m[..., None]) + m[..., None] * Y.hx('#EEEAE0') * .8
+def turn(n):
+    """the contract turns to the other side of the desk; there an empty chair, then the lens finds it"""
+    t = float(min(366, max(344, n))); P_ = np.zeros((OH, OW, 3), np.float32); y = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None, None]; M = G_.C.camera(dict(cam=dict(aim=np.array((0, .45, -.04)), el=22.2, az=6.4, d=1.163, roll=0.), lens=40), W, H); f = lambda q: (lambda w: (w[:2] / w[2]).T)(M @ np.c_[np.array(q, float), np.ones(len(q))].T); foc = sm(n, 366, 374)
+    P_ += (Y.hx('#0D1524') * (1 - y / 1920) + Y.hx('#1B2C42') * (y / 1920)) * .8; c = np.zeros((H // 2, W // 2), np.float32); cv2.fillPoly(c, [np.int32(f([(-.26, 1.25, -.4), (-.26, 1.25, .08), (-.22, 1.25, .12), (.22, 1.25, .12), (.26, 1.25, .08), (.26, 1.25, -.4)]) / 2)], 1.); b = cv2.GaussianBlur(c, (0, 0), lerp(9., 2., foc)); e = np.clip(b - np.roll(b, 3, 1), 0, 1); P_ = P_ * (1 - Y.up(b)[..., None]) + Y.up(b)[..., None] * .003 + Y.up(e)[..., None] * Y.hx('#8FA6C8') * .5; d = np.zeros((H // 2, W // 2), np.float32); cv2.fillPoly(d, [np.int32(f([(-.9, .70, -.0036), (.9, .70, -.0036), (.9, -.5, -.0036), (-.9, -.5, -.0036)]) / 2)], 1.); d = Y.up(cv2.GaussianBlur(d, (0, 0), 1.5))[..., None]; P_ = P_ * (1 - d) + d * Y.hx('#1D120C') * .5; q = G_.sheet('turn', t, lambda X, Yy: .62 + 0 * X, stamp=1., desk=0.); a = G_.lay(np.ones((297, 210), np.float32), 1., 'turn', t); bl = lerp(0., 4., foc); 
+    if bl > .5: q, a = cv2.GaussianBlur(q, (0, 0), bl * Q), cv2.GaussianBlur(a, (0, 0), bl * Q)
+    return P_ * (1 - a[..., None]) + q * np.minimum(a, 1)[..., None]
+def held(n):
+    """held to the light: the front lamp sinks, one behind the sheet comes in from the left"""
+    fr, q = 1 - sm(n, 480, 490), sm(n, 480, 492); X, Yy, _ = G_.coords('held', 480); P_ = G_.sheet('held', 480, lambda X, Yy: fr * G_.band(Yy, X, 118, 172, 6.), stamp=1., im=.72); lx = 20 + 85 * q; e = np.exp(-(((X - lx) / 46) ** 2 + ((Yy - 147) / 34) ** 2)) * q; T_ = G_.sheet('held', 480, lambda X, Yy: 1. + 0 * X, stamp=1., im=.62); return P_ + T_ * Y.up(e.astype(np.float32))[..., None] * np.float32((.62, .80, .92)) * (1 + .10 * Y.up(Y.field(H // 4, W // 4, 9, 9, 4)))[..., None]
+def paper(n, name):
+    """the linear picture of a paper shot with everything the edit writes on it"""
+    P_ = real(name, pic_no(n, name)); st = P_ is None
+    if name == 'stamp' and st: t = float(min(n, 26)); u = sm(n, 3, 11); P_ = G_.block(G_.sheet('stamp', t, lambda X, Yy: .98 * G_.band(Yy, X, lerp(81, 66, u), lerp(121, 190, u), 5.), stamp=float(n >= 12)), t)
+    elif name == 'counter' and st: P_ = counter(n)
+    elif name == 'turn' and st: P_ = turn(n)
+    elif name == 'held' and st: P_ = held(n)
+    elif name == 'shop' and st: P_ = shopfront(n)
+    elif name == 'verso' and st: P_ = G_.sheet('verso', 640, lambda X, Yy: .98 * G_.band(Yy, X, 104, 200, 5.), 'print_verso')
+    elif name == 'schedule':
+        if st: P_ = G_.sheet('schedule', 805, pool(n), 'print_schedule')
+        else: X, Yy, _ = G_.coords('schedule', 805); P_ = P_ * Y.up(pool(n)(X, Yy).astype(np.float32))[..., None]
+        for y_, t in zip(ROWS, PAID):
+            if n >= t: P_ = G_.ink(P_, G_.word('PAID', 'claims', 'schedule', 805, 66., y_ - 2.7, 6.4, track=2., p=min(1., (n - t + 1) / 3), align='l', seed=int(y_), by='page'), G_.BLUEBLACK, .97 if n > t else .7)
+    elif name == 'finale': P_, st = finale(n, P_)
+    return label(P_, name) if st else P_
+def finale(n, P_):
+    """pen, ink that goes back, the last picture and the words on it, the shadow, the clean page"""
+    if n >= 964:
+        q = real('loop', n); return (q, False) if q is not None else (G_.block(G_.sheet('loop', float(n), lambda X, Yy: .98 * sm(n, 966, 972) * G_.band(Yy, X, 81, 121, 5.)), n - 972.), True)
+    k = pic_no(n, 'finale'); st = P_ is None; a, b = sm(k, 847, 862), sm(k, 887, 899); p = sm(n, 900, 907)
+    if st:
+        B1 = lambda X, Yy: G_.band(Yy, X, 171 - 50 * a - 6 * b, 221 - 48 * a + 92 * b, 6.); B2 = lambda X, Yy: G_.band(Yy, X, 221, 274, 4.); P_ = G_.sheet('finale', float(k), (lambda X, Yy: .95 * B1(X, Yy)) if n < 900 else (lambda X, Yy: .95 * np.maximum(B1(X, Yy) * np.where(Yy < 222, 1 - .65 * p, 1 - p), B2(X, Yy) * p)), stamp=1., im=.62 * (1 - sm(k, 864, 880)), sign=max(0., (k - 832) / 24), fill=32 + 130 * sm(k, 887, 899), dry=sm(n, 901, 910)); P_ = G_.pen(P_, 'finale', k, 1.) if k < 862 else P_
+    elif n >= 900:
+        w1, w2 = real('last', 1), real('last', 2)
+        if w1 is not None: q = sm(n, 901, 910); w = w1 if w2 is None else w1 * (1 - q) + w2 * q; P_ = P_ * (1 - .65 * p) + w * p
+    if n < 819: q = lerp(.35, 1., (n - 805) / 14); P_ = P_ * q
+    if n >= 900:
+        sink = 1 - sm(n, 954, 960)
+        if sink > 0: P_ = G_.ink(P_, G_.word('Comment', 'claims', 'finale', 900, 540, 1145, 50, track=2., p=(n - 899) / 5), G_.BLACK, .97 * sink)
+        if n >= 902: P_ = G_.ink(P_, G_.word('OWNER', 'claim', 'finale', 900, 540, 1312, 127, p=(n - 901) / 7, seed=8), G_.WGREEN, .97)
+    return P_, st
+def shadow(n):
+    """the shadow of the falling stamp, from above over paper and letters alike -> what is left of the light"""
+    u = (n - 953) / 10; y = -150 + 2200 * u ** 1.7; w = lerp(60., 220., u); Yy, X = np.ogrid[0:OH, 0:OW]; d = ((Yy + .5) / Q - (y - .07 * ((X + .5) / Q - 540))) / w + .5; return Y.sm(d.astype(np.float32))
+def model(P_, n, te, tb):
+    """the shop as a small dark model on the desk, one edge in the light of the lamp"""
+    q = f'{LF}/hero4k/shop_model/00661.png' if ready('shop_model') else f'{LF}/hero/shop_table/00690.png'; a = cv2.imread(q, -1).astype(np.float32) / 65535.; al = a[..., 3:]; c = S.lin(np.clip(a[..., :3] / np.maximum(al, 1e-3), 0, 1)); l = (c @ S.LUM)[..., None]; c = (c * .35 + l * .65) * np.float32((.85, 1., 1.1)); xs = np.clip((np.arange(a.shape[1], dtype=np.float32) / a.shape[1] * 1080 - 700) / 260, 0, 1)[None, :, None]; c = np.minimum(c, .25) * lerp(.55, .10, xs) * al; k = .96; M = np.float32([[k * OW / a.shape[1], 0, (850 - 862 * k) * Q], [0, k * OW / a.shape[1], (te + 78 - 1488 * k) * Q]]); c = cv2.warpAffine(np.concatenate([c, al], -1), M, (OW, OH), flags=cv2.INTER_LINEAR); yy = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None, None]; g = np.where(yy > te + 78, np.clip(1 - (yy - te - 78) / 200, 0, 1) * .5, 1.); return P_ * (1 - c[..., 3:] * g) + c[..., :3] * g
 # ---------------------------------------------------------------- frames
+def written(O, n, a, b, no, text):
+    """a line that is there, its number before it; the words soak in on it: a = first frame, b = first frame without it"""
+    q = on(n, a, b, 0, 5)
+    if not q: return O
+    s = N.Sheet((240, 1390, 840, 1410)); s.cv.drawRect(N.skia.Rect.MakeLTRB(250, 1398.5, 830, 1401.5), N.paint((255, 255, 255), 1.)); O = Y.caption(O, (s.pix()[..., 3], s.y0 * Q, s.x0 * Q), q); O = Y.caption(O, Y.mask(no, 'text', 46, 250, 1376, align='l'), q); return Y.caption(O, Y.soaked(Y.mask(text, 'written', 52.3, 306, 1376, align='l'), min(1., (n - a + 1) / 7)), q)
 def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n)
     if kind == 'dive': import study_line; O = Y.tone(study_line.dive(n))
-    elif kind == 'hero': O = np.clip(hero(n, o['name']).copy(), 0, 1)
+    elif kind == 'hero': O = S.enc(np.clip(paper(n, o['name']), 0, 1))
     else:
         c = camera(n); st = state(n); tw = tower(n, c, o, st) if 'tower' in o or 620 <= n < 638 else None; R = Y.room(st, c, tw); h, px, cs = him(n); (Fg, al, of) = h; cl = st['X'] < .02
-        P_ = Y.stage(R, (Fg, al, (px * cs - of[0], 2160 * cs - of[1])), c, c['te'], c['px'], c['foot'] + 6, c['s'], cs, st, c['face'], expose(n), contact=.12 if cl else .20, wrap=.10, letters=things(n, c)); O = Y.tone(P_)
-    return S.finish(captions(O, n) if w else O, n)
+        lt = (lambda P_, te, tb: model(P_, n, te, tb)) if 661 <= n < 684 else things(n, c); P_ = Y.stage(R, (Fg, al, (px * cs - of[0], 2160 * cs - of[1])), c, c['te'], c['px'], c['foot'] + 6, c['s'], cs, st, c['face'], expose(n), contact=.12 if cl else .20, wrap=.10, letters=lt); O = Y.tone(P_)
+    if w: O = captions(O, n); O = written(O, n, 684, 709, '1', 'motivated to sell'); O = written(O, n, 755, 798, '2', 'money over time'); g = 1 - sm(n, 954, 960) if n > 954 else 1.
+    if w and 905 <= n < 960: O = Y.caption(O, Y.mask('to implement', 'caption', 47, 540, 1430, 1.4), on(n, 905, 961, 5, 0) * g); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 47, 540, 1494, 1.4), on(n, 905, 961, 5, 0) * g)
+    if 954 <= n < 964: O = S.enc(S.lin(np.clip(O, 0, 1)) * shadow(n)[..., None])
+    return S.finish(O, n)
+# ---------------------------------------------------------------- what is missing, pieces, joining
+def missing():
+    cut, pics = [], {}
+    for n in range(NF):
+        kind, o = shot(n)[3:5]
+        if kind == 'him' and not all(os.path.exists(f'{LF}/cut_full/{P.SRC[n]:05d}{e}') for e in ('.png', '.jpg', '.npy')): cut.append(n)
+        if kind == 'hero':
+            nm, k = ('loop', n) if n >= 964 else (o['name'], pic_no(n, o['name']))
+            if real_path(nm, k) is None: pics.setdefault(nm, set()).add(k)
+    for k in (1, 2):
+        if real_path('last', k) is None: pics.setdefault('last', set()).add(k)
+    if not ready('shop_model'): pics['shop_model'] = {661}
+    return cut, pics
+def real_path(name, k): return next((p for d in ('hero4k', 'hero') for e in ('.png', '.jpg') for p in (f'{LF}/{d}/{name}/{k:05d}{e}',) if os.path.exists(p)), None) if ready(name) else None
+def check():
+    c, p = missing(); c and print(f'MISSING {len(c)} full-size cut-outs: {c[:4]} ... {c[-1]}'); [print(f'MISSING {k}: {len(v)} pictures, {min(v)} to {max(v)}') for k, v in p.items()]; Y.bench() or print('MISSING the layers of the room, the painted stand-in is used'); return not c and not p and Y.bench() is not None
+FOLDER = lambda: os.environ.get('DIR') or LF + ('/pro5' if Q == 1 else '/pro5k')
+def pieces(w, k, d, step, size, draw, crf):
+    os.makedirs(d, exist_ok=True)
+    for a in list(range(0, NF, step))[w::k]:
+        p = f'{d}/{a:05d}.mp4'
+        if os.path.exists(p): continue
+        e = sp.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{size[0]}x{size[1]}', '-r', '24000/1001', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', str(crf), '-profile:v', 'high', '-preset', 'slow', '-threads', '1', '-g', str(step), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', p + '.t.mp4'], stdin=sp.PIPE)
+        for i in range(a, min(NF, a + step)): e.stdin.write(draw(i).tobytes())
+        e.stdin.close(); assert e.wait() == 0; os.replace(p + '.t.mp4', p); print(a, flush=True)
+def glue(d, step, out, sound):
+    gone = [a for a in range(0, NF, step) if not os.path.exists(f'{d}/{a:05d}.mp4')]; gone and sys.exit(f'STOP: pieces are missing: {gone}'); l = d + '/l.txt'; open(l, 'w').write(''.join(f"file '{d}/{a:05d}.mp4'\n" for a in range(0, NF, step)))
+    if not sound: sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-c', 'copy', '-movflags', '+faststart', out], check=True); return
+    v = d + '/v.wav'; e = {k: q for k, q in os.environ.items() if k != 'ROOM'}; sp.run([sys.executable, '-c', f'import sys; sys.path[:0] = [{HERE!r}, {HERE + "/../lab"!r}]; import r_pro2_impossible as R; assert R.NF == {NF}; R.voice({v!r})'], check=True, env=e)      # his words and the tone of the room are those of version 4
+    r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', v, '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i']); sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', v, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'volume={-14 - I:.2f}dB,alimiter=limit=.84:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{NF / F:.5f}', out], check=True)
+def quarter(n): i = cv2.resize(frame(n), (270, 480), interpolation=cv2.INTER_AREA); np.save(f'{LF}/tmp/draft5/{n:05d}.npy', i); cv2.putText(i, str(n), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); return i
 if __name__ == '__main__':
     m = sys.argv[1]
     if m == 'still': k = float(os.environ.get('K', 1)); I = [frame(int(x)) for x in sys.argv[3:]]; cv2.imwrite(sys.argv[2], np.hstack([cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k != 1 else i for i in I]))
+    elif m == 'check': sys.exit(0 if check() else 1)
+    elif m == 'part':
+        if Q > 1 and not os.environ.get('LOOSE') and not check(): sys.exit('STOP: the 4K master would be incomplete, nothing rendered. LOOSE=1 renders all the same, for tests only.')
+        pieces(*map(int, sys.argv[2].split('/')), FOLDER(), 48, (OW, OH), frame, 16 if Q == 1 else 14)
+    elif m == 'join': glue(FOLDER(), 48, sys.argv[2], True)
+    elif m == 'draft': pieces(*map(int, sys.argv[2].split('/')), LF + '/tmp/draft5', 27, (270, 480), quarter, 18)
+    elif m == 'draftjoin': glue(LF + '/tmp/draft5', 27, sys.argv[2], False)
+    elif m == 'small': sp.run(['ffmpeg', '-v', 'error', '-y', '-i', sys.argv[2], '-vf', 'scale=1080:1920:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-profile:v', 'high', '-preset', 'slow', '-threads', '2', '-g', '48', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'copy', '-movflags', '+faststart', sys.argv[3]], check=True)
     elif m == 'strip':
         a, b, c, w = map(int, sys.argv[3:7]); O = []
         for x in np.linspace(a, b, c).round().astype(int): i = cv2.resize(frame(x), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(x), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); O.append(i)

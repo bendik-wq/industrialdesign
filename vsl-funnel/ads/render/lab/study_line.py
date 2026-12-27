@@ -3,7 +3,7 @@
 Paper and ink are painted at 400 pixels a millimetre and kept as pyramids, so every scale on the way is sharp; 24 pictures a frame, half a shutter."""
 import functools, os
 import cv2, numpy as np, study as Y, studio as S, neon as N
-Q, OW, OH = Y.Q, Y.OW, Y.OH; LF = os.environ['LF']; PAGE = LF + '/tmp/c3d/b/print.png'; LX, LY = 91., 208.; CX, CY = 540., 900.; CAP, STEP, TOP = .164, 2.95, 400 * Q; PAPER = np.float32((.655, .702, .720)); INK = np.float32((.0125, .0115, .0115))
+Q, OW, OH = Y.Q, Y.OW, Y.OH; LF = os.environ['LF']; PAGE = LF + '/tmp/c3d/b/print.png'; LX, LY = 91., 208.; CX, CY = 540., 900.; CAP, STEP, TOP = .1755, 3.05, 400 * Q; PAPER = np.float32((.655, .702, .720)); INK = np.float32((.0125, .0115, .0115))
 FROM, TO, S0, S1 = 304, 316, 9., 369.
 def scale(t): u = min(1., max(0., (t - FROM) / (TO - FROM))); return S0 * (S1 / S0) ** (u * u * (3 - 2 * u))
 def pyr(a, ppm, low=6.):
@@ -29,10 +29,10 @@ def art():
     f = LF + f'/tmp/club/line{Q}.npz'
     if os.path.exists(f): z = np.load(f); fine, hf, mid, phr = (z[k].astype(np.float32) for k in ('fine', 'hf', 'mid', 'phr'))
     else:
-        fine, hf = fibres(TOP, 3.4, 5.8, 5, .0085, 1.0, 300, .050); mid, _ = fibres(60 * Q, 20., 34., 9, .022, 1.2, 40, .060)
+        fine, hf = fibres(TOP, 3.4, 5.8, 5, .0060, .42, 900, .021); mid, _ = fibres(60 * Q, 20., 34., 9, .020, .7, 70, .030)
         p, wd = N.word('WHO SIGNS THIS?', 'claim', CAP * TOP, 0.); w, h = int(STEP * TOP), int(CAP * TOP * 2.2); s = N.skia.Surface.MakeRasterN32Premul(w, h); c = s.getCanvas(); c.clear(0); c.translate((w - wd) / 2, h / 2 + CAP * TOP / 2); c.drawPath(p, N.paint((255, 255, 255), 1.)); m = s.toarray()[..., 3].astype(np.float32) / 255
         # the ink creeps a little along the fibres and lies thinner on their backs
-        r = hf[1000 * Q:1000 * Q + h, 60 * Q:60 * Q + w]; e = .05 + cv2.GaussianBlur(m, (0, 0), 2.0 * Q) + .070 * np.clip(r, -1.6, 1.6) + .03 * cv2.GaussianBlur(np.random.default_rng(3).standard_normal((h, w)).astype(np.float32), (0, 0), 1.2 * Q) * 3; phr = np.clip((e - .5) / .17 + .5, 0, 1) * (1 - .10 * np.clip(r, 0, 2) / 2); np.savez(f, **{k: v.astype(np.float16) for k, v in dict(fine=fine, hf=hf, mid=mid, phr=phr).items()})
+        r = hf[1000 * Q:1000 * Q + h, 60 * Q:60 * Q + w]; e = .05 + cv2.GaussianBlur(m, (0, 0), 2.0 * Q) + .070 * np.clip(r, -1.6, 1.6) + .03 * cv2.GaussianBlur(np.random.default_rng(3).standard_normal((h, w)).astype(np.float32), (0, 0), 1.2 * Q) * 3; phr = np.clip((e - .5) / .17 + .5, 0, 1) * (1 - .07 * np.clip(r, 0, 2) / 2); np.savez(f, **{k: v.astype(np.float16) for k, v in dict(fine=fine, hf=hf, mid=mid, phr=phr).items()})
     page = cv2.imread(PAGE, -1)
     if page is not None:
         page = page.astype(np.float32) / (255. if page.dtype == np.uint8 else 65535.); k = page.shape[1] / 210.; y0, y1 = int((LY - .5) * k), int((LY + .5) * k); page[y0:y1] = 0; page = pyr(page, k, 4.)
@@ -50,6 +50,7 @@ def view(z, light):
     for k in range(k0, k1 + 1):
         x = CX + (k * STEP - STEP / 2) * z; X1 = x + STEP * z
         if X1 < -2 or x > 1082: continue
+        if x * Q + 1 >= OW or X1 * Q <= 0: continue
         s = z / p; hh = h * s; M = S.place_(s, x, CY - hh / 2); y0, y1 = max(0, int((CY - hh / 2 - 2) * Q)), min(OH, int((CY + hh / 2 + 2) * Q) + 1); x0, x1 = max(0, int((x - 1) * Q)), min(OW, int((X1 + 1) * Q) + 1); M = M.copy(); M[0, 2] -= x0; M[1, 2] -= y0; b = cv2.warpAffine(a, M, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); ink[y0:y1, x0:x1] = np.maximum(ink[y0:y1, x0:x1], b)
     ru = 1 - Y.sm((z - 13) / 26)                                        # from afar it is a rule and nothing else
     if ru > 0: yy = (np.arange(OH, dtype=np.float32) + .5) / Q; xx = (np.arange(OW, dtype=np.float32) + .5) / Q; e = np.clip((.125 * z - np.abs(yy - CY)) * Q + .5, 0, 1)[:, None] * np.clip((xx - CX - (32 - LX) * z) * Q + .5, 0, 1)[None] * np.clip((CX + (150 - LX) * z - xx) * Q + .5, 0, 1)[None]; ink = np.maximum(ink, e * ru * .93)

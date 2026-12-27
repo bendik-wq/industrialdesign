@@ -61,7 +61,7 @@ def soaked(m, p, seed=3):
     if p >= 1: return m
     ys, xs = np.nonzero(a > .02)
     if p <= 0 or not len(xs): return a * 0, y, x
-    h, w = a.shape; u = np.clip((np.arange(w, dtype=np.float32) - xs.min()) / max(1, xs.max() - xs.min()), 0, 1)[None]; t = .75 * u + .20 * np.clip(.5 + .25 * field(h, w, 9 * Q, 9 * Q, seed), 0, 1) + .05 * np.clip(.5 + .25 * field(h, w, 2 * Q, 7 * Q, seed + 1), 0, 1); return a * sm((p * 1.12 - t) / .06), y, x
+    h, w = a.shape; u = np.clip((np.arange(w, dtype=np.float32) - xs.min()) / max(1, xs.max() - xs.min()), 0, 1)[None]; ht = max(1., np.ptp(ys)); f_ = min(1., ht / (70. * Q)); t = (.95 - .20 * f_) * u + .20 * f_ * np.clip(.5 + .25 * field(h, w, 9 * Q, 9 * Q, seed), 0, 1) + .05 * np.clip(.5 + .25 * field(h, w, 2 * Q, 7 * Q, seed + 1), 0, 1); return a * sm((p * 1.12 - t) / .06), y, x
 # ---------------------------------------------------------------- geometry
 def seat(d, cam):
     """depth d -> (k, sx, sy): frame = 540 + (x - 540) k + sx, 760 + (y - 760) k + sy"""
@@ -141,7 +141,7 @@ def wall_light(st, cam):
 def panels(P, st, cam):
     """the two panels over P, their inner edges, SCAM. (light, stays in the room), DONE (set in the wood, moves with it)"""
     B = bench(); X = st.get('X', .003); k, sx, sy = seat(D['panel'], cam); pm = PXM / D['panel'] * k; j = JOINT + sx + st.get('off', 0.); mot = min(18., abs(st.get('dX', 0.)) * pm * .5) * Q; b0 = 760 + (py(2.25, D['panel']) - 760) * k + sy; xs = (np.arange(OW, dtype=np.float32) + .5) / Q; n = int(mot) | 1; done = st.get('done', 0.); wall = st.get('wall', 1.)
-    if B: E, Gl = B.light({**B.STATE, 'lamp': st.get('lamp', 0.) * wall, 'soft': st.get('soft', 1.) * wall, 'red': st.get('red', 0.)}, cam); E = np.maximum(E, 0) + .0
+    if B: E, Gl = B.light({**B.STATE, 'lamp': st.get('lamp', 0.) * wall, 'soft': st.get('soft', 1.) * wall, 'red': st.get('red', 0.)}, cam); E = np.maximum(E, 0) * np.float32((1.16, 1.02, .90))
     else: E, Gl = up(wall_light(st, cam)), 0.
     cap = 128.; base = 460.; x_ = j - 21; ye = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None]; scam = st.get('scam', 0.); wood = np.zeros((OH, OW, 3), np.float32) if scam > 0 else None
     for side in (-1, 1):
@@ -153,7 +153,7 @@ def panels(P, st, cam):
         if rel is not None: dirx = np.tanh((LAMP[0] - (xs - 540 - sx) / pm) / .22)[None, :, None] * (st.get('lamp', 0.) > 0); inner = (xs - e) * side; arris = np.exp(-((inner - 1.6) / 1.) ** 2)[None, :, None]; C = C * (1 + .30 * rel[..., 1:] * dirx + .10 * rel[..., 1:]) + Gl * np.clip(1 + .9 * rel[..., :1] + .30 * rel[..., 1:], .1, 2) + E * arris * .035
         if done > 0:                                                    # enamel, flush in the wood: its own colour under the same lamp, a dark joint below, a hair of light on the upper edge
             word = full(mask('DONE', 'claim', cap, x_, base)); cut = (xs < j) if side < 0 else (xs >= j); m = np.where(cut[None], word, 0.).astype(np.float32); m = cv2.warpAffine(m, np.float32([[1, 0, side * X * pm * Q], [0, 1, 0]]), (OW, OH), flags=cv2.INTER_LINEAR); lo = np.clip(cv2.warpAffine(m, np.float32([[1, 0, 0], [0, 1, 2.6 * Q]]), (OW, OH)) - m, 0, 1); hi = np.clip(m - cv2.warpAffine(m, np.float32([[1, 0, 0], [0, 1, 1.2 * Q]]), (OW, OH)), 0, 1)
-            fall = lerp(1.12, .77, np.clip((xs - 200) / 640, 0, 1))[None, :, None]; gl = 1 + .09 * np.exp(-((ye - (base - cap * .80)) / (cap * .20)) ** 2)[..., None] - .07 * np.clip((ye - (base - cap * .3)) / (cap * .3), 0, 1)[..., None]; halo = cv2.GaussianBlur(cv2.resize(m, (W // 2, H // 2), interpolation=cv2.INTER_AREA), (0, 0), 6); halo = up(halo)[..., None] * .008 * done; C = C * (1 - .85 * lo[..., None]) + halo * GREEN / GREEN.max(); C = C * (1 - m[..., None]) + m[..., None] * GREEN * fall * gl * done + (hi * .09 * done)[..., None] * fall
+            fall = lerp(1.12, .77, np.clip((xs - 200) / 640, 0, 1))[None, :, None]; gl = 1 + .09 * np.exp(-((ye - (base - cap * .80)) / (cap * .20)) ** 2)[..., None] - .07 * np.clip((ye - (base - cap * .3)) / (cap * .3), 0, 1)[..., None]; halo = cv2.GaussianBlur(cv2.resize(m, (W // 2, H // 2), interpolation=cv2.INTER_AREA), (0, 0), 6); halo = up(halo)[..., None] * .008 * done; joint = np.clip(cv2.GaussianBlur(m, (0, 0), 1.1 * Q) * 2.2, 0, 1) * (1 - m); under = np.clip(m - cv2.GaussianBlur(cv2.warpAffine(m, np.float32([[1, 0, 1.5 * Q], [0, 1, 4 * Q]]), (OW, OH)), (0, 0), 2.2 * Q), 0, 1); gr = np.clip((I @ LUM) / (WALNUT @ LUM * .95), .45, 1.5)[..., None]; body = GREEN * fall ** 1.6 * gl * (1 + .34 * (gr - 1)) * (1 - .50 * under[..., None]); C = C * (1 - .90 * np.maximum(lo, joint * .75)[..., None]) + halo * GREEN / GREEN.max(); C = C * (1 - m[..., None]) + m[..., None] * body * done + (hi * .05 * done)[..., None] * fall
         if scam > 0: wood += I * a[..., None]
         if mot > 1: C = cv2.blur(C * a[..., None], (n, 1)); a = cv2.blur(np.repeat(a, 3, 0), (n, 1))[1:2]
         else: C = C * a[..., None]
@@ -163,11 +163,11 @@ def panels(P, st, cam):
         P = P * (1 - a[..., None]) + C
     if X <= .01: g = np.exp(-(np.maximum(np.abs(xs - j) - X * pm, 0) / 1.2) ** 2); P = P * (1 - .95 * g[None, :, None]).astype(np.float32)      # 6 mm of shadow between the two
     if scam > 0:                                                        # light on wood: the wood is in it, the panels move under it, the gap swallows it
-        cp, bs = st['scam_at']; m = full(mask('SCAM.', 'claim', cp, 540, bs)); g = np.clip((bs - ye) / cp, 0, 1)[..., None]; col = 1.28 * (hx('#CC2C36') * g + hx('#A01F29') * (1 - g)); m = cv2.GaussianBlur(m, (0, 0), 1.0 * Q); q4 = cv2.resize(m, (W // 4, H // 4), interpolation=cv2.INTER_AREA); spill = up(cv2.GaussianBlur(q4, (0, 0), 6) * .026 + cv2.GaussianBlur(q4, (0, 0), 24) * .016); wm = cv2.GaussianBlur(cv2.resize(wood, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 6); rel_ = np.clip(wood / (up(wm) + 1e-4), .35, 1.7) ** .8
-        if mot > 1: rel_ = cv2.blur(rel_, (n, 1))
-        on = 1 - np.clip((X * pm - np.abs(xs - j)) * Q + .5, 0, 1)[None, :, None]; on = cv2.blur(np.repeat(on, 3, 0)[..., 0], (n, 1))[1:2, :, None] if mot > 1 else on; P = P * (1 - .55 * (m[..., None] * on * scam)) + rel_ * on * (col * (m[..., None] * scam) + hx('#C2303A') * (spill[..., None] * scam))
+        cp, bs = st['scam_at']; m = full(mask('SCAM.', 'claimh', cp, 540, bs)); g = np.clip((bs - ye) / cp, 0, 1)[..., None]; col = 1.42 * (hx('#E22430') * g + hx('#BE1A25') * (1 - g)); m = cv2.GaussianBlur(m, (0, 0), 1.0 * Q); q4 = cv2.resize(m, (W // 4, H // 4), interpolation=cv2.INTER_AREA); spill = up(cv2.GaussianBlur(q4, (0, 0), 6) * .026 + cv2.GaussianBlur(q4, (0, 0), 24) * .016); wm = cv2.GaussianBlur(cv2.resize(wood, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 6); rel_ = np.clip(((wood @ LUM) / (up(wm @ LUM) + 1e-4))[..., None], .35, 1.6) ** .62
+        if mot > 1: rel_ = cv2.blur(rel_, (n, 1))[..., None]
+        on = 1 - np.clip((X * pm - np.abs(xs - j)) * Q + .5, 0, 1)[None, :, None]; on = cv2.blur(np.repeat(on, 3, 0)[..., 0], (n, 1))[1:2, :, None] if mot > 1 else on; y8, x8 = grid(8); w8 = width('SCAM.', 'claimh', cp) / 2; dim = np.exp(-(np.maximum(np.abs(y8 - (bs - cp / 2)) - cp * .55, 0) / 90) ** 2 - (np.maximum(np.abs(x8 - 540) - w8, 0) / 90) ** 2); P = P * (1 - .50 * scam * up(dim.astype(np.float32)))[..., None]; P = P * (1 - .7 * (m[..., None] * on * scam)) + rel_ * on * (col * (m[..., None] * scam) + hx('#C2303A') * (spill[..., None] * scam))
     return P
-GREEN = hx('#35C07C')
+GREEN = hx('#1E9E5E')
 def room(st, cam, tower=None):
     """everything behind him"""
     B = bench(); X = st.get('X', .003); P = np.zeros((OH, OW, 3), np.float32); shown = st.get('show_lamp', 1.) > 0
@@ -184,7 +184,7 @@ def room(st, cam, tower=None):
     if X * PXM / D['panel'] < 760: P = panels(P, st, cam)
     g = st.get('lamp', 0.)
     if shown and B:
-        G_ = B.GAIN; a = B.layer('lamp_soft')[..., 3:]; c = B.layer('lamp_on')[..., :3] * (g * G_['lamp']) + B.layer('lamp_soft')[..., :3] * (G_['lamp_soft'] * st.get('soft', 1.)); q = B.sheet(np.concatenate([c, a], -1), cam, B.D['lamp']); P = P * (1 - np.clip(q[..., 3:], 0, 1)) + np.maximum(q[..., :3], 0); g_ = cv2.resize(np.maximum(q[..., :3], 0), (270, 480), interpolation=cv2.INTER_AREA); P = P + up(cv2.GaussianBlur(g_, (0, 0), 5) * .10 + cv2.GaussianBlur(g_, (0, 0), 26) * .16)
+        G_ = B.GAIN; a = B.layer('lamp_soft')[..., 3:]; c = B.layer('lamp_on')[..., :3] * (g * G_['lamp']) + B.layer('lamp_soft')[..., :3] * (G_['lamp_soft'] * st.get('soft', 1.)); l_ = (c @ LUM)[..., None]; c = l_ * np.float32((.62, .97, 1.13)) * .62 + c * .38; q = B.sheet(np.concatenate([c, a], -1), cam, B.D['lamp']); P = P * (1 - np.clip(q[..., 3:], 0, 1)) + np.maximum(q[..., :3], 0); g_ = cv2.resize(np.maximum(q[..., :3], 0), (270, 480), interpolation=cv2.INTER_AREA); P = P + up(cv2.GaussianBlur(g_, (0, 0), 5) * .10 + cv2.GaussianBlur(g_, (0, 0), 26) * .16)
     elif shown:
         l1, a, sc, _ = layer('lamp_on'); l0, *_ = layer('lamp_soft'); P = P * (1 - np.clip(lay(a, D['lamp'], cam, sc, border=cv2.BORDER_CONSTANT), 0, 1))[..., None] + np.maximum(lay(l1 * g + l0 * (1 - g) * .3, D['lamp'], cam, sc, border=cv2.BORDER_CONSTANT), 0)
         if g > .02: y, x = grid(8); k, sx, sy = seat(D['lamp'], cam); r = np.hypot(x - (540 + (100 - 540) * k + sx), y - (760 + (644 - 760) * k + sy)); P = P + up(np.float32(.020 * np.exp(-r / 70.) + .0042 * np.exp(-r / 260.))[..., None] * g * hx('#FFC48A'))
@@ -196,15 +196,15 @@ def desk(Pbg, X, A, te, cam, st):
     if h <= 0: return np.zeros((0, OW, 3), np.float32), tb
     tz, tx, dx = float(cam.get('tz', 0.)), float(cam.get('tx', 0.)), float(cam.get('dx', 0.)); y = (np.arange(tb, OH, dtype=np.float32) + .5) / Q; dy = np.maximum(y - te, 0); d = tz + (DESK[0] - tz) * (te - 960) / np.maximum(y - 960, 1); d = d[:, None]; x = ((np.arange(OW, dtype=np.float32) + .5) / Q)[None]; u = (x - 540 - dx) * (d - tz) / PXM - tx * 0
     T, ppm = desk_tex(); g = cv2.remap(T, np.float32((u + .9) * ppm), np.repeat(np.float32((DESK[0] - d) * ppm), OW, 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    r2 = (u - LAMP[0]) ** 2 + (d - LAMP[2]) ** 2; hz = LAMP[1] - DESK[1]; E = hz / (r2 + hz ** 2) ** 1.5; lamp = st.get('lamp', 0.); body = hx('#3A2214') * g; P = body * (lamp * .30 * E[..., None] * np.float32((.60, .82, 1.05)) + st.get('fill', .10) * .10 + .010 * st.get('city', 0.) * np.clip((x - 420) / 660, 0, 1)[..., None] * np.float32((2.4, 1.3, .7)))
+    r2 = (u - LAMP[0]) ** 2 + (d - LAMP[2]) ** 2; hz = LAMP[1] - DESK[1]; E = hz / (r2 + hz ** 2) ** 1.5; lamp = st.get('lamp', 0.); body = hx('#3C2618') * np.clip(g, .2, 2.) ** 1.35; P = body * (lamp * .46 * E[..., None] * np.float32((.60, .82, 1.05)) + st.get('fill', .10) * .10 + .010 * st.get('city', 0.) * np.clip((x - 420) / 660, 0, 1)[..., None] * np.float32((2.4, 1.3, .7)))
     # mirror: him about the edge, the room about a deeper line
     w4 = W // 4; q4 = 4 * Q; h4 = max(2, h // q4)
     def flip(I, about, n):
         i = np.clip(np.round(2 * about * Q / q4 - (tb / q4 + np.arange(n)) - 1).astype(int), 0, I.shape[0] - 1); return I[i]
     Xs = cv2.resize(X, (w4, H // 4), interpolation=cv2.INTER_AREA); As = cv2.resize(A, (w4, H // 4), interpolation=cv2.INTER_AREA); Bs = cv2.resize(Pbg, (w4, H // 4), interpolation=cv2.INTER_AREA); hm, ha = flip(Xs, te, h4), flip(As, te, h4); rm = flip(Bs, (te + 945) / 2 + (te - 945) * .0 + (te - 945) / 2 * .55, h4); mir = rm * (1 - ha[..., None]) + hm
-    t = (np.arange(h4) * 4 + 2.)[:, None, None]; bl = [cv2.GaussianBlur(mir, (0, 0), sigmaX=a, sigmaY=b) for a, b in ((.8, 1.), (1.6, 5.5), (3., 12.))]; w1 = np.clip(t / 40, 0, 1); w2 = np.clip((t - 40) / 160, 0, 1); mir = (bl[0] * (1 - w1) + bl[1] * w1) * (1 - w2) + bl[2] * w2; mir *= .20 * (1 - sm(t / 270)) * st.get('mirror', 1.); mir = cv2.resize(mir.astype(np.float32), (OW, h), interpolation=cv2.INTER_CUBIC); P = P + np.maximum(mir, 0) * (.55 + .45 * np.clip(g, .4, 1.5))
+    t = (np.arange(h4) * 4 + 2.)[:, None, None]; bl = [cv2.GaussianBlur(mir, (0, 0), sigmaX=a, sigmaY=b) for a, b in ((.8, 1.), (1.6, 5.5), (3., 12.))]; w1 = np.clip(t / 40, 0, 1); w2 = np.clip((t - 40) / 160, 0, 1); mir = (bl[0] * (1 - w1) + bl[1] * w1) * (1 - w2) + bl[2] * w2; mir *= .31 * (1 - sm(t / 290)) * st.get('mirror', 1.); mir = cv2.resize(mir.astype(np.float32), (OW, h), interpolation=cv2.INTER_CUBIC); P = P + np.maximum(mir, 0) * (.55 + .45 * np.clip(g, .4, 1.5))
     if lamp > 0:                                                        # the lamp itself in the polish: a long streak, broken by the grain
-        k, sx, sy = seat(LAMP[2], cam); xl = 540 + (100 - 540) * k + sx; yl = 960 + PXM * (1.05 - (2 * DESK[1] - LAMP[1])) / (LAMP[2] - tz); s = np.exp(-((x - xl) / 58) ** 2 - np.maximum(yl - y[:, None], 0) / 175.) + .30 * np.exp(-((x - xl) / 150) ** 2 - np.maximum(yl - y[:, None], 0) / 260.); P = P + (lamp * .060 * s * (1 - .80 * np.clip(cv2.resize(cv2.GaussianBlur(ha, (0, 0), sigmaX=16, sigmaY=26), (OW, h), interpolation=cv2.INTER_CUBIC), 0, 1)))[..., None] * hx('#FFB26E') * (.35 + .65 * np.clip(g, .3, 1.6) ** 1.5)
+        k, sx, sy = seat(LAMP[2], cam); xl = 540 + (100 - 540) * k + sx; yl = 960 + PXM * (1.05 - (2 * DESK[1] - LAMP[1])) / (LAMP[2] - tz); s = np.exp(-((x - xl) / 58) ** 2 - np.maximum(yl - y[:, None], 0) / 175.) + .30 * np.exp(-((x - xl) / 150) ** 2 - np.maximum(yl - y[:, None], 0) / 260.); P = P + (lamp * .085 * s * (1 - .80 * np.clip(cv2.resize(cv2.GaussianBlur(ha, (0, 0), sigmaX=16, sigmaY=26), (OW, h), interpolation=cv2.INTER_CUBIC), 0, 1)))[..., None] * hx('#FFCB9C') * (.35 + .65 * np.clip(g, .3, 1.6) ** 1.5)
     # the far edge catches the lamp, not where his arms lie on it
     free = 1 - cv2.resize(cv2.GaussianBlur(As[max(0, int(te / 4) - 6):int(te / 4)].mean(0, keepdims=True), (0, 0), sigmaX=3, sigmaY=.01), (OW, 1)); ex = np.exp(-np.abs(x - 100) / 620); P += (np.exp(-((dy - 1.4) / 1.5) ** 2)[:, None] * free * (.05 + .95 * lamp * ex))[..., None] * hx('#6B4630') * .55 * st.get('streak', 1.)
     return P, tb
@@ -229,7 +229,7 @@ def block(P, text, face, cap, x, base, light, track=0., side=3., shadow=.55, ref
     if len(src): t = (np.arange(len(src), dtype=np.float32) / Q)[:, None]; a_, b_ = cv2.GaussianBlur(src, (0, 0), sigmaX=1.5 * Q, sigmaY=3 * Q), cv2.GaussianBlur(src, (0, 0), sigmaX=5 * Q, sigmaY=16 * Q); w = np.clip(t / 60, 0, 1); rf = (a_ * (1 - w) + b_ * w) * np.clip(1 - t / 250, 0, 1) ** 1.5; P[bq:bq + len(src)] += (rf * reflect * light * .75)[..., None] * hx('#EEEAE0')
     ds = side * Q; sd = m * 0
     for i in range(1, int(ds) + 1): sd = np.maximum(sd, cv2.warpAffine(m, np.float32([[1, 0, i], [0, 1, -i * .33]]), (OW, OH)))
-    y = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None]; g = lerp(.84, 1., np.clip((base - y) / cap, 0, 1)); xs = ((np.arange(OW, dtype=np.float32) + .5) / Q)[None]; g = g * lerp(1.03, .90, np.clip((xs - x + 260) / 520, 0, 1)); iv = hx('#EEEAE0') * .94; top = np.clip(m - cv2.warpAffine(m, np.float32([[1, 0, 0], [0, 1, 1.3 * Q]]), (OW, OH)), 0, 1); L_ = np.maximum(light, .035)
+    y = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None]; g = lerp(.92, 1., np.clip((base - y) / cap, 0, 1)); xs = ((np.arange(OW, dtype=np.float32) + .5) / Q)[None]; g = g * lerp(1.03, .90, np.clip((xs - x + 260) / 520, 0, 1)); iv = hx('#F2EEE6') * 1.06; top = np.clip(m - cv2.warpAffine(m, np.float32([[1, 0, 0], [0, 1, 1.3 * Q]]), (OW, OH)), 0, 1); L_ = np.maximum(light, .035)
     va = float(np.clip(light / .30, 0, 1)); m, sd = m * va, sd * va; P = P * (1 - sd[..., None]) + (sd * L_ * .13)[..., None] * iv * np.float32((.8, .92, 1.1)); P = P * (1 - m[..., None]) + (m * g * L_)[..., None] * iv; return P + (top * .10 * light)[..., None] * iv
 # ---------------------------------------------------------------- the last step
 def caption(O, m, a=1., col=IVORY):

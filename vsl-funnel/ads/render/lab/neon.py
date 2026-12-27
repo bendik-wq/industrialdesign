@@ -6,8 +6,8 @@ W, H = 1080, 1920; FPS = 24000 / 1001; Q = int(os.environ.get('OUT', 1)); OW, OH
 FONTS = os.path.dirname(os.path.abspath(__file__)) + '/../../remotion/public/fonts/'
 FACE = dict(bold=('Boardroom-Bold.otf', None, .7), black=('Boardroom-Black.otf', None, .7), slant=('Boardroom-BlackSlant.otf', None, .7), boldslant=('Boardroom-BoldSlant.otf', None, .7),
     quiet=('Figtree-var.ttf', {'wght': 660}, .7), quietbold=('Figtree-var.ttf', {'wght': 760}, .7), ui=('Figtree-var.ttf', {'wght': 520}, .7), uilight=('Figtree-var.ttf', {'wght': 420}, .7), hand=('AnnieUseYourTelescope.ttf', None, .74, .048))      # 4th value: made bolder by this share of the capitals, all round
-FACE.update(claim=('StudyClaimL.ttf', None, .710), claims=('StudyClaimS.ttf', None, .710), caption=('StudyCaption.ttf', None, .729), written=('StudyWritten.ttf', None, .7615), text=('StudyText.ttf', None, .7615), textbold=('StudyTextBold.ttf', None, .7615))      # the study look (study.py): cuts of Roboto Serif, Mona Sans, Libre Caslon Text
-FEAT = {k: {'lnum': True} for k in ('claim', 'claims', 'caption', 'written', 'text', 'textbold')}                                 # figures as high as capitals
+FACE.update(claim=('StudyClaimL.ttf', None, .710), claims=('StudyClaimS.ttf', None, .710), claimh=('StudyClaimH.ttf', None, .710), caption=('StudyCaption.ttf', None, .729), written=('StudyWritten.ttf', None, .7615), text=('StudyText.ttf', None, .7615), textbold=('StudyTextBold.ttf', None, .7615))      # the study look (study.py): cuts of Roboto Serif, Mona Sans, Libre Caslon Text
+FEAT = {k: {'lnum': True} for k in ('claim', 'claims', 'claimh', 'caption', 'written', 'text', 'textbold')}                                 # figures as high as capitals
 CX, CY = 540, 1020                                                     # middle of the letters on his chest
 # colour of a keyword: top, bottom, rim, what it throws as light
 TONE = dict(red=((233, 50, 68), (198, 23, 42), (238, 92, 110), (255, 26, 44)), hot=((238, 4, 20), (228, 2, 16), (244, 84, 98), (255, 10, 26)),
