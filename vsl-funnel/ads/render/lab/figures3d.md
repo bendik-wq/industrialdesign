@@ -29,3 +29,4 @@ python3 figures3d.py develop counter 135-178               # steady(), desk, ton
 
 ## Crawling
 `steady()` (inside `develop`) lays two neighbours on each side over the frame, moved along the optical flow, and mixes them in where they agree. Develop only when the neighbours exist.
+- Counter in 4K: 6 samples are enough (what crawls on the steel after the motion is taken out stays under 1 of 255), about 135 s a frame with 2 threads. The brushing stands in the colour of the steel as well, not only in its bump: else the denoiser irons it flat. 179-181 are links to 178. Raw pictures are gone, `counter` has to be rendered again for a new development; those of the shop are kept (`shop_g`, `shop_u`, `shop_n`).
