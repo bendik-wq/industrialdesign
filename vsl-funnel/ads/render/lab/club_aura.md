@@ -3,7 +3,7 @@
 The panels of `club_room.py` no longer open on a shelf 1.4 m behind him but on a library two storeys high, 8.5 m deep, with a gallery that comes back towards the lens, a window from sill to ceiling and a town in five distances of haze. He sits in a buttoned leather chair. One file, `club_aura.py`; `club_room.py`, `study.py` and the film stay as they are and are only called.
 
 ```
-. env.sh pro_impossible                                   # needs $LF/tmp/club (club_room.py) ; own layers in $LF/tmp/aura (110 MB with the stills, 85 without)
+. env.sh pro_impossible                                   # needs $LF/tmp/club (club_room.py) ; own layers in $LF/tmp/aura (67 MB)
 python3 club_aura.py paint                                # the town: 4 s
 for l in "hall_strip .75 64" "hall_soft .75 64" "hall_lamp .4 48" "hall_depth .5 4" "chair_lamp 1.5 64" "chair_key 1.5 64" "chair_soft 1.5 64" "fchair_lamp .4 80" "lamp_on 1.4 120" "lamp_soft 1.4 100"; do THR=2 nice -n 10 $BPY club_aura.py blend $l; done
 python3 club_aura.py test OUT.png 90 228 440 550          # the film's own frames with this room (OUT=2: 4K); nothing of the film is changed
