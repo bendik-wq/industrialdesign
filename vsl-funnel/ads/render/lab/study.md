@@ -16,3 +16,7 @@ Used by `reels_motion/r_pro5_impossible.py`. Linear light until the last step; o
 - `schedule` must come evenly lit (Y 128 to 216 mm) and sharp in all five rows: the edit draws the strip of light and the four PAID, and they are sharp.
 - 804/805: the strip of light of the empty row stays on the vendor's line for a frame, then opens to 819. Row and line lie on each other within 1 px.
 - The film grade (`grade.py`) comes after the picture and before the captions; `NOGRADE=1` leaves it out, for comparison with the pictures of `club_room.py`.
+- The room is `club_aura.room` (library, chair) with `study.stage` in front; `move` = the camera a quarter frame before and after, never across a cut. `state()['strip']` may be a factor for every line of the shelf layer (`storeys(n)`: 584-613, a quarter of the normal light, lower storey first).
+- `push(P, n)`: slow moves on papers that lie still, about 1 % a second; captions are not in it. The shop's 1.5 % of `figures3d.door` is divided out there: if `door` changes its growth, change it in `push` too.
+- `TRIM`: corners that are cut out of the mask of single frames of the take (door frame of the real room beside his finger, frames 847, 848, 856, 857).
+- `ranges W/N 36-134,182-296` draws only these frames of the draft.
