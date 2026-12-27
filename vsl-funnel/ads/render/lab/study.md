@@ -9,3 +9,10 @@ Used by `reels_motion/r_pro5_impossible.py`. Linear light until the last step; o
 - `block(...)`: solid letters on the desk with side, shadow and reflection. `caption(...)`, `soaked(...)`: flat letters, ink that arrives by the fibre.
 - `study_line.py`: the dive into the line that is print, from 9 to 369 pixels a millimetre, page art from `$LF/tmp/c3d/b/print.png`.
 - Faces: `claim claims caption written text textbold` in `neon.FACE` (cuts of Roboto Serif, Mona Sans under the name Study Caption, Libre Caslon Text; OFL texts beside them).
+
+## Paper shots in `r_pro5_impossible.py`
+- Rendered pictures count only when the name of the shot stands in `$LF/tmp/pro5_ready.txt` (names apart by spaces or lines): `stamp` 0-26, `counter` 135-181, `turn` 344-366, `held` 476-518, `verso` 638, `shop` 684-732, `schedule` 755, `finale` 805 and 819-900, `last` 1 (wet) and 2 (dry), `loop` 964-971, `shop_model` 661. The old look used the same folder names, therefore the list. Files: `$LF/hero4k/NAME/FFFFF.png|jpg`, else `$LF/hero/NAME/`.
+- Until then: at 1080 (and with LOOSE=1) the approved test pictures of `$LF/tmp/c3d/b/report` near their frame, else the page art under a painted lamp. Both carry a small label. `check` lists both as missing, `part` at 4K refuses.
+- `schedule` must come evenly lit (Y 128 to 216 mm) and sharp in all five rows: the edit draws the strip of light and the four PAID, and they are sharp.
+- 804/805: the strip of light of the empty row stays on the vendor's line for a frame, then opens to 819. Row and line lie on each other within 1 px.
+- The film grade (`grade.py`) comes after the picture and before the captions; `NOGRADE=1` leaves it out, for comparison with the pictures of `club_room.py`.
