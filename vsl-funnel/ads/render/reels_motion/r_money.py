@@ -78,6 +78,7 @@ def letters_light(n):
         z = sm(n, T0 + 10, T0 + 46); p = lerp(-.12, .02, sm(n, T0, T0 + 46)) if n < H0 + 126 else lerp(-.33, .24, ez(n, H0 + 128, H0 + 186)); b = lerp(4.5, 2., sm(n, T0 - 6, T0 + 4)) + 2.5 * z * (1 - sm(n, H0 + 116, H0 + 126)) + 5. * sm(n, H0 + 126, H0 + 136); base.update(cold=lerp(1.6, .42, sm(n, T0 - 6, T0 + 4)) + .5 * sm(n, T0 + 40, T0 + 60), key=lerp(5.5, 8., z), lens=lerp(.17, .32, z), side=lerp(8., 9., z), right=lerp(4., 5., z))
     else:                                                   # OWNER in full light, the room goes; on the way back everything arrives at the light of the first frame
         q = night(n); z = ez(n, BACK - 2, NF); f0 = letters_light(0); full = dict(base, key=lerp(8., 10.5, q), lens=lerp(.30, .42, q), side=9., right=5.); p = lerp(lerp(-.10, .10, sm(n, H0 + 191, H0 + 300)), f0[1], z); base = {k: lerp(full[k], f0[0][k], z) for k in base}; b = lerp(6.5, f0[2], z)
+    if n >= T0: g = g + np.array([0, 0, 0, .26, .16]) * sm(n, T0 + 32, T0 + 46) * (1 - sm(n, BACK - 2, BACK + 10))      # the bars of the E and the R in the shade of the word: OWNER is read at once
     return base, p, b, g
 WARM, NEAR, COOL, WHITE = bgr(1., .87, .74), bgr(1., .94, .87), bgr(.50, .70, 1.), bgr(.97, .98, 1.); TINT = dict(key=WARM, side=WARM, right=COOL, cold=COOL, rim=WARM, lens=WHITE, behind=WARM, top=WHITE, env=np.float32((1, 1, 1)))
 @functools.lru_cache(3)
@@ -102,7 +103,7 @@ def word(P, n, c, o):
         if b > 1e-3 and 'band1' in D: u = np.clip((p - SL.BAND[0]) / (SL.BAND[1] - SL.BAND[0]), 0, 5.999); i = int(u); t = u - i; t = t * t * (3 - 2 * t); i, j_ = (min(4, max(1, q_)) if 'band0' not in D else q_ for q_ in (i, i + 1)); I += softclip((softclip(D[f'band{i}'], .45) * (1 - t) + softclip(D[f'band{j_}'], .45) * t) * b, .80) * NEAR
         return I
     I = lit(D, al)
-    if (g < 1).any(): cs = [v['cx'] + (i - 2) * 121 * 2.787 / v['d'] for i in range(5)]; x_ = np.interp(xx, np.float32(sum(([a - 79, a + 79] for a in cs), [])), np.repeat(g, 2)); I *= x_[None, :, None].astype(np.float32)
+    if (g != 1).any(): cs = [v['cx'] + (i - 2) * 121 * 2.787 / v['d'] for i in range(5)]; x_ = np.interp(xx, np.float32(sum(([a - 79, a + 79] for a in cs), [])), np.repeat(g, 2)); I *= x_[None, :, None].astype(np.float32)
     d = np.clip((yy - v['feet']) / 215, 0, 1)[:, None]; pa = D['paper'] * (1 - al); fade = (1 - (1 - np.maximum(al, pa)[..., None]) * (d ** .9)[..., None] * .92 - (1 - np.maximum(al, pa)[..., None]) * (yy[:, None, None] > v['feet']) * .22 * on(n, ASK[0], BACK + 5, 6, 6)) * np.clip((v['y'][1] - yy) / 90, 0, 1)[:, None, None]; fade = np.maximum(fade, 0).astype(np.float32); I *= fade
     r = np.zeros_like(al); j = np.round((2 * v['feet'] - yy - v['y'][0]) * q - .5).astype(int); ok = (j >= 0) & (j < h_) & (yy > v['feet'] - 2); r[ok] = al[j[ok]]; r = cv2.GaussianBlur(r, (0, 0), 3 * q) * np.clip(1.25 - d, 0, 1)
     k = c['L']; M = np.float32([[k * Q / q, 0, (540 - 540 * k) * Q + (k / q - 1) * .5 * Q], [0, k * Q / q, (c['feet'] - (v['feet'] - v['y'][0]) * k) * Q]]); fl = cv2.INTER_CUBIC if k * Q / q > .95 else cv2.INTER_AREA; W_ = lambda a: cv2.warpAffine(a, M, (OW, OH), flags=fl)
@@ -131,7 +132,17 @@ def small(f):
     return _px['v']
 def cutout(w, fr):
     """studio_cut.py for this take. Its third look finds gaps between arm and body; here the black shirt under a raised arm was taken for one and he had a hole in his chest; and the still-picture net bit pieces out of his shoulder. From the mouth down the video net has the last word"""
-    k = C.shape; C.shape = lambda im, a, face, hands=None: (lambda s, y: np.maximum(s, a * np.clip((np.arange(len(a), dtype=np.float32)[:, None] - y) / 60, 0, 1)))(k(im, a, face, hands), face[:, 1].max() - 230); C.run(fr, *w)
+    k, q, L = C.shape, C.cut, {}
+    def shape(im, a, face, hands=None): L['a'] = a; y = face[:, 1].max() - 230; return np.maximum(k(im, a, face, hands), a * np.clip((np.arange(len(a), dtype=np.float32)[:, None] - y) / 60, 0, 1))
+    def cut(im, a, f, face=None, hands=None, dbg=None):
+        """beside the cheeks, from the eyes down, nothing stands farther out than the video net says: a window frame of the real room was left there as a grey strip. Not where a hand is"""
+        F_, al, (x0, y0) = q(im, a, f, face, hands, dbg); s = C.S; h, w_ = al.shape; g = cv2.resize(L['a'], (round(3840 * s), round(2160 * s)), interpolation=cv2.INTER_AREA)[y0:y0 + h, x0:x0 + w_]; g = np.clip(cv2.GaussianBlur(cv2.dilate(g, C.E(2 * s / .75)), (0, 0), 1.2 * s / .75) * 1.15, 0, 1); P_ = face * s - (x0, y0); l, r, t, b = P_[:, 0].min(), P_[:, 0].max(), P_[:, 1].min(), P_[:, 1].max(); fw, fh = r - l, b - t; y, x = np.ogrid[0:h, 0:w_]; m = (np.clip((y - t - .34 * fh) / (.08 * fh), 0, 1) * np.clip((b + .1 * fh - y) / (.1 * fh), 0, 1) * np.clip((x - l + .3 * fw) / (.06 * fw), 0, 1) * np.clip((r + .3 * fw - x) / (.06 * fw), 0, 1)).astype(np.float32); hm = np.zeros((h, w_), np.uint8)
+        for h_ in (hands if hands is not None else ()):
+            h_ = h_[np.isfinite(h_[:, 0])] * s - (x0, y0)
+            if len(h_) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round(h_).astype(np.int32)), 1)
+        if hm.any(): m *= 1 - cv2.GaussianBlur(cv2.dilate(hm, C.E(60 * s)).astype(np.float32), (0, 0), 12 * s)
+        return F_, np.minimum(al, g) * m + al * (1 - m), (x0, y0)
+    C.shape, C.cut = shape, cut; C.run(fr, *w)
 def him(n):
     f = SRC[n]; p = f'{LF}/cut_full/{f:05d}'            # frames of the big face (CUTS=1 CUTDIR=$LF/cut_full)
     if os.path.exists(p + '.png'): return (cv2.imread(p + '.jpg'), cv2.imread(p + '.png', -1).astype(np.float32) / 255, np.load(p + '.npy')), 1.
@@ -206,7 +217,7 @@ def glue(d, step, out, sound):
     if not sound: sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-c', 'copy', '-movflags', '+faststart', out], check=True); return
     v = d + '/v.wav'; voice(v); r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', v, '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i']); sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', v, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'volume={-14 - I:.2f}dB,alimiter=limit=.84:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{NF / F:.5f}', out], check=True)
 def check():
-    c = sorted({f for f in SRC if not all(os.path.exists(f'{LF}/cut/{f:05d}{e}') for e in ('.png', '.jpg', '.npy'))}); c and print(f'MISSING {len(c)} cut-outs of him'); g = [(v, f) for v, fr in (('front', range(43)), ('back', [0]), ('paper', [0]), ('close', [0]), ('macro', [0])) for f in fr if not os.path.exists(f'{LF}/tmp/steel/{v}/{f:05d}.npz')]; g and print('MISSING letters:', g); return not c and not g
+    c = sorted({SRC[n] for n in range(NF) if shot(n)[2]['name'] != 'chair' and not all(os.path.exists(f'{LF}/cut{"_full" if shot(n)[2]["name"] == "face" else ""}/{SRC[n]:05d}{e}') for e in ('.png', '.jpg', '.npy'))}); c and print(f'MISSING {len(c)} cut-outs of him'); g = [(v, f) for v, fr in (('front', range(43)), ('back', [0]), ('paper', [0]), ('close', [0]), ('macro', [0])) for f in fr if not os.path.exists(f'{LF}/tmp/steel/{v}/{f:05d}.npz')]; g and print('MISSING letters:', g); return not c and not g
 if __name__ == '__main__':
     m = sys.argv[1]; k = float(os.environ.get('K', 1))
     if m == 'still': I = [frame(int(x)) for x in sys.argv[3:]]; cv2.imwrite(sys.argv[2], np.hstack([cv2.resize(i, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k != 1 else i for i in I]), [cv2.IMWRITE_JPEG_QUALITY, 94])
@@ -215,7 +226,7 @@ if __name__ == '__main__':
         for x in np.linspace(a, b, c).round().astype(int): i = cv2.resize(frame(x), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(x), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); O.append(i)
         O += [O[0] * 0] * (-len(O) % w); cv2.imwrite(sys.argv[2], np.vstack([np.hstack(O[i:i + w]) for i in range(0, len(O), w)]))
     elif m == 'frames':
-        q = sorted(set(SRC)); r = []
+        q = sorted({SRC[n] for n in range(NF) if shot(n)[2]['name'] != 'chair'}); r = []
         for f in q: r[-1].__setitem__(1, f) if r and f == r[-1][1] + 1 else r.append([f, f])
         print(' '.join(f'{a}-{b}' for a, b in r))
     elif m == 'cut': os.environ.setdefault('RVMQ', 'r50'); cutout(tuple(map(int, sys.argv[2].split('/'))), [f for r in sys.argv[3:] for f in range(int(r.split('-')[0]), int(r.split('-')[-1]) + 1)])
