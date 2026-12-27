@@ -71,43 +71,46 @@ def prints(n, fine):
     elif all(v[0] is None for v in o.values()): o = {j: v[1:] for j, v in o.items()}
     return o
 # ---------------------------------------------------------------- lens. Every view: yaw, pitch, dist, f, cx, cy, iris, looked-at point
-VIEW = dict(object=dict(yaw=20., pitch=3., dist=2.3, f=1200., cx=560., cy=985., ap=.030, at=(0, 0, R.R0)),
+VIEW = dict(object=dict(yaw=30., pitch=-3., dist=4.4, f=1720., cx=345., cy=1192., ap=.035, at=(0, 0, R.R0)),
             him=dict(yaw=0., pitch=0., dist=4.2, f=9080., cx=610., cy=960., ap=.02, at=(0, 0, R.R0)),
             him2=dict(yaw=0., pitch=0., dist=4.2, f=8880., cx=535., cy=960., ap=.02, at=(0, 0, R.R0)),
-            machine=dict(yaw=31., pitch=7., dist=12.5, f=2430., cx=590., cy=1045., ap=.06, at=(.2, -.1, .8)),
-            axle=dict(yaw=36., pitch=-12., dist=5.6, f=1500., cx=560., cy=960., ap=.05, at=(.6, .5, 1.7)),
-            tired=dict(yaw=-14., pitch=-2., dist=2.5, f=1300., cx=520., cy=940., ap=.030, at=(0, 0, R.R0)),
-            dead=dict(yaw=-40., pitch=5., dist=11.5, f=2300., cx=520., cy=1000., ap=.06, at=(-.2, -.1, .8)),
+            machine=dict(yaw=31., pitch=7., dist=12.5, f=2430., cx=590., cy=1045., ap=.045, at=(.2, -.1, .8)),
+            axle=dict(yaw=36., pitch=-12., dist=5.6, f=1500., cx=560., cy=1000., ap=.05, at=(.6, .5, 1.7)),
+            tired=dict(yaw=-27., pitch=-3., dist=3.7, f=1510., cx=705., cy=1197., ap=.035, at=(0, 0, R.R0)),
             behind=dict(yaw=-24., pitch=6., dist=6.2, f=1500., cx=640., cy=700., ap=.16, at=(0, .3, R.R0 - 1.)),
             alone=dict(yaw=0., pitch=0., dist=3.6, f=5200., cx=528., cy=960., ap=.02, at=(0, 0, R.R0)))
 def mix(a, b, u):
     a, b = VIEW[a], VIEW[b]; return {k: (tuple(lerp(p, q, u) for p, q in zip(a[k], b[k])) if k == 'at' else math.exp(lerp(math.log(a[k]), math.log(b[k]), u)) if k in ('f', 'dist') else lerp(a[k], b[k], u)) for k in a}
-YEAR, PULL, WIDE = at(386, 1), C1 - 6, at(256, 5) + 4
+YEAR, PUSH, NEAR, PULL, WIDE, END = at(386, 1), 98, 138, C1 - 6, C2 + 4, at(809, 9)      # END: "doing what they've been doing", back at the wheel, the camera of the first frame
 def view(n):
-    if n < B1: c = mix('object', 'him', ez(n, YEAR - 4, YEAR + 62)); g = .010 * (n - 0) / 60 if n < YEAR else 0
+    if n < B1: u = ez(n, PUSH, NEAR); c = mix('object', 'him', u); g = .012 * sm(n, 0, PUSH) * (1 - u)
     elif n < B2: c = mix('axle', 'axle', 0.); c['yaw'] -= 5 * (n - B1) / (B2 - B1); g = .03 * (n - B1) / (B2 - B1)
-    elif n < T3:
-        if n < PULL: c = mix('him2', 'him', 0.); g = .022 * (n - B2) / (PULL - B2)
-        else: c = mix('him2', 'machine', ez(n, PULL, WIDE)); g = .022 * (1 - ez(n, PULL, WIDE))
-        if n > WIDE: g = .03 * sm(n, WIDE, T3 + 40)
-    elif n < Q_: c = mix('tired', 'tired', 0.); g = .05 * sm(n, T3 - 20, Q_ + 20)
-    elif n < E_: c = mix('dead', 'dead', 0.); g = .01 * (n - Q_) / (E_ - Q_)
+    elif n < T3: u = ez(n, PULL, WIDE); c = mix('him2', 'machine', u); g = .022 * min(1., (n - B2) / (PULL - B2)) * (1 - u) + .03 * sm(n, WIDE, T3 + 40)
+    elif n < Q_: c = mix('tired', 'tired', 0.); g = .04 * sm(n, T3 - 20, Q_ + 20)
+    elif n < E_: c = mix('machine', 'machine', 0.); g = .03 + .01 * (n - Q_) / (E_ - Q_)                      # the same place as before, and nothing turns any more
     elif n < F_: c = mix('behind', 'behind', 0.); g = .02 * (n - E_) / (F_ - E_)
-    else: c = mix('alone', 'object', ez(n, F_ + 26, LOCK + 1)); g = .02 * (n - F_) / 26 if n < F_ + 26 else .02 * (1 - ez(n, F_ + 26, LOCK + 1))
+    elif n < END: c = mix('alone', 'alone', 0.); g = .025 * (n - F_) / (END - F_)
+    else: c = mix('object', 'object', 0.); g = .012 * (1 - sm(n, END, LOCK + 6))
     c['f'] *= 1 + g; return c
+def near(n):
+    """1 = he alone fills the picture, 0 = the wheel"""
+    return ez(n, PUSH, NEAR) if n < B1 else 0. if n < B2 else 1 - ez(n, PULL, WIDE) if n < T3 else 1. if F_ <= n < END else 0.
 # ---------------------------------------------------------------- light
 def light(n):
     """one lamp. It tires with the wheel, stays low while it is dead and comes back print by print"""
-    L = dict(lpow=1.30, lsig=.345, amb=.014, wallg=.45, bounce=.012, aim=(0., -.10, R.R0))
-    w = ez(n, PULL, WIDE) if B2 <= n < T3 else .8 if B1 <= n < B2 else 0.
-    L.update(lsig=lerp(L['lsig'], .95, w), lpow=lerp(L['lpow'], 1.30, w), amb=lerp(L['amb'], .046, w), wallg=lerp(L['wallg'], 2.6, w), lamp=tuple(lerp(a, b, w) for a, b in zip(R.LIGHT['lamp'], (1.75, 2.75, 5.8))))
+    u = near(n); m = PULL <= n < T3 or Q_ <= n < E_; W_ = dict(lpow=1.30, lsig=.95, amb=.046, wallg=2.6, lamp=(1.75, 2.75, 5.8)) if m else dict(lpow=1.42, lsig=.70, amb=.045, wallg=2.0, lamp=R.LIGHT['lamp']); H_ = dict(lpow=1.30, lsig=.345, amb=.014, wallg=.45, lamp=R.LIGHT['lamp'])
+    L = {k: tuple(lerp(a, b, u) for a, b in zip(W_[k], H_[k])) if k == 'lamp' else lerp(W_[k], H_[k], u) for k in W_}; L.update(bounce=.012, aim=(0., -.10, R.R0))
     if B1 <= n < B2: L.update(lpow=1.35, amb=.044, lsig=1.1, wallg=2.0, lamp=(3., 2.4, 4.8))
-    if n < E_: L['lpow'] *= 1 - .22 * sm(n, T1, BURN) - .20 * sm(n, BURN, DEAD)
-    if Q_ <= n < E_: L.update(lsig=.95, amb=.044, wallg=2.4, lpow=1.0, lamp=(-1.3, 2.7, 5.8))
+    if T3 <= n < Q_: L['lamp'] = (-1.35, 2.2, R.R0 + 2.4)
+    if n < Q_: L['lpow'] *= 1 - .20 * sm(n, T1, BURN) - .16 * sm(n, BURN, DEAD)
+    if Q_ <= n < E_: L.update(lpow=.92, wallg=2.2)
     if E_ <= n < F_: L.update(lsig=.60, amb=.020, wallg=.5, lpow=.42, lamp=(-1.55, 2.2, R.R0 + 2.3))
-    if T3 <= n < Q_: L['lamp'] = (-1.1, 2.2, R.R0 + 2.4)
     return L
-COUNT = [at(f, 9) for f in (806, 812, 818, 824)]                           # "doing what they've been doing": one print after the other gets light
+def middle(P_, w):
+    """the middle tones of the machine two fifths up: wood, spokes, edge of the floor. What is black stays black, what is white hardly moves"""
+    if w <= 0: return P_
+    l = cv2.GaussianBlur((P_ @ Y.LUM).astype(np.float32), (0, 0), max(.8, P_.shape[1] / 540)); g = np.clip((l - .0028) / .0095, 0, 1); g = g * g * (3 - 2 * g); h = np.clip((l - .08) / .35, 0, 1); return P_ * (1 + w * g * (1 - .65 * h * h * (3 - 2 * h)))[..., None]
+COUNT = [END + k for k in (5, 10, 15, 20)]                           # "doing what they've been doing": one print after the other gets light
 def gain(n):
     """light of the single prints: the one in front carries the picture (the lamp hangs above and would favour the one over it); at the end they come back one after the other"""
     b = round(PHI[n]); g = {b + i: .70 + .30 * math.exp(-((b + i - PHI[n]) / .62) ** 2) for i in range(-10, 11)}
@@ -140,26 +143,26 @@ def front(P_, n, W, H):
     T = np.float32([[s / q, 0, x], [0, s / q, y]]); I = cv2.warpAffine(I, T, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); m = cv2.warpAffine(m, T, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)[..., None] / 255; yy = np.linspace(0, 1920, H, dtype=np.float32)[:, None, None]; xx = np.linspace(0, 1080, W, dtype=np.float32)[None, :, None]; e = (1 - .84 * np.clip((yy - 1260) / 600, 0, 1) ** 1.1) * (1 - .35 * np.clip((xx - 520) / 560, 0, 1)); I = lin(I); l = (I @ Y.LUM)[..., None]; c = np.clip((I[..., :1] - I[..., 1:2]) / (.10 * l + .004), 0, 1) * .55 * np.clip((1.16 - I[..., 2:] / (I[..., 1:2] + 1e-4)) / .08, 0, 1); I = I + (l - I) * c; return P_ * (1 - m) + I * .86 * e * m      # the blue of the old window goes out of hair and wool, skin and lips are left alone
 # ---------------------------------------------------------------- words: (from, to, text, foot of the line, size)
 w_ = lambda f, seg: at(f, seg) - 1
-CAP = [(A_ + 3, w_(384, 1), 'they keep doing things', 1, 51.), (w_(388, 1), w_(436, 1), 'year after year after year', 1, 51.), (w_(438, 1), B1 - 3, 'and nothing changes', 2, 51.),
-       (w_(18, 2), w_(50, 2), 'most of the practice owners', 2, 51.), (w_(50, 2), B2 - 4, 'that I speak to', 2, 51.), (w_(96, 3), PULL + 6, 'are in this limbo', 2, 51.),
-       (w_(210, 4) + 18, w_(230, 4) + 28, 'across many small businesses', 3, 51.),
-       (T1, T2 - 4, 'tired', 3, 60.), (T2 + 1, T3, 'more tired', 3, 60.), (T3 + 1, T3 + 27, 'more tired', 4, 60.),
-       (w_(601, 6), DEAD - 48, 'they burn out', 4, 60.), (w_(626, 6), w_(648, 6), 'and they have to sell', 4, 51.), (w_(649, 6), Q_ - 4, 'or close down', 4, 51.),
-       (w_(703, 8), F_ - 1, 'because they don\u2019t understand', 5, 51.),
-       (F_ + 1, w_(799, 9), 'they\u2019re not going to', 2, 51.), (w_(799, 9), w_(818, 9), 'break through their ceiling', 2, 51.), (w_(819, 9), CLICK - 3, 'what they\u2019ve been doing', 6, 51.), (CLICK + 2, NF - 3, 'for the last 20 years', 6, 51.)]
-FOOT = {1: 1330, 2: 1560, 3: 330, 4: 1330, 5: 1560, 6: 1330}
+TOP, WOOL = 272, 1560                                                       # two seats: over the wheel in the dark, or on his chest when he alone is there. Never on a face, never on an edge
+CAP = [(A_ + 3, w_(384, 1), 'they keep doing things', TOP, 51.), (w_(388, 1), PUSH + 5, 'year after year after year', TOP, 51.), (NEAR - 10, B1 - 2, 'and nothing changes', WOOL, 51.),
+       (w_(18, 2), w_(50, 2), 'most of the practice owners', TOP, 51.), (w_(50, 2), B2 - 4, 'that I speak to', TOP, 51.), (w_(96, 3), PULL + 4, 'are in this limbo', WOOL, 51.),
+       (WIDE - 1, T1 - 2, 'across many small businesses', TOP, 51.), (T1, T2 - 4, 'tired', TOP, 60.), (T2 + 1, T3, 'more tired', TOP, 60.), (T3 + 1, T3 + 27, 'more tired', TOP, 60.),
+       (w_(601, 6), DEAD - 48, 'they burn out', TOP, 60.), (w_(626, 6), w_(648, 6), 'and they have to sell', TOP, 51.), (w_(649, 6), Q_ - 4, 'or close down', TOP, 51.),
+       (w_(703, 8), F_ - 1, 'because they don\u2019t understand', WOOL, 51.),
+       (F_ + 1, w_(788, 9), 'they\u2019re not going to', WOOL, 51.), (w_(788, 9), END, 'break through their ceiling', WOOL, 51.), (END, CLICK - 1, 'doing what they\u2019ve been doing', TOP, 51.), (CLICK + 1, NF - 3, 'for the last 20 years', TOP, 51.)]
 def captions(O, n):
     H, W = O.shape[:2]; k = W / 1080; todo = [c for c in CAP if c[0] <= n < c[1]]
     if not todo: return O
-    a, b, t, y, z = todo[-1]; e = lambda u: u * u * (3 - 2 * u); q = e(min(1., (n - a + 1) / 6)) * e(min(1., (b - n) / 6)); z = min(z, 860 / Y.width(t, 'caption', 100., 1.4) * 100); A, y0, x0 = Y.mask(t, 'caption', z, 540., FOOT[y], 1.4); A = A.astype(np.float32); T = np.float32([[k, 0, x0 * k], [0, k, y0 * k]]); A = cv2.warpAffine(cv2.GaussianBlur(A, (0, 0), .42 / k) if k < .9 else A, T, (W, H), flags=cv2.INTER_LINEAR); g = cv2.GaussianBlur(A, (0, 0), 16 * k); O = O * (1 - .42 * q * np.clip(g * 2.2, 0, 1))[..., None]; return O * (1 - q * A[..., None]) + q * A[..., None] * Y.IVORY
+    a, b, t, y, z = todo[-1]; e = lambda u: u * u * (3 - 2 * u); q = e(min(1., (n - a + 1) / 6)) * e(min(1., (b - n) / 6)); z = min(z, 860 / Y.width(t, 'caption', 100., 1.4) * 100); A, y0, x0 = Y.mask(t, 'caption', z, 540., y, 1.4); A = A.astype(np.float32); T = np.float32([[k, 0, x0 * k], [0, k, y0 * k]]); A = cv2.warpAffine(cv2.GaussianBlur(A, (0, 0), .42 / k) if k < .9 else A, T, (W, H), flags=cv2.INTER_LINEAR); g = cv2.GaussianBlur(A, (0, 0), 16 * k); O = O * (1 - .42 * q * np.clip(g * 2.2, 0, 1))[..., None]; return O * (1 - q * A[..., None]) + q * A[..., None] * Y.IVORY
 # ---------------------------------------------------------------- one frame
 _room = None
 def frame(n, W=None, words=True, spp=None):
-    global _room; W = W or int(os.environ.get('SIZE', 1080)); H = W * 16 // 9; _room = _room or R.Room(); v = view(n); cam = R.look(size=(W, H), **v); L = light(n); k = WL.smear(V[n]); k *= .45 if V[n] > .93 else lerp(.45, 1., sm(V[n], .09, .2)); mid = PHI[n]; open_ = k > .3; fine = W >= 720 and v['f'] / v['dist'] > 1150
+    global _room; W = W or int(os.environ.get('SIZE', 1080)); H = W * 16 // 9; _room = _room or R.Room(); v = view(n); cam = R.look(size=(W, H), focus=None if B1 <= n < B2 or E_ <= n < F_ else (0, 0, R.R0), **v); L = light(n); k = WL.smear(V[n]); k *= .45 if V[n] > .93 else lerp(.45, 1., sm(V[n], .09, .2)); mid = PHI[n]; open_ = k > .3; fine = W >= 720 and v['f'] / v['dist'] > 1150
     P_ = _room.render((W, H), cam, prints(n, fine), mid, k, phir=mid, kr=max(V[n], 0.), light=L, gain=gain(n), spp=spp or int(os.environ.get('SPP', 20)) * (3 if open_ else 1), tol=.02, seed=n)
-    P_ = haze(P_, cam, L, W, H, .0007 / max(1., (L['lsig'] / .5) ** 2) * (1 + 1.6 * sm(v['dist'], 7., 11.)))
+    P_ = haze(P_, cam, L, W, H, .0007 / max(1., (L['lsig'] / .5) ** 2) * (1 + .5 * sm(v['dist'], 7., 11.)))
+    P_ = middle(P_, .55 * (1 - near(n)) * (.6 if E_ <= n < F_ else 1.))
     if E_ <= n < F_: P_ = front(P_, n, W, H)
-    if n < B1 or B2 <= n < WIDE or n >= F_: z = sm(math.log(v['f'] / v['dist']), math.log(700), math.log(1500)); yy = np.linspace(0, 1920, H, dtype=np.float32)[:, None, None]; P_ = P_ * (1 - .72 * z * np.clip((yy - 1180) / 640, 0, 1) ** 1.3)      # near him the light dies towards the table: ground for the words
+    if near(n) > 0: z = sm(math.log(v['f'] / v['dist']), math.log(700), math.log(1500)); yy = np.linspace(0, 1920, H, dtype=np.float32)[:, None, None]; P_ = P_ * (1 - .72 * z * np.clip((yy - 1180) / 640, 0, 1) ** 1.3)      # near him the light dies towards the table: ground for the words
     P_ = np.where(P_ > .62, .62 + .36 * (1 - np.exp(-np.maximum(P_ - .62, 0) / .36)), P_); O = GR.grade(Y.S.enc(P_).astype(np.float32), n, scene_='office'); O = captions(O, n) if words else O; return (np.clip(O, 0, 1) * 255 + np.random.default_rng(n).random(O.shape, np.float32)).clip(0, 255).astype(np.uint8)
 # ---------------------------------------------------------------- sound: his voice and the tone of the room
 def voice(path):
@@ -181,7 +184,7 @@ def glue(d, step, out, sound):
     if not sound: sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-c', 'copy', '-movflags', '+faststart', out], check=True); return
     voice(v); r = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', v, '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(json.loads(r[r.rindex('{'):r.rindex('}') + 1])['input_i']); sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', l, '-i', v, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'volume={-14 - I:.2f}dB,alimiter=limit=.84:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{NF / F:.5f}', out], check=True)
 # ---------------------------------------------------------------- map of interrupts
-EVENTS = [(0, 'the wheel, alive, he looks at us'), (A_, 'a cut in the talk runs round the ring'), (A_ + 3, 'words'), (YEAR, 'push in until only he is left (words)'), (w_(438, 1), 'words change, the lens lands'), (B1, 'cut: hub and spokes, close'), (w_(50, 2), 'words'), (B2, 'cut: he, close, eyes open, words'), (PULL, 'pull back round the machine: spokes, axle'), (w_(210, 4) + 18, 'words, the machine stands whole'), (C2, 'a cut runs round the ring'), (T1, 'spokes and prints creep backwards'), (T2, 'faster, words'), (T3, 'cut: close, prints slide down'), (BURN, 'smear'), (BURN + 12, 'paper'), (w_(626, 6), 'words'), (w_(649, 6), 'words, it stops'), (Q_, 'the dead machine, silence'), (E_, 'he speaks, in front of it'), (F_, 'one print lives'), (w_(799, 9), 'words'), (COUNT[0], 'print after print gets light, pull back'), (CLICK, 'click'), (LOCK, 'lock: stands at full speed')]
+EVENTS = [(0, 'the wheel, alive, he looks at us'), (A_, 'a cut in the talk runs round the ring'), (A_ + 3, 'words'), (YEAR, 'words'), (PUSH, 'push in until only he is left'), (NEAR - 10, 'words'), (B1, 'cut: hub and spokes, close'), (w_(50, 2), 'words'), (B2, 'cut: he, close, eyes open, words'), (PULL, 'pull back round the machine: spokes, axle'), (C2, 'a cut runs round the ring, the machine stands whole'), (T1, 'spokes and prints creep backwards'), (T2, 'faster, words'), (T3, 'cut: close, from the other side, prints slide down'), (BURN, 'smear'), (BURN + 12, 'paper'), (w_(626, 6), 'words'), (w_(649, 6), 'words, it stops'), (Q_, 'the dead machine, silence'), (E_, 'he speaks, in front of it'), (F_, 'one print lives'), (w_(788, 9), 'words'), (END, 'cut: back at the wheel, one of twenty is lit, print after print follows'), (CLICK, 'click'), (LOCK, 'lock: stands at full speed')]
 def imap():
     print(NF, 'frames', round(NF / F, 2), 's'); e = sorted(EVENTS)
     for (a, t), (b, _) in zip(e, e[1:] + [(NF, '')]): print(f'{a:4d} {a / F:6.2f} s  {t:52s} {(b - a) / F:5.2f} s', '  <-- over 2.5 s' if (b - a) / F > 2.5 else '')
