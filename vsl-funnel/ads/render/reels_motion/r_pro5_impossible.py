@@ -2,11 +2,11 @@
     python3 r_pro5_impossible.py still OUT.jpg N [N ...]      frames (K=.5 smaller)
     python3 r_pro5_impossible.py strip OUT.jpg N0 N1 COUNT COLS
     python3 r_pro5_impossible.py check ; part W/N (W from 0) ; join OUT.mp4 ; small MASTER.mp4 OUT.mp4
-    python3 r_pro5_impossible.py draft W/N ; draftjoin OUT.mp4      silent, a quarter of the size, frame numbers in the corner
+    python3 r_pro5_impossible.py ranges W/N 36-134,182-296 ;    draft W/N ; draftjoin OUT.mp4      silent, a quarter of the size, frame numbers in the corner
 OUT=2 for 4K; LOOSE=1 takes what is there."""
 import json, functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']; os.environ.setdefault('ROOM', os.environ['LF'] + '/tmp/club'); os.makedirs(os.environ['ROOM'], exist_ok=True)
-import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, study as Y, study_page as G_, neon as N, studio_cut as C, studio_tower as TW, grade as GR
+import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, study as Y, study_page as G_, neon as N, studio_cut as C, studio_tower as TW, grade as GR, club_aura as A
 from scipy.ndimage import gaussian_filter1d
 F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 972; WIDE = .625; lerp = N.lerp; hx = Y.hx; LOOSE = bool(os.environ.get('LOOSE')) or Q == 1; EXPO = float(os.environ.get('EXPO', 1.))
 def sm(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u * u * (3 - 2 * u)
@@ -48,6 +48,9 @@ def camera(n):
     return dict(s=s, px=px, tx=tx, tz=tz, te=te, foot=foot, face=(px, fy), dx=px - 540, dy=lerp(*pair(o.get('dy', 0.)), u))
 # ---------------------------------------------------------------- light: what is on, frame by frame
 REST = .460
+def storeys(n):
+    """light of the library's shelves, a quarter of the normal, board after board: the lower storey from 585, the one above the gallery from 601 -> factor for every line of the layer of club_aura.py"""
+    h = A.exr('hall_strip', A.GAIN['blur']).shape[0]; z = 1.05 + (960 - ((np.arange(h, dtype=np.float32) + .5) / h * A.FH - 120)) / A.PXM * A.YE; low = np.floor((z - .10) / .355) - 3; up_ = np.floor((z - 3.10) / .355); k = np.where(z < 3.0, 584 + 2.5 * np.clip(low, 0, 4), 601 + 2.5 * np.clip(up_, 0, 3)); u = np.clip((n - k) / 9, 0, 1); return (.25 * u * u * (3 - 2 * u)).astype(np.float32)[:, None, None]
 def state(n):
     st = dict(X=REST, strip=1., city=1., win=1., lamp=1., soft=1., wall=1., fill=.10)
     if n < 68: r = 1. + .12 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
@@ -60,7 +63,7 @@ def state(n):
     elif 381 <= n < 395: st.update(city=.25, lamp=.7)
     elif 395 <= n < 476: st.update(X=.60, strip=.4, city=.25, lamp=.5)
     elif 519 <= n < 545: q = 1 - sm(n, 527, 541); st.update(strip=.04 + .36 * q, city=.25 * (.12 + .88 * q), lamp=.35 * q, soft=.15 + .6 * q, fill=.02 + .06 * q)
-    elif 545 <= n < 638: q = sm(n, 545, 553); st.update(strip=.0, city=.02, lamp=q, soft=.12, fill=.012 + .05 * q)
+    elif 545 <= n < 638: q = sm(n, 545, 553); st.update(strip=storeys(n) if n >= 584 else 0., city=.02, lamp=q, soft=.12, fill=.012 + .05 * q)                              # the library wakes up behind him while the praise lands, the window at 620 is the last
     elif 661 <= n < 684: st.update(X=.60)
     if 50 <= n < 80: st['scam'] = [.15, .45, .75, .93, 1.][min(4, int(n) - 50)]
     if n < 68: k = 2.6 / (2.6 - camera(n)['tz']) / (2.6 / (2.6 - camera(58)['tz'])); st['scam_at'] = (150 * k, 760 + (514 - 760) * k)
@@ -89,9 +92,13 @@ def tower(n, c, o, st):
     P_, A = TW.tower(windows(n), dict(tz=c['tz'], tx=c['tx'], dx=c['dx']), off=o.get('tower', o.get('one', 0.)), city=st['city'] * (.9 if n < 545 else .3), gain=1.45 if n < 545 else 1.7); return P_, A
 # ---------------------------------------------------------------- him
 from r_pro_impossible import nape
+TRIM = {847: [(1840, 860), (1899, 860), (1890, 899), (1886, 921), (1886, 958), (1881, 979), (1874, 1002), (1866, 1022), (1862, 1032), (1840, 1020)], 848: [(1860, 830), (1917, 830), (1915, 851), (1908, 864), (1905, 882), (1903, 911), (1904, 932), (1900, 945), (1896, 963), (1897, 982), (1901, 996), (1893, 1007), (1879, 1017), (1860, 1010)], 856: [(1800, 750), (1866, 750), (1860, 776), (1852, 792), (1847, 803), (1842, 825), (1839, 841), (1835, 858), (1829, 883), (1823, 899), (1819, 917), (1816, 922), (1800, 915)], 857: [(1795, 860), (1848, 860), (1842, 884), (1834, 907), (1829, 920), (1824, 935), (1811, 942), (1807, 947), (1795, 940)]}      # frame of the take -> corners in the cut-out: door frame of the real room that was left beside his finger
+def trim(a, f):
+    if f not in TRIM: return a
+    m = np.zeros(a.shape, np.uint8); cv2.fillPoly(m, [np.int32(TRIM[f])], 255); return a * (1 - cv2.GaussianBlur(m, (0, 0), .9).astype(np.float32) / 255)
 def him(n):
     f = P.SRC[n]; q = f'{LF}/cut_full/{f:05d}'
-    if os.path.exists(q + '.png'): Fg, a = cv2.imread(q + '.jpg'), cv2.imread(q + '.png', -1); return nape((Fg, a.astype(np.float32) / 255, tuple(float(v) for v in np.load(q + '.npy'))), f, 1.), float(PX[n]), 1.
+    if os.path.exists(q + '.png'): Fg, a = cv2.imread(q + '.jpg'), cv2.imread(q + '.png', -1); return nape((Fg, trim(a.astype(np.float32) / 255, f), tuple(float(v) for v in np.load(q + '.npy'))), f, 1.), float(PX[n]), 1.
     sys.exit(f'STOP: no full-size cut-out for frame {n} (frame {f} of the take): {q}.png is missing')
 # ---------------------------------------------------------------- words
 def on(n, a, b, i=5, o=5):
@@ -113,7 +120,7 @@ def captions(O, n):
     O = cap(O, n, 478, 493, 'Look closely.', 1430); O = empty(O, n, 521, 573, 'his answer')
     if 546 <= n < 573: O = Y.caption(O, Y.soaked(Y.mask('amazing.', 'written', 95.8, 540, 1156), min(1., (n - 545) / 6)), 1.)
     O = cap(O, n, 584, 606, 'never seen someone', 1150); O = cap(O, n, 612, 637, 'pull off a deal like you.', 1150); O = cap(O, n, 641, 661, 'Look for 2 things.', 420, o=0)
-    O = cap(O, n, 661, 684, '1', 980, x=860, size=64, face='claims', track=2., o=0); O = cap(O, n, 711, 732, 'outside of financial gain', 1376); O = cap(O, n, 738, 755, '2', 1150, size=64, face='claims', track=2., o=0)
+    O = cap(O, n, 661, 684, '1', 1376, x=600, size=64, face='claims', track=2., o=0); O = cap(O, n, 711, 732, 'outside of financial gain', 1376); O = cap(O, n, 738, 755, '2', 1150, size=64, face='claims', track=2., o=0)
     O = cap(O, n, 812, 830, 'only these types', 1424); O = cap(O, n, 812, 830, 'of people will accept', 1490); return cap(O, n, 846, 859, 'no money down', 1430, i=4, o=4)
 def things(n, c):
     """letters that stand on the desk in front of him: 100% on its far edge, VENDOR FINANCE nearer"""
@@ -226,6 +233,18 @@ def shadow(n):
 def model(P_, n, te, tb):
     """the shop as a small unlit model on the desk, with its mirror image: layer of figures3d.py (premultiplied, display), made for a desk edge at y 1407"""
     q = real_path('shop_model', 690) or f'{LF}/tmp/keep5/00690.png'; f = lambda p: cv2.imread(p, -1).astype(np.float32) / 65535.; a = f(q); al = a[..., 3:]; c = np.concatenate([S.lin(np.clip(a[..., :3] / np.maximum(al, 1e-3), 0, 1)) * al, al], -1); g = q.replace('.png', '_light.png'); k = camera(n)['s'] / .665; u = OW / a.shape[1]; M = np.float32([[k * u, 0, 858 * (1 - k) * Q], [0, k * u, (te - 1407 * k) * Q]]); w = lambda i: cv2.warpAffine(i, M, (OW, OH), flags=cv2.INTER_LINEAR if u * k <= 1.01 else cv2.INTER_CUBIC); c = w(c); P_ = P_ * (1 - np.clip(c[..., 3:], 0, 1)) + np.maximum(c[..., :3], 0); return P_ + S.lin(np.clip(w(f(g)), 0, 1)) if os.path.exists(g) else P_
+def glide(n, a, b, i=0, o=0):
+    """0 -> 1 from a to b at one speed, i frames to start, o frames to stop"""
+    t = min(max(n - a, 0.), b - a); L = b - a; v = L - i / 2 - o / 2; q = t * t / (2 * i) if i and t < i else t - i / 2; return float((q if not o or t < L - o else v - (L - t) ** 2 / (2 * o)) / v)
+def push(P_, n):
+    """the lens comes a little closer to papers that lie still, about one per cent a second; the words on them go with it, captions stay. The shop has 1.5 % of its own (figures3d.door), here it gets 3"""
+    if 317 <= n < 342: z, cy = 1 + .012 * glide(n, 316, 342, 8), 900.
+    elif 476 <= n < 519: z, cy = 1 + .015 * glide(n, 476, 519), 880.
+    elif 638 <= n < 661: z, cy = 1 + .010 * glide(n, 638, 661), 880.
+    elif 684 <= n < 733: z, cy = (1 + .030 * glide(n, 684, 716, 0, 7)) / (1 + .015 * sm(n, 684, 722)), 1075.
+    elif 908 <= n < 964: z, cy = 1 + .014 * glide(n, 908, 956, 8, 6), 1250.
+    else: return P_
+    return P_ if z == 1 else np.maximum(cv2.warpAffine(P_, np.float32([[z, 0, (1 - z) * (540 * Q - .5)], [0, z, (1 - z) * (cy * Q - .5)]]), (OW, OH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
 # ---------------------------------------------------------------- frames
 def written(O, n, a, b, no, text):
     """a line that is there, its number before it; the words soak in on it: a = first frame, b = first frame without it"""
@@ -234,11 +253,11 @@ def written(O, n, a, b, no, text):
     s = N.Sheet((240, 1390, 840, 1410)); s.cv.drawRect(N.skia.Rect.MakeLTRB(250, 1398.5, 830, 1401.5), N.paint((255, 255, 255), 1.)); O = Y.caption(O, (s.pix()[..., 3], s.y0 * Q, s.x0 * Q), q); O = Y.caption(O, Y.mask(no, 'text', 46, 250, 1376, align='l'), q); return Y.caption(O, Y.soaked(Y.mask(text, 'written', 52.3, 306, 1376, align='l'), min(1., (n - a + 1) / 7)), q)
 def frame(n, w=True):
     n = int(n); i, a, b, kind, o = shot(n)
-    if kind == 'dive': import study_line; O = Y.tone(study_line.dive(n))
-    elif kind == 'hero': O = S.enc(np.clip(paper(n, o['name']), 0, 1))
+    if kind == 'dive': import study_line; O = Y.tone(push(study_line.dive(n), n))
+    elif kind == 'hero': O = S.enc(np.clip(push(paper(n, o['name']), n), 0, 1))
     else:
-        c = camera(n); st = state(n); tw = tower(n, c, o, st) if 'tower' in o or 620 <= n < 638 else None; R = Y.room(st, c, tw); h, px, cs = him(n); (Fg, al, of) = h; cl = st['X'] < .02
-        lt = (lambda P_, te, tb: model(P_, n, te, tb)) if 661 <= n < 684 else things(n, c); P_ = Y.stage(R, (Fg, al, (px * cs - of[0], 2160 * cs - of[1])), c, c['te'], c['px'], c['foot'] + 6, c['s'], cs, st, c['face'], expose(n), contact=.12 if cl else .20, wrap=.10, letters=lt); O = Y.tone(P_)
+        c = camera(n); st = state(n); tw = tower(n, c, o, st) if 'tower' in o or 620 <= n < 638 else None; move = camera(max(a, n - .25)), camera(min(b - .01, n + .25)); R = A.room(st, c, n, tw, move, expose(n)); h, px, cs = him(n); (Fg, al, of) = h; cl = st['X'] < .02
+        lt = (lambda P_, te, tb: model(P_, n, te, tb)) if 661 <= n < 684 else things(n, c); P_ = Y.stage(R, (Fg, al, (px * cs - of[0], 2160 * cs - of[1])), c, c['te'], c['px'], c['foot'] + 6, c['s'], cs, st, c['face'], expose(n), contact=.12 if cl else .20, wrap=.10, letters=lt); O = Y.tone(A.front(P_, st, c, n, move))
     if not os.environ.get('NOGRADE'): O = GR.grade(O.astype(np.float32), n)                                    # the print: before the captions, they stay clean (../lab/grade.md)
     if w: O = captions(O, n); O = written(O, n, 684, 709, '1', 'motivated to sell'); O = written(O, n, 755, 798, '2', 'money over time'); g = 1 - sm(n, 954, 960) if n > 954 else 1.
     if w and 905 <= n < 960: O = Y.caption(O, Y.mask('to implement', 'caption', 47, 540, 1430, 1.4), on(n, 905, 961, 5, 0) * g); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 47, 540, 1494, 1.4), on(n, 905, 961, 5, 0) * g)
@@ -283,6 +302,7 @@ if __name__ == '__main__':
         pieces(*map(int, sys.argv[2].split('/')), FOLDER(), 48, (OW, OH), frame, 16)
     elif m == 'join': glue(FOLDER(), 48, sys.argv[2], True)
     elif m == 'draft': pieces(*map(int, sys.argv[2].split('/')), LF + '/tmp/draft5', 27, (270, 480), quarter, 18)
+    elif m == 'ranges': [quarter(n) for q in sys.argv[3].split(',') for n in range(int(q.split('-')[0]), int(q.split('-')[1]) + 1)[int(sys.argv[2].split('/')[0])::int(sys.argv[2].split('/')[1])]]      # ranges W/N 36-134,182-296: only these frames of the draft, as arrays
     elif m == 'draftjoin': glue(LF + '/tmp/draft5', 27, sys.argv[2], False)
     elif m == 'small': sp.run(['ffmpeg', '-v', 'error', '-y', '-i', sys.argv[2], '-vf', 'scale=1080:1920:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-profile:v', 'high', '-preset', 'slow', '-threads', '2', '-g', '48', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'copy', '-movflags', '+faststart', sys.argv[3]], check=True)
     elif m == 'strip':
