@@ -16,22 +16,25 @@ lerp = lambda a, b, p: tuple(u * (1 - p) + v * p for u, v in zip(a, b)) if isins
 LOCK = (140, 144, 150, 159, 166, 174); SLOTS = 13; SLOT = .0375; PITCH = .0425; RD = SLOTS * SLOT / (2 * math.pi)
 SPEED = (44., 38.5, 48., 41., 50., 37.)                     # degrees a frame; one digit is 27.7: nearly one digit passes while the shutter is open
 def drum(i, f):
-    """angle left to go, degrees: 0 = the X stands in the window. Runs, brakes over the last 3.8 frames, one degree too far and back like a detent"""
+    """angle left to go, degrees: 0 = the black bar stands in the window. Runs, brakes over the last 3.8 frames, one degree too far and back like a detent"""
     t = f - LOCK[i]; V = SPEED[i]; v0 = 3.4; B = 3.8
     if t >= 0: return -v0 / 1.9 * math.exp(-t * .9) * math.sin(1.9 * t)
     if t > -B: return v0 * -t + (V - v0) * t * t / (2 * B)
     return v0 * B + (V - v0) * B / 2 + V * (-t - B)
-def running(i, f): return float(f < LOCK[i] - 3.4)          # the ring full of figures; swapped, while all is streaks, for the ring where the X stands alone
+def running(i, f): return float(f < LOCK[i] - 3.4)          # the ring full of figures; swapped, while all is streaks, for the ring where the bar stands alone
 # ---------------------------------------------------------------- textures
 def paint():
-    """wheel.npy: enamel ring unrolled, height = 13 slots. R figures while it stops (X at 0, nothing beside it, figures from slot 3 to 10), G figures while it runs (no 1: so narrow that it reads even as a streak), B stains and wear"""
+    """wheel.npy: enamel ring unrolled, height = 13 slots. R while it stops: a black bar at 0, as in a file with a blacked-out figure, nothing beside it, figures from slot 3 to 10, G figures while it runs (no 1: so narrow that it reads even as a streak), B stains and wear"""
     import cv2; from PIL import Image, ImageDraw, ImageFont
     os.makedirs(T, exist_ok=True); s = 800; w = s; ft = ImageFont.truetype(FONTS + '/StudyWheel.ttf', int(s * .0300 / SLOT / .710)); r = np.random.default_rng(8)
     def ring(put):
         im = Image.new('L', (w, s * SLOTS), 0); d = ImageDraw.Draw(im)
         for k, c in put: b = ft.getbbox(c, features=['lnum']); y = k * s; [d.text((w / 2 - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2 + o), c, fill=255, font=ft, features=['lnum']) for o in ((0, s * SLOTS) if k < .5 else (0,))]
         a = np.asarray(im).astype(np.float32) / 255; h = min(1., .0290 / SLOT * s / max(1, np.ptp(np.nonzero(a.max(0))[0]))); return cv2.warpAffine(a, np.float32([[h, 0, w / 2 * (1 - h)], [0, 1, 0]]), (w, s * SLOTS), flags=cv2.INTER_AREA)
-    stop = ring([(0, 'X')] + [(k + 3, c) for k, c in enumerate('78269246')]); run = ring([(k, c) for k, c in enumerate('5378269246583')]); n = lambda q: cv2.resize(r.standard_normal((max(2, int(s * SLOTS / q)), max(2, int(w / q)))).astype(np.float32), (w, s * SLOTS), interpolation=cv2.INTER_CUBIC)
+    stop = ring([(k + 3, c) for k, c in enumerate('78269246')]); run = ring([(k, c) for k, c in enumerate('5378269246583')]); n = lambda q: cv2.resize(r.standard_normal((max(2, int(s * SLOTS / q)), max(2, int(w / q)))).astype(np.float32), (w, s * SLOTS), interpolation=cv2.INTER_CUBIC)
+    bw, bh = .0290 / SLOT * s, .0300 * .70 / SLOT * s; yy, xx = np.mgrid[0:s, 0:w].astype(np.float32); yy -= s / 2 - .5; xx -= w / 2 - .5; g = lambda L, q, a: a * cv2.GaussianBlur(r.standard_normal(L).astype(np.float32)[None], (0, 0), q)[0] * math.sqrt(q)      # the bar is pressed on with ink: its edges waver a little, its corners are not quite sharp
+    ex = [bw / 2 + g(s, 26, 2.4) + g(s, 5, .7) for _ in range(2)]; ey = [bh / 2 + g(w, 34, 2.4) + g(w, 6, .7) for _ in range(2)]; e = np.minimum(np.minimum(ex[0][:, None] + xx, ex[1][:, None] - xx), np.minimum(ey[0][None] + yy, ey[1][None] - yy)); q = np.minimum(np.minimum(bw / 2 + xx, bw / 2 - xx) + np.minimum(bh / 2 + yy, bh / 2 - yy) - 7, e); bar = np.clip(np.minimum(e, q) + .5, 0, 1)
+    stop[:s // 2] = np.maximum(stop[:s // 2], bar[s // 2:]); stop[-(s // 2):] = np.maximum(stop[-(s // 2):], bar[:s // 2])
     st = .5 + .10 * n(420) + .07 * n(110) + .03 * n(14); sp = np.zeros_like(st); [cv2.circle(sp, (int(r.integers(0, w)), int(r.integers(0, s * SLOTS))), int(r.integers(1, 3)), float(r.uniform(.2, .7)), -1, cv2.LINE_AA) for _ in range(150)]; np.save(T + '/wheel.npy', np.stack([stop, run, np.clip(st - .35 * cv2.GaussianBlur(sp, (0, 0), .8), 0, 1)], -1).astype(np.float16))
     sys.path.insert(0, HERE); import club_room as C; b = C.room(dict(lamp=.30, strip=1., city=1., win=1.)); np.save(T + '/study.npy', cv2.resize(b, (540, 960), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float16))
     v = np.load(C.OUT + '/veneer1_col.npy').astype(np.float32)[::2, ::2].mean(-1); np.save(T + '/desk.npy', np.rot90(v / v.mean()).copy().astype(np.float16))
@@ -129,14 +132,14 @@ class Kit:
     def area(s, pos, at, sx, sy, e, col=(1, 1, 1), glossy=True, spread=180, only=False):
         """one lamp, never seen itself; only = it lights the figure, not the table"""
         from mathutils import Vector; a = s.D.lights.new('a', 'AREA'); a.shape = 'RECTANGLE'; a.size, a.size_y, a.energy, a.color = sx, sy, e, col; a.spread = math.radians(spread); o = s.link(s.D.objects.new('a', a)); o.location = pos; o.rotation_euler = (Vector(at) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; o.visible_glossy = glossy
-        if only: c = s.D.collections.get('only') or s.D.collections.new('only'); o.light_linking.receiver_collection = c
+        if only: c = 'only' if only is True else only; c = s.D.collections.get(c) or s.D.collections.new(c); o.light_linking.receiver_collection = c
         return o
     def card(s, pos, at, sx, sy, st, col=(1, 1, 1), power=1.6):
         """soft box as an object with a gradient: only seen in reflections"""
         m, n, l, o = s.nodes('card'); e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); c = n.new('ShaderNodeTexCoord'); x = n.new('ShaderNodeSeparateXYZ'); g = n.new('ShaderNodeMath'); g.operation = 'POWER'; g.inputs[1].default_value = power; k = n.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = st; l.new(c.outputs['UV'], x.inputs[0]); l.new(x.outputs[1], g.inputs[0]); l.new(g.outputs[0], k.inputs[0]); l.new(k.outputs[0], e.inputs[1]); l.new(e.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
         from mathutils import Vector; q = s.mesh('card', [(-sx / 2, -sy / 2, 0), (sx / 2, -sy / 2, 0), (sx / 2, sy / 2, 0), (-sx / 2, sy / 2, 0)], [(0, 1, 2, 3)], m, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); q.location = pos; q.rotation_euler = (Vector(at) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); q.visible_camera = q.visible_shadow = q.visible_diffuse = False; return q
-    def only(s, root):
-        c = s.D.collections.get('only') or s.D.collections.new('only'); [c.objects.link(o) for o in root.children_recursive if o.name not in c.objects and not o.name.startswith('pane')]
+    def only(s, root, name='only', which=('',)):
+        c = s.D.collections.get(name) or s.D.collections.new(name); [c.objects.link(o) for o in root.children_recursive if o.name not in c.objects and not o.name.startswith('pane') and o.name.startswith(which)]
     def study(s, y, z, w, st=1., x=0., cam=True):
         """the study out of club_room.py as a picture behind the desk"""
         m, n, l, o = s.nodes('study'); e = n.new('ShaderNodeEmission'); e.inputs[1].default_value = st; t = n.new('ShaderNodeTexImage'); t.extension = 'MIRROR'; t.interpolation = 'Cubic'; t.image = s.img('study', np.load(T + '/study.npy').astype(np.float32)); u = n.new('ShaderNodeTexCoord'); l.new(u.outputs['UV'], t.inputs[0]); l.new(t.outputs[0], e.inputs[0]); l.new(e.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
@@ -164,7 +167,7 @@ class Kit:
             if os.path.exists(p) and not os.environ.get('FORCE'): continue
             s.sc.frame_set(f); update and update(f); s.sc.render.filepath = p + '.part'; s.sc.render.use_file_extension = False; t = time.time(); s.b.ops.render.render(write_still=True); os.replace(p + '.part', p); print(f'{shot} {f} {time.time() - t:.1f} s', flush=True)
 # ---------------------------------------------------------------- 1 the counter
-STUDY = float(os.environ.get('STUDY', .55))
+SWEEP = float(os.environ.get('SWEEP', 2.2)); STUDY = float(os.environ.get('STUDY', .55))
 CW, CH, CD, FOOT, ROW = .420, .172, .176, .006, .092        # width, height, depth, feet, height of the row of windows
 CAM = ((135, .240, -.093), (140, .289, -.093), (144, .334, -.075), (150, .417, -.052), (159, .581, -.026), (166, .751, -.010), (175, .920, 0.))      # frame, distance to the wheels, side
 def counter_cam(f):
@@ -183,7 +186,7 @@ def counter_build(k):
         m, n, l, o = k.nodes(name); c = n.new('ShaderNodeTexCoord'); g = n.new('ShaderNodeMapping'); g.inputs['Scale'].default_value = brush; l.new(c.outputs['Object'], g.inputs[0]); t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = 1900; t.inputs['Detail'].default_value = 5; l.new(g.outputs[0], t.inputs['Vector']); w = n.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 24; w.inputs['Detail'].default_value = 5; l.new(c.outputs['Object'], w.inputs['Vector']); b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .42; b.inputs['Distance'].default_value = .0001; l.new(t.outputs[0], b.inputs['Height']); S = []
         for col, ro, an in ((base, rough, .72), (edge, .17, 0.)):
             p = n.new('ShaderNodeBsdfPrincipled'); I = p.inputs; I['Metallic'].default_value = 1.; I['Base Color'].default_value = (*col, 1); r = n.new('ShaderNodeMapRange'); r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = .3, .7, ro * .93, ro * 1.08; l.new(w.outputs[0], r.inputs[0]); l.new(r.outputs[0], I['Roughness']); I['Anisotropic'].default_value = an
-            if an: v = n.new('ShaderNodeCombineXYZ'); v.inputs[0].default_value = 1; l.new(v.outputs[0], I['Tangent']); l.new(b.outputs[0], I['Normal'])
+            if an: v = n.new('ShaderNodeCombineXYZ'); v.inputs[2].default_value = 1; l.new(v.outputs[0], I['Tangent']); l.new(b.outputs[0], I['Normal'])
             S.append(p.outputs[0])
         q = n.new('ShaderNodeNewGeometry'); d = n.new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; d.inputs[1].default_value = (0, -1, 0); l.new(q.outputs['Normal'], d.inputs[0]); f = n.new('ShaderNodeMapRange'); f.inputs[1].default_value, f.inputs[2].default_value = .55, .97; f.inputs[3].default_value, f.inputs[4].default_value = 1, 0; l.new(d.outputs['Value'], f.inputs[0]); x = n.new('ShaderNodeMixShader'); l.new(f.outputs[0], x.inputs[0]); l.new(S[0], x.inputs[1]); l.new(S[1], x.inputs[2]); l.new(x.outputs[0], o.inputs[0]); return m
     face = steel('blued', (.070, .071, .077), (.50, .50, .51), .30); frame = steel('polished', (.30, .30, .31), (.50, .50, .51), .20); body = k.pbr('body', (.045, .046, .050), .38, 1., bump=.16, scale=1500, stretch=(.012, 1, 1), rvar=.08, aniso=(1, 0, 0), dist=.0002, detail=4); black = k.pbr('black', (.004, .004, .0045), .55); rim = k.pbr('rim', (.34, .34, .35), .24, 1., rvar=.05); screw = k.pbr('screw', (.09, .095, .11), .16, 1., rvar=.04)
@@ -205,7 +208,7 @@ def counter_build(k):
     for i, x in enumerate(X):
         m, N, l, o = k.nodes(f'wheel{i}'); p = N.new('ShaderNodeBsdfPrincipled'); I = p.inputs; I['Roughness'].default_value = .22; I['Coat Weight'].default_value = .5; I['Coat Roughness'].default_value = .05; l.new(p.outputs[0], o.inputs[0]); t = N.new('ShaderNodeTexImage'); t.image = tex; t.interpolation = 'Cubic'; c = N.new('ShaderNodeSeparateColor'); l.new(t.outputs[0], c.inputs[0]); ru = N.new('ShaderNodeValue'); fig = N.new('ShaderNodeMix'); fig.data_type = 'FLOAT'; l.new(ru.outputs[0], fig.inputs[0]); l.new(c.outputs[0], fig.inputs[2]); l.new(c.outputs[1], fig.inputs[3])
         h = N.new('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = (.80, .765, .69, 1); r = N.new('ShaderNodeMapRange'); r.inputs[3].default_value, r.inputs[4].default_value = .86, 1.10; l.new(c.outputs[2], r.inputs[0]); l.new(r.outputs[0], h.inputs['Value']); q = N.new('ShaderNodeMix'); q.data_type = 'RGBA'; A = [a for a in q.inputs if a.type == 'RGBA']; l.new(fig.outputs[0], q.inputs[0]); l.new(h.outputs[0], A[0]); A[1].default_value = (.012, .0115, .011, 1); l.new([a for a in q.outputs if a.type == 'RGBA'][0], I['Base Color'])
-        b = N.new('ShaderNodeBump'); b.invert = True; b.inputs['Strength'].default_value = 1.; b.inputs['Distance'].default_value = .00035; l.new(fig.outputs[0], b.inputs['Height']); l.new(b.outputs[0], I['Normal'])
+        b = N.new('ShaderNodeBump'); b.invert = True; b.inputs['Strength'].default_value = 1.; b.inputs['Distance'].default_value = .00035; l.new(fig.outputs[0], b.inputs['Height']); l.new(b.outputs[0], I['Normal']); d = N.new('ShaderNodeMapRange'); d.inputs[3].default_value, d.inputs[4].default_value = .5, .12; l.new(fig.outputs[0], d.inputs[0]); l.new(d.outputs[0], I['Specular IOR Level']); l.new(d.outputs[0], I['Coat Weight'])      # the ink is duller than the enamel
         v, F, uv = [], [], []
         for j in range(n): t_ = 6.283185 * j / n; v += [(-dw / 2, -RD * math.cos(t_), RD * math.sin(t_)), (dw / 2, -RD * math.cos(t_), RD * math.sin(t_))]
         for j in range(n): q_ = (j + 1) % n; F.append((2 * j, 2 * j + 1, 2 * q_ + 1, 2 * q_)); u0, u1 = j / n, (j + 1) / n; e = (.5 - .5 * dw / SLOT, .5 + .5 * dw / SLOT); uv += [(e[0], u0), (e[1], u0), (e[1], u1), (e[0], u1)]
@@ -221,11 +224,12 @@ def counter(fr, scale, spp):
     k = Kit(spp, scale); k.sc.cycles.sample_clamp_indirect = .25; k.sc.render.motion_blur_shutter = .60; k.desk(-1.6, .75); root, D_, L_ = counter_build(k); counter_anim(k, D_, 126, 184); k.dust(1500, (-.3, .3), (-.40, .25)); k.study(6.5, 1.55, 3.9, STUDY); warm, cold = (1., .89, .77), (.60, .78, 1.)
     k.area((-.33, -.62, .36), (-.02, 0, ROW), .17, .065, 7.0, warm)                                # the lamp, front left, above
     k.area((-.70, -.30, .135), (0, 0, .09), .06, .30, 1.0, warm, only=True)                         # its light come back from the left: draws along the brushing
-    k.area((.36, -1.05, .20), (.10, 0, .10), .09, .45, .75, warm, only=True)                        # a second, wide and weak: a sheen that wanders over the plate while the camera goes back
-    k.area((.10, .50, .62), (0, .04, .16), 1.1, .13, 3.6, cold, only=True); k.area((.62, -.42, .30), (.1, 0, .10), .05, .5, .45, cold, only=True); k.only(root)      # the window behind: a cold line on the upper edge
+    sw = k.area((0, -1.05, .17), (0, 0, .10), .075, .42, SWEEP, warm, only='plate')                     # the lamp once more, only as its streak on the brushed plate: one slow way from the right to the left while the camera goes back
+    k.area((.10, .50, .62), (0, .04, .16), 1.1, .13, 3.6, cold, only=True); k.area((.62, -.42, .30), (.1, 0, .10), .05, .5, .12, cold, only=True); k.only(root); k.only(root, 'plate', ('face', 'frame', 'lip', 'screw'))      # the window behind: a cold line on the upper edge
     k.world.inputs[1].default_value = .006
     for f in range(128, 184):
         d, x, h, N_ = counter_cam(f); y = -(d - .0070); k.look(f, (x, y, ROW + h), (x, y + 1, ROW + h), (x, .0070, ROW), N_); q = k.cam.data; q.shift_y = -(960 + PXM * h / d - 860) / W; q.keyframe_insert('shift_y', frame=f); q.dof.keyframe_insert('aperture_fstop', frame=f)
+        u = lerp(.42, -.27, sm(f, 133, 179)); X = x + u * W / PXM * d; sw.location.x = (X * (1.05 + d) - x * 1.05) / d; sw.keyframe_insert('location', frame=f)      # where on the plate the eye sees it: u = place in the picture
     def up(f): [setattr(v, 'default_value', running(i, f)) for i, v in enumerate(L_)]
     k.render('counter', fr, up)
 # ---------------------------------------------------------------- 2 the business: a high-street shop as an architectural model, about 1 : 50, front on y = 0, door in the middle
@@ -397,7 +401,12 @@ def shop_door(which, fr, scale, spp):
     for i, o in enumerate(lamps): o.data.energy *= dict(g=float(i not in (3, 4)), u=float(i == 3), n=0.)[which]
     if which != 'g': em.inputs[1].default_value = 0.
     # the street: wet asphalt with its grain, a joint, a gully by the kerb; the pavement goes on past the picture
-    m, n, l, o = k.nodes('road'); p = n.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value = (.012, .012, .013, 1); l.new(p.outputs[0], o.inputs[0]); c = n.new('ShaderNodeTexCoord'); v = n.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 6500; l.new(c.outputs['Object'], v.inputs['Vector']); w = n.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 26; w.inputs['Detail'].default_value = 8; l.new(c.outputs['Object'], w.inputs['Vector']); r = n.new('ShaderNodeMapRange'); r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = .50, .70, .185, .10; l.new(w.outputs[0], r.inputs[0]); l.new(r.outputs[0], p.inputs['Roughness']); st = n.new('ShaderNodeMapRange'); st.inputs[1].default_value, st.inputs[2].default_value, st.inputs[3].default_value, st.inputs[4].default_value = .50, .70, .30, .06; l.new(w.outputs[0], st.inputs[0]); b = n.new('ShaderNodeBump'); b.inputs['Distance'].default_value = .00007; l.new(st.outputs[0], b.inputs['Strength']); l.new(v.outputs['Distance'], b.inputs['Height']); l.new(b.outputs[0], p.inputs['Normal'])
+    m, n, l, o = k.nodes('road'); p = n.new('ShaderNodeBsdfPrincipled'); I = p.inputs; I['Base Color'].default_value = (.007, .007, .0075, 1); I['Specular IOR Level'].default_value = .52; l.new(p.outputs[0], o.inputs[0]); c = n.new('ShaderNodeTexCoord')
+    def noise(scale, stretch, de=2):
+        g = n.new('ShaderNodeMapping'); g.inputs['Scale'].default_value = stretch; l.new(c.outputs['Object'], g.inputs[0]); t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = scale; t.inputs['Detail'].default_value = de; l.new(g.outputs[0], t.inputs['Vector']); return t.outputs[0]
+    I['Anisotropic'].default_value = .6; v = n.new('ShaderNodeCombineXYZ'); v.inputs[0].default_value = 1; l.new(v.outputs[0], I['Tangent'])                                              # a film of water over rough stone draws every light out towards the eye ...
+    r = n.new('ShaderNodeMapRange'); r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = .42, .62, .05, .17; l.new(noise(60, (1, 1, 1), 5), r.inputs[0]); l.new(r.outputs[0], I['Roughness'])
+    b1 = n.new('ShaderNodeBump'); b1.inputs['Strength'].default_value = 1; b1.inputs['Distance'].default_value = .00005; l.new(noise(1500, (.22, 1, 1), 2), b1.inputs['Height']); b2 = n.new('ShaderNodeBump'); b2.inputs['Strength'].default_value = 1; b2.inputs['Distance'].default_value = .00017; l.new(noise(330, (.35, 1, 1), 2), b2.inputs['Height']); l.new(b1.outputs[0], b2.inputs['Normal']); l.new(b2.outputs[0], I['Normal'])      # ... and the grain of the stone breaks the streak
     k.box('road', (0, -.142, .0006), (.9, .2152, .0032), m, 0); iron = k.pbr('iron', (.03, .03, .032), .35, .8, bump=.3, scale=900, rvar=.12); [k.box('gully', ((-13.2 + 1.1 * i) * MM, -36.6 * MM, 2.32 * MM), (.62 * MM, 3.6 * MM, .3 * MM), iron, .08 * MM, 2) for i in range(9)]; k.box('pit', (-8.8 * MM, -36.6 * MM, 2.23 * MM), (10.4 * MM, 4. * MM, .08 * MM), k.pbr('pit', (.002,) * 3, .9), 0)
     if which == 'n':
         k.area((-.30, -.17, .21), (0, 0, .055), .035, .035, .22, (1., .74, .48)); k.area((.05, -.55, .60), (0, 0, .07), 1.2, .5, .55, (.42, .60, 1.), glossy=False); k.card((.12, -.62, .30), (0, 0, .06), .9, .16, .05, (.45, .62, 1.)); k.world.inputs[1].default_value = .0012
@@ -405,7 +414,7 @@ def shop_door(which, fr, scale, spp):
     k.render('shop_' + which, fr)
 def model_light(k, x=0.):
     """the lamp of the desk, from the left, on the dark model: edges and brick, no window lit"""
-    k.area((x - .44, -.03, .30), (x, 0, .09), .17, .065, .34, (1., .86, .70), only=True); k.area((x + .30, .40, .34), (x, .03, .14), .34, .06, .60, (.55, .74, 1.), glossy=False, only=True); k.area((x + .1, -.9, .5), (x, 0, .08), .5, .3, .05, (.6, .78, 1.), glossy=False, only=True)
+    k.area((x - .46, .0, .29), (x, 0, .09), .17, .065, 1.7, (1., .80, .58), only=True); k.area((x + .30, .40, .34), (x, .03, .14), .34, .06, .60, (.55, .74, 1.), glossy=False, only=True); k.area((x + .1, -.9, .5), (x, 0, .08), .5, .3, .05, (.6, .78, 1.), glossy=False, only=True)
 # ---------------------------------------------------------------- the shop model standing on the desk before him
 STAGE = dict(shop_table=1.33)                               # metres from the stage camera to the figure; he sits at 1.6
 def table_layer(name, fr, scale, spp):
