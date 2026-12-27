@@ -1,6 +1,6 @@
 # contract3d: the contract, the stamp, the pen, the desk
 
-One paper, one scene (Blender Cycles). `contract3d.py` builds everything in code, nothing is stored in a .blend. Used in `pro_impossible`. Look since 27 December: ivory laid cotton, real contract text, blackened steel stamp, polished walnut, one warm lamp with straight edges, night around it. No coloured light.
+One paper, one scene (Blender Cycles). `contract3d.py` builds everything in code, nothing is stored in a .blend. Used in `pro_impossible`. Look since 27 December: ivory laid cotton, real contract text, blackened steel stamp, polished walnut, one warm lamp with straight edges, night around it. No coloured light. The pictures come out without a grade, darks neutral: the film grade is grade.py.
 
 ```
 . env.sh pro_impossible
@@ -8,7 +8,7 @@ python3 contract3d.py tex ["page stamp ..."]                 # page fibre stamp 
 python3 contract3d.py run stamp 0-26                        # 1080x1920, 8 samples -> $LF/hero/stamp/FFFFF.png (16 bit). Can be stopped and resumed
 CROP=0,1,.4,.6 $BPY contract3d.py render stamp 24 2 6       # a piece in 4K, for the look (x0,x1,y0,y1 from below)
 ```
-Shots, frame numbers of the reel (972 frames): `stamp` 0-26 (hold 26 to 35), `turn` 344-366, `held` 476-518, `verso` 638-660 (one still), `schedule` 755-804 (one still, camera of `finale` 805), `finale` 805-900, `last` 1 and 2, `loop` 964-971. `state(shot, t)` says where everything is at time t, `setframe` puts it there with keys at quarter frames, so motion blur is true. Older shots (line, slide, deal, sign) are in the history before a0bb579.
+Shots, frame numbers of the reel (972 frames): `stamp` 0-26 (hold 26 to 35), `line` 297-341 (dive3d.py), `turn` 344-374 (focus goes to the chair 366-374), `held` 476-518, `verso` 638 (one still), `schedule` 755 (one still, camera of `finale` 805, lit all over and sharp: the edit lays strip of light and PAID on it), `finale` 805 (stands to 818) and 819-900, `finale` 805-900, `last` 1 and 2, `loop` 964-971. `state(shot, t)` says where everything is at time t, `setframe` puts it there with keys at quarter frames, so motion blur is true. Older shots (line, slide, deal, sign) are in the history before a0bb579.
 
 ## The page
 - Words are in `TEXT` and `SCHED`: every one is read, none is filler. No names, sums, dates.
@@ -19,6 +19,21 @@ Shots, frame numbers of the reel (972 frames): `stamp` 0-26 (hold 26 to 35), `tu
 
 ## Last picture
 Mix in linear light: `finale` 900 * .35 + `last` 1 (ink wet) or 2 (ink dry). `last` is lit on the buyer's line alone, black where the captions stand (y 1400 and below). The red ink in the groove: `fill` = how far it has run (page mm), `dry` 0..1.
+
+## The fall of light
+A lamp near the sheet (`RAKE`: 21 cm to the left, 13 cm high) falls off by itself to the right; `spread` 38 to 50 and `at_` (the point it looks at) make a cone, so that the word is brightest and left edge, right edge and foot go down. Before touching numbers, reckon the light: z / r^3 x (1 - tan(angle) / tan(spread / 2)). A wide lamp half a metre away gives an evenly lit strip: flat.
+
+## Struck, not printed
+Ink pushed to the edges (+16 %), up to a third less in the middle of broad strokes, 7 % less on the right than on the left, 120 voids of a tenth of a millimetre. Wet gloss passes over the word in 17-23, then all stands still.
+
+## The turn
+`turn` has its own room: city and windows of club_room.py (`tmp/club`) on a plane 30 m away, a glass post, a black chair with a low back, lit by two cold edges only. The desk's polish mirrors a second copy of the city that hangs higher: the true one lies too low to be mirrored there.
+
+## The line that is a sentence (dive3d.py)
+Five evenly lit levels (9, 27, 81 pixels a mm: the page; 123, 369: a mat of 54 000 cotton fibres, each a curve that lies down on those before it), blended by distance; the lamp is laid on in page millimetres, so nothing jumps. The ink sits on the upper fibres and reaches less into the depth. `mat 369 2 12` takes about half an hour alone.
+
+## 4K of the whole film
+`$LF/tmp/c3d/queue5.sh` (frozen script and textures: frozen5, b4k; log queue5.log; can be started again, finished pictures are skipped), `check5.py SHOT FRAMES` afterwards.
 
 ## Steel that is not a black hole
 Blackened steel mirrors what is where the camera looks after the bounce: for the top that is up and behind (`m3`), for the round handle low on both sides (`m1` warm, `m2` cold, at table height). Lamps elsewhere do nothing.

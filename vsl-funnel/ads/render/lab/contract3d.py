@@ -164,10 +164,10 @@ def page_to_frame(shot, t, W, H):
     """3 x 3: page metres (x, y on the top sheet) -> pixel, and the corners of the page. The camera is ours, so nothing has to be tracked"""
     path(); o = state(shot, float(t)); dx, dy, dr = o['doc']; P = camera(o, W, H) @ np.array([[math.cos(dr), -math.sin(dr), dx], [math.sin(dr), math.cos(dr), dy], [0, 0, TOP], [0, 0, 1]]); q = P @ np.array([(-.105, .1485, 1), (.105, .1485, 1), (.105, -.1485, 1), (-.105, -.1485, 1)]).T; return P, (q[:2] / q[2]).T
 def buyer(fr):
-    """the two ends of the buyer's line in 1080 x 1920, for the words of the edit -> hero/finale/line.json"""
+    """the two ends of the buyer's line in 1080 x 1920, for the words of the edit -> hero4k/finale/line.json"""
     import json; path(); X = np.array([(32 - PW / 2) / 1000, (162 - PW / 2) / 1000]); Y = np.full(2, (PH / 2 - LINE2) / 1000); Q = np.c_[X, Y, TOP + curl(X, Y, NS - 1, {}), np.ones(2)]; o = {}
     for f in frames(fr): q = camera(state('finale', float(f)), 1080, 1920) @ Q.T; o[str(f)] = [round(float(v), 2) for v in (q[:2] / q[2]).T.ravel()]
-    os.makedirs(LF + '/hero/finale', exist_ok=True); json.dump(o, open(LF + '/hero/finale/line.json', 'w')); print(o)
+    os.makedirs(LF + '/hero4k/finale', exist_ok=True); json.dump(o, open(LF + '/hero4k/finale/line.json', 'w')); print(o)
 def cover(shot, f, W, H, w, h, ox, oy):
     """1 where stamp or pen may stand before the page during the shutter, with their blur"""
     import cv2; path(); m = np.zeros((h, w), np.uint8); k = W / 1080
