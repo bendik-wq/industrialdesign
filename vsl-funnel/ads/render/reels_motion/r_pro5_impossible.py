@@ -6,7 +6,7 @@
 OUT=2 for 4K; LOOSE=1 takes what is there."""
 import json, functools, glob, os, sys, subprocess as sp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../lab']; os.environ.setdefault('ROOM', os.environ['LF'] + '/tmp/club'); os.makedirs(os.environ['ROOM'], exist_ok=True)
-import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, study as Y, study_page as G_, neon as N, studio_cut as C, studio_tower as TW
+import cv2, numpy as np, pro2_cut as P, studio as S, studio_deep as Z, study as Y, study_page as G_, neon as N, studio_cut as C, studio_tower as TW, grade as GR
 from scipy.ndimage import gaussian_filter1d
 F = P.F; LF = os.environ['LF']; W, H = 1080, 1920; Q = S.Q; OW, OH = W * Q, H * Q; NF = 972; WIDE = .625; lerp = N.lerp; hx = Y.hx; LOOSE = bool(os.environ.get('LOOSE')) or Q == 1; EXPO = float(os.environ.get('EXPO', 1.))
 def sm(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u * u * (3 - 2 * u)
@@ -141,6 +141,17 @@ def real(name, k):
             p = f'{LF}/{d}/{name}/{k:05d}{e}'
             if os.path.exists(p): a = pic_(cv2.imread(p, -1)); return S.lin(np.clip(a if a.shape[0] == OH else cv2.resize(a, (OW, OH), interpolation=cv2.INTER_AREA if a.shape[0] > OH else cv2.INTER_LANCZOS4), 0, 1))
     return None
+APPROVED = {'stamp': ((0, 1, 'still_0000'), (22, 26, 'still_0024')), 'turn': ((344, 345, 'extra_turn_344'),), 'verso': ((638, 638, 'extra_back_640'),), 'schedule': ((755, 755, 'extra_schedule_805'),), 'finale': ((805, 818, 'still_0805'), (864, 878, 'still_0872'), (893, 900, 'still_0900')), 'last': ((1, 2, 'still_0910_last'),), 'front': ((476, 518, 'still_0476_front'),), 'held': ((476, 518, 'still_0510_held'),)}
+@functools.lru_cache(3)
+def approved_(f): a = cv2.imread(f'{LF}/tmp/c3d/b/report/{f}.jpg'); return None if a is None else S.lin(cv2.resize(a, (OW, OH), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255)
+def approved(name, k):
+    """for drafts only: the approved test picture next to frame k, moved with the camera; None if there is none near. `check` does not count it"""
+    for a, b, f in APPROVED.get(name, ()) if Q == 1 or LOOSE else ():
+        if a <= k <= b:
+            P_ = approved_(f); at = int(f.split('_')[1]) if f.startswith('still') else k
+            if P_ is None or name not in ('stamp', 'finale') or at == k: return P_
+            M = G_.homo(name, float(k)) @ np.linalg.inv(G_.homo(name, float(at))); D_ = np.diag((Q, Q, 1.)); return cv2.warpPerspective(P_, D_ @ M @ np.linalg.inv(D_), (OW, OH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return None
 def label(P_, t): O = S.enc(np.clip(P_, 0, 1)); q = (O * 255).astype(np.uint8).copy(); cv2.putText(q, 'stand-in: ' + t, (40 * Q, 1890 * Q), cv2.FONT_HERSHEY_SIMPLEX, .8 * Q, (110, 110, 110), 2 * Q, cv2.LINE_AA); return S.lin(q.astype(np.float32) / 255)
 ROWS = (156., 169., 182., 195., 208.); PAID = (762, 772, 782, 792)
 def pool(n):
@@ -168,31 +179,33 @@ def held(n):
     fr, q = 1 - sm(n, 480, 490), sm(n, 480, 492); X, Yy, _ = G_.coords('held', 480); P_ = G_.sheet('held', 480, lambda X, Yy: fr * G_.band(Yy, X, 118, 172, 6.), stamp=1., im=.72); lx = 20 + 85 * q; e = np.exp(-(((X - lx) / 46) ** 2 + ((Yy - 147) / 34) ** 2)) * q; T_ = G_.sheet('held', 480, lambda X, Yy: 1. + 0 * X, stamp=1., im=.62); return P_ + T_ * Y.up(e.astype(np.float32))[..., None] * np.float32((.62, .80, .92)) * (1 + .10 * Y.up(Y.field(H // 4, W // 4, 9, 9, 4)))[..., None]
 def paper(n, name):
     """the linear picture of a paper shot with everything the edit writes on it"""
-    P_ = real(name, pic_no(n, name)); st = P_ is None
+    P_ = real(name, pic_no(n, name)); st = P_ is None; T_ = approved(name, pic_no(n, name)) if st and name != 'held' else None
+    if T_ is not None and name in ('stamp', 'turn', 'verso'): return label(T_.copy(), 'approved still, ' + name)
     if name == 'stamp' and st: t = float(min(n, 26)); u = sm(n, 3, 11); P_ = G_.block(G_.sheet('stamp', t, lambda X, Yy: .98 * G_.band(Yy, X, lerp(81, 66, u), lerp(121, 190, u), 5.), stamp=float(n >= 12)), t)
     elif name == 'counter' and st: P_ = counter(n)
     elif name == 'turn' and st: P_ = turn(n)
-    elif name == 'held' and st: P_ = held(n)
+    elif name == 'held' and st:
+        a, b = approved('front', n), approved('held', n); P_ = held(n) if a is None or b is None else a * (1 - sm(n, 480, 490)) + b * sm(n, 480, 492)
     elif name == 'shop' and st: P_ = shopfront(n)
     elif name == 'verso' and st: P_ = G_.sheet('verso', 640, lambda X, Yy: .98 * G_.band(Yy, X, 104, 200, 5.), 'print_verso')
     elif name == 'schedule':
-        if st: P_ = G_.sheet('schedule', 805, pool(n), 'print_schedule')
-        else: X, Yy, _ = G_.coords('schedule', 805); P_ = P_ * Y.up(pool(n)(X, Yy).astype(np.float32))[..., None]
+        if st and T_ is None: P_ = G_.sheet('schedule', 805, pool(n), 'print_schedule')
+        else: P_ = T_ if st else P_; X, Yy, _ = G_.coords('schedule', 805); P_ = P_ * Y.up(pool(n)(X, Yy).astype(np.float32))[..., None]
         for y_, t in zip(ROWS, PAID):
             if n >= t: P_ = G_.ink(P_, G_.word('PAID', 'claims', 'schedule', 805, 66., y_ - 2.7, 6.4, track=2., p=min(1., (n - t + 1) / 3), align='l', seed=int(y_), by='page'), G_.BLUEBLACK, .97 if n > t else .7)
-    elif name == 'finale': P_, st = finale(n, P_)
-    return label(P_, name) if st else P_
-def finale(n, P_):
+    elif name == 'finale': P_, st = finale(n, P_, T_)
+    return label(P_, name + (', approved still' if T_ is not None or name == 'held' else '')) if st else P_
+def finale(n, P_, T_=None):
     """pen, ink that goes back, the last picture and the words on it, the shadow, the clean page"""
     if n >= 964:
         q = real('loop', n); return (q, False) if q is not None else (G_.block(G_.sheet('loop', float(n), lambda X, Yy: .98 * sm(n, 966, 972) * G_.band(Yy, X, 81, 121, 5.)), n - 972.), True)
-    k = pic_no(n, 'finale'); st = P_ is None; a, b = sm(k, 847, 862), sm(k, 887, 899); p = sm(n, 900, 907)
-    if st:
+    k = pic_no(n, 'finale'); st = P_ is None; near = st and T_ is not None; P_ = T_.copy() if near else P_; a, b = sm(k, 847, 862), sm(k, 887, 899); p = sm(n, 900, 907)
+    if st and not near:
         B1 = lambda X, Yy: G_.band(Yy, X, 171 - 50 * a - 6 * b, 221 - 48 * a + 92 * b, 6.); B2 = lambda X, Yy: G_.band(Yy, X, 221, 274, 4.); P_ = G_.sheet('finale', float(k), (lambda X, Yy: .95 * B1(X, Yy)) if n < 900 else (lambda X, Yy: .95 * np.maximum(B1(X, Yy) * np.where(Yy < 222, 1 - .65 * p, 1 - p), B2(X, Yy) * p)), stamp=1., im=.62 * (1 - sm(k, 864, 880)), sign=max(0., (k - 832) / 24), fill=32 + 130 * sm(k, 887, 899), dry=sm(n, 901, 910)); P_ = G_.pen(P_, 'finale', k, 1.) if k < 862 else P_
     elif n >= 900:
-        w1, w2 = real('last', 1), real('last', 2)
+        w1, w2 = real('last', 1), real('last', 2); w1 = approved_('still_0910_last') if near else w1
         if w1 is not None: q = sm(n, 901, 910); w = w1 if w2 is None else w1 * (1 - q) + w2 * q; P_ = P_ * (1 - .65 * p) + w * p
-    if n < 819: q = lerp(.35, 1., (n - 805) / 14); P_ = P_ * q
+    if n < 819: X, Yy, _ = G_.coords('finale', 805); g = pool(804)(X, Yy); P_ = P_ * Y.up((g + (1 - g) * sm(n, 806, 819)).astype(np.float32))[..., None]                     # match cut: the strip of light of the empty row stays on the vendor's line, then it opens
     if n >= 900:
         sink = 1 - sm(n, 954, 960)
         if sink > 0: P_ = G_.ink(P_, G_.word('Comment', 'claims', 'finale', 900, 540, 1145, 50, track=2., p=(n - 899) / 5), G_.BLACK, .97 * sink)
@@ -217,10 +230,11 @@ def frame(n, w=True):
     else:
         c = camera(n); st = state(n); tw = tower(n, c, o, st) if 'tower' in o or 620 <= n < 638 else None; R = Y.room(st, c, tw); h, px, cs = him(n); (Fg, al, of) = h; cl = st['X'] < .02
         lt = (lambda P_, te, tb: model(P_, n, te, tb)) if 661 <= n < 684 else things(n, c); P_ = Y.stage(R, (Fg, al, (px * cs - of[0], 2160 * cs - of[1])), c, c['te'], c['px'], c['foot'] + 6, c['s'], cs, st, c['face'], expose(n), contact=.12 if cl else .20, wrap=.10, letters=lt); O = Y.tone(P_)
+    if not os.environ.get('NOGRADE'): O = GR.grade(O.astype(np.float32), n)                                    # the print: before the captions, they stay clean (../lab/grade.md)
     if w: O = captions(O, n); O = written(O, n, 684, 709, '1', 'motivated to sell'); O = written(O, n, 755, 798, '2', 'money over time'); g = 1 - sm(n, 954, 960) if n > 954 else 1.
     if w and 905 <= n < 960: O = Y.caption(O, Y.mask('to implement', 'caption', 47, 540, 1430, 1.4), on(n, 905, 961, 5, 0) * g); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 47, 540, 1494, 1.4), on(n, 905, 961, 5, 0) * g)
     if 954 <= n < 964: O = S.enc(S.lin(np.clip(O, 0, 1)) * shadow(n)[..., None])
-    return S.finish(O, n)
+    return S.finish(O, n) if os.environ.get('NOGRADE') else S.finish(O, n, 0.)                                 # the grain is in the grade
 # ---------------------------------------------------------------- what is missing, pieces, joining
 def missing():
     cut, pics = [], {}
@@ -258,7 +272,7 @@ if __name__ == '__main__':
     elif m == 'check': sys.exit(0 if check() else 1)
     elif m == 'part':
         if Q > 1 and not os.environ.get('LOOSE') and not check(): sys.exit('STOP: the 4K master would be incomplete, nothing rendered. LOOSE=1 renders all the same, for tests only.')
-        pieces(*map(int, sys.argv[2].split('/')), FOLDER(), 48, (OW, OH), frame, 16 if Q == 1 else 14)
+        pieces(*map(int, sys.argv[2].split('/')), FOLDER(), 48, (OW, OH), frame, 16)
     elif m == 'join': glue(FOLDER(), 48, sys.argv[2], True)
     elif m == 'draft': pieces(*map(int, sys.argv[2].split('/')), LF + '/tmp/draft5', 27, (270, 480), quarter, 18)
     elif m == 'draftjoin': glue(LF + '/tmp/draft5', 27, sys.argv[2], False)
