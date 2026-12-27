@@ -21,25 +21,25 @@ return S.finish(O, n, 0.)                                      # was S.finish(O,
 - Real pictures (contract, stamp, counter, shop, schedule) did not exist yet: `paper`, `table`, `steel`, `shop` were set on stand-ins. Look at them again when they are there.
 
 ## What it does, in the order of light and film
-1. **Falloff** of the lens round (540, 860), very mild.
+1. **Falloff** of the lens round (540, 860), flat to about 460 px from there, mild after that.
 2. **Halation**: light that comes back from the film base, red first. Only round small lights in the dark (lamp, windows, enamel letters), radius about 4, 13 and 34 px at 1080. Skin is kept out by its colour and its neighbourhood, or finger tips begin to glow. The light itself does not get redder.
 3. **The print**: a 65-cube per scene, built in OKLab.
    - Curve: toe to real black, shaded side of the face a little deeper, lit side a little more open, long shoulder. Nothing clips.
-   - Density: the richer a colour, the darker it gets. Bright reds go to oxblood; the greens are left alone, they have to be read.
+   - Density: the richer a colour, the darker it gets. Lit red wood goes to oxblood; a word of red light (SCAM.) hardly gives anything away, it stays the strongest thing in its picture (core #E42F35 -> #DA2730). The greens are left alone, ivory letters and lit paper pass at their value.
    - Wood turns from orange to burnt brown, yellow lamps to ivory (nothing golden), the city to midnight. Never teal.
-   - Skin: hues are gathered round OKLab 45 degrees, reds evened, saturation down by a tenth. Lips go part of the way: with a hard edge there they looked painted.
+   - Skin: only as much as the match between shots needs, a ninth of the way towards OKLab hue 40, his own mean, so that it does not turn yellow. The natural red of brow, nose and lips stays. No retouching.
    - Blacks between .1 and 4 % take a breath of midnight (oxblood in the accusation), true black stays black.
 4. **Grain** 35 mm, three layers, strongest at display .15-.45, a fifth of it in the lights, almost none in black. It also breaks the bands in the night sky.
 
 ## Scenes
 paper (0, 297, 476, 638, 755-971): neutral ivory, no care of skin (a pale red stamp has the colour of skin). accused (36): oxblood blacks. office (68, 182, 381, 519, 661, 733): the base. alone (279). city (395): bluer. wait (527, over 14 frames): thin toe, so that the near-black keeps its steps. warm (545): +.16 stop, softer, warmest. proof (561): +.04 stop. table, steel, shop.
 
-## Measured (before -> after; lit shots, 13 frames)
+## Measured (before -> after; eight lit shots: 60, 74, 90, 124, 254, 440, 550, 600)
 | | forehead | lit cheek | shaded cheek |
 |---|---|---|---|
-| Lab hue, mean | 42 -> 45 | 52 -> 52 | 43 -> 46 |
-| hue, spread between shots (sd) | 1.0 -> .7 | 4.7 -> 3.7 | .8 -> .6 |
-| chroma, mean | 34 -> 30 | 27 -> 26 | 33 -> 29 |
-| lightness, mean | 58 -> 58 | 75 -> 77 | 49 -> 48 |
+| Lab hue, mean | 42.3 -> 42.6 | 51.1 -> 50.6 | 43.5 -> 43.5 |
+| hue, spread between shots (sd) | 1.2 -> 1.1 | 5.0 -> 4.8 | .6 -> .6 |
+| chroma, mean | 33 -> 33 | 27 -> 27 | 33 -> 31 |
+| lightness, mean | 58 -> 59 | 75 -> 77 | 49 -> 48 |
 
-The lit cheek still differs by 13 degrees between extremes (17 before): that is where the window hits it as he turns his head, not a colour cast. Levels of his light per scene are the editor's (`expose`), the grade does not even them out.
+His skin was nearly equal from shot to shot before the grade; the grade keeps that and adds only depth. The lit cheek differs most, probably from the way he turns to the window. The levels of his light per scene are the editor's (`expose`).

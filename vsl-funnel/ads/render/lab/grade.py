@@ -12,9 +12,9 @@ BASE = dict(ev=0., con=1., cool=1., red=0., sat=1., warm=1., fall=1., hal=1., hi
 SCENE = dict(office=dict(), accused=dict(cool=0., red=1., sat=1.04, con=1.05, hal=.5), alone=dict(sat=.94, con=1.05), city=dict(cool=1.2, sat=1.05), wait=dict(sat=.92, cool=1.5, con=.45, fall=.6, grain=1.15), warm=dict(ev=.16, con=.82, cool=.35, sat=1.04, fall=.6), proof=dict(ev=.04, con=.86, cool=.45, sat=1.03, fall=.7), paper=dict(cool=.5, sat=1., con=.95, hal=.6, fall=.8, him=0.), table=dict(cool=1.2, him=0.), steel=dict(him=0., cool=1.1, sat=.92), shop=dict(him=0., sat=.92))
 # the three strengths. curve = how much print contrast, dens = colour gets darker as it gets richer, sep = warm against cold, skin = how far skin is gathered on one hue
 LOOKS = dict(
-    restrained=dict(curve=.45, dens=.45, sat=1.00, sep=.5, skin=.5, tint=.5, fall=.14, hal=.55, grain=.75),
-    recommended=dict(curve=.80, dens=.85, sat=1.05, sep=1., skin=.62, tint=1., fall=.26, hal=1., grain=.85),
-    strong=dict(curve=1.25, dens=1.35, sat=1.12, sep=1.5, skin=.8, tint=1.6, fall=.42, hal=1.7, grain=1.5))
+    restrained=dict(curve=.45, dens=.45, sat=1.00, sep=.5, skin=.2, tint=.5, fall=.14, hal=.55, grain=.75),
+    recommended=dict(curve=.80, dens=.85, sat=1.05, sep=1., skin=.25, tint=1., fall=.26, hal=1., grain=.85),
+    strong=dict(curve=1.25, dens=1.35, sat=1.12, sep=1.5, skin=.35, tint=1.6, fall=.42, hal=1.7, grain=1.5))
 def scene(n):
     """-> the numbers at frame n (between two scenes: a mix)"""
     i = max(k for k, s in enumerate(SCENES) if n >= s[0]); a, name, w = SCENES[i]; p = {**BASE, **SCENE[name]}
@@ -30,26 +30,27 @@ def oklab(rgb): v = np.cbrt(np.maximum(rgb, 0) @ M1.T) @ M2.T; return v[..., 0],
 def unlab(L, C, h): t = np.radians(h); return (np.stack([L, C * np.cos(t), C * np.sin(t)], -1) @ np.linalg.inv(M2).T) ** 3 @ np.linalg.inv(M1).T
 def sm(x, a, b): u = np.clip((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
 def near(h, c, w): d = np.abs((h - c + 180) % 360 - 180); return np.exp(-(d / w) ** 2)
-SKIN = 45.          # the one hue (OKLab degrees) his skin is gathered on
+SKIN = 40.0        # the one hue (OKLab degrees) his skin is gathered on
 def curve(L, k):
     """print film on lightness 0..1: a toe that goes down to real black but keeps every step in it, a middle that deepens the shaded side of a face and opens the lit one, a long soft shoulder"""
     x = np.maximum(L, 0); t = x * (1 - .16 * k * np.exp(-(x / .27) ** 1.6)); t = t + k * (.020 * np.exp(-((t - .77) / .11) ** 2) - .012 * np.exp(-((t - .50) / .13) ** 2))
     a = .86; b = 1.045 - .025 * k; e = np.maximum(t - a, 0); return np.where(t > a, a + (b - a) * (1 - np.exp(-e / (b - a))), t)
 def print_(rgb, p, g):
     """linear light -> linear light of the print. rgb: 0..1, p = scene, g = look"""
-    x = rgb * 2 ** p['ev']; L, C, h = oklab(x); s = C / np.maximum(L, .02); k = g['curve'] * p['con']; sep = g['sep'] * p['warm']
+    x = rgb * 2 ** p['ev']; L, C, h = oklab(x); L0, C0, h0 = L, C, h; s = C / np.maximum(L, .02); k = g['curve'] * p['con']; sep = g['sep'] * p['warm']
     red, wood, yel, grn, blu = near(h, 25, 16), near(h, 58, 20), near(h, 88, 20), near(h, 150, 34), near(h, 258, 42); col = sm(s, .02, .10)      # which family; col = 0 for greys, whose hue means nothing
     # his skin: between red and orange, half as rich as the wood. Its hues are gathered, its strength is evened. The lips are richer and redder: they go part of the way, or they would look painted
-    lip = .075 * (1 - sm(h, 36, 50)); hh = np.where(h > 200, h - 360, h); isk = p['him'] * sm(hh, 2, 36) * (1 - sm(h, 57, 66)) * sm(s, .05, .09) * (1 - sm(s, .165 + lip, .215 + lip * 1.4)) * sm(L, .16, .30); h = h + isk * g['skin'] * .55 * (SKIN - h); C = C * (1 - isk * (.17 * g['skin'] + .08 * k * sm(s, .09, .16)))
+    lip = .075 * (1 - sm(h, 36, 50)); hh = np.where(h > 200, h - 360, h); isk = p['him'] * sm(hh, 2, 36) * (1 - sm(h, 57, 66)) * sm(s, .05, .09) * (1 - sm(s, .165 + lip, .215 + lip * 1.4)) * sm(L, .16, .30); h = h + isk * g['skin'] * .45 * (SKIN - h); C = C * (1 - isk * (.06 * g['skin'] + .05 * k * sm(s, .09, .16)))
     free = 1 - isk; dark = 1 - sm(L, .45, .75)
     # warm: wood away from orange, towards burnt brown; yellow lamps lose their gold and go ivory. cold: glass and city deeper, towards midnight; his black shirt stays black
     ww = free * col * wood * sm(s, .10, .20); wy = free * col * yel; wb = free * blu * sm(s, .05, .13)
     h = h - sep * dark * (7 * ww + 8 * wy) + sep * 1.5 * wb; C = C * (1 - np.minimum(sep * (.24 * ww + .30 * wy), .55)) * (1 + sep * .13 * wb); L = L * (1 + sep * .035 * ww * sm(L, .28, .42) * dark)      # the pool of the lamp on the wood opens a little
     # colour cannot grow without end: above .24 it bends, so that the reds keep their drawing. Above that, scene and look
-    r_ = C / np.maximum(L, .02); C = C * (g['sat'] * p['sat'] * (1 - grn) + .97 * grn) * np.where(r_ > .24, (.24 + (r_ - .24) * .62) / np.maximum(r_, 1e-6), 1) * (1 - .5 * sm(L, .84, 1.) * (1 - np.clip(red + grn, 0, 1)))      # what is nearly white goes to white: paper stays paper
-    # density: a richer colour lets less light through. Not on skin, half on the greens (they have to be read), more on a bright red (light becomes oxblood instead of signal red)
-    s = C / np.maximum(L, .02); d = g['dens'] * np.clip(s - .10, 0, .5) * (1 - .55 * grn) * (free + .15 * isk); L = L * np.exp(-(.62 + .22 * red * sm(s, .24, .34) * sm(L, .45, .6)) * d); C = C * np.exp(-.25 * d)
+    r_ = C / np.maximum(L, .02); word = red * sm(r_, .25, .33) * sm(L, .47, .56); C = C * ((g['sat'] * (1 - isk) + isk) * p['sat'] * (1 - grn) + .97 * grn) * np.where(r_ > .24, (.24 + (r_ - .24) * (.62 + .19 * word)) / np.maximum(r_, 1e-6), 1) * (1 - .5 * sm(L, .84, 1.) * (1 - np.clip(red + grn, 0, 1)))      # what is nearly white goes to white: paper stays paper
+    # density: a richer colour lets less light through. Not on skin, half on the greens (they have to be read), hardly on a word of red light (word): it has to be the strongest thing in its picture while the lit wood round it sinks to oxblood
+    s = C / np.maximum(L, .02); d = g['dens'] * np.clip(s - .10, 0, .5) * (1 - .55 * grn) * (1 - .80 * word) * (free + .15 * isk); L = L * np.exp(-.62 * d); C = C * np.exp(-.25 * d)
     L2 = curve(L, k); C = C * np.clip(L2 / np.maximum(L, 1e-4), .5, 1.15)
+    iv = sm(L0, .80, .88) * (1 - sm(C0 / np.maximum(L0, .02), .035, .06)); L2 = L2 * (1 - iv) + L0 * iv; C = C * (1 - iv) + C0 * iv; h = h * (1 - iv) + h0 * iv        # ivory letters and lit paper pass as they are
     y = unlab(L2, C, h)
     # tint of the blacks: colour, not light. It lives between .1 and 4 per cent and is gone in the true black
     Y = y @ np.float64((.2126, .7152, .0722)); t = g['tint'] * np.exp(-(np.maximum(Y, 0) / .022) ** 1.1) * (1 - .75 * sm(s, .06, .20)); cold = np.float64((-.10, .003, .18)) * p['cool'] * t[..., None]; ox = np.float64((.34, -.10, -.06)) * p['red'] * t[..., None]; y = y * (1 + cold + ox)
@@ -69,7 +70,7 @@ def apply(O, T):
 # ---------------------------------------------------------------- lens and stock
 def _axes(H, W): return ((np.arange(H, dtype=np.float32) + .5) / H * 1920)[:, None], ((np.arange(W, dtype=np.float32) + .5) / W * 1080)[None]
 @functools.lru_cache(8)
-def _fall(H, W, a): y, x = _axes(H, W); r = np.hypot((x - 540) / 1100, (y - 860) / 1100); return np.repeat((1 / (1 + a * 1.9 * np.maximum(r - .18, 0) ** 2)).astype(np.float32)[..., None], 3, 2)
+def _fall(H, W, a): y, x = _axes(H, W); r = np.hypot((x - 540) / 1100, (y - 860) / 1100); return np.repeat((1 / (1 + a * 3.5 * np.maximum(r - .42, 0) ** 2)).astype(np.float32)[..., None], 3, 2)
 def halo(o, k):
     """light that went through the picture, came back from the base and hit the red layer first: a fine red-orange ring in the dark round small bright things. Large things (face, paper) are left out by comparing with the wide surround, hands by the colour of skin (red over green over blue in even steps; lamps lose blue faster, windows are paler) and by its neighbourhood; the light itself does not turn redder"""
     H, W = o.shape[:2]; q = cv2.resize(o, (540, 960), interpolation=cv2.INTER_AREA); l = q.max(2); w = cv2.GaussianBlur(l, (0, 0), 34); v = np.sqrt(q) + 1e-3; gr, bg = v[..., 1] / v[..., 2], v[..., 0] / v[..., 1]; ns = np.maximum(sm(gr, .81, .87), 1 - sm(bg, .74, .79)); nb = cv2.GaussianBlur((np.clip((l - .02) / .05, 0, 1) * (1 - ns)).astype(np.float32), (0, 0), 9); m = (ns * np.clip(1 - 4 * nb, 0, 1)).astype(np.float32) * np.clip((l / (w + .02) - 2.1) / 1.8, 0, 1) * np.clip((l - .10) / .22, 0, 1); s = q * m[..., None]
