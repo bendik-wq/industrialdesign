@@ -14,7 +14,7 @@ def ez(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u * u 
 # ---------------------------------------------------------------- pictures: (from, kind, dict)
 # him: s = size from -> to, edge = the far edge of the desk, hide = how far he sits behind it (closes the jumps in the take), px = his place, tx = metres the camera stands to the side, travel = frames in which size and place change
 SHOT = [(0, 'hero', dict(name='stamp')),
-    (36, 'him', dict(s=(.795, .83), low=1850, cover=(446, 440), closed=True)),
+    (36, 'him', dict(s=(.795, .83), low=1850, cover=(446, 440), dy=(235, 240), closed=True)),
     (68, 'him', dict(s=(.62, .66), edge=(1407, 1455), hide=(6, 0, 96), travel=(97, 119))),
     (135, 'hero', dict(name='counter')),
     (182, 'him', dict(s=.66, edge=1455)),
@@ -45,12 +45,12 @@ def camera(n):
     s = lerp(*pair(o['s']), e); px = float(lerp(*pair(o.get('px', 540)), e)); tx = lerp(*pair(o.get('tx', 0.)), e); tz = Y.HE * (1 - WIDE / s)
     if 'low' in o: s0 = pair(o['s'])[0]; fy = o['low'] - (DROP + 400) * s0; foot = fy + (o['low'] - fy) * s / s0; te = foot - lerp(*pair(o['cover']), u)
     else: te = lerp(*pair(o['edge']), e); h = o.get('hide'); foot = te + (0 if h is None else h[0] if n < h[2] else h[1]); fy = foot - (DROP + 400) * s
-    return dict(s=s, px=px, tx=tx, tz=tz, te=te, foot=foot, face=(px, fy), dx=px - 540)
+    return dict(s=s, px=px, tx=tx, tz=tz, te=te, foot=foot, face=(px, fy), dx=px - 540, dy=lerp(*pair(o.get('dy', 0.)), u))
 # ---------------------------------------------------------------- light: what is on, frame by frame
 REST = .460
 def state(n):
     st = dict(X=REST, strip=1., city=1., win=1., lamp=1., soft=1., wall=1., fill=.10)
-    if n < 68: r = .72 + .28 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r * .85, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
+    if n < 68: r = .95 + .15 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
     elif n < 135:
         g = lambda t: .003 + (REST - .003) * sm(t, 68, 88); st.update(X=g(n), dX=g(n + .5) - g(n - .5))
     elif 182 <= n < 205: st['city'] = lerp(1., 1.6, sm(n, 190, 196)); st['lamp'] = lerp(1., .55, sm(n, 190, 196))

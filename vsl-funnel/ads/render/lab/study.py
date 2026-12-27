@@ -46,6 +46,7 @@ def panel_tex(side):
 @functools.lru_cache(1)
 def desk_tex():
     """the desk top, 1.8 m wide, 1.0 m deep, grain from side to side, polished nearly black walnut"""
+    if bench(): ppm = 1250. * Q; l = np.load(f'{CLUB}/veneer1_col.npy').astype(np.float32); l = cv2.resize(l, None, fx=ppm / 2500, fy=ppm / 2500, interpolation=cv2.INTER_AREA) if ppm < 2500 else l; return (l / l[::8, ::8].mean((0, 1))).transpose(1, 0, 2), ppm       # .9 m deep, the grain runs from side to side
     ppm = 1500 * Q; l = leaf(.50, 1.80, ppm, 57, .35).transpose(1, 0, 2); return np.concatenate([l, l[::-1]], 0) * (1 + .05 * field(2 * l.shape[0], l.shape[1], .1 * ppm, .5 * ppm, 5))[..., None], ppm
 # ---------------------------------------------------------------- letters
 def mask(text, face, cap, x, base, track=0., align='c', grow=0):
@@ -139,6 +140,23 @@ def wall_light(st, cam):
     if st.get('red', 0.) > 0: g = np.exp(-(((xr - 540) / 400) ** 2 + ((yr - 430) / 330) ** 2)) + .10 * np.exp(-(((xr - 540) / 900) ** 2 + ((yr - 600) / 800) ** 2)); q += (st['red'] * g)[..., None] * (np.float32((.005, .006, .050)) / WALNUT)
     return q
 def panels(P, st, cam):
+    """the panels of the bench with their own light; the joint may slide (off) while the light stays in the room; DONE set into the wood, SCAM. thrown on it"""
+    B = bench()
+    if B is None: return panels_painted(P, st, cam)
+    X = st.get('X', .003); k, sx, sy = seat(D['panel'], cam); pm = PXM / D['panel'] * k; j = JOINT + sx + st.get('off', 0.); w = st.get('wall', 1.); bs = {**B.STATE, 'X': X, 'lamp': st.get('lamp', 0.) * w, 'soft': st.get('soft', 1.) * w, 'red': st.get('red', 0.)}; c2 = {**cam, 'dx': cam.get('dx', 0.) + st.get('off', 0.)}; blur = abs(st.get('dX', 0.)) * pm * .5; n = int(min(18, blur) * Q) | 1; EG = B.light(bs, cam); keep = B.light; B.light = lambda *a: EG
+    try: C, A = B.panels_at(bs, c2, blur)
+    finally: B.light = keep
+    P = P * (1 - A) + C; xs = (np.arange(OW, dtype=np.float32) + .5) / Q; ye = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None]; done, scam = st.get('done', 0.), st.get('scam', 0.)
+    if done > 0:                                                        # enamel, flush in the wood: its own colour under the same lamp, a dark joint round it, the grain still to be felt, darker under the upper edge
+        cap, base = 128., 460.; word = full(mask('DONE', 'claim', cap, j - 21, base)); m = np.zeros_like(word)
+        for side in (-1, 1): cut = (xs < j) if side < 0 else (xs >= j); m = np.maximum(m, cv2.warpAffine(np.where(cut[None], word, 0.).astype(np.float32), np.float32([[1, 0, side * X * pm * Q], [0, 1, 0]]), (OW, OH), flags=cv2.INTER_LINEAR))
+        g = B.grain(X, c2); sh = lambda dx, dy, a: cv2.warpAffine(a, np.float32([[1, 0, dx * Q], [0, 1, dy * Q]]), (OW, OH)); lo = np.clip(sh(0, 2.8, m) - m, 0, 1); joint = np.clip(cv2.GaussianBlur(m, (0, 0), 1.1 * Q) * 2.2, 0, 1) * (1 - m); under = np.clip(m - cv2.GaussianBlur(sh(1.5, 4, m), (0, 0), 2.2 * Q), 0, 1); hi = np.clip(m - sh(0, 1.2, m), 0, 1)
+        if n > 1: m, lo, joint, under, hi, g = (cv2.blur(v, (n, 1)) for v in (m, lo, joint, under, hi, g))
+        fall = lerp(1.12, .77, np.clip((xs - 200) / 640, 0, 1))[None, :, None] ** 1.6; body = GREEN * fall * (1 + .36 * (np.clip(g, .4, 1.6) - 1))[..., None] * (1 - .50 * under[..., None]) * (1 + .08 * np.exp(-((ye - (base - cap * .80)) / (cap * .20)) ** 2))[..., None]; P = P * (1 - .90 * np.maximum(lo, joint * .75)[..., None]); P = P * (1 - m[..., None]) + m[..., None] * body * done + (hi * .05 * done)[..., None] * fall
+    if scam > 0:                                                        # the accusation: a heavy word of clean red light, the wood behind it steps back
+        cp, bs_ = st['scam_at']; m = full(mask('SCAM.', 'claimh', cp, 540, bs_)); y8, x8 = grid(8); w8 = width('SCAM.', 'claimh', cp) / 2; dim = np.exp(-(np.maximum(np.abs(y8 - (bs_ - cp / 2)) - cp * .5, 0) / 80) ** 2 - (np.maximum(np.abs(x8 - 540) - w8, 0) / 80) ** 2); P = P * (1 - .34 * scam * up(dim.astype(np.float32)))[..., None]; P = P * (1 - A) + A * B.project(P, m * scam, (1., .024, .033), bs, c2, power=.74, spill=.075)      # only where there is wood: the gap swallows it
+    return P
+def panels_painted(P, st, cam):
     """the two panels over P, their inner edges, SCAM. (light, stays in the room), DONE (set in the wood, moves with it)"""
     B = bench(); X = st.get('X', .003); k, sx, sy = seat(D['panel'], cam); pm = PXM / D['panel'] * k; j = JOINT + sx + st.get('off', 0.); mot = min(18., abs(st.get('dX', 0.)) * pm * .5) * Q; b0 = 760 + (py(2.25, D['panel']) - 760) * k + sy; xs = (np.arange(OW, dtype=np.float32) + .5) / Q; n = int(mot) | 1; done = st.get('done', 0.); wall = st.get('wall', 1.)
     if B: E, Gl = B.light({**B.STATE, 'lamp': st.get('lamp', 0.) * wall, 'soft': st.get('soft', 1.) * wall, 'red': st.get('red', 0.)}, cam); E = np.maximum(E, 0) * np.float32((1.16, 1.02, .90))
@@ -171,11 +189,18 @@ GREEN = hx('#1E9E5E')
 def room(st, cam, tower=None):
     """everything behind him"""
     B = bench(); X = st.get('X', .003); P = np.zeros((OH, OW, 3), np.float32); shown = st.get('show_lamp', 1.) > 0
-    if X > .01 and B:
-        G_ = B.GAIN; P = B.sheet(B.paint_('city') * (st.get('city', 1.) * G_['city']) + B.paint_('windows') * (st.get('win', 1.) * st.get('city', 1.) * G_['win']), cam, B.D['city'])
-        if tower is not None: P = P * (1 - tower[1][..., None]) + tower[0]
-        a = np.maximum(B.layer('shelf_strip')[..., 3:], B.layer('shelf_soft')[..., 3:]); c = B.layer('shelf_strip')[..., :3] * (st.get('strip', 1.) * G_['strip']) + B.layer('shelf_lamp')[..., :3] * (st.get('lamp', 1.) * G_['shelf_lamp']) + B.layer('shelf_soft')[..., :3] * (st.get('soft', 1.) * G_['shelf_soft']); q = B.sheet(np.concatenate([c, a], -1), cam, B.D['shelf']); P = P * (1 - np.clip(q[..., 3:], 0, 1)) + np.maximum(q[..., :3], 0)
-    elif X > .01:
+    if B:                                                               # the order and the numbers of club_room.room(), with the tower of forty windows between city and shelves
+        G_ = B.GAIN; q = lambda c, a, d: B.sheet(np.concatenate([c, a], -1), cam, d); smo = B.smooth
+        if X > .01:
+            w_ = B.paint_('city') * G_['city'] + B.paint_('windows') * (st.get('win', 1.) * G_['win']); l = w_ @ LUM; P = B.sheet(w_ * (st.get('city', 1.) * np.where(l > .14, (.14 + .18 * (1 - np.exp(-np.maximum(l - .14, 0) / .20))) / np.maximum(l, 1e-4), 1.))[..., None], cam, B.D['city'])
+            if tower is not None: P = P * (1 - tower[1][..., None]) + tower[0]
+            a = np.maximum(B.layer('shelf_strip')[..., 3:], B.layer('shelf_soft')[..., 3:]); v = q(B.layer('shelf_strip')[..., :3] * S.bgr(1., .90, .98) * (st.get('strip', 1.) * G_['strip']) + B.layer('shelf_lamp')[..., :3] * (st.get('lamp', 1.) * G_['shelf_lamp']) + B.layer('shelf_soft')[..., :3] * (st.get('soft', 1.) * G_['shelf_soft']), a, B.D['shelf']); P = P * (1 - np.clip(v[..., 3:], 0, 1)) + np.maximum(v[..., :3], 0)
+            k, ax, ay = B.at(cam, B.D['panel']); xx = ((np.arange(OW, dtype=np.float32) + .5) / Q - .5 - ax - st.get('off', 0.)) / k; e2 = PXM / (D['panel'] + .04) * X; rr = np.abs(xx - 540); th = np.clip((rr - e2) * Q + .5, 0, 1)[None, :, None]; P = P * (1 - .5 * smo((rr - (e2 - 30)) / 30))[None, :, None]; P = P * (1 - th) + hx('#0C0705') * .5 * th
+        if X < .56 + abs(cam.get('tx', 0.)): P = panels(P, st, cam)
+        if shown and (st.get('lamp', 0.) > 0 or X > .01):
+            g = st.get('lamp', 0.); v = q(B.layer('lamp_on')[..., :3] * S.bgr(1., 1.02, 1.75) * (g * G_['lamp']) + B.layer('lamp_soft')[..., :3] * (G_['lamp_soft'] * st.get('soft', 1.)), B.layer('lamp_soft')[..., 3:], B.D['lamp']); a = cv2.resize(np.maximum(v[..., :3], 0), (270, 480), interpolation=cv2.INTER_AREA) * S.bgr(1., .74, .62); a = up(cv2.GaussianBlur(a, (0, 0), 5) * .10 + cv2.GaussianBlur(a, (0, 0), 26) * .16); P = (P + .75 * a) * (1 - np.clip(v[..., 3:], 0, 1)) + np.maximum(v[..., :3], 0) + .25 * a
+        return np.maximum(P, 0)
+    if X > .01:
         b, _, sc, _ = layer('back'); P = lay(b, D['back'], cam, sc) * st.get('city', 1.)
         if tower is not None: P = P * (1 - tower[1][..., None]) + tower[0]
         al = None; q = None
@@ -183,9 +208,7 @@ def room(st, cam, tower=None):
         P = P * (1 - np.clip(lay(al, D['shelf'], cam, sc), 0, 1))[..., None] + np.maximum(lay(q, D['shelf'], cam, sc), 0)
     if X * PXM / D['panel'] < 760: P = panels(P, st, cam)
     g = st.get('lamp', 0.)
-    if shown and B:
-        G_ = B.GAIN; a = B.layer('lamp_soft')[..., 3:]; c = B.layer('lamp_on')[..., :3] * (g * G_['lamp']) + B.layer('lamp_soft')[..., :3] * (G_['lamp_soft'] * st.get('soft', 1.)); l_ = (c @ LUM)[..., None]; c = l_ * np.float32((.62, .97, 1.13)) * .62 + c * .38; q = B.sheet(np.concatenate([c, a], -1), cam, B.D['lamp']); P = P * (1 - np.clip(q[..., 3:], 0, 1)) + np.maximum(q[..., :3], 0); g_ = cv2.resize(np.maximum(q[..., :3], 0), (270, 480), interpolation=cv2.INTER_AREA); P = P + up(cv2.GaussianBlur(g_, (0, 0), 5) * .10 + cv2.GaussianBlur(g_, (0, 0), 26) * .16)
-    elif shown:
+    if shown:
         l1, a, sc, _ = layer('lamp_on'); l0, *_ = layer('lamp_soft'); P = P * (1 - np.clip(lay(a, D['lamp'], cam, sc, border=cv2.BORDER_CONSTANT), 0, 1))[..., None] + np.maximum(lay(l1 * g + l0 * (1 - g) * .3, D['lamp'], cam, sc, border=cv2.BORDER_CONSTANT), 0)
         if g > .02: y, x = grid(8); k, sx, sy = seat(D['lamp'], cam); r = np.hypot(x - (540 + (100 - 540) * k + sx), y - (760 + (644 - 760) * k + sy)); P = P + up(np.float32(.020 * np.exp(-r / 70.) + .0042 * np.exp(-r / 260.))[..., None] * g * hx('#FFC48A'))
     return np.maximum(P, 0)
@@ -197,6 +220,7 @@ def desk(Pbg, X, A, te, cam, st):
     tz, tx, dx = float(cam.get('tz', 0.)), float(cam.get('tx', 0.)), float(cam.get('dx', 0.)); y = (np.arange(tb, OH, dtype=np.float32) + .5) / Q; dy = np.maximum(y - te, 0); d = tz + (DESK[0] - tz) * (te - 960) / np.maximum(y - 960, 1); d = d[:, None]; x = ((np.arange(OW, dtype=np.float32) + .5) / Q)[None]; u = (x - 540 - dx) * (d - tz) / PXM - tx * 0
     T, ppm = desk_tex(); g = cv2.remap(T, np.float32((u + .9) * ppm), np.repeat(np.float32((DESK[0] - d) * ppm), OW, 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     r2 = (u - LAMP[0]) ** 2 + (d - LAMP[2]) ** 2; hz = LAMP[1] - DESK[1]; E = hz / (r2 + hz ** 2) ** 1.5; lamp = st.get('lamp', 0.); body = hx('#3C2618') * np.clip(g, .2, 2.) ** 1.35; P = body * (lamp * .46 * E[..., None] * np.float32((.60, .82, 1.05)) + st.get('fill', .10) * .10 + .010 * st.get('city', 0.) * np.clip((x - 420) / 660, 0, 1)[..., None] * np.float32((2.4, 1.3, .7)))
+    P = P + hx('#0A0706') * np.clip(g, .1, 2.2) * (.85 * (1 - .4 * np.clip(dy / 500, 0, 1)))[:, None, None]                                          # never quite black: the grain of the dark wood
     # mirror: him about the edge, the room about a deeper line
     w4 = W // 4; q4 = 4 * Q; h4 = max(2, h // q4)
     def flip(I, about, n):
