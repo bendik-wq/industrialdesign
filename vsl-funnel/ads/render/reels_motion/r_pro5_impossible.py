@@ -229,7 +229,7 @@ def finale(n, P_, T_=None):
         if w1 is not None: q = sm(n, 901, 910); w = w1 if w2 is None else w1 * (1 - q) + w2 * q; P_ = P_ * (1 - .65 * p) + w * p
     if n < 819: X, Yy, _ = G_.coords('finale', 805); g = pool(804)(X, Yy); P_ = P_ * Y.up((g + (1 - g) * sm(n, 806, 819)).astype(np.float32))[..., None]                     # match cut: the strip of light of the empty row stays on the vendor's line, then it opens
     if n >= 900:
-        sink = 1 - sm(n, 954, 960)
+        sink = 1 - sm(n, 954, 960); P_ = P_ * (1 - .8 * p * Y.sm(((np.arange(OH, dtype=np.float32) + .5) / Q - 1402) / 46))[:, None, None]                    # where the captions stand the foot of the page goes to rest, its small print does not run through them
         if sink > 0: P_ = G_.ink(P_, G_.word('Comment', 'claims', 'finale', 900, 540, 1145, 50, track=2., p=(n - 899) / 5), G_.BLACK, .97 * sink)
         if n >= 902: P_ = G_.ink(P_, G_.word('OWNER', 'claim', 'finale', 900, 540, 1312, 127, p=(n - 901) / 7, seed=8), G_.WGREEN, .97)
     return P_, st
