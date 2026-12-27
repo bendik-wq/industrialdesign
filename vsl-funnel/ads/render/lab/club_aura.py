@@ -2,7 +2,7 @@
     $BPY    club_aura.py blend LAYER [SCALE SPP]      -> $AURA/LAYER.exr      LAYER = see LAYERS
     python3 club_aura.py paint                        the city in five distances -> $AURA
     R = room(st, cam, n, tower)                       everything behind him, linear, in place of study.room
-    P = front(P, st, cam, n, te, ...)                 what stands between him and the lens
+    P = front(P, st, cam, n, move)                     what passes between him and the lens
 Metres, camera of club_room.py: (0, 0, 1.05) along +y, 2787 layout pixels a metre at one metre."""
 import sys, os, math, time
 import numpy as np
@@ -83,13 +83,6 @@ def cushion(k, name, c, W, zb, zt, T, m, nail=None, a=.118, b=.105, amp=.020, cr
 def leather(k, name='hide', c=(.030, .0098, .0086)): return k.pbr(name, c, .40, bump=.5, scale=1100, cvar=.22, rvar=.09, dist=.0005, detail=6.)
 def throne(k):
     zt = Z_(702, CH); cushion(k, 'back', (0, CH, 0), .292, zt - .62, zt, .045, leather(k), k.pbr('nail', (.045, .045, .048), .38, 1.))
-def desk_things(k, C, H):
-    """on the desk, right: a closed file with its tape. H = how far the desk lies below the lens"""
-    z = 1.05 - H; board = k.pbr('board', (.026, .013, .012), .62, bump=.5, scale=1500, cvar=.25, rvar=.08, dist=.0002); paper = k.pbr('paper', (.50, .46, .38), .85, bump=.6, scale=700, stretch=(.02, .02, 3.), dist=.0004); tape = k.pbr('tape', (.060, .056, .050), .8, bump=.6, scale=2600, dist=.0003)
-    c, a = (.262, 1.150), -.20; R = lambda x, y: (c[0] + x * math.cos(a) - y * math.sin(a), c[1] + x * math.sin(a) + y * math.cos(a)); B = lambda n, x, y, zz, d, m, b=0., da=0.: k.box(n, (*R(x, y), z + zz), d, m, b, rot=(0, 0, a + da))
-    B('low', 0, 0, .0015, (.236, .322, .0028), board, .0009)
-    for i in range(7): B('p', .002 * math.sin(i * 2.1), -.001 * math.cos(i * 1.7), .0040 + i * .0026, (.216, .302, .0024), paper, .0002, .006 * math.sin(i * 3.3))
-    o = B('up', .001, 0, .0232, (.238, .324, .0028), board, .0010, .008); B('t1', 0, .045, .0250, (.2395, .011, .0008), tape, .0002, .008); B('t2', .045, 0, .0252, (.011, .3255, .0008), tape, .0002, .008); B('knot', .045, .045, .0268, (.020, .014, .0034), tape, .0015, .5)
 def fore_chair(k):
     """the shoulder of the visitor's chair, close to the lens: seen from behind, it leaves when the camera travels"""
     d = .72; cushion(k, 'fc', (X_(950, d) + .33, d, 0), .33, Z_(1500, d) - .5, Z_(1500, d), .040, leather(k), k.pbr('nail', (.10, .10, .105), .30, 1.), rot=math.pi, amp=.0, crest=.012, Rc=.10)
@@ -101,11 +94,10 @@ def blend(layer, scale=1., spp=96):
         if layer == 'hall_soft': night(k, C)
         if layer == 'hall_lamp': C.lampset(k, False)
         if layer == 'hall_depth': depth(k)
-    if layer == 'desk_lamp' or layer == 'desk_key': desk_things(k, C, .245); r.film_transparent = True
     if layer[:5] == 'chair': throne(k)
     if layer[:6] == 'fchair': fore_chair(k)
-    if layer in ('chair_lamp', 'fchair_lamp', 'desk_lamp'): l = k.D.lights.new('bl', 'POINT'); l.energy = 3.; l.color = WARM; l.shadow_soft_size = .045; q = k.link(k.D.objects.new('bl', l)); q.location = (-.40, 2.26, 1.36); q.visible_camera = False
-    if layer in ('chair_key', 'desk_key'): k.area((-1.25, .15, 2.0), (0, 1.8, 1.05), .7, .7, 14., (1., .86, .72))
+    if layer in ('chair_lamp', 'fchair_lamp'): l = k.D.lights.new('bl', 'POINT'); l.energy = 3.; l.color = WARM; l.shadow_soft_size = .045; q = k.link(k.D.objects.new('bl', l)); q.location = (-.40, 2.26, 1.36); q.visible_camera = False
+    if layer == 'chair_key': k.area((-1.25, .15, 2.0), (0, 1.8, 1.05), .7, .7, 14., (1., .86, .72))
     if layer == 'chair_soft': k.area((1.6, 4.2, 2.2), (.1, 1.86, 1.1), 1.0, 2.2, 40., COOL)
     if layer == 'fchair_lamp': k.area((1.4, 3.2, 2.2), (.2, .7, .8), .8, 1.6, 6., COOL); k.area((-.9, -.3, 1.9), (.25, .7, .8), .5, .5, 1.2, (1., .86, .72))
     if layer in ('lamp_on', 'lamp_soft'): C.OUT = AURA; C.lampset(k, True, layer == 'lamp_on'); (k.area((1.6, 1.2, 2.2), (-.36, 2.3, 1.3), 1.2, 1.2, 8., COOL), k.area((-1.3, 1.5, 1.7), (-.36, 2.3, 1.3), .3, 1.0, 1.2, (.8, .9, 1.))) if layer == 'lamp_soft' else setattr(k.box('wall', (0, 2.9, 1.2), (4, .02, 3), k.pbr('w', (.02, .014, .010), .4), 0), 'visible_camera', False)
@@ -176,7 +168,7 @@ def far(a, zmap, cam, x0=-405., y0=-120.):
 def zmap():
     if 'z' not in _M: import OpenEXR, cv2; a = OpenEXR.File(f'{AURA}/hall_depth.exr').channels()['RGBA'].pixels.astype(np.float32); z = np.where(a[..., 3] > .5, a[..., 0] / np.maximum(a[..., 3], .5), YE + .2); _M['z'] = cv2.GaussianBlur(cv2.medianBlur(np.clip(z, 2.7, 9.5).astype(np.float32), 5), (0, 0), 2.)
     return _M['z']
-GAIN = dict(fi_lamp=1., fi_key=.55, fc=4., air=1., ch_lamp=.8, ch_key=.35, ch_soft=.10, strip=27., soft=.55, lamp=1.5, blur=6.)
+GAIN = dict(fc=4., air=1., ch_lamp=.8, ch_key=.35, ch_soft=.10, strip=27., soft=.42, lamp=1.5, blur=6.)
 def lampl(n):
     """the lamp of club_room.py, drawn finer for 4K; its own old layer as long as the new one is missing"""
     if not all(os.path.exists(f'{AURA}/{q}.exr') for q in ('lamp_on', 'lamp_soft')): return Y_().bench().layer(n)
@@ -184,8 +176,8 @@ def lampl(n):
     if q not in _M: import cv2; a = exr(n).copy(); a[..., 3] = cv2.GaussianBlur(cv2.medianBlur(a[..., 3], 5), (0, 0), 1.6); _M[q] = a
     return _M[q]
 def soft(P, t):
-    """no highlight in the far room much above t"""
-    l = P.max(-1, keepdims=True); return P * (1 / (1 + np.maximum(l - t * .4, 0) / t))
+    """deeper shadows between the books, no highlight in the far room much above t"""
+    l = P.max(-1, keepdims=True); return P * (np.clip(l / .07, .02, 1.6) ** .45 / (1 + np.maximum(l - t * .4, 0) / t))
 def lampfar():
     """what the lamp still gives to the far library, on the pixels of the other layers"""
     if 'lf' not in _M: import cv2; a, b = exr('hall_strip', GAIN['blur']), exr('hall_lamp', 0.)[..., :3]; _M['lf'] = cv2.resize(cv2.GaussianBlur(cv2.medianBlur(b, 5), (0, 0), 2.2), a.shape[1::-1], interpolation=cv2.INTER_CUBIC) * np.float32((1.5, 1.02, 1.))
@@ -236,24 +228,17 @@ def room(st, cam, n=0, tower=None, move=None, ex=.86, parts=None):
         w_ = npy('city2') * G_['city'] + npy('rooms2') * (g('win') * G_['win']); l = w_ @ Y.LUM; P = B.sheet(w_ * (g('city') * np.where(l > .14, (.14 + .18 * (1 - np.exp(-np.maximum(l - .14, 0) / .20))) / np.maximum(l, 1e-4), 1.))[..., None], cam, B.D['city'])
         P = beacon(P, st, cam, n)
         if tower is not None: P = P * (1 - tower[1][..., None]) + tower[0]
-        P = slide(P, 95., move); a, b = exr('hall_strip', GAIN['blur']), exr('hall_soft', GAIN['blur']); v = np.concatenate([soft(a[..., :3] * GAIN['strip'], .24) * Y.S.bgr(1., .88, .96) * g('strip') + b[..., :3] * (g('soft') * GAIN['soft']) + lampfar() * (g('lamp', 0.) * GAIN['lamp']), b[..., 3:]], -1); v = slide(far(v, zmap(), cam), YE, move); P = P * (1 - np.clip(v[..., 3:], 0, 1)) + np.maximum(v[..., :3], 0)
+        P = slide(P, 95., move); a, b = exr('hall_strip', GAIN['blur']), exr('hall_soft', GAIN['blur']); v = np.concatenate([soft(a[..., :3] * GAIN['strip'], .24) * Y.S.bgr(1.12, .84, .80) * g('strip') + b[..., :3] * (g('soft') * GAIN['soft']) + lampfar() * (g('lamp', 0.) * GAIN['lamp']), b[..., 3:]], -1); v = slide(far(v, zmap(), cam), YE, move); P = P * (1 - np.clip(v[..., 3:], 0, 1)) + np.maximum(v[..., :3], 0)
         if parts is not None: parts['hall'] = P.copy()
         k, ax, ay = B.at(cam, B.D['panel']); xx = ((np.arange(Y.OW, dtype=np.float32) + .5) / Q - .5 - ax - st.get('off', 0.)) / k; e2 = PXM / (B.D['panel'] + .04) * X; rr = np.abs(xx - 540); th = np.clip((rr - e2) * Q + .5, 0, 1)[None, :, None]; P = P * (1 - th) + Y.hx('#0C0705') * .5 * th
     if X < .56 + abs(cam.get('tx', 0.)): P = Y.panels(P, st, cam)
     if shown and (g('lamp', 0.) > 0 or X > .01):
         q = lambda c, a, d: B.sheet(np.concatenate([c, a], -1), cam, d); v = q(lampl('lamp_on')[..., :3] * Y.S.bgr(1., 1.02, 1.75) * (g('lamp', 0.) * G_['lamp']) + lampl('lamp_soft')[..., :3] * (G_['lamp_soft'] * g('soft')), lampl('lamp_soft')[..., 3:], B.D['lamp']); a = cv2.resize(np.maximum(v[..., :3], 0), (270, 480), interpolation=cv2.INTER_AREA) * Y.S.bgr(1., .74, .62); a = Y.up(cv2.GaussianBlur(a, (0, 0), 5) * .10 + cv2.GaussianBlur(a, (0, 0), 26) * .16); P = (P + .75 * a) * (1 - np.clip(v[..., 3:], 0, 1)) + np.maximum(v[..., :3], 0) + .25 * a
     return np.maximum(chair(air(P, st, cam, n), st, cam, ex, move, st.get('chair_at', chair_at(n))), 0)
-def front(P, st, cam, n, te, ex=.86, move=None, things=()):
-    """what stands between him and the lens, after study.stage and before the captions. things: any of 'file' (a closed file on the desk, right), 'chair' (shoulder of the visitor's chair: only for a camera that travels)"""
-    import cv2; Y = Y_(); Q = Y.Q; bg = Y.S.bgr; tz = cam.get('tz', 0.); lamp = st.get('lamp', 0.); desk = lambda d: 960 + (te - 960) * (1.45 - tz) / (d - tz)
-    if 'file' in things:
-        H = .245; a, b = exr('desk_lamp'), exr('desk_key'); k, _, sy = seat(1.16, cam); y0 = 760 + (960 + PXM * H / 1.16 - 760) * k + sy; v = np.concatenate([a[..., :3] * bg(1., .92, 1.25) * (lamp * GAIN['fi_lamp']) + b[..., :3] * ((.25 * ex + .75 * lamp) * GAIN['fi_key']), np.maximum(a[..., 3:], b[..., 3:])], -1); v = lay(v, 1.16, cam, desk(1.16) - y0, move); m = v[..., 3]; q = cv2.resize(m, (Y.W // 4, Y.H // 4), interpolation=cv2.INTER_AREA)
-        sh = cv2.GaussianBlur(cv2.warpAffine(q, np.float32([[1, 0, 4], [0, 1, 3]]), q.shape[::-1]), (0, 0), 5); P = P * (1 - .80 * np.clip(Y.up(sh), 0, 1) * (1 - m))[..., None]; P = over(P, v)
-    if 'chair' in things: v = exr('fchair_lamp').copy(); v[..., :3] *= bg(1., .92, 1.1) * (lamp * GAIN['fc']); P = over(P, lay(v, .72, cam, 0., move))
-    return P
-def things(n):
-    """what may stand before him in the film: never under words, never beside the shop"""
-    return (['file'] if 68 <= n < 135 or 182 <= n < 279 or 733 <= n < 755 else []) + (['chair'] if 205 <= n < 279 else [])
+def front(P, st, cam, n, move=None):
+    """what passes between him and the lens, after study.stage and before the captions: the shoulder of the visitor's chair, only where the camera travels sideways (205-228); it leaves the picture by itself"""
+    if not 205 <= n < 279: return P
+    v = exr('fchair_lamp').copy(); v[..., :3] *= Y_().S.bgr(1., .92, 1.1) * (st.get('lamp', 0.) * GAIN['fc']); return over(P, lay(v, .72, cam, 0., move))
 # ---------------------------------------------------------------- test picture: the film's own frame with this room in it
 def test(n, words=True, now=False):
     sys.path.insert(0, HERE + '/../reels_motion'); os.environ['LOOSE'] = '1'; import r_pro5_impossible as R; Y = R.Y
@@ -261,7 +246,7 @@ def test(n, words=True, now=False):
     a_, b_ = R.shot(n)[1:3]; c0, c1 = R.camera(max(a_, n - .25)), R.camera(min(b_ - .01, n + .25)); keep = Y.room; Y.room = _M['_room'] if now else (lambda st, cam, tw=None: room(st, cam, n, tw, (c0, c1), R.expose(n)))
     ks = Y.stage
     if not now:
-        def stage(R_, him, cam, te, x, foot, s, cs, st, face, exposure=1., contact=.42, wrap=.38, letters=None): return front(ks(R_, him, cam, te, x, foot, s, cs, st, face, exposure, contact, wrap, letters), st, cam, n, te, exposure, (c0, c1), things(n))
+        def stage(R_, him, cam, te, x, foot, s, cs, st, face, exposure=1., contact=.42, wrap=.38, letters=None): return front(ks(R_, him, cam, te, x, foot, s, cs, st, face, exposure, contact, wrap, letters), st, cam, n, (c0, c1))
         Y.stage = stage
     try: return R.frame(n, words)
     finally: Y.room, Y.stage = keep, ks
