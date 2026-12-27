@@ -60,6 +60,12 @@ Blackened steel mirrors what is where the camera looks after the bounce: for the
 ## 200 %
 `run finale 830-900,941-952 2 4 $LF/hero4k/finale` writes jpg (4:4:4, quality 97, dithered, 1.4 to 1.7 MB); no steps to be seen in the dark at four times the contrast. 4 samples at 2160 x 3840: 155 to 195 CPU seconds a frame, less noise than 8 samples at 1080 (57 to 108 s); 6 samples 290 s, a little more fibre.
 
+## After the render
+- `contract3d_ink.py 833-858 OUT`: at 4K the shine on the fresh signature made broad strokes look hollow and ribbed. The ink is laid on again through the exact page map, not under the pen. A minute instead of an hour of rendering. For a new render take the `sheen` of 832-856 down to a third.
+- `contract3d_even.py OUT`: takes faint pink and green clouds out of the paper of the pictures that stand long.
+- 899 is a copy of 900: the averaging with darker neighbours left 899 a level or two too dark.
+- The last camera needs f/45, at f/16 the buyer's line is 4 px soft at 4K.
+
 ## Few samples without boiling
 `steady()` (part of `grade`): the camera and the page are ours, so the exact map from page to pixel is known for every frame. Two neighbours on each side are laid on the frame along the page and averaged where they agree (difference blurred over 3.5 px under .035); moving shadows stay alone. Where stamp and pen stand (`cover()`, worked out from their place, one hull each) nothing is averaged at all: dark wood over dark red looked alike enough to let the title of the page shine through the stamp. So `run` keeps raw frames until their neighbours are done. Outside the page (lacquer, room) nothing is averaged.
 
