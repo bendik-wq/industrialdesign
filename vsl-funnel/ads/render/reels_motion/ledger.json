@@ -999,5 +999,224 @@
     502.6
    ]
   ]
+ },
+ {
+  "src": "oct23",
+  "title": "used by the older film reels (reels_film), whole seconds from the story editor",
+  "name": "film_reels_oct23",
+  "seconds": [
+   [
+    66,
+    119
+   ],
+   [
+    359,
+    403
+   ],
+   [
+    479,
+    489
+   ],
+   [
+    535,
+    538
+   ]
+  ]
+ },
+ {
+  "src": "oct21",
+  "title": "used by the older film reels (reels_film), whole seconds from the story editor",
+  "name": "film_reels_oct21",
+  "seconds": [
+   [
+    66,
+    125
+   ],
+   [
+    419,
+    443
+   ]
+  ]
+ },
+ {
+  "src": "oct30",
+  "title": "used by the older film reels (reels_film), whole seconds from the story editor",
+  "name": "film_reels_oct30",
+  "seconds": [
+   [
+    320,
+    347
+   ]
+  ]
+ },
+ {
+  "src": "oct22",
+  "title": "I'm your new boss",
+  "name": "new_boss",
+  "seconds": [
+   [
+    433.9,
+    439.62
+   ],
+   [
+    442.12,
+    442.56
+   ],
+   [
+    447.8,
+    450.24
+   ],
+   [
+    463.46,
+    467.15
+   ],
+   [
+    472.08,
+    482.355
+   ],
+   [
+    485.5,
+    496.14
+   ],
+   [
+    560.155,
+    569.42
+   ]
+  ],
+  "date": "2026-12-27",
+  "tool": "chairs in ink on the real deck (world, blend_ink, physics)",
+  "state": "cut, not rendered"
+ },
+ {
+  "src": "oct21",
+  "title": "Your plan goes to shit",
+  "name": "plan",
+  "seconds": [
+   [
+    741.26,
+    746.36
+   ],
+   [
+    604.88,
+    611.17
+   ],
+   [
+    613.6,
+    614.86
+   ],
+   [
+    615.22,
+    623.42
+   ],
+   [
+    713.98,
+    716.9
+   ],
+   [
+    729.74,
+    738.44
+   ]
+  ],
+  "date": "2026-12-27",
+  "tool": "line, planks and jumper in ink above the real street (world, blend_ink, physics)",
+  "state": "cut, not rendered"
+ },
+ {
+  "src": "smart",
+  "title": "Before I had anything",
+  "name": "suit_up",
+  "seconds": [
+   [
+    739.635,
+    748.66
+   ],
+   [
+    726.03,
+    731.62
+   ],
+   [
+    734.06,
+    738.62
+   ],
+   [
+    749.24,
+    749.73
+   ],
+   [
+    753.92,
+    755.38
+   ],
+   [
+    757.648,
+    764.24
+   ],
+   [
+    782.42,
+    790.06
+   ]
+  ],
+  "date": "2026-12-27",
+  "tool": "the office goes out, the raw room is left (club_aura layers)",
+  "state": "cut, not rendered"
+ },
+ {
+  "src": "quit",
+  "title": "Money is just a thing",
+  "name": "money",
+  "seconds": [
+   [
+    90.56,
+    100.78
+   ],
+   [
+    101.03,
+    109.6
+   ],
+   [
+    120.88,
+    125.76
+   ],
+   [
+    78.24,
+    90.16
+   ]
+  ],
+  "date": "2026-12-27",
+  "tool": "steel letters MONEY / OWNER (block_words)",
+  "state": "cut, not rendered"
+ },
+ {
+  "src": "oct26",
+  "title": "Same thing for 20 years",
+  "name": "wheel",
+  "seconds": [
+   [
+    539.39,
+    545.63
+   ],
+   [
+    526.31,
+    531.12
+   ],
+   [
+    533.34,
+    537.2
+   ],
+   [
+    545.64,
+    553.58
+   ],
+   [
+    557.54,
+    559.31
+   ],
+   [
+    563.04,
+    566.76
+   ]
+  ],
+  "date": "2026-12-27",
+  "tool": "zoetrope of live pictures (wheel)",
+  "state": "cut, not rendered"
  }
 ]

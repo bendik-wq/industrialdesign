@@ -25,7 +25,7 @@ if mode == 'cut':
     for i, (a, b) in enumerate(R):
         o = f'{LF}/s{i}.mp4'; P.append(o); off.append(n - a); n += b - a
     J = [(f'{LF}/s{i}.mp4', a, b) for i, (a, b) in enumerate(R)]; Q = []
-    for o, a, b in J: Q.append(['ffmpeg', '-y', '-v', 'error', '-ss', f'{max(0, a / F - .004):.4f}', '-threads', '2', '-i', SRC, '-map', '0:v:0', '-frames:v', str(b - a), '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '15', '-bf', '0', '-g', '24', '-keyint_min', '24', '-sc_threshold', '0', '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', FPS.split('/')[0], o])
+    for o, a, b in J: Q.append(['ffmpeg', '-y', '-v', 'error', '-ss', f'{max(0, a / F - .004):.4f}', '-threads', '2', '-i', SRC, '-map', '0:v:0', '-frames:v', str(b - a), '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', os.environ.get('CRF', '15'), '-bf', '0', '-g', '24', '-keyint_min', '24', '-sc_threshold', '0', '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', FPS.split('/')[0], o])
     while Q:                                                                # two at a time
         k = [sp.Popen(q) for q in Q[:2]]; Q = Q[2:]; assert all(p.wait() == 0 for p in k)
     open(LF + '/l.txt', 'w').write(''.join(f"file '{p}'\n" for p in P)); run('ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', LF + '/l.txt', '-c', 'copy', '-video_track_timescale', FPS.split('/')[0], LF + '/clean.mp4')
