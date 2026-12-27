@@ -120,7 +120,7 @@ def tex(what='page fibre stamp sign walnut'):
         r = np.random.default_rng(13); N = 4096; k = N / 600.; y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N
         def warp(sx, sy): a = cv2.resize(r.standard_normal((max(4, int(sy)), max(4, int(sx)))).astype(np.float32), (N, N), interpolation=cv2.INTER_CUBIC); return a / a.std()
         lev = y * 13 + .50 * warp(3, 5) + .13 * warp(5, 14) + .03 * warp(9, 60) + 1.3 * np.exp(-((y - .46) / .10) ** 2) * np.exp(-((x - .4) / .5) ** 2); ring = (lev * 2.3 + .10 * warp(6, 90)) % 1; ring = np.minimum(ring / .82, (1 - ring) / .18) ** 1.4 * np.clip(.55 + .30 * warp(3, 26), .1, 1.1);          # early wood turns slowly into late wood, then breaks off
-         st = warp(26, 1700) * .55 + warp(60, 700) * .45; fig = ring * .34 + .34 * (st * .3 + .5) + .32 * np.clip(warp(3, 34) * .3 + .5, 0, 1); fig = np.clip(fig, 0, 1)
+        st = warp(26, 1700) * .55 + warp(60, 700) * .45; fig = ring * .34 + .34 * (st * .3 + .5) + .32 * np.clip(warp(3, 34) * .3 + .5, 0, 1); fig = np.clip(fig, 0, 1)
         po = np.zeros((N, N), np.uint8)
         for _ in range(42000): c = r.uniform(0, N, 2); L = r.gamma(3., 1.1) * k; a = r.normal(0, .035) + .10 * math.sin(c[0] / N * 6); cv2.line(po, (int(c[0] * 16), int(c[1] * 16)), (int((c[0] + L * math.cos(a)) * 16), int((c[1] + L * math.sin(a)) * 16)), int(r.integers(40, 230)), 1, cv2.LINE_AA, 4)
         a = np.zeros((N, N), np.uint8)
