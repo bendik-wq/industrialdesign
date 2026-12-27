@@ -6,6 +6,8 @@ W, H = 1080, 1920; FPS = 24000 / 1001; Q = int(os.environ.get('OUT', 1)); OW, OH
 FONTS = os.path.dirname(os.path.abspath(__file__)) + '/../../remotion/public/fonts/'
 FACE = dict(bold=('Boardroom-Bold.otf', None, .7), black=('Boardroom-Black.otf', None, .7), slant=('Boardroom-BlackSlant.otf', None, .7), boldslant=('Boardroom-BoldSlant.otf', None, .7),
     quiet=('Figtree-var.ttf', {'wght': 660}, .7), quietbold=('Figtree-var.ttf', {'wght': 760}, .7), ui=('Figtree-var.ttf', {'wght': 520}, .7), uilight=('Figtree-var.ttf', {'wght': 420}, .7), hand=('AnnieUseYourTelescope.ttf', None, .74, .048))      # 4th value: made bolder by this share of the capitals, all round
+FACE.update(claim=('StudyClaimL.ttf', None, .710), claims=('StudyClaimS.ttf', None, .710), caption=('StudyCaption.ttf', None, .729), written=('StudyWritten.ttf', None, .7615), text=('StudyText.ttf', None, .7615), textbold=('StudyTextBold.ttf', None, .7615))      # the study look (study.py): cuts of Roboto Serif, Mona Sans, Libre Caslon Text
+FEAT = {k: {'lnum': True} for k in ('claim', 'claims', 'caption', 'written', 'text', 'textbold')}                                 # figures as high as capitals
 CX, CY = 540, 1020                                                     # middle of the letters on his chest
 # colour of a keyword: top, bottom, rim, what it throws as light
 TONE = dict(red=((233, 50, 68), (198, 23, 42), (238, 92, 110), (255, 26, 44)), hot=((238, 4, 20), (228, 2, 16), (244, 84, 98), (255, 10, 26)),
@@ -40,7 +42,7 @@ def _fat(q, d):
 def letters(s, face='bold', cap=100., track=0.):
     """-> ([(path, x, width)], full width) ; cap = height of the capitals in pixels, origin at the left end of the baseline"""
     if not s: return [], 0.
-    f, upm, c = _font(face); k = cap / c / upm; b = hb.Buffer(); b.add_str(s); b.guess_segment_properties(); hb.shape(f, b, {'kern': True, 'liga': False}); r = []; x = 0.
+    f, upm, c = _font(face); k = cap / c / upm; b = hb.Buffer(); b.add_str(s); b.guess_segment_properties(); hb.shape(f, b, {'kern': True, 'liga': False, **FEAT.get(face, {})}); r = []; x = 0.
     for g, p in zip(b.glyph_infos, b.glyph_positions):
         sp = .62 if face == 'hand' and s[g.cluster] == ' ' else 1.; pen = _Pen(); f.draw_glyph_with_pen(g.codepoint, pen); q = skia.Path(); q.addPath(pen.p, skia.Matrix().setAll(k, 0, x + p.x_offset * k, 0, -k, -p.y_offset * k, 0, 0, 1)); r.append((_fat(q, FACE[face][3] * cap) if len(FACE[face]) > 3 else q, x, p.x_advance * k * sp)); x += p.x_advance * k * sp + track * cap / 100
     return r, x - track * cap / 100

@@ -123,7 +123,7 @@ def sub(n, a, b, text, **k):
 LINE = {900: (120., 1330., 960., 1330.)}                                # the empty "Buyer" line in the locked picture: left end, right end (1080 x 1920). hero/finale/line.json {"896": [x0, y0, x1, y1], ...} replaces it, also frame by frame
 PUSH = (900, 953, .015, (540., 1000.)); BACK = (963, 967)               # the locked picture comes 1.5 % closer, words and paper as one; in the black of 964-966 it goes back, so that the loop fits
 def line(n):
-    p = LF + '/hero/finale/line.json'; q = {int(k): v for k, v in json.load(open(p)).items()} if os.path.exists(p) else LINE; return [float(v) for v in q[min(q, key=lambda k: abs(k - n))]]
+    p = next((v for v in (LF + '/hero/old_finale/line.json', LF + '/hero/finale/line.json') if os.path.exists(v)), ''); q = {int(k): v for k, v in json.load(open(p)).items()} if os.path.exists(p) else LINE; return [float(v) for v in q[min(q, key=lambda k: abs(k - n))]]
 AXIS, SIZE = float(os.environ.get('AXIS', 540)), float(os.environ.get('SIZE', 1))
 def push(n):
     """3 x 3 in layout pixels: how much closer the last picture has come"""
@@ -209,7 +209,8 @@ def hero(n, name):
     if name == 'finale': n = pic_no(n)
     for d in (('hero4k', 'hero') if Q > 1 else ('hero', 'hero4k')):
         for e in ('.png', '.jpg'):
-            p = f'{LF}/{d}/{name}/{n:05d}{e}'
+            p = f'{LF}/{d}/old_{name}/{n:05d}{e}'                       # this film's own pictures were moved aside when the new look (r_pro5) took the names
+            if not os.path.exists(p): p = f'{LF}/{d}/{name}/{n:05d}{e}'
             if os.path.exists(p): a = cv2.imread(p, -1); return pic(a) if a.shape[0] <= OH else cv2.resize(pic_(a), (OW, OH), interpolation=cv2.INTER_AREA)
     if name == 'finale' and n < 830: return hero(830, 'finale')               # stand-ins, until the 3D bench has delivered
     if name == 'line' and n < 303: return hero(303, 'line')
@@ -238,7 +239,7 @@ def missing():
         if kind == 'him' and not all(os.path.exists(f'{LF}/cut_full/{f:05d}{e}') for e in ('.png', '.jpg', '.npy')): cut.append(n)
         name = o.get('name') if kind == 'hero' else o.get('prop')
         if name:
-            a, b = (any(os.path.exists(f'{LF}/{d}/{name}/{m:05d}{e}') for e in ('.png', '.jpg') for m in ((g,) if kind == 'hero' else (n, n + 1))) for d in ('hero4k', 'hero'))      # a prop may borrow its neighbour
+            a, b = (any(os.path.exists(f'{LF}/{d}/{o_}{name}/{m:05d}{e}') for o_ in ('old_', '') for e in ('.png', '.jpg') for m in ((g,) if kind == 'hero' else (n, n + 1))) for d in ('hero4k', 'hero'))      # a prop may borrow its neighbour
             if not a: (small if b else none).append(f'{name} {n}')
     return cut, none, small
 def check():
