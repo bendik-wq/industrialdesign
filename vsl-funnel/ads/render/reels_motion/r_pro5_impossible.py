@@ -50,7 +50,7 @@ def camera(n):
 REST = .460
 def state(n):
     st = dict(X=REST, strip=1., city=1., win=1., lamp=1., soft=1., wall=1., fill=.10)
-    if n < 68: r = .95 + .15 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
+    if n < 68: r = 1. + .12 * [.15, .45, .75, .93, 1.][min(4, max(0, int(n) - 50))] * (n >= 50); st.update(X=.003, lamp=0., red=r, fill=.012, soft=0., show_lamp=0., mirror=.8, streak=.3)
     elif n < 135:
         g = lambda t: .003 + (REST - .003) * sm(t, 68, 88); st.update(X=g(n), dX=g(n + .5) - g(n - .5))
     elif 182 <= n < 205: st['city'] = lerp(1., 1.6, sm(n, 190, 196)); st['lamp'] = lerp(1., .55, sm(n, 190, 196))
@@ -126,6 +126,7 @@ def pic_(a): a = a[..., :3]; return a.astype(np.float32) / (65535. if a.dtype ==
 def pic_no(n, name):
     """which picture of a shot stands at frame n"""
     if name == 'stamp': return min(n, 26)
+    if name == 'counter': return min(n, 178)
     if name == 'turn': return min(366, max(344, n))
     if name == 'schedule': return 755
     if name == 'verso': return 638
@@ -133,20 +134,28 @@ def pic_no(n, name):
     return n
 NEW = LF + '/tmp/pro5_ready.txt'                                        # names of the shots whose pictures already have the new look, one a line: the old look used the same names
 def ready(name): return os.path.exists(NEW) and name in open(NEW).read().split()
+FOLDERS = {'shop': ('shop_door', 'shop'), 'shop_model': ('shop_model', 'shop_table')}
+def real_path(name, k):
+    """4K pictures come from hero4k alone: in hero there are still frames of the old look"""
+    if name == 'shop_model': k = 690
+    return next((p for d in (('hero4k',) if Q > 1 else ('hero4k', 'hero')) for f in FOLDERS.get(name, (name,)) for e in ('.png', '.jpg') for p in (f'{LF}/{d}/{f}/{k:05d}{e}',) if os.path.exists(p) and (d, f) != ('hero', 'shop')), None) if ready(name) else None
 def real(name, k):
     """a finished picture, display -> linear, or None"""
     if not ready(name): return None
-    for d in (('hero4k', 'hero') if Q > 1 else ('hero', 'hero4k')):
-        for e in ('.png', '.jpg'):
-            p = f'{LF}/{d}/{name}/{k:05d}{e}'
-            if os.path.exists(p): a = pic_(cv2.imread(p, -1)); return S.lin(np.clip(a if a.shape[0] == OH else cv2.resize(a, (OW, OH), interpolation=cv2.INTER_AREA if a.shape[0] > OH else cv2.INTER_LANCZOS4), 0, 1))
+    p = real_path(name, k)
+    if p: a = pic_(cv2.imread(p, -1)); return S.lin(np.clip(a if a.shape[0] == OH else cv2.resize(a, (OW, OH), interpolation=cv2.INTER_AREA if a.shape[0] > OH else cv2.INTER_LANCZOS4), 0, 1))
     return None
-APPROVED = {'stamp': ((0, 1, 'still_0000'), (22, 26, 'still_0024')), 'turn': ((344, 345, 'extra_turn_344'),), 'verso': ((638, 638, 'extra_back_640'),), 'schedule': ((755, 755, 'extra_schedule_805'),), 'finale': ((805, 818, 'still_0805'), (864, 878, 'still_0872'), (893, 900, 'still_0900')), 'last': ((1, 2, 'still_0910_last'),), 'front': ((476, 518, 'still_0476_front'),), 'held': ((476, 518, 'still_0510_held'),)}
+APPROVED = {'counter': ((174, 178, 'counter'),), 'shop': ((684, 732, 'door'),), 'stamp': ((0, 1, 'still_0000'), (22, 26, 'still_0024')), 'turn': ((344, 345, 'extra_turn_344'),), 'verso': ((638, 638, 'extra_back_640'),), 'schedule': ((755, 755, 'extra_schedule_805'),), 'finale': ((805, 818, 'still_0805'), (864, 878, 'still_0872'), (893, 900, 'still_0900')), 'last': ((1, 2, 'still_0910_last'),), 'front': ((476, 518, 'still_0476_front'),), 'held': ((476, 518, 'still_0510_held'),)}
 @functools.lru_cache(3)
 def approved_(f): a = cv2.imread(f'{LF}/tmp/c3d/b/report/{f}.jpg'); return None if a is None else S.lin(cv2.resize(a, (OW, OH), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255)
 def approved(name, k):
     """for drafts only: the approved test picture next to frame k, moved with the camera; None if there is none near. `check` does not count it"""
     for a, b, f in APPROVED.get(name, ()) if Q == 1 or LOOSE else ():
+        if a <= k <= b and name in ('counter', 'shop'):
+            d = LF + '/tmp/keep5/'                                      # copies of the approved tests of figures3d.py
+            if not os.path.exists(d + 'door_one.png'): return None
+            if name == 'shop': z = 1 + .015 * sm(k, 684, 722); g = 1 - sm(k, 712, 721); P_ = [cv2.warpAffine(S.lin(pic_(cv2.imread(d + q, -1))), np.float32([[v * OW / 648, 0, OW / 2 * (1 - v)], [0, v * OW / 648, OH * .56 * (1 - v)]]), (OW, OH), flags=cv2.INTER_CUBIC) for q, v in (('door_one.png', z / 1.015), ('door_lit.png', z))]; return np.clip(P_[0] * (1 - g) + P_[1] * g, 0, 1)
+            import figures3d as F3; x = np.maximum(F3.load_exr(d + 'counter178.exr')[..., :3], 0); x = F3.look(x * F3.desk_fade('counter', 178, *x.shape[:2])); return S.lin(np.clip(cv2.resize(np.float32(x)[..., ::-1], (OW, OH), interpolation=cv2.INTER_CUBIC), 0, 1))
         if a <= k <= b:
             P_ = approved_(f); at = int(f.split('_')[1]) if f.startswith('still') else k
             if P_ is None or name not in ('stamp', 'finale') or at == k: return P_
@@ -161,11 +170,11 @@ def shopfront(n):
     """at the door of the shop: the floor goes dark, one window upstairs stays"""
     a = cv2.imread(f'{LF}/hero/shop/00704.jpg'); a = S.lin(cv2.resize(a, (OW, OH), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255); l = (a @ S.LUM)[..., None]; g = np.clip((a[..., 1:2] - np.maximum(a[..., 2:], a[..., :1])) / (l + 1e-3) * 4, 0, 1); a = a * (1 - g) + l * g * .5; y, x = Y.grid(4); k = sm(n, 713, 721); low = Y.sm((y - 760) / 60); up_ = Y.sm((760 - y) / 60); right = Y.sm((x - 560) / 30); m = 1 - k * (.97 * low + .985 * up_ * right); z = 1 + .015 * sm(n, 684, 721); a = a * Y.up(m.astype(np.float32))[..., None] * .9; return cv2.warpAffine(a, np.float32([[z, 0, OW / 2 * (1 - z)], [0, z, OH * .6 * (1 - z)]]), (OW, OH), flags=cv2.INTER_LINEAR)
 def counter(n):
-    """six wheels that stop on an X"""
+    """six wheels that stop on a black bar"""
     P_ = np.zeros((OH, OW, 3), np.float32) + Y.hx('#0A0706'); x0 = 540 - 3.6 * 118; y, x = Y.grid(4); box = Y.sm((190 - np.abs(y - 860)) / 6) * Y.sm((500 - np.abs(x - 540)) / 6); P_ += Y.up(box.astype(np.float32))[..., None] * Y.hx('#4A4846') * (1.1 - .5 * np.linspace(0, 1, OW))[None, :, None]; P_ = P_ * (1 - Y.full(Y.mask('$', 'claims', 100, x0 - 20, 905, 2.))[..., None]) + Y.full(Y.mask('$', 'claims', 100, x0 - 20, 905, 2.))[..., None] * Y.hx('#EEEAE0') * .8
     for i, t in enumerate((140, 144, 150, 159, 166, 174)):
         c = x0 + 100 + i * 118 + (34 if i > 2 else 0); w = np.zeros((OH, OW), np.float32); w[int(790 * Q):int(930 * Q), int((c - 48) * Q):int((c + 48) * Q)] = 1; P_ = P_ * (1 - w[..., None]) + w[..., None] * Y.hx('#E8E2D4') * .75
-        if n >= t: m = Y.full(Y.mask('X', 'claims', 84, c, 902)); P_ = P_ * (1 - m[..., None] * .98)
+        if n >= t: P_[int(822 * Q):int(898 * Q), int((c - 40) * Q):int((c + 40) * Q)] *= .02
         else: b = np.zeros((OH, OW), np.float32); b[int(790 * Q):int(930 * Q), int((c - 30) * Q):int((c + 30) * Q)] = .5; P_ = P_ * (1 - b[..., None])
     m = Y.full(Y.mask(',', 'claims', 100, x0 + 100 + 2.5 * 118 + 17, 905)); return P_ * (1 - m[..., None]) + m[..., None] * Y.hx('#EEEAE0') * .8
 def turn(n):
@@ -180,7 +189,7 @@ def held(n):
 def paper(n, name):
     """the linear picture of a paper shot with everything the edit writes on it"""
     P_ = real(name, pic_no(n, name)); st = P_ is None; T_ = approved(name, pic_no(n, name)) if st and name != 'held' else None
-    if T_ is not None and name in ('stamp', 'turn', 'verso'): return label(T_.copy(), 'approved still, ' + name)
+    if T_ is not None and name in ('stamp', 'turn', 'verso', 'counter', 'shop'): return label(T_.copy(), 'approved still, ' + name)
     if name == 'stamp' and st: t = float(min(n, 26)); u = sm(n, 3, 11); P_ = G_.block(G_.sheet('stamp', t, lambda X, Yy: .98 * G_.band(Yy, X, lerp(81, 66, u), lerp(121, 190, u), 5.), stamp=float(n >= 12)), t)
     elif name == 'counter' and st: P_ = counter(n)
     elif name == 'turn' and st: P_ = turn(n)
@@ -215,8 +224,8 @@ def shadow(n):
     """the shadow of the falling stamp, from above over paper and letters alike -> what is left of the light"""
     u = (n - 953) / 10; y = -150 + 2200 * u ** 1.7; w = lerp(60., 220., u); Yy, X = np.ogrid[0:OH, 0:OW]; d = ((Yy + .5) / Q - (y - .07 * ((X + .5) / Q - 540))) / w + .5; return Y.sm(d.astype(np.float32))
 def model(P_, n, te, tb):
-    """the shop as a small dark model on the desk, one edge in the light of the lamp"""
-    q = f'{LF}/hero4k/shop_model/00661.png' if ready('shop_model') else f'{LF}/hero/shop_table/00690.png'; a = cv2.imread(q, -1).astype(np.float32) / 65535.; al = a[..., 3:]; c = S.lin(np.clip(a[..., :3] / np.maximum(al, 1e-3), 0, 1)); l = (c @ S.LUM)[..., None]; c = (c * .35 + l * .65) * np.float32((.85, 1., 1.1)); xs = np.clip((np.arange(a.shape[1], dtype=np.float32) / a.shape[1] * 1080 - 700) / 260, 0, 1)[None, :, None]; c = np.minimum(c, .25) * lerp(.55, .10, xs) * al; k = .96; M = np.float32([[k * OW / a.shape[1], 0, (850 - 862 * k) * Q], [0, k * OW / a.shape[1], (te + 78 - 1488 * k) * Q]]); c = cv2.warpAffine(np.concatenate([c, al], -1), M, (OW, OH), flags=cv2.INTER_LINEAR); yy = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None, None]; g = np.where(yy > te + 78, np.clip(1 - (yy - te - 78) / 200, 0, 1) * .5, 1.); return P_ * (1 - c[..., 3:] * g) + c[..., :3] * g
+    """the shop as a small unlit model on the desk, with its mirror image: layer of figures3d.py (premultiplied, display), made for a desk edge at y 1407"""
+    q = real_path('shop_model', 690) or f'{LF}/tmp/keep5/00690.png'; f = lambda p: cv2.imread(p, -1).astype(np.float32) / 65535.; a = f(q); al = a[..., 3:]; c = np.concatenate([S.lin(np.clip(a[..., :3] / np.maximum(al, 1e-3), 0, 1)) * al, al], -1); g = q.replace('.png', '_light.png'); k = camera(n)['s'] / .665; u = OW / a.shape[1]; M = np.float32([[k * u, 0, 858 * (1 - k) * Q], [0, k * u, (te - 1407 * k) * Q]]); w = lambda i: cv2.warpAffine(i, M, (OW, OH), flags=cv2.INTER_LINEAR if u * k <= 1.01 else cv2.INTER_CUBIC); c = w(c); P_ = P_ * (1 - np.clip(c[..., 3:], 0, 1)) + np.maximum(c[..., :3], 0); return P_ + S.lin(np.clip(w(f(g)), 0, 1)) if os.path.exists(g) else P_
 # ---------------------------------------------------------------- frames
 def written(O, n, a, b, no, text):
     """a line that is there, its number before it; the words soak in on it: a = first frame, b = first frame without it"""
@@ -246,9 +255,8 @@ def missing():
             if real_path(nm, k) is None: pics.setdefault(nm, set()).add(k)
     for k in (1, 2):
         if real_path('last', k) is None: pics.setdefault('last', set()).add(k)
-    if not ready('shop_model'): pics['shop_model'] = {661}
+    if real_path('shop_model', 690) is None: pics['shop_model'] = {690}
     return cut, pics
-def real_path(name, k): return next((p for d in ('hero4k', 'hero') for e in ('.png', '.jpg') for p in (f'{LF}/{d}/{name}/{k:05d}{e}',) if os.path.exists(p)), None) if ready(name) else None
 def check():
     c, p = missing(); c and print(f'MISSING {len(c)} full-size cut-outs: {c[:4]} ... {c[-1]}'); [print(f'MISSING {k}: {len(v)} pictures, {min(v)} to {max(v)}') for k, v in p.items()]; Y.bench() or print('MISSING the layers of the room, the painted stand-in is used'); return not c and not p and Y.bench() is not None
 FOLDER = lambda: os.environ.get('DIR') or LF + ('/pro5' if Q == 1 else '/pro5k')
