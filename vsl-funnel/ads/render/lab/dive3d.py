@@ -44,8 +44,10 @@ def mat(level, scale=1., spp=48):
 # ---------------------------------------------------------------- the frames
 def level(z, scale):
     """an evenly lit level, linear, paper = 1 -> picture"""
-    import OpenEXR, cv2; c = OpenEXR.File(f'{D_}/{z:05d}.exr').channels(); a = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 9); s = cv2.resize(a, (108, 192), interpolation=cv2.INTER_AREA); m = s.max(2); ok = (m > np.percentile(m, 55) * .8).astype(np.float32); q = [cv2.GaussianBlur(v, (0, 0), 16) for v in [ok] + [s[..., i] * ok for i in range(3)]]; lo = np.stack([v / np.maximum(q[0], 1e-3) for v in q[1:]], -1); a = a / cv2.resize(lo, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC)
-    if z in (27, 81): w = np.clip((a.min(2, keepdims=True) - .45) / .30, 0, 1); a = a + (1 + (a - 1) * .5 - a) * w * w * (3 - 2 * w)          # seen in full motion only: calmer paper, the ink as it is
+    import OpenEXR, cv2; cv2.setNumThreads(int(os.environ.get('THR', 2))); c = OpenEXR.File(f'{D_}/{z:05d}.exr').channels(); a = np.clip((c.get('RGB') or c.get('RGBA')).pixels[..., :3].astype(np.float32), 0, 9); s = cv2.resize(a, (108, 192), interpolation=cv2.INTER_AREA); m = s.max(2); ok = (m > np.percentile(m, 55) * .8).astype(np.float32); q = [cv2.GaussianBlur(v, (0, 0), 16) for v in [ok] + [s[..., i] * ok for i in range(3)]]; lo = np.stack([v / np.maximum(q[0], 1e-3) for v in q[1:]], -1); a = a / cv2.resize(lo, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC)
+    k = {9: .65, 27: .5, 81: .5}.get(z, .6); lo_ = .45 if z < 100 else .20; w = np.clip((a.min(2, keepdims=True) - lo_) / .30, 0, 1); w *= w * (3 - 2 * w)
+    if z > 100: Y = np.abs((np.arange(a.shape[0]) + .5) * 1920 / a.shape[0] - CY) / z; w = np.maximum(w, np.float32(np.clip((Y - .10) / .03, 0, 1))[:, None, None])          # away from the sentence the dark pits between the threads calm down too
+    a += (a - 1) * (k - 1) * w          # calmer paper, the ink as it is
     return a
 _L = {}
 def light(X, Y, z):
@@ -54,12 +56,13 @@ def light(X, Y, z):
 def view(z, W, H):
     import cv2; k = W / 1080; P = None
     for l in LEVELS:
-        if l / z < .30 or (l / z > 3.4 and P is not None): continue
+        if l / z < .30: _L.pop(l, None); continue          # behind us for good, frees memory
+        if l / z > 3.4 and P is not None: continue
         a = _L.setdefault(l, level(l, 1)); s = z / l * W / a.shape[1]; M = np.float32([[s, 0, CX * k - CX * a.shape[1] / 1080 * s], [0, s, CY * k - CY * a.shape[1] / 1080 * s]]); w = cv2.GaussianBlur(a, (0, 0), .42 / s) if s < .7 else a; q = cv2.warpAffine(w, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         if P is None: P = q; continue
         h_, w_ = 540 * z / l * k, 960 * z / l * k; x = np.arange(W) + .5 - CX * k; y = np.arange(H) + .5 - CY * k; cy = (960 - CY) * z / l * k; e = lambda v, r: np.clip((r - np.abs(v)) / (.30 * r) , 0, 1); m = (e(x, h_)[None] * e(y - cy, w_)[:, None]).astype(np.float32); m = m * m * (3 - 2 * m)
         if h_ >= W / 2 * .999 and w_ >= (H / 2 + abs(cy)) * .99 or z >= l * .999: m[:] = 1          # it fills the picture
-        t = min(1., max(0., (math.log(z / l) - math.log(.30)) / math.log(1.6))); P = P * (1 - (m * t)[..., None]) + q * (m * t)[..., None]
+        t = min(1., max(0., (math.log(z / l) - math.log(.42)) / math.log(1.6))); P = P * (1 - (m * t)[..., None]) + q * (m * t)[..., None]
     x = LX + (np.arange(0, W, 4) + 2 - CX * k) / (z * k); y = LY + (np.arange(0, H, 4) + 2 - CY * k) / (z * k); X, Y = np.meshgrid(x, y); return P * cv2.resize(light(X, Y, z).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)[..., None]
 def frame(n, W, H):
     """linear, half a shutter"""
