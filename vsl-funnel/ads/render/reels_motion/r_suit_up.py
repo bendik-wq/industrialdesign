@@ -14,7 +14,7 @@ def sm(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u * u 
 def ez(n, a, b): u = min(1., max(0., (n - a) / max(1e-6, b - a))); return u ** 3 * (u * (6 * u - 15) + 10)
 def G(a, s, sy=None): return cv2.GaussianBlur(a, (0, 0), s, sigmaY=sy or s)
 # ---------------------------------------------------------------- the cut, in frames of clean.mp4; edges read on the spectrogram
-FR = [(368, 562), (16, 67), (82, 151), (209, 321), (572, 597), (616, 654), (706, 756), (819, 863), (896, 940), (951, 995), (1033, 1081)]
+FR = [(368, 562), (16, 67), (82, 151), (213, 321), (572, 597), (616, 654), (706, 756), (819, 863), (896, 940), (951, 995), (1033, 1081)]
 # every day before ... the calls | pop the suit on | what does he look like | and then you look at | hello | the owner, please | you get better and better | you realize | go out there | I don't know enough | you just learn
 AT = np.cumsum([0] + [b - a for a, b in FR]).tolist(); TALK = AT[-1]; NF = TALK + 96; P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11 = AT[:11]
 _t = np.arange(NF - TALK); SRC = [f for a, b in FR for f in range(a, b)] + [int(round(v)) for v in 1003.5 - 7. * np.cos(np.pi * _t / 26.)]     # at the end he says nothing and looks at us: 996 to 1011, there and back
@@ -30,12 +30,12 @@ SHOT = [(0, dict(name='library', s=(.645, .66), px=650, te=1417, ease=(-12, 36))
     (P3, dict(name='like', s=(.62, .625), px=700, te=1330)),
     (P3 + 26, dict(name='slick', alone=True, s=(.98, 1.0), px=520, te=1690)),
     (P4, dict(name='look', alone=True, s=(.70, .71), px=560, te=1480)),
-    (P4 + 41, dict(name='near', s=.66, px=345, te=1287, view='phone_near')),
+    (P4 + 37, dict(name='near', s=.66, px=345, te=1287, view='phone_near')),
     (P5, dict(name='hello', alone=True, s=(.625, .63), px=452, te=1345, hall=18)),
-    (P6, dict(name='owner', s=(.70, .715), px=610, te=1440, hall=12)),
+    (P6, dict(name='owner', s=(.70, .715), px=610, te=1390, hall=12)),
     (P7, dict(name='better', s=(.63, .645), px=580, te=1356, hall=15)),
-    (P8, dict(name='good', s=(.60, .615), px=620, te=1385, hall=15)),
-    (P9, dict(name='go', alone=True, s=(.96, .99), px=450, te=1660)),
+    (P8, dict(name='good', alone=True, s=(.62, .635), px=(420, 430), te=1333, hall=15)),
+    (P9, dict(name='go', alone=True, s=(.86, .885), px=470, te=1552)),
     (P10, dict(name='enough', alone=True, s=(.72, .74), px=560, te=1490, hall=5)),
     (P11, dict(name='learn', alone=True, s=(.82, .805), px=560, te=1500)),
     (TALK, dict(name='end', s=.645, px=650, te=1417)), (NF, {})]
@@ -56,7 +56,7 @@ def world(n):
             w[k] = [float(n < b), f(n), f(n + .5) - f(n - .5)]
         off('town', 1330.); off('wood', -2150.); off('lamp', -420.); off('seat', 900.); off('desk', .80, 1.7); a, b = GO['books']
         for i in range(len(ROWS)): w['rows'][i] = 1 - sm(n, a + i * (b - a - 3) / (len(ROWS) - 1), a + 3 + i * (b - a - 3) / (len(ROWS) - 1))
-        u = min(1., max(0., (n - DAY[0]) / (DAY[1] - DAY[0]))); w['day'] = .6 * u + .4 * u * u * (3 - 2 * u); w['mode'] = 'mix' if n > GO['town'][0] else 'set'
+        u = min(1., max(0., (n - DAY[0]) / (DAY[1] - DAY[0]))); w['day'] = .6 * u + .4 * u * u * (3 - 2 * u); w['mode'] = 'day' if n > DAY[1] else 'mix' if n > GO['town'][0] else 'set'
     if P2 <= n < NIGHT: w.update(day=1., mode='day')
     if NIGHT <= n: w['mode'] = 'night'
     if NIGHT <= n < TALK:                                   # built again: every piece is found by the light, where it always stood
@@ -195,9 +195,20 @@ def big(f):
         while _big['f'] < f: b = _big['p'].stdout.read(3840 * 2160 * 3); _big['f'] += 1
         _big['v'] = np.frombuffer(b, np.uint8).reshape(2160, 3840, 3)
     return _big['v']
+def web(F_, al, o, f):
+    """between the fingers of a fast hand the nets keep the pale wall. That wall is known (the empty room, ../reels_motion/platebuild.py) and has no colour, skin has: how far a pixel is on the way from one to the other is how much of it is hand"""
+    if 'plate' not in _big: st = json.load(open(LF + '/stage.json')); _big['plate'] = (cv2.imread(LF + '/room/plate.png'), (st['ox'], st['oy']), np.load(LF + '/room/track.npz')['M'], cv2.dilate(cv2.imread(LF + '/room/hole.png', 0), C.E(6)))
+    P, oo, MM, HO = _big['plate']; h, w = al.shape; cs = C.S; M = MM[f]; X = M.copy(); X[:, 2] = 4 * M[:, 2] + oo + (M[:, :2] @ np.array((-1.5, -1.5)) + 1.5); X = np.float64(X); X[:, 2] += X[:, :2] @ (np.array(o, float) / cs); X[:, :2] /= cs
+    B = cv2.warpAffine(P, X, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); x0, y0_ = int(o[0]), int(o[1]); I = cv2.resize(big(f), (2880, 1620), interpolation=cv2.INTER_AREA)[y0_:y0_ + h, x0:x0 + w].astype(np.float32); Ib = cv2.GaussianBlur(I, (0, 0), 1.2); cb = B[..., 2] - B[..., 0]; ci = Ib[..., 2] - Ib[..., 0]; pale = np.clip((B.mean(2) - 165) / 25, 0, 1) * np.clip((26 - np.abs(cb)) / 8, 0, 1)
+    P_ = _fc[f][C.OVAL] * cs - np.array(o); face = np.zeros((h, w), np.uint8); cv2.fillConvexPoly(face, np.round(P_).astype(np.int32), 1); face[:int(np.clip(P_[:, 1].mean(), 0, h))] = cv2.dilate(face, C.E(45))[:int(np.clip(P_[:, 1].mean(), 0, h))]; face = cv2.dilate(face, C.E(7))
+    skin_ = (ci > 26) & (al > .95) & (face == 0); n_ = cv2.dilate(cv2.resize(np.float32(skin_), (w // 8, h // 8), interpolation=cv2.INTER_AREA), C.E(14)); near = cv2.resize(cv2.GaussianBlur(np.clip(n_ * 3, 0, 1), (0, 0), 2), (w, h)); y0 = P_[:, 1].min() - .1 * np.ptp(P_[:, 1]); reg = near * pale * (1 - cv2.GaussianBlur(face.astype(np.float32), (0, 0), 3)) * np.clip((np.arange(h, dtype=np.float32)[:, None] - y0) / 40, 0, 1)
+    ho = cv2.warpAffine(HO, X, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP).astype(np.float32) / 255; same = np.clip((24 - np.abs(Ib - B).mean(2)) / 12, 0, 1) * np.clip((B.mean(2) - 110) / 30, 0, 1) * (1 - np.clip(ho * 2, 0, 1)) * np.float32(np.arange(w) > P_[:, 0].max() - .1 * np.ptp(P_[:, 0]))[None]; chip = cv2.GaussianBlur(cv2.dilate(cv2.morphologyEx(np.uint8((same > .5) & (al > .4) & (ci < 24)), cv2.MORPH_OPEN, C.E(3)), C.E(7)).astype(np.float32), (0, 0), 1.2) * np.clip((Ib.mean(2) - 78) / 25, 0, 1); same = np.maximum(same, chip); al = al * (1 - same * (1 - reg) * (1 - cv2.GaussianBlur(face.astype(np.float32), (0, 0), 2)) * np.float32(ci < 24))      # a chip of the window beside his hair: it is the empty room to the last pixel
+    if skin_.sum() < 2000 or reg.max() < .3: return F_, al
+    cs_ = float(np.percentile(ci[skin_], 25)); t = np.clip((ci - cb) / np.maximum(cs_ - cb, 12), 0, 1); S_ = np.percentile(Ib[skin_], 55, axis=0); ts = np.clip((cv2.GaussianBlur(ci, (0, 0), 2.2) - cb) / np.maximum(cs_ - cb, 12), 0, 1); t = np.where(t < .5, np.minimum(ts, .5) * .6 + t * .4, t); r_ = (Ib - (B + t[..., None] * (S_ - B))) @ np.float32((.114, .587, .299)); d = np.maximum(np.clip((r_ - 22) / 14, 0, 1) * np.clip((ci - cb - 7) / 8, 0, 1), np.clip((-r_ - 38) / 26, 0, 1)); a = np.clip((t - .20) / .60, 0, 1)      # what is brighter than wall and skin mixed is a finger nail, what is much darker is cloth or hair: there the nets are right
+    a = a * a * (3 - 2 * a) * np.clip((Ib[..., 2] - Ib[..., 1] - 1) / 5, 0, 1); l_ = Ib @ np.float32((.114, .587, .299)); him_ = np.clip((-r_ - 58) / 24, 0, 1) * np.clip((120 - l_) / 25, 0, 1); a2 = np.maximum(np.maximum(a, him_), al * d) * reg + al * (1 - reg); A = np.maximum(a2, .15)[..., None]; G_ = np.clip((I - (1 - A) * B) / A, 0, 255); G_ = np.minimum(G_, I + 6); u = (np.clip((a2 - .22) / .5, 0, 1) * np.float32(1.) + him_ * (1 - np.clip((a2 - .22) / .5, 0, 1)))[..., None]; G_ = np.float32(S_) * .96 * (1 - u) + G_ * u; k = (np.clip(reg * 1.5, 0, 1) * np.float32((a2 < .98) | (al < .98)))[..., None]; k = cv2.GaussianBlur(k, (0, 0), .8)[..., None]; return np.clip(F_ * (1 - k) + G_ * k, 0, 255).astype(np.uint8), np.clip(a2, 0, 1).astype(np.float32)
 def him(n):
     f = SRC[n]; p = f'{LF}/cut/{f:05d}'
-    if os.path.exists(p + '.png') and not os.environ.get('SMALL'): return (cv2.imread(p + '.jpg'), cv2.imread(p + '.png', -1).astype(np.float32) / 255, np.load(p + '.npy')), C.S
+    if os.path.exists(p + '.png') and not os.environ.get('SMALL'): o = np.load(p + '.npy'); return (*web(cv2.imread(p + '.jpg'), cv2.imread(p + '.png', -1).astype(np.float32) / 255, o, f), o), C.S
     if not LOOSE: sys.exit(f'STOP: no cut-out for frame {n} (frame {f} of the take)')
     t = f'{LF}/cut_t/{f}.npz'
     if os.path.exists(t) and not os.environ.get('SMALL'): z = np.load(t); return (z['F'], z['a'].astype(np.float32) / 255, (0., 0.)), 1.
@@ -252,10 +263,10 @@ def on(n, a, b, i=5, o=5):
     e = lambda u: u * u * (3 - 2 * u); return e(min(1., (n - a + 1) / i) if i else 1.) * e(min(1., (b - n) / (o + 1)) if o else 1.)
 INK = np.float32((.115, .10, .095))
 # (from, to, words, middle, foot, comes, goes): they lie on the table in front of him, where no hand comes; ivory on the dark wood, ink on the pale top. Only in the two big faces they stand on his shirt
-CAPS = [(0, 23, 'every day', 540, 1562, 0, 5), (26, 57, 'before I even had business', 540, 1562, 5, 4), (59, 100, 'before I had anything', 540, 1562, 5, 5), (138, 164, 'I suited up.', 540, 1562, 5, 5), (168, P2, 'I made the calls.', 540, 1562, 5, 0),
-    (P2 + 34, P3, 'a deal maker', 540, 1584, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 540, 1502, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 540, 1470, 4, 3), (P3 + 53, P4, 'he looks sexy.', 540, 1470, 4, 0),
-    (P5 + 2, P6, 'Hello.', 452, 1470, 4, 0), (P6 + 3, P7, "I'd like to speak|to the owner, please.", 540, 1562, 5, 0), (P7 + 26, P8, 'better and better', 540, 1520, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1540, 6, 0),
-    (P9 + 2, P9 + 27, 'You just go out there', 540, 1450, 4, 4), (P9 + 32, P10, 'f*ck it.', 540, 1450, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 540, 1575, 4, 3), (P10 + 22, P11, 'but I know enough.', 540, 1575, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 540, 1572, 5, 0)]
+CAPS = [(0, 23, 'every day', 540, 1600, 0, 5), (26, 57, 'before I even had business', 540, 1600, 5, 4), (59, 100, 'before I had anything', 540, 1600, 5, 5), (138, 164, 'I suited up.', 540, 1600, 5, 5), (168, P2, 'I made the calls.', 540, 1600, 5, 0),
+    (P2 + 34, P3, 'a deal maker', 540, 1584, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 540, 1510, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 540, 1470, 4, 3), (P3 + 53, P4, 'he looks sexy.', 540, 1470, 4, 0),
+    (P5 + 2, P6, 'Hello.', 452, 1470, 4, 0), (P6 + 3, P7, "I'd like to speak|to the owner, please.", 540, 1584, 5, 0), (P7 + 26, P8, 'better and better', 540, 1540, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1500, 6, 0),
+    (P9 + 2, P9 + 27, 'You just go out there', 540, 1636, 4, 4), (P9 + 32, P10, 'f*ck it.', 540, 1636, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 540, 1575, 4, 3), (P10 + 22, P11, 'but I know enough.', 540, 1575, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 540, 1572, 5, 0)]
 def lines(c):
     """a caption -> [(words, cap height, middle, foot)], never nearer than 96 pixels to the edge"""
     _, _, t, x, y, _, _ = c; L = t.split('|'); cap = 47.; w = max(Y.width(l, 'caption', cap, 1.2) for l in L); cap = min(cap, cap * 760 / w); h = w * cap / 47. / 2; x = min(W - 96 - h, max(96 + h, x)); return [(l, cap, x, y + 60 * i) for i, l in enumerate(L)]
@@ -266,30 +277,27 @@ def captions(O, n):
         if q:
             pale = world(n)['mode'] != 'night' and 116 < n and shot(n)[2]['name'] != 'slick'
             for l, cap, x, y in lines(c): m = Y.mask(l, 'caption', cap, x, y, 1.2); O = ink(O, m, q) if pale else Y.caption(O, m, q)
-    for a, b, t, i, o in ((P4 + 43, P4 + 70, ('What does he', 'actually do?'), 5, 6), (P4 + 83, P5, ('He makes', 'the calls.'), 5, 0)):      # on the pale wall beside him
+    for a, b, t, i, o in ((P4 + 39, P4 + 66, ('What does he', 'actually do?'), 5, 6), (P4 + 79, P5, ('He makes', 'the calls.'), 5, 0)):      # on the pale wall beside him
         q = on(n, a, b, i, o)
         for j, l in enumerate(t if q else ()): O = ink(O, Y.mask(l, 'caption', 36., 702, 610 + 64 * j, 1., 'l'), q)
     q = on(n, ASK[0] + 6, ASK[1], 8, 7)
     if q: O = Y.caption(O, Y.mask('Comment', 'caption', 54., 540, 1290, 1.4), q); O = Y.caption(O, Y.mask('to implement', 'caption', 45., 540, 1582, 1.4), q); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 45., 540, 1644, 1.4), q)
     return O
 def hands():
-    """is a hand in the words? every caption, every frame"""
-    HN = np.concatenate([np.load(LF + f'/hands_{i}.npz')['p'] for i in range(4)]); bad = {}
+    """is a hand in the words? every caption, every frame, by the skin in the picture itself (the hand tracker loses fast hands)"""
+    bad = {}
     for c in CAPS:
         for n in range(c[0], c[1]):
-            q = camera(n); k = q['s']; te = q['te']
-            for h in HN[SRC[n]]:
-                h = h[np.isfinite(h[:, 0])]
-                if len(h) < 5: continue
-                x = q['px'] + (h[:, 0] - q['fx']) * k; y = q['foot'] + (h[:, 1] - 2160) * k; r = 45 * k / .62
-                for l, cap, mx, foot in lines(c):
-                    b = Y.width(l, 'caption', cap, 1.2) / 2 + 8; ok = y - r < te
-                    if (ok & (np.abs(x - mx) < b + r) & (y + r > foot - cap - 6) & (y - r < min(te, foot + 14)) & (foot - cap - 6 < te)).any(): bad.setdefault(c[2], []).append(n)
+            q = camera(n); k = q['s'] * 4; im, a = small(SRC[n]); sk = S.skin(im) * a; b = [(mx - Y.width(l, 'caption', cap, 1.2) / 2 - 14, foot - cap - 14, mx + Y.width(l, 'caption', cap, 1.2) / 2 + 14, min(foot + 18, q['te'])) for l, cap, mx, foot in lines(c)]
+            for x0, y0, x1, y1 in b:
+                if y1 <= y0: continue
+                u = lambda x: int(np.clip((q['fx'] + (x - q['px']) / q['s']) / 4, 0, 959)); v = lambda y: int(np.clip((2160 + (y - q['foot']) / q['s']) / 4, 0, 539))
+                if (sk[v(y0):v(y1) + 1, u(x0):u(x1) + 1] > .5).sum() > 3: bad.setdefault(c[2], []).append(n); break
     return bad
 # ---------------------------------------------------------------- frames
 def focus(n):
     """the near shot: first he is sharp, then the telephone -> (blur of him, blur of the telephone)"""
-    u = ez(n, P4 + 66, P4 + 82); return 15. * u, 17. * (1 - u)
+    u = ez(n, P4 + 62, P4 + 78); return 15. * u, 17. * (1 - u)
 def frame(n, w_=True, parts=None):
     n = int(n); a, b, o = shot(n); c = camera(n); w = world(n); w['_c'] = c; st = w['st']; te = c['te']; tb = int(round(te * Q)); near = o['name'] == 'near'; Wd = None; L = None; mode = w['mode']; keep = None; yy = ((np.arange(OH, dtype=np.float32) + .5) / Q)[:, None]
     (Fg, al, of), cs = him(n); Fg = Fg if mode == 'day' else cloth(Fg); X0, Y0 = (c['px'] - (c['fx'] * cs - of[0]) * c['s'] / cs) * Q, (c['foot'] - (2160 * cs - of[1]) * c['s'] / cs) * Q; Al = np.clip(S.put(al, c['s'] / cs * Q, X0, Y0), 0, 1); Al[tb:] = 0
@@ -310,28 +318,31 @@ def frame(n, w_=True, parts=None):
         if mode == 'night': T, _ = laminate(P, Al, c, w, False); P[tb:] = T * (1 - d[0]) + D * d[0]
         else: D, dc = pulled(D, tb, c, d[1] if d[0] else 9., d[2]); P[tb:] = D; cov = np.maximum(cov * (1 - Al), 0); cov[tb:] = dc
         P, _, ph2 = phone(P, None, c, o, w)
-        if w.get('ask', 0) > .01: P = Y.block(P, 'OWNER', 'claim', 118., 540, 1500, w['ask'] * .95, track=5., reflect=.05)
-        O = Y.tone(P); O = O if os.environ.get('NOGRADE') else GR.grade(O.astype(np.float32), n + 1000, scene_='office')
+        P0 = P; P = Y.block(P.copy(), 'OWNER', 'claim', 118., 540, 1500, w['ask'] * .95, track=5., reflect=.05) if w.get('ask', 0) > .01 else P
+        T0 = Y.tone(P0); O = T0 if os.environ.get('NOGRADE') else GR.grade(T0.astype(np.float32), n + 1000, scene_='office')
+        if P is not P0: O = O + (Y.tone(P) - T0)            # the letters come after the grade: film would give them a halo
         if mode == 'mix':
             q = w['day']; e = .017 ** (1 - q); L = S.lin(np.clip(O, 0, 1)); B_ = L + Wd ** (1 + .5 * (1 - q)) * bgr(1 - .25 * (1 - q), 1., 1 + .25 * (1 - q)) * (e * (1 - np.clip(cov, 0, 1)))[..., None]; Hm = np.exp((1 - q) * np.log(L + .0015) + q * np.log(Wd + .0015)) - .0015 * (1 - q) - .0015 * q
             if w.get('_chair') is not None: keep = np.maximum(np.maximum(Al, ph), w['_chair'] * (1 - Al) * (yy[:, 0] < te)[:, None])
             O = S.enc(np.clip(B_ * (1 - keep[..., None]) + np.maximum(Hm, 0) * keep[..., None], 0, 1))
     if w_: O = captions(O.astype(np.float32), n)
-    return S.finish(O, n, 0. if mode == 'set' else .6 if mode == 'day' else .3)
+    return S.finish(O, n, 0. if mode == 'set' else .6 if mode == 'day' else .3 + .3 * w['day'])
 # ---------------------------------------------------------------- his voice, and the room while he says nothing
-TONE = [(45.1, 45.62), (20.05, 20.62), (41.72, 42.35), (33.05, 33.95), (15.28, 15.60)]
+TONE = [(41.45, 42.46), (39.28, 39.74), (6.30, 6.54), (2.95, 3.49), (27.15, 27.70), (20.00, 20.42), (28.42, 28.70), (22.08, 22.40), (27.78, 28.15), (20.58, 20.96), (8.44, 8.76), (37.12, 37.42)]      # seconds of the take in which nobody speaks or breathes
+IN, OUT = {3: (.020, .014), 6: (.0, .050)}, {2: (.024, .014), 6: (.020, .034)}      # (later or longer, fade) coming in, going out: a false start "wh-" before "and then you look at" stays away ; a click of the lips before "You just do it" ; "better" runs into the next word, it ends in the small gap 20 ms after the picture
 def voice(path):
     w = wave.open(LF + '/final.wav'); sr, ch = w.getframerate(), w.getnchannels(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch).astype(np.float32); w.close(); y = np.zeros((round(NF / F * sr), ch), np.float32); r = round(.010 * sr); X = round(.10 * sr); up = lambda k: np.sin(np.linspace(0, np.pi / 2, k))[:, None]
     for i, ((a, b), s) in enumerate(zip(FR, AT)):
-        i0, i1, k = round(a / F * sr), round(b / F * sr), round(s / F * sr); z, g = {6: (.020, .034)}.get(i, (0., .010)); g = round(g * sr); p = x[i0 - r // 2:i1 + r // 2 + round(z * sr)].copy(); lo = k - r // 2; p[:r] *= up(r); p[-g:] *= up(g)[::-1];      # "better" runs into the next word: it ends in the small gap 20 ms after the picture
+        i0, i1, k = round(a / F * sr), round(b / F * sr), round(s / F * sr); z, g = OUT.get(i, (0., .010)); g, f = round(g * sr), round(IN.get(i, (0., .010))[1] * sr); d0 = round(IN.get(i, (0., .010))[0] * sr); p = x[i0 - r // 2:i1 + r // 2 + round(z * sr)].copy(); lo = k - r // 2; p[:d0] = 0; p[d0:d0 + f] *= up(f); p[-g:] *= up(g)[::-1];      # "better" runs into the next word: it ends in the small gap 20 ms after the picture
         c = max(0, -lo); y[max(0, lo):lo + len(p)] += p[c:]
     at = round(TALK / F * sr) - r // 2; n = len(y); L = [x[round(p * sr):round(q * sr)].copy() for p, q in TONE]
     for j, c in enumerate(L):
         c[:r if j == 0 else X] *= up(r if j == 0 else X); c[-X:] *= up(X)[::-1] if j < len(L) - 1 else 1.; c = c[:n - at]; y[at:at + len(c)] += c; at += len(c) - X
         if at >= n - X: break
+    assert at >= n - X, 'the room tone is too short'
     w = wave.open(path, 'wb'); w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.clip(np.round(y), -32768, 32767).astype(np.int16).tobytes()); w.close()
 # ---------------------------------------------------------------- the map of interrupts
-MAP = [(0, 'library, slow push, "every day"'), (25, 'words: before I even had business'), (GO['town'][0], 'the town falls (taking away)'), (GO['books'][0], 'shelf after shelf goes'), (GO['wood'][0], 'gallery and woodwork fly up'), (GO['lamp'][0], 'the lamp leaves'), (GO['seat'][0], 'the leather chair sinks'), (GO['desk'][0], 'the walnut is pulled away: the cafe (BIG, hold)'), (138, 'words: I suited up.'), (168, 'words: I made the calls.'), (P2, 'closer: pop the suit on (size)'), (P2 + 34, 'words: a deal maker'), (P3, 'wide, plastic chair beside him (truth)'), (P3 + 26, 'big: he looks slick, T-shirt, plain cafe (joke by contrast)'), (P3 + 53, 'words: he looks sexy'), (P4, 'half size: and then you look at'), (P4 + 41, 'the telephone near, him sharp behind it (depth)'), (P4 + 66, 'focus moves to the telephone (gaze, wait)'), (P4 + 83, 'words: he makes the calls'), (P5, 'night, his hand is a telephone, the lamp comes on alone (light)'), (P6, 'closer'), (P6 + 12, 'one far window (depth)'), (P7, 'the leather chair (object)'), (P7 + 16, 'shelves from below, one after another'), (P8, 'wide: gallery, walnut'), (P8 + 12, 'the town, full (scale)'), (P9, 'his face, big (size)'), (P9 + 32, 'words: f*ck it'), (P10, 'half size'), (P10 + 22, 'words: but I know enough'), (P11, 'closer: you just learn as you go'), (TALK, 'wide and still, he looks at us, the plastic chair is there (answer)'), (ASK[0] + 6, 'OWNER on the desk, the request'), (NF, 'loop')]
+MAP = [(0, 'library, slow push, "every day"'), (25, 'words: before I even had business'), (GO['town'][0], 'the town falls (taking away)'), (GO['books'][0], 'shelf after shelf goes'), (GO['wood'][0], 'gallery and woodwork fly up'), (GO['lamp'][0], 'the lamp leaves'), (GO['seat'][0], 'the leather chair sinks'), (GO['desk'][0], 'the walnut is pulled away: the cafe (BIG, hold)'), (138, 'words: I suited up.'), (168, 'words: I made the calls.'), (P2, 'closer: pop the suit on (size)'), (P2 + 34, 'words: a deal maker'), (P3, 'wide, plastic chair beside him (truth)'), (P3 + 26, 'big: he looks slick, T-shirt, plain cafe (joke by contrast)'), (P3 + 53, 'words: he looks sexy'), (P4, 'half size: and then you look at'), (P4 + 37, 'the telephone near, him sharp behind it (depth)'), (P4 + 62, 'focus moves to the telephone (gaze, wait)'), (P4 + 79, 'words: he makes the calls'), (P5, 'night, his hand is a telephone, the lamp comes on alone (light)'), (P6, 'closer'), (P6 + 12, 'one far window (depth)'), (P7, 'the leather chair (object)'), (P7 + 16, 'shelves from below, one after another'), (P8, 'wide: gallery, walnut'), (P8 + 12, 'the town, full (scale)'), (P9, 'his face, big (size)'), (P9 + 32, 'words: f*ck it'), (P10, 'half size'), (P10 + 22, 'words: but I know enough'), (P11, 'closer: you just learn as you go'), (TALK, 'wide and still, he looks at us, the plastic chair is there (answer)'), (ASK[0] + 6, 'OWNER on the desk, the request'), (NF, 'loop')]
 _q = {}
 def quarter(n):
     """every second frame is enough for a draft, except in the reveal and at the cuts"""
@@ -366,6 +377,7 @@ if __name__ == '__main__':
         for f in wanted(): r[-1].__setitem__(1, f) if r and f == r[-1][1] + 1 else r.append([f, f])
         print(' '.join(f'{a}-{b}' for a, b in r), len(wanted()))
     elif m == 'cut':
+        import onnxruntime as ort; IS = ort.InferenceSession; ort.InferenceSession = lambda p, o=None, **k: (setattr(o, 'enable_cpu_mem_arena', False), setattr(o, 'enable_mem_pattern', False), IS(p, o, **k))[-1] if o is not None else IS(p, **k)      # the arena keeps a gigabyte for nothing
         os.environ.setdefault('RVMQ', 'r50'); kk = C.shape; C.shape = lambda im, a, face, hands=None: (lambda s, y: np.maximum(s, a * np.clip((np.arange(len(a), dtype=np.float32)[:, None] - y) / 60, 0, 1)))(kk(im, a, face, hands), face[:, 1].max() + 60)      # under the chin the video net has the last word (r_money.py)
         kc = C.cut
         def cut(im4, a4, f, face=None, hands=None, dbg=None):
