@@ -1230,5 +1230,59 @@
   "date": "2026-12-27",
   "tool": "zoetrope of live pictures as a traced machine (wheel, wheel_room)",
   "state": "rendered 27 Dec 2026, 28.8 s, 1080 x 1920, not published"
+ },
+ {
+  "src": "smart",
+  "title": "Before I had anything",
+  "name": "suit_up",
+  "seconds": [
+   [
+    740.7,
+    748.79
+   ],
+   [
+    726.02,
+    728.14
+   ],
+   [
+    728.77,
+    731.65
+   ],
+   [
+    734.23,
+    738.74
+   ],
+   [
+    749.21,
+    750.25
+   ],
+   [
+    753.88,
+    755.46
+   ],
+   [
+    757.63,
+    759.72
+   ],
+   [
+    762.34,
+    764.18
+   ],
+   [
+    782.41,
+    784.24
+   ],
+   [
+    784.7,
+    786.54
+   ],
+   [
+    788.12,
+    790.12
+   ]
+  ],
+  "date": "2026-12-28",
+  "tool": "a set taken away round him until the filmed room is left, and built again (two worlds, bare_room, props_office)",
+  "state": "rendered 28 Dec 2026, 33.8 s, 1080 x 1920, not published"
  }
 ]

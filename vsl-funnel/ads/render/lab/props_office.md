@@ -17,3 +17,6 @@ for l in body mirror floor bare; do $BPY props_office.py render phone $l 1 160; 
 - `privacy(picture, his cover)`: people, posters and signs of the place out of focus, with a blur that knows where he is.
 - What goes: `GO`; each piece has its own way out (the town falls, shelf after shelf, the woodwork flies up, the lamp leaves to the side, the chair sinks, the walnut is drawn away under the telephone). The light of the day rises evenly over all of it (`DAY`), in stops: no flash. Dark, the filmed room gets more contrast and a breath of blue, otherwise it looks like fog.
 - He goes from one light to the other along the mean of the logarithms (`mix` in `frame`), the shape of him does not change by a pixel.
+- Fast hands before a pale wall (`web`): the nets keep the wall between the fingers and cut blurred tips off. The empty room is known (`platebuild.py`) and has no colour: how far a pixel is on the way from wall to skin is its cover. What is darker than skin is he; beside his temple nothing pale is his. Look at every hand on a dark ground before rendering, a contact sheet of all frames takes a minute.
+- Words lie on the table (dark ink by day, ivory at night): `r_suit_up.py hands` finds any skin inside a caption by colour; the hand tracker loses fast hands.
+- Letters with their own light come after the film grade, else its halation gives them a glow.
