@@ -15,3 +15,9 @@ Views (`VIEWS`): `front`, `paper` (a sheet at the feet of the letters), `close` 
 - The denoiser of Cycles only cleans the sum of all lamps. `oidn()` calls the same library (inside Blender's Python module) on each one, with colour and normals as guides.
 - Letters carry five masks (AOV `L0..L4`), the sheet one. `top` lights only the sheet, `behind` throws the shadows and is not mirrored in the desk (its image there is a white hole).
 - One picture, one light thread on the busy machine: 1080 wide 100 s, half size 25 to 50 s, cleaning 6 to 20 s, 9 to 30 MB a file.
+
+## From the finished reel (`r_money.py`, 28 Dec 2026)
+- Turn at .8 (24 samples), the words that stand at 1.0. On a free core: 50 s a picture at .8, 100 to 150 s at 1.0. Files of the turn keep nine lamps in 8 bit (`KEEP`, `pack`): 2 MB instead of 30.
+- A factor for each letter (`g` in `letters_light`) puts light where a word would be read too late: E and R of OWNER, E and Y of the first frame.
+- `r_money.cutout` for jackets and raised arms: `studio_cut.py` took the black shirt under an arm for a gap, bit into the shoulder and left a window frame beside the cheek. From the mouth down the video net decides, beside the cheeks nothing stands farther out than it says.
+- `part 0/1 0,48,96` draws single pieces as soon as their cut-outs are there. One worker for cut-outs needs 3.3 GB, one for frames 1.8 GB (with MALLOC_ARENA_MAX=1 and MALLOC_MMAP_THRESHOLD_=262144).

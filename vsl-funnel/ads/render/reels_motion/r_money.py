@@ -29,7 +29,7 @@ SHOT = [(0, dict(name='money', s=(.745, .775), te=1296, view='front', L=.955, fe
     (G0, dict(name='contact', s=(.90, .915), te=1060, view='close', L=1., feet=1330, blur=6.)),
     (H0, dict(name='wait', s=(.90, .91), te=1072, view='macro', L=1., feet=1500, px=770, blur=8.)),
     (H0 + 34, dict(name='turn', s=(.70, .735), te=1296, view='front', L=.925, feet=1400, px=505, X=.52)),
-    (H0 + 191, dict(name='owner', s=(.835, .745), te=(1330, 1296), view='front', L=(.985, .955), feet=(1412, 1400), px=(540, 540), travel=(H0 + 236, NF - 6))), (NF, {})]
+    (H0 + 190, dict(name='owner', s=(.835, .745), te=(1330, 1296), view='front', L=(.985, .955), feet=(1412, 1400), px=(540, 540), travel=(H0 + 236, NF - 6))), (NF, {})]
 def shot(n): i = max(k for k, x in enumerate(SHOT[:-1]) if n >= x[0]); return SHOT[i][0], SHOT[i + 1][0], SHOT[i][1]
 ROW = 1612                                                                                                   # row of the take that lies on the edge of the desk: from 1620 down there are titles in the picture
 _fc = np.load(LF + '/face.npz')['p']; PX = np.nanmean(_fc[:, C.OVAL, 0], 1)
@@ -44,15 +44,15 @@ T0 = H0 + 72; BACK = NF - 43                                # first frame of the
 def turned(n):
     """picture of the turn that stands at frame n: 0 MONEY, 42 OWNER"""
     return int(min(42, max(0, n - T0))) if n < BACK else int(min(42, max(0, NF - 1 - n)))
-ASK = (H0 + 246, H0 + 252, BACK - 1)                        # the request: comes, stands, goes
+ASK = (H0 + 238, H0 + 244, BACK - 1)                        # the request: comes, stands, goes
 def night(n):
     """how far the room has gone down for the word on the desk: 0 = normal"""
-    return max(sm(n, 392, 412) * (n < F0), sm(n, H0 + 232, H0 + 252) * (1 - sm(n, NF - 20, NF - 3)))
+    return max(sm(n, 392, 412) * (n < F0), sm(n, H0 + 224, H0 + 244) * (1 - sm(n, NF - 20, NF - 3)))
 def state(n):
     st = dict(X=.460, strip=1., city=1., win=1., lamp=1., soft=1., wall=1., fill=.10, mirror=.42); q = night(n)
     if n < 93: d = sm(n, 50, 62); st.update(strip=1 - .55 * d, lamp=1 - .75 * d, soft=1 - .5 * d, city=1 + .1 * d)
     elif n < B0: st.update(X=.60, strip=.4, city=.25, lamp=.5)
-    elif C0 <= n < 333: l = chair_light(n); st.update(X=.003, lamp=.30 + .70 * l, wall=.52 + .33 * l, fill=.07, show_lamp=0., strip=0., city=0., soft=.3)
+    elif C0 <= n < 333: l = chair_light(n); st.update(X=.003, lamp=.50 + .75 * l, wall=.85 + .35 * l, fill=.12, show_lamp=0., strip=0., city=0., soft=.3)
     if q: st.update(strip=lerp(1., .10, q), lamp=lerp(1., .12, q), soft=lerp(1., .25, q), city=lerp(1., .45, q), fill=lerp(.10, .02, q))
     return st
 def chair_light(n): return sm(n, C0 + 31, C0 + 40) * (1 - sm(n, 316, 327))
@@ -61,27 +61,28 @@ def expose(n):
     q = night(n); v = .86
     if n < 93: v = lerp(.86, .34, sm(n, 50, 62))
     elif n < B0: v = .74
-    if n >= H0 + 191: return lerp(.86, .085, q)
+    if n >= H0 + 190: return lerp(.86, .085, q)
     return lerp(v, .22, q) if q else v
 def letters_light(n):
     """strength of every lamp on the steel, and a factor for every letter"""
     base = dict(key=5.5, lens=.17, side=8., right=4., cold=1.6, rim=.0, env=1.); g = np.ones(5); p = None; b = 7.
     if n < 93: p = lerp(-.15, .27, ez(n, -4, 46)); d = sm(n, 50, 62); base.update(key=2.2 * (1 - .97 * d), lens=.13 * (1 - .97 * d), side=5 * (1 + .6 * d), right=3.2 * (1 + .8 * d), cold=1.2 + 1.6 * d, rim=8. * d); b *= 1 - d
     elif n < B0: p = lerp(-.05, .20, (n - 93) / 90); base.update(key=1.3, lens=.07); b = 1.1
-    elif n < 333: l = chair_light(n); p = -.1; b = .25; base.update(key=.25, lens=.012, side=2.5, right=2.5, cold=1.6 + 1.2 * l, rim=3 + 6 * l)
+    elif n < 333: l = chair_light(n); p = -.1; b = .6; base.update(key=.7, lens=.03, side=2.5, right=2.5, cold=1.6 + 1.2 * l, rim=3 + 6 * l)
     elif n < F0:
         p = lerp(-.34, .22, ez(n, 338, 392)); g = np.array([1 - .985 * sm(n, 392 + 4.5 * i, 400 + 4.5 * i) for i in range(4)] + [1.]); z = sm(n, 405, 416); base.update(key=lerp(2.2, 3., z), lens=lerp(.13, .20, z))
     elif n < G0: p = lerp(-.22, .02, (n - F0) / 45); base.update(top=1.)
     elif n < H0: p = lerp(-.30, -.06, (n - G0) / 69); b = 1.5; base.update(key=1.2, lens=.06, behind=11. * sm(n, G0 - 4, G0 + 10), top=lerp(1., .06, sm(n, G0 - 4, G0 + 10)))
     elif n < H0 + 34: p = lerp(-.34, -.20, (n - H0) / 34); b = 4.; base.update(key=5., lens=.20, cold=.7)
-    elif n < H0 + 191:                                      # the turn: every letter mirrors the cold window once as it goes by; what has arrived stands in more light than before
-        z = sm(n, T0 + 10, T0 + 46); p = lerp(-.12, .02, sm(n, T0, T0 + 46)) if n < H0 + 126 else lerp(-.33, .24, ez(n, H0 + 128, H0 + 186)); b = lerp(4.5, 2., sm(n, T0 - 6, T0 + 4)) + 2.5 * z * (1 - sm(n, H0 + 116, H0 + 126)) + 5. * sm(n, H0 + 126, H0 + 136); base.update(cold=lerp(1.6, .42, sm(n, T0 - 6, T0 + 4)) + .5 * sm(n, T0 + 40, T0 + 60), key=lerp(5.5, 8., z), lens=lerp(.17, .32, z), side=lerp(8., 9., z), right=lerp(4., 5., z))
+    elif n < H0 + 190:                                      # the turn: every letter mirrors the cold window once as it goes by; what has arrived stands in more light than before
+        z = sm(n, T0 + 10, T0 + 46); p = lerp(-.12, .02, sm(n, T0, T0 + 46)) if n < H0 + 126 else lerp(-.33, .24, ez(n, H0 + 127, H0 + 185)); b = lerp(4.5, 2., sm(n, T0 - 6, T0 + 4)) + 2.5 * z * (1 - sm(n, H0 + 116, H0 + 126)) + 5. * sm(n, H0 + 126, H0 + 136); base.update(cold=lerp(1.6, .42, sm(n, T0 - 6, T0 + 4)) + .5 * sm(n, T0 + 40, T0 + 60), key=lerp(5.5, 8., z), lens=lerp(.17, .32, z), side=lerp(8., 9., z), right=lerp(4., 5., z))
     else:                                                   # OWNER in full light, the room goes; on the way back everything arrives at the light of the first frame
-        q = night(n); z = ez(n, BACK - 2, NF); f0 = letters_light(0); full = dict(base, key=lerp(8., 10.5, q), lens=lerp(.30, .42, q), side=9., right=5.); p = lerp(lerp(-.10, .10, sm(n, H0 + 191, H0 + 300)), f0[1], z); base = {k: lerp(full[k], f0[0][k], z) for k in base}; b = lerp(6.5, f0[2], z)
-    if n >= T0: g = g + np.array([0, 0, 0, .26, .16]) * sm(n, T0 + 32, T0 + 46) * (1 - sm(n, BACK - 2, BACK + 10))      # the bars of the E and the R in the shade of the word: OWNER is read at once
+        q = night(n); z = ez(n, BACK - 2, NF); f0 = letters_light(0); full = dict(base, key=lerp(8., 10.5, q), lens=lerp(.30, .42, q), side=9., right=5.); p = lerp(lerp(-.10, .10, sm(n, H0 + 190, H0 + 300)), f0[1], z); base = {k: lerp(full[k], f0[0][k], z) for k in base}; b = lerp(6.5, f0[2], z)
+    cover = np.array([0, 0, .12, .42, .62]) * ((1 - sm(n, 4, 26)) if n < 93 else ez(n, BACK - 2, NF) if n >= BACK - 2 else 0.); g = g + cover      # the first frame is the cover: its last letters must be read at 6 cm, before the lamp has reached them
+    if n >= T0: g = g + np.array([0, 0, 0, .26, .30]) * sm(n, T0 + 32, T0 + 46) * (1 - sm(n, BACK - 2, BACK + 10))      # the bars of the E and the R in the shade of the word: OWNER is read at once
     return base, p, b, g
 WARM, NEAR, COOL, WHITE = bgr(1., .87, .74), bgr(1., .94, .87), bgr(.50, .70, 1.), bgr(.97, .98, 1.); TINT = dict(key=WARM, side=WARM, right=COOL, cold=COOL, rim=WARM, lens=WHITE, behind=WARM, top=WHITE, env=np.float32((1, 1, 1)))
-@functools.lru_cache(3)
+@functools.lru_cache(1)
 def steel(view, f):
     p = f'{LF}/tmp/steel/{view}/{f:05d}.npz'
     if not os.path.exists(p):
@@ -110,7 +111,7 @@ def word(P, n, c, o):
     if view in ('paper', 'close'):
         u = 1 - ez(n, F0 + 14, F0 + 30) if view == 'paper' else 0.
         if u > 0:                                           # the sheet comes over the desk from the lower right and stops at the steel
-            E_ = steel('front', 0); E_ = E_ if E_['key'].shape[:2] == (h_, w_) else {k_: cv2.resize(a_, (w_, h_), interpolation=cv2.INTER_AREA) for k_, a_ in E_.items()}; I0 = lit(E_, al) * fade; e, dd = v['eye'], v['d']; hz = v['feet'] - e * SL.PXM / dd; gy, gx = np.meshgrid(yy, xx, indexing='ij'); z = e * SL.PXM / np.maximum(gy - hz, 1); x = (gx - 540) * z / SL.PXM; z1, x1 = z + .52 * u, x - .34 * u; mx = ((x1 * SL.PXM / z1 + 540) * q - .5).astype(np.float32); my = ((e * SL.PXM / z1 + hz - v['y'][0]) * q - .5).astype(np.float32); vis = np.float32(gy > hz + 4); rm = lambda a: cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * (vis if a.ndim == 2 else vis[..., None]); p2 = rm(pa) * (1 - al); I = I0 + rm(I * pa[..., None]) * (1 - al[..., None]); pa = p2
+            E_ = steel('front', 0); E_ = E_ if E_['key'].shape[:2] == (h_, w_) else {k_: cv2.resize(a_, (w_, h_), interpolation=cv2.INTER_AREA) for k_, a_ in E_.items()}; I0 = lit(E_, al) * fade; e, dd = v['eye'], v['d']; hz = v['feet'] - e * SL.PXM / dd; gy, gx = np.meshgrid(yy, xx, indexing='ij'); z = e * SL.PXM / np.maximum(gy - hz, 1); x = (gx - 540) * z / SL.PXM; z1, x1 = z + .52 * u, x - .50 * u; mx = ((x1 * SL.PXM / z1 + 540) * q - .5).astype(np.float32); my = ((e * SL.PXM / z1 + hz - v['y'][0]) * q - .5).astype(np.float32); vis = np.float32(gy > hz + 4); rm = lambda a: cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * (vis if a.ndim == 2 else vis[..., None]); p2 = rm(pa) * (1 - al); I = I0 + rm(I * pa[..., None]) * (1 - al[..., None]); pa = p2
         hide = np.clip(al + pa + .9 * r, 0, 1)
     else: hide = np.clip(al + .9 * r, 0, 1)
     P = P * (1 - np.clip(W_(hide), 0, 1))[..., None] + np.maximum(W_(I), 0); return P
@@ -156,7 +157,7 @@ def him(n):
 def on(n, a, b, i=5, o=5):
     if not a <= n < b: return 0.
     e = lambda u: u * u * (3 - 2 * u); return e(min(1., (n - a + 1) / i) if i else 1.) * e(min(1., (b - n) / (o + 1)) if o else 1.)
-CAPS = [(0, 50, 'is just a thing.', 1572, 0, 8), (100, 160, 'a lot of people', 1530, 6, 5), (B0 + 29, C0, 'throw it out there.', 1580, 4, 0), (C0 + 33, 316, 'investors', 300, 6, 6), (404, F0, 'the last resort', 1572, 6, 0), (F0 + 24, G0, 'focus on debt', 300, 5, 0), (G0 + 30, H0, 'to acquire companies', 822, 5, 0)]
+CAPS = [(0, 50, 'is just a thing.', 1572, 0, 8), (100, 160, 'a lot of people', 1530, 6, 5), (B0 + 25, C0, 'throw it out there.', 1580, 4, 0), (C0 + 33, 316, 'investors', 300, 6, 6), (404, F0, 'the last resort', 1572, 6, 0), (F0 + 16, G0, 'focus on debt', 300, 5, 0), (G0 + 24, H0, 'to acquire companies', 822, 5, 0)]
 def captions(O, n):
     for a, b, t, y, i, o in CAPS:
         q = on(n, a, b, i, o)
@@ -168,7 +169,7 @@ def captions(O, n):
 def frame(n, w=True):
     n = int(n); a, b, o = shot(n); c = camera(n); st = state(n); e = expose(n); st['X'] = o.get('X', st['X']); back = o['name'] == 'chair'; tw = tower(n, c, st) if 'tower' in o else None; move = camera(max(a, n - .25)), camera(min(b - .01, n + .25)); c2 = dict(c)
     if back: c2['face'] = (540, 640.)
-    R = A.room(st, c2, 38 + n * 103 * 9 / NF, tw, move, .80 + 2.6 * chair_light(n) if back else e, **({} if not back else {}))
+    R = A.room(st, c2, 38 + n * 103 * 9 / NF, tw, move, 1.6 + 3.2 * chair_light(n) if back else e, **({} if not back else {}))
     if back: h, cs, px = (np.zeros((540, 960, 3), np.uint8), np.zeros((540, 960), np.float32), (0., 0.)), .25, 1860.
     else: h, cs = him(n); px = float(PX[SRC[n]])
     def desk(P, te, tb):
@@ -197,16 +198,16 @@ def voice(path):
         c = c[:n - at]; y[at:at + len(c)] += c; at += len(c) - X
     w = wave.open(path, 'wb'); w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.clip(np.round(y), -32768, 32767).astype(np.int16).tobytes()); w.close()
 # ---------------------------------------------------------------- the map of interrupts
-MAP = [(0, 'the word, a lamp wanders over it'), (50, 'the lamp swings behind: dark lumps with bright edges (hint)'), (93, 'farther away, rooms of the town light up (scale)'), (122, 'second wave, on "this planet"'), (152, 'third wave, until all forty burn'), (B0, 'his face alone (size)'), (B0 + 29, 'words: throw it out there'), (C0, 'the other side of the desk, an empty chair in the dark (place)'), (C0 + 33, 'the lamp finds the chair (gaze)'), (318, 'the chair goes out (taking away)'), (333, 'back to him, the lamp runs over the word'), (392, 'letter after letter goes dark, the last one stays'), (F0, 'light again, closer (contrast)'), (F0 + 14, 'a sheet of paper comes over the desk (object)'), (G0, 'low and close: the shadow of the word on the paper (contact)'), (G0 + 30, 'words: to acquire companies'), (H0, 'the first letter alone, nothing moves (wait)'), (H0 + 34, 'wide, calm'), (T0, 'THE TURN, 42 frames'), (H0 + 132, 'one light runs over OWNER'), (H0 + 191, 'closer to him (size)'), (H0 + 232, 'the room goes down, OWNER stays'), (ASK[0], 'the request'), (BACK, 'the turn back'), (NF, 'loop')]
+MAP = [(0, 'the word, a lamp wanders over it'), (50, 'the lamp swings behind: dark lumps with bright edges (hint)'), (93, 'farther away, rooms of the town light up (scale)'), (122, 'second wave, on "this planet"'), (152, 'third wave, until all forty burn'), (B0, 'his face alone (size)'), (B0 + 25, 'words: throw it out there'), (C0, 'the other side of the desk, an empty chair in the dark (place)'), (C0 + 33, 'the lamp finds the chair (gaze)'), (318, 'the chair goes out (taking away)'), (333, 'back to him, the lamp runs over the word'), (392, 'letter after letter goes dark, the last one stays'), (F0, 'light again, closer (contrast)'), (F0 + 14, 'a sheet of paper comes over the desk (object)'), (G0, 'low and close: the shadow of the word on the paper (contact)'), (G0 + 24, 'words: to acquire companies'), (H0, 'the first letter alone, nothing moves (wait)'), (H0 + 34, 'wide, calm'), (T0, 'THE TURN, 42 frames'), (H0 + 131, 'one light runs over OWNER'), (H0 + 190, 'closer to him (size)'), (H0 + 226, 'the room goes down, OWNER stays'), (ASK[0], 'the request'), (BACK, 'the turn back'), (NF, 'loop')]
 _q = {}
 def quarter(n):
     n = n if os.environ.get('FULL') or 615 <= n < 675 or n > NF - 46 or n in [q[0] for q in SHOT] else n - n % 2      # every second frame is enough for a draft, except at the turns
     if n not in _q: _q.clear(); _q[n] = quarter_(n)
     return _q[n]
 def quarter_(n): i = cv2.resize(frame(n), (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(i, str(n), (6, 18), 0, .5, (0, 255, 255), 1, cv2.LINE_AA); return i
-def pieces(w, k, d, step, size, draw, crf):
+def pieces(w, k, d, step, size, draw, crf, only=None):
     os.makedirs(d, exist_ok=True)
-    for a in list(range(0, NF, step))[w::k]:
+    for a in only or list(range(0, NF, step))[w::k]:
         p = f'{d}/{a:05d}.mp4'
         if os.path.exists(p): continue
         e = sp.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{size[0]}x{size[1]}', '-r', '24000/1001', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', str(crf), '-profile:v', 'high', '-preset', 'slow', '-threads', '1', '-g', str(step), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', p + '.t.mp4'], stdin=sp.PIPE)
@@ -235,7 +236,8 @@ if __name__ == '__main__':
         print(NF, 'frames', round(NF / F, 1), 's')
     elif m == 'check': sys.exit(0 if check() else 1)
     elif m == 'voice': voice(sys.argv[2])
-    elif m == 'part': check() or LOOSE or sys.exit('STOP: something is missing'); pieces(*map(int, sys.argv[2].split('/')), os.environ.get('DIR') or LF + '/part', 48, (OW, OH), frame, 14)
+    elif m == 'part':                                      # with a list of first frames (0,48,96): only these pieces, as soon as what they need is there
+        L_ = [int(v) for v in sys.argv[3].split(',')] if len(sys.argv) > 3 else None; L_ or check() or LOOSE or sys.exit('STOP: something is missing'); pieces(*map(int, sys.argv[2].split('/')), os.environ.get('DIR') or LF + '/part', 48, (OW, OH), frame, 14, L_)
     elif m == 'join': glue(os.environ.get('DIR') or LF + '/part', 48, sys.argv[2], True)
     elif m == 'draft': os.environ['SMALL'] = '1'; pieces(*map(int, sys.argv[2].split('/')), LF + '/tmp/draft', 27, (270, 480), quarter, 18)
     elif m == 'draftjoin': glue(LF + '/tmp/draft', 27, sys.argv[2], False)
