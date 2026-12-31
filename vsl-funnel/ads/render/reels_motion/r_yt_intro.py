@@ -43,6 +43,16 @@ def sheet(kind, f):
     return T.pic(cv2.imread(L[int(np.argmin([abs(a - f) for a in n]))]))
 
 
+@lru_cache(2)
+def man(f):
+    p = f'{SETS}/door/mask/{f:05d}.png'
+    if not os.path.exists(p):
+        return np.float32(0)
+    m = cv2.imread(p)[..., 1]
+    n = 2 * round(m.shape[0] / 180) + 1                      # a little inside, or his outline would shine
+    return T.blur(cv2.erode(m, np.ones((n, n), np.uint8)).astype(f3) / 255, m.shape[0] / 540)[..., None]
+
+
 def arch(table, k, size, world, mean, **kw):
     """drawing k of a quick row of archive pictures, all brought to the same mean luminance"""
     i = 0
@@ -84,7 +94,9 @@ def person(ground, who, cx, top, height, z=1., k=0, grade_=None):
 
 # ---------------------------------------------------------------- the six beats: drawing d -> finished picture
 def door(S, d):
-    g = T.cover(sheet('door', 2 * d), S, 1.03 + .003 * d, focus=(.50, .5))
+    g = sheet('door', 2 * d)
+    g = g * (1 + .8 * man(2 * d) * T.smooth(T.luma(g), .13, .28)[..., None])        # only the edge of light on the collar, he stays a silhouette
+    g = T.cover(g, S, 1.03 + .003 * d, focus=(.50, .5))
     g = T.film(T.grade(g, 'archive', contrast=.5, gain=1.10, gamma=1.08, keep=.04), d)
     w = T.set_type(S, "Don’t start", fill=.86, x=.5, y=.68, align='c')
     pv = (S[1] * .5, S[0] * .68)
@@ -114,8 +126,8 @@ def buy(S, d):
 def room(S, d):
     k = d - 24
     if k >= 9:
-        return T.film(arch(HANDS, k - 9, S, 'archive', .27 if k == 9 else .19), d)          # cold: a warm key would look like gold
-    p = T.cover(sheet('table', 2 * d), S, 1. if k < 6 else 1.36, focus=(.5, .47 if k < 6 else .56))          # frame 60: one hard step nearer
+        return T.film(arch(HANDS, k - 9, S, 'archive', .28 if k == 9 else .20), d)          # cold: a warm key would look like gold
+    p = T.cover(sheet('table', 2 * d), S, 1. if k < 6 else 1.32, focus=(.5, .47 if k < 6 else .56))          # frame 60: one hard step nearer
     return T.film(T.grade(p, 'real', gain=1.10, gamma=.80 if k < 6 else .96, contrast=.10, tint=0., sat=1.25), d, 'amber', thr=.76, vig=.30)
 
 
@@ -205,7 +217,7 @@ def main(a):
         S, t, s = (h, h * 16 // 9), time.time(), T.Strobe()
         q = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{S[1]}x{S[0]}', '-r', '24', '-i', '-']
                              + (['-i', a[3], '-c:a', 'aac', '-b:a', '256k', '-ar', '48000'] if len(a) > 3 else [])
-                             + ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', *(('-b:v', '64M', '-maxrate', '90M', '-bufsize', '90M') if h > 1200 else ('-b:v', '22M', '-maxrate', '34M', '-bufsize', '34M')), '-threads', '2', '-pix_fmt', 'yuv420p',
+                             + ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', *(('-b:v', '64M', '-maxrate', '90M', '-bufsize', '90M') if h > 1200 else ('-b:v', '22M', '-maxrate', '34M', '-bufsize', '34M')), '-threads', os.environ.get('OMP_NUM_THREADS', '2'), '-pix_fmt', 'yuv420p',
                                 '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-t', '5.5', a[1]], stdin=subprocess.PIPE)
         for d in range(N):
             p = T.out8(draw(S, d))
