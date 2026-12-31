@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + 
 import cv2, numpy as np, roof_ink as R, known_cut as KC, bare_room as BR, study as Y
 cv2.setNumThreads(1); LF = os.environ['LF']; F = 24000 / 1001; pi = math.pi
 # ---------------------------------------------------------------- cut (frames of clean.mp4, edges read on the sound)
-SEG = [(34, 58), (70, 101), (118, 155), (213, 226), (255, 325), (352, 437), (466, 552), (580, 638), (647, 715), (744, 1016), (1030, 1181), (1193, 1260)]
+SEG = [(34, 58), (70, 101), (118, 155), (213, 226), (255, 330), (352, 437), (466, 552), (580, 638), (647, 715), (744, 1016), (1030, 1181), (1193, 1260)]
 S0 = np.cumsum([0] + [b - a for a, b in SEG]).tolist(); NF = S0[-1]; SRC = [f for a, b in SEG for f in range(a, b)]
 def at(f):
     """frame of the take -> frame of the reel"""
@@ -27,9 +27,9 @@ def words():
             if x <= (a + b) / 2 * F < y: o.append((round(s + a * F - x, 1), round(s + b * F - x, 1), t))
     return o
 # ---------------------------------------------------------------- shots
-A_, S2, D_, S5, F1, F2, F3, G1, G2, G3, G4, I1, I2, J_ = 0, at(70), at(291), at(352), at(466), at(580), at(647), at(744), at(811), at(867), at(928), at(1030), at(1100), at(1193)
-RESIGN, BACK, CO, HEAD, SINK, TURN, BLAH, CARE, FREAK = at(143), at(257), at(424), F3 + 10, at(847), at(978), at(1164), at(1217), at(1241)
-V0 = R.View(.57, 1722, 505); V2 = R.View(.90, 1850, 300); V5 = R.View(.74, 1800, 395); V7 = R.View(.74, 1800, 395)
+A_, S2, D_, S5, F1, F2, F3, G1, G2, G3, G4, I1, I2, J_, F1b = 0, at(70), at(291), at(352), at(466), at(580), at(647), at(744), at(811), at(867), at(928), at(1030), at(1100), at(1193), at(505)
+RESIGN, BACK, CO, HEAD, SINK, TURN, BLAH, CARE, FREAK = at(143), at(257), at(424), F3 + 3, at(847), at(978), at(1164), at(1217), at(1241)
+V0 = R.View(.50, 1722, 425); V2 = R.View(.90, 1850, 300); V5 = R.View(.74, 1800, 395); V7 = R.View(.74, 1800, 395)
 # ---------------------------------------------------------------- the chairs: seats round the table, and a small world in which they roll, bump and lean
 TX, TY, TL = -.28, 5.72, 3.3; SEAT = [(TX + s * .93, 4.40 + i * .66, -s * pi / 2) for i in range(5) for s in (-1, 1)]; HEADSEAT = (TX, TY + TL / 2 + .34, 0.)
 def table(): return R.table(TX, TY, TL)
@@ -155,17 +155,17 @@ def push(n, a, b, k): return 1 + k * (n - a) / max(1, b - a)
 def scene(n, sub=0):
     """-> view, things, light 0..1, shift of the light, softness of the place in pixels, him (scale, middle, column of the take) or None"""
     pick = lambda d: d[int(min(max(n, min(d)), max(d)))][sub]; hs = [] if n < HEAD else [head(n)]
-    if n < S2: return V0, pick(OPEN()) + [table()], .5, 0., 0., (.74, 556, None)
+    if n < S2: return V0, pick(OPEN()) + [table()], .5, 0., 0., (.56, 548, None, 1545)
     if n < D_: return V2, pick(thinker()), .5, .5, 0., None
     if S5 <= n < F1: return V5, pick(scramble()), .5, .2, 0., None
-    if F1 <= n < F2: return V0, calm(n) + [table()], .5, .1, 0., (.80, 556, None)
-    if F2 <= n < G1: return V7, calm(n) + hs + [table()], .5, .1 + .55 * sm(n, F3 + 34, G1 + 14), 0., None
-    if G2 <= n < G3: d = sm(n, SINK, SINK + 24); return V0, turned(0) + [head(n), table()], .5 - .42 * d, .65 + .25 * d, 9., (.93, 566, None)
+    if F1 <= n < F1b: return V0, calm(n) + [table()], .5, .1, 0., (.56, 548, None, 1501)
+    if F1b <= n < G1: return V7, calm(n) + hs + [table()], .5, .1 + .55 * sm(n, F3 + 30, G1 + 14), 0., None
+    if G2 <= n < G3: d = sm(n, SINK, SINK + 24); return V0, turned(0) + [head(n), table()], .5 - .42 * d, .65 + .25 * d, 9., (.64, 552, None, 1512)
     if G4 <= n < I1: return V7, turned(n) + [head(n), table()], .10, .9, 9. * (1 - sm(n, G4 + 6, G4 + 24)), None      # nobody in it: when they have turned, nothing moves
-    if I2 <= n < J_: return V0, bored(n) + [head(n), table()], lerp(.10, .5, sm(n, I2 + 10, J_ - 10)), .9 - .8 * sm(n, I2 + 10, J_ - 10), 0., (.80, 556, None)
-    if n >= J_: return V0, pick(split()) + [head(n), table()], .5, .1, 0., (.80, 556, None)
+    if I2 <= n < J_: return V0, bored(n) + [head(n), table()], lerp(.10, .5, sm(n, I2 + 10, J_ - 10)), .9 - .8 * sm(n, I2 + 10, J_ - 10), 0., (.56, 548, None, 1512)
+    if n >= J_: return V0, pick(split()) + [head(n), table()], .5, .1, 0., (.56, 548, None, 1512)
 # ---------------------------------------------------------------- his own picture, close
-CLOSE = {'D': (D_, S5, .80, 540, 1.), 'G1': (G1, G2, .66, 560, 1.), 'G3': (G3, G4, .86, 560, 1097.), 'I1': (I1, at(1063), .66, 560, 1.), 'I1b': (at(1063), I2, .80, 560, 1.)}
+CLOSE = {'D': (D_, S5, .70, 540, 1.), 'G1': (G1, G2, .66, 560, 1.), 'G3': (G3, at(903), .74, 560, 1152.), 'G3b': (at(903), G4, .84, 560, 1078.), 'I1': (I1, at(1063), .66, 560, 1.), 'I1b': (at(1063), I2, .80, 560, 1.)}      # G3: his hand with something in it waves left of the frame, x of the take under 757
 def take(f):
     s = _t.get('v')
     if s is None or not (s[1] <= f < s[1] + 40):
@@ -178,12 +178,15 @@ def close(n, W, H):
     if W < 1080: return cv2.resize(close(n, 1080, 1920), (W, H), interpolation=cv2.INTER_AREA)
     a, b, s, X_, ext = next(c for c in CLOSE.values() if c[0] <= n < c[1]); k = W / 1080; s *= push(n, a, b, .018 if b - a > 30 else .008); im = take(SRC[n]); foot = 1920.; hx = 2. * (_track()[SRC[n]] if ext == 1. else ext)
     P = BR.raw(R.plate(), hx, s * k, X_ * k, foot * k, vp=(1830, 1240), size=(W, H)).astype(np.float32); top = (foot - 2160 * s) * k; e = np.clip((np.arange(H, dtype=np.float32) - top) / (70 * k), 0, 1); e = (e * e * (3 - 2 * e))[:, None, None]      # above the filmed picture the empty roof goes on, his flying hair melts into it
-    I = BR.raw(im, hx, s * k, X_ * k, foot * k, vp=(1830, 1240), size=(W, H)).astype(np.float32); I = I * e + P * (1 - e); g = np.arange(H, dtype=np.float32) / k; y0 = 1920 - 1830 * s; d = 1 - .38 * (1 - np.clip((g - y0 + 60) / 420, 0, 1)) ** 1.5; return I * d[:, None, None]      # the slats above him lose some light: the words stand there
+    I = BR.raw(im, hx, s * k, X_ * k, foot * k, vp=(1830, 1240), size=(W, H)).astype(np.float32); I = I * e + P * (1 - e); g = np.arange(H, dtype=np.float32) / k; t = float(np.median(_top()[[SRC[m] for m in range(a, b)]])) * 2; y0 = 1920 - (2160 - t) * s; w = (1 - np.clip((g - y0 + 95) / 70, 0, 1)); w = (w * w * (3 - 2 * w))[:, None, None]; I = I * (1 - w) + cv2.GaussianBlur(I, (0, 0), 15) * w; d = 1 - .42 * (1 - np.clip((g - y0 + 60) / 420, 0, 1)) ** 1.5; return I * d[:, None, None]      # the slats above him are near the lens: soft and a little darker, the words stand there
 # ---------------------------------------------------------------- picture
 @functools.lru_cache(6)
 def _him(f, W):
     q = cv2.imread(f'{LF}/cutk/{f:05d}.png', -1).astype(np.float32); a = ((q[..., 3:] / 255 - .10) / .84).clip(0, 1); t = int(_top()[f]); b = min(1080, t + 300); y0 = max(0, t - 120)
     c = cv2.morphologyEx(np.uint8(a[y0:b, :, 0] > .55), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (37, 37))); _, L, st, _ = cv2.connectedComponentsWithStats(c); c = np.uint8(L == 1 + int(np.argmax(st[1:, 4]))); d = cv2.distanceTransform(1 - c, cv2.DIST_L2, 5); u = np.clip((np.arange(b - y0, dtype=np.float32) - (b - y0 - 90)) / 90, 0, 1)[:, None]; k = 1 - np.clip((d - 7) / 16, 0, 1); a[y0:b, :, 0] *= k + (1 - k) * u      # his flying hair catches the sun between the slats and would hang over the deck as a bright tuft: strands end a few pixels outside the hair
+    p = _face()[f]; z = np.zeros(a.shape[:2], np.uint8); cv2.fillConvexPoly(z, cv2.convexHull(np.int32(p)), 1); l = q[..., :3] @ np.float32((.114, .587, .299)); near = cv2.dilate(np.uint8(a[..., 0] < .4), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (141, 141))); mid = p[:, 0].mean(); by = np.where(np.arange(1920) < mid, p[105, 1], p[334, 1])[None] + 26; up = np.clip((by - np.arange(1080)[:, None]) / 14, 0, 1)
+    k = cv2.morphologyEx(np.uint8((l > 84) & (l < 196)), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))); _, L = cv2.connectedComponents(k | z, connectivity=4); on = np.unique(L[z > 0]); keep = cv2.dilate(np.uint8(np.isin(L, on[on > 0])), np.ones((9, 9), np.uint8)); keep = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 1.2)
+    w = np.clip((l - 66) / 34, 0, 1) * near * up * (1 - keep); w = np.maximum(w, np.float32(cv2.dilate(np.float32(np.clip((l - 196) / 14, 0, 1) * near * up * (1 - z)), np.ones((5, 5))))); a[..., 0] *= 1 - cv2.GaussianBlur(np.float32(w), (0, 0), .8)      # above his brows only hair may stand outside the face, and hair is dark: what is bright there is the place between his strands. The whole forehead (one smooth piece with the face) stays as it is
     if 466 <= f < 552: z = q[850:, :860]; w = np.float32((z[..., :3] @ np.float32((.114, .587, .299)) > 44) & (np.abs(z[..., 0] - z[..., 2]) < 26) & (z[..., 2] < z[..., 0] + 8)); a[850:, :860] *= 1 - cv2.GaussianBlur(cv2.dilate(cv2.morphologyEx(w, cv2.MORPH_OPEN, np.ones((5, 5))), np.ones((9, 9))), (0, 0), 2)[..., None]      # a piece of deck the net took for his shoulder
     f <= 46 and a[960:, :520].__imul__(1 - cv2.dilate(np.float32((q[960:, :520, 2] > q[960:, :520, 0] + 14) & (q[960:, :520, 2] > 60)), np.ones((13, 13)))[..., None]); return np.dstack([q[..., :3] * a, a])
 @functools.lru_cache(1)
@@ -194,25 +197,28 @@ def _track():
         q = np.pad(h[a:b], 60, 'edge'); w = np.hanning(33); q = np.convolve(q, w / w.sum(), 'same')[60:-60]; m = np.median(h[a:b]); o[a:b] = q if a == 255 else m + .55 * (q - m)
     return o
 @functools.lru_cache(1)
+def _face(): return np.load(LF + '/face.npz')['p'] / 2
+@functools.lru_cache(1)
 def _top(): return np.load(LF + '/head.npz')['h'][:, 1] / 2
 def him(I, f, h):
-    H, W = I.shape[:2]; k = W / 1080; s, x, c = h; c = min(_track()[f], 1920 - (1084 - x) / s) if c is None else c; s = s * k; P = _him(f, W); P = cv2.GaussianBlur(P, (0, 0), max(.01, .40 / s)) if s < .75 else P; A = np.float32([[s, 0, x * k - c * s], [0, s, H - 1080 * s + .5]]); P = cv2.warpAffine(P, A, (W, H), flags=cv2.INTER_LINEAR if s < .75 else cv2.INTER_CUBIC); a = P[..., 3:].clip(0, 1); return P[..., :3].clip(0, 255) + I * (1 - a)
-ZOOM = [(A_, S2, .02), (S2, D_, .03), (S5, F1, .02), (F1, F2, .02), (F2, G1, .035), (G2, G3, .02), (G4, I1, .02), (I2, J_, .02), (J_, NF, .012)]
+    H, W = I.shape[:2]; k = W / 1080; s, x, c, foot = h; c = min(_track()[f], 1920 - (1084 - x) / s) if c is None else c; s = s * k; P = _him(f, W); P = cv2.GaussianBlur(P, (0, 0), max(.01, .40 / s)) if s < .75 else P; A = np.float32([[s, 0, x * k - c * s], [0, s, foot * k - 1080 * s + .5]]); P = cv2.warpAffine(P, A, (W, H), flags=cv2.INTER_LINEAR if s < .75 else cv2.INTER_CUBIC); a = P[..., 3:].clip(0, 1); return P[..., :3].clip(0, 255) + I * (1 - a)
+ZOOM = [(A_, S2, .02), (S2, D_, .03), (S5, F1, .02), (F1, F1b, .015), (F1b, G1, .045), (G2, G3, .02), (G4, I1, .02), (I2, J_, .02), (J_, NF, .012)]
 def room(n, W, H):
     v0, T, L, sh, soft, h = scene(n); m = min(n, TURN + 8) if G4 <= n < I1 else n; z = next(push(m, a, b, k) for a, b, k in ZOOM if a <= n < b);      # after the big turn even the lens and the hand of the pen stand still
     v = R.View(v0.q * z, v0.x, 700 + (v0.h - 700) * z); fast = max([q.get('v', 0) for q in T] + [0]) > .7; I = R.back(v, (W, H), L, sh); O = 0
     subs = range(6) if fast else (0,)
+    me = [dict(kind='him', x=-.10, y=2.1)] if h else []
     for j in subs:
         if fast: T = scene(n + j / 22. if F1 <= n < J_ else n, j)[1]
-        O = O + R.pen(I * (1 - R.warp(R.shade(T), v, (W, H)))[..., None], v, T, m, L, sh)
-    O = R.front(O / len(subs), v); O = cv2.GaussianBlur(O, (0, 0), soft * W / 1080) if soft > .3 else O; return him(O, SRC[n], h) if h else O
+        O = O + R.pen(I * (1 - R.warp(R.shade(T + me), v, (W, H)))[..., None], v, T, m, L, sh)
+    O = R.front(O / len(subs), v); O = cv2.GaussianBlur(O, (0, 0), soft * W / 1080) if soft > .3 else O; return R.ledge(him(O, SRC[n], h), 1488. if F1 <= n < F1b else 1498.) if h else O
 # ---------------------------------------------------------------- words
-WALL, WALL7, ROOF, ROOF1, ROOF2 = 672, 622, 590, 372, 296
-CAPS = [(A_, at(88) - 1, [('Expect to fire', A_)], WALL), (at(88), at(155) - 1, [('and expect people to resign.', 0)], WALL), (at(215) - 1, at(256), [('In fact,', 0)], WALL), (at(257), D_, [("if it doesn't happen,", 0)], WALL), (D_, S5, [("you're not doing a good enough job.", 0)], ROOF1),
-        (S5, at(381), [('People should be scrambling', 0)], WALL7), (at(381), F1 - 2, [('when you take over a company.', 0)], WALL7),
-        (F1, at(511), [('Now, the conventional wisdom,', 0)], WALL), (at(512), F2 - 2, [('which I do believe in, right?', 0)], WALL), (at(581), F3 - 2, [('You want a smooth transition.', 0)], WALL7), (F3 + 2, G1 - 2, [('You want to transition', 0), ("so that people don't even notice.", at(676))], WALL7),
-        (at(746), G2 - 2, [('But I feel like', 0), ('the longer you prolong,', at(764))], ROOF), (G2, G3, [('the longer you delay', 0), ('the inevitable,', at(847))], WALL), (G3, at(888), [('a.k.a.', 0)], ROOF2), (at(901), G4 - 2, [('yo.', 0)], ROOF2), (G4 + 2, at(964), [('Good news or bad news.', 0)], WALL7), (TURN, I1 - 1, [("I'm your new boss.", 0)], WALL7),
-        (I1 + 1, at(1063), [('Because you can tell a team,', 0)], ROOF), (at(1063), I2 - 4, [('Because you can tell a team,', -9)], ROOF1), (I2, at(1162), [("hey, you're going to get", 0), ('a new owner, new management,', at(1135))], WALL), (at(1162), J_ - 1, [('blah, blah, blah.', 0)], WALL), (J_ + 1, NF, [("Half of them don't care,", 0), ('half of them freak out.', at(1232))], WALL)]
+WALL, WALL2, WALL7, ROOF, ROOFD, ROOF1, ROOFA, ROOFY = 572, 650, 622, 590, 500, 372, 450, 312
+CAPS = [(A_, at(88) - 1, [('Expect to fire', A_)], WALL), (at(88), at(155) - 2, [('and expect people to resign.', 0)], WALL2), (at(155) - 1, at(256), [('In fact,', 0)], WALL2), (at(257), D_ - 3, [("if it doesn't happen,", 0)], WALL2), (D_, S5, [("you're not doing", -9), ('a good enough job.', at(301))], ROOFD),
+        (S5, at(381), [('People should be scrambling', 0)], WALL7), (at(381), F1 - 1, [('when you take over a company.', 0)], WALL7),
+        (F1, at(505), [('Now, the conventional wisdom,', 0)], WALL), (at(505), F2, [('which I do believe in, right?', 0)], WALL7), (at(581), F3 - 2, [('You want a smooth transition.', 0)], WALL7), (F3, G1 - 1, [('You want to transition', 0), ("so that people don't even notice.", at(672))], WALL7),
+        (at(746), G2 - 2, [('But I feel like', 0), ('the longer you prolong,', at(764))], ROOF), (G2, G3, [('the longer you delay', 0), ('the inevitable,', at(847))], WALL), (G3, at(890), [('a.k.a.', 0)], ROOFA), (at(903), G4 - 1, [('yo.', 0)], ROOFY), (G4, at(966), [('Good news or bad news.', 0)], WALL7), (TURN, I1 - 1, [("I'm your new boss.", 0)], WALL7),
+        (I1 + 1, at(1063), [('Because you can tell a team,', 0)], ROOF), (at(1063), I2, [('Because you can tell a team,', -9)], ROOF1), (I2, at(1162), [("hey, you're going to get", 0), ('a new owner, new management,', at(1132))], WALL), (at(1162), J_ + 3, [('blah, blah, blah.', 0)], WALL), (J_ + 3, NF, [("Half of them don't care,", 0), ('half of them freak out.', at(1230))], WALL)]
 def captions(O, n):
     """one or two lines; the second waits until he says it and the first stays, so both can be read"""
     H, W = O.shape[:2]; k = W / 1080
@@ -237,7 +243,7 @@ def voice(path):
         else: e = round((1254.9 - a) / F * sr); p[e - r:e] *= u[::-1]; q = x[round(1091.5 / F * sr):][:len(p) - e + r].copy(); q[:r] *= u; p[e:] = 0; p[e - r:] += q; p[-r // 4:] *= np.linspace(1, 0, r // 4)[:, None]      # he talks on: his last word ends, five frames of the quiet roof follow
         y[k - lo:k - lo + len(p)] += p[:len(y) - (k - lo)]
     w = wave.open(path, 'wb'); w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.clip(np.round(y), -32768, 32767).astype(np.int16).tobytes()); w.close()
-MAP = [(0, 'ten chairs bolt from the table round him (absurd picture)'), (S2, 'he is gone, chairs race past, one stays (cut, acting)'), (S2 + 26, 'it looks at us'), (RESIGN, 'it goes too'), (BACK, 'it looks round the corner again (joke)'), (D_, 'his face, close (size)'), (S5, 'chairs collide (verb)'), (CO - 14, 'they scatter, one falls, its star spins on (after-image)'), (F1, 'the same chairs, tidy at a table (reversal), him'), (at(512), 'words: which I do believe in, right?'), (F2 + 6, 'all ten glide one seat on, silently'), (HEAD, 'an eleventh slides in at the head, nobody turns (quiet joke)'), (F3 + 48, 'only the light of the slats moves (rest)'), (G1, 'his face, close (size)'), (at(764), 'words: the longer you prolong'), (G2, 'him, table out of focus (depth)'), (SINK, 'the light leaves the deck (light)'), (G3, 'closer: yo (size)'), (G4, 'the table alone, it comes into focus (focus)'), (TURN, 'ALL TEN TURN (BIG), then 1.2 s still'), (I1, 'his face (size)'), (at(1063), 'closer (size)'), (I2, 'wide: they still stare'), (at(1135), 'words: a new owner; the light comes back'), (BLAH, 'the backs sink: blah, blah, blah'), (J_, 'cut in his words'), (CARE, 'five turn their backs'), (FREAK, 'five bolt = first frame')]
+MAP = [(0, 'ten chairs bolt from the table round him (absurd picture)'), (S2, 'he is gone, chairs race past, one stays (cut, acting)'), (S2 + 26, 'it looks at us'), (RESIGN, 'it goes too'), (BACK, 'it looks round the corner again (joke)'), (D_, 'his face, close (size)'), (S5, 'chairs collide (verb)'), (CO - 14, 'they scatter, one falls, its star spins on (after-image)'), (F1, 'the same chairs, tidy at a table (reversal), him'), (F1b, 'the table alone, closer (size; he bends down, his chin leaves the filmed picture)'), (F2 + 6, 'all ten glide one seat on, silently'), (HEAD, 'an eleventh slides in at the head, nobody turns (quiet joke)'), (F3 + 48, 'only the light of the slats moves (rest)'), (G1, 'his face, close (size)'), (at(764), 'words: the longer you prolong'), (G2, 'him, table out of focus (depth)'), (SINK, 'the light leaves the deck (light)'), (G3, 'closer (size)'), (at(903), 'closer still on yo (size)'), (G4, 'the table alone, it comes into focus (focus)'), (TURN, 'ALL TEN TURN (BIG), then 1.2 s still'), (I1, 'his face (size)'), (at(1063), 'closer (size)'), (I2, 'wide: they still stare'), (at(1135), 'words: a new owner; the light comes back'), (BLAH, 'the backs sink: blah, blah, blah'), (J_, 'cut in his words'), (CARE, 'five turn their backs'), (FREAK, 'five bolt = first frame')]
 if __name__ == '__main__':
     m = sys.argv[1]; W = int(os.environ.get('SIZE', 1080)); PD = os.environ.get('PARTS', LF + '/part')
     if m == 'voice': voice(sys.argv[2]); print(NF, 'frames', round(NF / F, 2), 's')

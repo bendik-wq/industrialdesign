@@ -44,6 +44,13 @@ def front(I, v):
     H, W = I.shape[:2]; k = W / 1080; s = v.q * k; x0 = (540 + (2480 - v.x) * v.q) * k
     if x0 >= W: return I
     P = cv2.warpAffine(cv2.GaussianBlur(_post(), (0, 0), max(.01, .42 / s)), np.float32([[s, 0, x0], [0, s, (v.h + (1100 - HOR) * v.q) * k]]), (W, H), flags=cv2.INTER_LINEAR); return P[..., :3] + I * (1 - P[..., 3:])
+@functools.lru_cache(4)
+def _ledge(W, top, soft):
+    """the filmed cedar wall with its steel rail once more, close to the lens and out of focus: he stands behind it. rows from `top` (1080 wide) down; -> picture (premultiplied), alpha"""
+    k = W / 1080; h = int((1920 - top + 60) * k); p = plate()[1234:1530, 1440:2010].astype(np.float32); p = p[:, 30:-30]; p = np.concatenate([p, p[:, ::-1]], 1); z = 1.55 * k; q = cv2.resize(p, None, fx=z, fy=z * 1.0, interpolation=cv2.INTER_CUBIC)[:, int(60 * k):int(60 * k) + W]; q = np.concatenate([q, np.repeat(q[-1:], max(0, h - len(q)), 0)])[:h]
+    y = np.arange(h, dtype=np.float32) / k; q = cv2.GaussianBlur(q, (0, 0), soft * k); q *= (1 - .55 * sm(y, 60., 420.))[:, None, None]; l = q @ np.float32((.114, .587, .299)); q *= (1 - .45 * sm(l, 90., 170.))[..., None]; a = sm(y, 0., 2.2 * soft)[:, None, None]; return q * a, a
+def ledge(I, top=1498., soft=5.):
+    H, W = I.shape[:2]; P, a = _ledge(W, top, soft); y0 = int((top - soft) * W / 1080); n = H - y0; O = I.copy(); O[y0:] = P[:n] + O[y0:] * (1 - a[:n]); return O
 DR = 260.                                                                   # deck picture: pixels a metre
 @functools.lru_cache(1)
 def boards():
@@ -75,7 +82,12 @@ def shade(things):
         if q['kind'] == 'chair' and q.get('tip', (0,))[0] > .5: u = min(1., q['tip'][0] - .5); X, Y_ = (q['x'] + math.cos(q['tip'][1]) * (.3 + .5 * u), q['y'] + math.sin(q['tip'][1]) * (.3 + .5 * u)); cv2.ellipse(a, P(X, Y_), (int(.62 * LR * 16), int(.30 * LR * 16)), math.degrees(q['tip'][1]), 0, 360, 1., -1, cv2.LINE_AA, 4)
         elif q['kind'] == 'chair' and q.get('z', 0) < .5: cv2.circle(a, P(q['x'] + .05, q['y'] + .10), int(.33 * LR * 16), 1. - q.get('z', 0) * 2, -1, cv2.LINE_AA, 4); cv2.circle(b, P(q['x'], q['y']), int(.23 * LR * 16), 1. - q.get('z', 0) * 2, -1, cv2.LINE_AA, 4)
         elif q['kind'] == 'table': cv2.rectangle(t, tuple(int(i / 16) for i in P(q['x'] - .55, q['y'] - q['L'] / 2)), tuple(int(i / 16) for i in P(q['x'] + .6, q['y'] + q['L'] / 2 + .1)), 1., -1)
-    a, b, t = cv2.GaussianBlur(a, (0, 0), .13 * LR), cv2.GaussianBlur(b, (0, 0), .06 * LR), cv2.GaussianBlur(t, (0, 0), .16 * LR); return 1 - (1 - .62 * a) * (1 - .38 * b) * (1 - .72 * t)
+    him = np.zeros((h, w), np.float32)
+    for q in things:
+        if q['kind'] == 'him':                                              # his own shadow, back along the light: legs and shoulders, then the head, softer the farther it falls
+            for r, (d, wd) in enumerate(((0., .20), (.45, .24), (.9, .27), (1.25, .24), (1.65, .13), (1.8, .13))): cv2.circle(him, P(q['x'] - .42 * d, q['y'] + d), int(wd * LR * 16), 1., -1, cv2.LINE_AA, 4)
+    him = cv2.GaussianBlur(him, (0, 0), .09 * LR)
+    a, b, t = cv2.GaussianBlur(a, (0, 0), .13 * LR), cv2.GaussianBlur(b, (0, 0), .06 * LR), cv2.GaussianBlur(t, (0, 0), .16 * LR); return 1 - (1 - .50 * him) * (1 - .62 * a) * (1 - .38 * b) * (1 - .72 * t)
 @njit(cache=True, fastmath=True)
 def _paper(im, ib, zb, N, pa, K, s, F, cx, cy, eye, lit, lx0, lr):
     """ivory paper under the open sky of this roof: brightest where it looks up, softer to the sides, darker close to the deck, warm where a bar of light stands"""

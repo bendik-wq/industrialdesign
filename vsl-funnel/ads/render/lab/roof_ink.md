@@ -22,3 +22,10 @@ Handheld selfie, he fills half the picture, and yet the reel shows the whole emp
 - A hand with something in it hides at the edge for five frames. Look at EVERY frame he is seen in, at the whole source picture, then at the crop.
 - Previews of close shots must be made at 1080 and reduced: `bare_room` blends over a fixed number of pixels.
 - `caption` lines: `read` prints the seconds a word. Fast speech: two lines, the first stays while the second arrives.
+
+## Added for the final
+- **Instagram covers the lowest 380 pixels.** A selfie ends just below his chin, there is no chest to raise him on and none may be invented. `ledge()`: a piece of the filmed cedar wall with its steel rail, large and out of focus, stands in front of him from y 1490 down. His chin stays above 1500, the post text gets a quiet ground, the wide shot gets a foreground.
+- Check the chin in every frame (landmark 152 of `face.npz`): where he bends so low that it leaves the filmed picture, cut to the chairs.
+- `known_cut` with the 478 points: his face is never touched. Round it, what equals the known place becomes transparent; strands in the sun lose the colour of the sky; sun on the seam of the shirt goes. Above the brows only hair may stand outside the face, and hair is dark. The forehead is kept as one smooth piece with the face: a rule by skin colour cut holes into it.
+- His shadow (`kind='him'` in `shade`) falls back along the light bars, soft.
+- Words over a bright lattice: the lattice above his head goes out of focus and a little darker, no box behind the letters.
