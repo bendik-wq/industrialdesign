@@ -33,3 +33,6 @@ Never the same tool or the same first picture twice in five days. A tool is reus
 
 ## Rules that never change
 No invented results, quotes or voice. Nothing about private matters of clients. No "free", no false scarcity. No alteration of his face or body. No sound effects or music unless the owner asks. No gold, no bloated letters, no mess, no strobing. No real names in public files.
+
+## Safe area (added 31 Dec 2026)
+Instagram lays its own post text over roughly the lowest 380 of 1920 pixels. Every caption and every request ("Comment OWNER ...") stands above y 1530, and his chin above y 1500 in wide shots. Check this on the stills, before the final render.
