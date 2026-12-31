@@ -21,3 +21,11 @@ THR=2 $BPY guest_book.py render push 0-30 1 24 ; python3 guest_book.py clean pus
 - **The push** (`way`): the thin book only moves while it is touched; when the thick one slows down it slides on alone.
 - **Pen**: rendered once; picture and shadow (with pen divided by without) are moved with the point.
 - **Handwriting** (`hand`): loops with a few tall and deep ones, a lift between two words, thin going up and thick coming down, three inks. It must never read as a name: look at the first lines big.
+
+## From the finished reel (`r_first_hundred.py`, 31 Dec 2026)
+- **Captions above y 1530**: the app covers the lowest 380 px. The lens is shifted, so the book moves up in the picture without a new render (`LIFT`); table edge and he move with it.
+- **The push is calm for the eyes because it happens in half light** (`LOWL`): bright pages with print that slide past flicker (11.6 % of the picture changed three times in a second), at half the light it was 4.3 %. The lamp comes back when the book stands. Each book has its own shutter: the thin one is sharp until it is touched.
+- **Numbers only on the first spread** (`lines.png` after that): what comes later must not read as a count of anything.
+- **Cut-outs before veined marble** (`cutout`, `tidy`): a light vein beside ear, cheek and collar is taken for him. By shape it can be told (thinner than an ear, or parted from him by dark), by colour it cannot: a rule for warm colours ate his ear and his pullover, and the outline of the face model is not exact enough on the far cheek. `tidy` works on finished cut-outs, the untouched ones stay in `cut0`. Look at every head on a dark blue ground, a sheet of 160 takes a minute.
+- A ceiling lamp right behind the crown is taken for hair: where the empty room is blown out and he seems to be too, it goes.
+- `studio_cut.py` takes 3 GB, for a moment 5: a new process for every 24 frames, and one that watches the free memory and stops only the youngest of its own.

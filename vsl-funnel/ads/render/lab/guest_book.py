@@ -58,11 +58,14 @@ def pages():
     """rule: hair lines and numbers, one a page; full_K: written pages. Only ink, 8 bit"""
     import cv2; from PIL import Image, ImageDraw, ImageFont
     os.makedirs(T + '/ink', exist_ok=True); w, h = int(PW * PPM), int(PH * PPM); fn = ImageFont.truetype(HERE + '/../../remotion/public/fonts/StudyText.ttf', int(.0066 * PPM)); wc = (PW - .012) / COLS - .010
-    for p in range(6):
+    for p in range(2):
         A = Image.new('L', (w, h), 0); d = ImageDraw.Draw(A)
         for i in range(ROWS * COLS):
             x, y = cell(i); d.line([(int((x + .0125) * PPM), int((y + .0012) * PPM)), (int((x + wc) * PPM), int((y + .0012) * PPM))], fill=120, width=4); d.text((int((x + .0100) * PPM), int(y * PPM)), str(p * 50 + i + 1), font=fn, fill=225, anchor='rs')
         A.save(f'{T}/ink/rule{p}.png')
+    A = Image.new('L', (w, h), 0); d = ImageDraw.Draw(A)      # lines without numbers, for the pages after the first spread
+    for i in range(ROWS * COLS): x, y = cell(i); d.line([(int((x + .0125) * PPM), int((y + .0012) * PPM)), (int((x + wc) * PPM), int((y + .0012) * PPM))], fill=120, width=4)
+    A.save(f'{T}/ink/lines.png')
     for k in range(6):                                      # six written pages, three pens
         r = np.random.default_rng(100 + k); M = np.zeros((h, w), np.uint8); C = np.zeros((h, w), np.uint8)
         for i in range(ROWS * COLS):
@@ -208,7 +211,7 @@ def ink(D, pages, ppm=4200, line=None):
         for nm in names:
             a = tex(nm, ppm) if isinstance(nm, str) else nm; H, W = a.shape; mx, my = u_ * W - .5, (1 - uv[..., 1]) * H - .5; t = cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT).astype(np.float32) / 255 * ms
             if isinstance(nm, str) and nm[:4] == 'full': c = PENS[np.minimum(2, cv2.remap(tex('pen' + nm[4:], ppm), mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT))]
-            else: c = PENS[0] if not isinstance(nm, str) else np.float32((.10, .085, .075)) if nm[:4] == 'rule' else np.float32((.035, .030, .030))
+            else: c = PENS[0] if not isinstance(nm, str) else np.float32((.10, .085, .075)) if nm[:4] in ('rule', 'line') else np.float32((.035, .030, .030))
             O[s] *= 1 - t[..., None] * (1 - c)
     return cv2.resize(O, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
 def written(q, ppm):
