@@ -1,0 +1,104 @@
+"""ROOF INK: things drawn by the pen standing on the real, empty rooftop (roof_plate.py), in its own lens.
+World in metres: x right, y away from the lens, z up; the lens stands over (0, 0) at height HC and looks level, so uprights stay upright; a picture is a window into it (a shift lens).
+    P = plate()                          the empty place, hole filled, at source size
+    v = View(q, x, h)                    q output pixels (1080 wide) a source pixel, x = source column in the middle, h = output row of the horizon
+    I = back(v, size, light)             place + deck that goes on towards us, light bars of the slats, shadows of the things
+    I = pen(I, v, things, n)             chairs (x, y, turn, tip...) and table as ivory paper with dark lines
+The deck below the filmed picture is painted board by board in true perspective, in the colour of the filmed strip it continues."""
+import functools, math, os, sys
+import cv2, numpy as np
+from numba import njit
+os.environ.setdefault('VERT', '1'); HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../longform']
+import motion as M, blend_ink as B
+LF = os.environ['LF']; cv2.setNumThreads(1)
+FOC = 2400.; HOR = 1208.; CX = 1920.; HC = 2.4; FOOT = 1920.; WALL = HC * FOC / (FOOT - HOR); U = 3.     # lens, row of the horizon and of the foot of the wall in the plate; WALL = metres from the lens to the wall
+INK = (34, 30, 30); PAPER = (226, 234, 238); SHELL = (186, 194, 200); STEEL = (150, 154, 158); TOP = (40, 40, 44)
+B.RS = .5
+sm = lambda x, a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((x - a) / (b - a), 0, 1))
+class View:
+    def __init__(s, q, x, h): s.q, s.x, s.h = float(q), float(x), float(h)
+    def f(s): return FOC * s.q
+    def px(s, P):
+        """metres -> output pixels"""
+        P = np.asarray(P, float); k = s.f() / P[..., 1]; return np.stack([540 + (CX - s.x) * s.q + P[..., 0] * k, s.h + (HC - P[..., 2]) * k], -1)
+    def deck(s, res=100., x0=-6., y0=0.):
+        """homography: deck picture (res pixels a metre, column 0 = x0, row 0 = y0) -> output"""
+        a = np.array([(-1., 3.), (1., 3.), (1., 8.), (-1., 8.)]); d = s.px(np.c_[a, np.zeros(4)]); return cv2.getPerspectiveTransform(np.float32((a - (x0, y0)) * res), np.float32(d))
+@functools.lru_cache(1)
+def plate():
+    p = LF + '/set/clean_plate.png'
+    if not os.path.exists(p):
+        I = cv2.imread(LF + '/set/plate.png').astype(np.float32); x0, x1, y0 = 1420, 2486, 1520; L, R = I[:, 1396:1420].mean(1), I[:, 2486:2500].mean(1); u = np.linspace(0, 1, x1 - x0)[None, :, None]; g = np.random.default_rng(3)
+        F = L[:, None] * (1 - u) + R[:, None] * u; F = cv2.GaussianBlur(F, (0, 0), 1.); F *= 1 + cv2.GaussianBlur(g.normal(0, 1, F.shape[:2]).astype(np.float32), (0, 0), sigmaX=60, sigmaY=5)[..., None] * .9
+        # the middle post goes on down to its foot
+        c = I[1440:1540, 2020:2110].mean(0); t = np.ones(90, np.float32); t[:8] = np.linspace(0, 1, 8); t[-8:] = np.linspace(1, 0, 8); foot = 1935; k = np.linspace(1., .45, foot - y0)[:, None, None]; F[y0:foot, 2020 - x0:2110 - x0] = F[y0:foot, 2020 - x0:2110 - x0] * (1 - t[None, :, None]) + c[None] * k * t[None, :, None]
+        m = np.zeros(I.shape[:2], np.float32); m[y0 + 40:, x0 + 20:x1 - 20] = 1; m = cv2.blur(m, (41, 81))[:, x0:x1, None]; I[:, x0:x1] = I[:, x0:x1] * (1 - m) + F * m; cv2.imwrite(p, I.clip(0, 255).astype(np.uint8))
+    return cv2.imread(p)
+DR = 260.                                                                   # deck picture: pixels a metre
+@functools.lru_cache(1)
+def boards():
+    """x -6..6 m, y 0..WALL + .4: tone round 1"""
+    g = np.random.default_rng(11); h, w = int((WALL + .4) * DR), int(12 * DR); pit = .142 * DR; y = np.arange(h, dtype=np.float32); r = (y / pit).astype(int); v = y / pit - r; n = r.max() + 1; T = np.zeros((h, w), np.float32)
+    for i in range(n):
+        cut = np.sort(g.uniform(0, w, 3)); s = np.searchsorted(cut, np.arange(w)); T[r == i] = (g.normal(1, .075, 4)[s] * np.where(np.min(np.abs(np.arange(w)[:, None] - cut), 1) < 1.2, .7, 1))[None]
+    T *= 1 + .9 * cv2.GaussianBlur(g.normal(0, 1, (h, w)).astype(np.float32), (0, 0), sigmaX=55, sigmaY=1.4) + .5 * cv2.GaussianBlur(g.normal(0, 1, (h, w)).astype(np.float32), (0, 0), sigmaX=9, sigmaY=.8)
+    e = np.minimum(v, 1 - v) * pit; T *= (.42 + .58 * sm(e, .2, 2.0))[:, None] * (1 + .10 * np.exp(-((v * pit - 3.) / 1.4) ** 2))[:, None]; return T
+LR = 60.
+def bars(shift=0., x=(-6., 6.)):
+    """light that falls through the slats onto the deck, 0..1, LR pixels a metre; shift moves it in metres"""
+    h, w = int((WALL + .4) * LR), int(12 * LR); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / LR; xx -= 6; u = xx + .42 * (yy - WALL) - shift; p = .62; s = .5 + .5 * np.cos(u / p * 2 * np.pi); s = sm(s, .35, .85); return s
+@functools.lru_cache(3)
+def _base(q, x, h, size):
+    """place and deck for a camera at rest, a little larger than the frame: -> picture, how much each pixel takes of the light bars"""
+    v = View(q, x, h); W, H = size; k = W / 1080; A = np.float32([[v.q * k, 0, (540 - v.x * v.q) * k], [0, v.q * k, (v.h - HOR * v.q) * k]]); p = plate(); s = v.q * k; p = p if s > .7 else cv2.GaussianBlur(p, (0, 0), max(.01, .42 / s)); I = cv2.warpAffine(p, A, (W, H), flags=cv2.INTER_CUBIC if s > .7 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    G = np.diag([k, k, 1.]) @ v.deck(DR); T = np.nan_to_num(cv2.warpPerspective(boards(), G, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT), nan=1., posinf=1., neginf=1.); T[:max(0, int((v.h + 40) * k))] = 1; yy = np.arange(H, dtype=np.float32) / k; d = HC * v.f() / np.maximum(yy - v.h, 1.)     # metres to the deck in this row
+    far = sm(d, 3.2, 6.6); bl = cv2.GaussianBlur(T, (0, 0), 4.4 * k); T = T * (1 - far[:, None]) + (bl * .4 + .6) * far[:, None]                                   # far boards are thinner than a pixel and the filmed ground is soft: the pattern gives way to its mean
+    base = np.float32((62, 57, 57)); g = (.80 + .62 * sm(-d, -7., -2.2))[:, None, None]; D = base * g * T[..., None]; fade = sm(d, 1.6, 3.) * (1 - sm(d, 6.4, 7.8)); m = sm(yy, v.h + (2030 - HOR) * v.q, v.h + (2150 - HOR) * v.q); return I * (1 - m[:, None, None]) + D * m[:, None, None], (fade * m)[:, None]
+def warp(M_, v, size): W, H = size; k = W / 1080; X = np.nan_to_num(cv2.warpPerspective(M_, np.diag([k, k, 1.]) @ v.deck(LR), (W, H), flags=cv2.INTER_LINEAR)); y0 = v.h + (FOOT - HOR) * v.q; return X * sm(np.arange(H, dtype=np.float32) / k, y0 - 6, y0 + 6)[:, None]
+def back(v, size=(1080, 1920), light=.5, shift=0.):
+    """place, deck and light bars (shadows: multiply with 1 - warp(shade(things)))"""
+    I, t = _base(v.q, v.x, v.h, size); return I * (1 + (warp(bars(shift), v, size) * t * light)[..., None] * np.float32((.55, 1.05, 1.55)))
+def shade(things):
+    """what stands on the deck takes its light away: a wide soft pool and a tight one under each chair"""
+    h, w = int((WALL + .4) * LR), int(12 * LR); a, b, t = (np.zeros((h, w), np.float32) for _ in range(3)); P = lambda x, y: (int((x + 6) * LR * 16), int(y * LR * 16))
+    for q in things:
+        if q['kind'] == 'chair' and q.get('tip', (0,))[0] > .5: u = min(1., q['tip'][0] - .5); X, Y_ = (q['x'] + math.cos(q['tip'][1]) * (.3 + .5 * u), q['y'] + math.sin(q['tip'][1]) * (.3 + .5 * u)); cv2.ellipse(a, P(X, Y_), (int(.62 * LR * 16), int(.30 * LR * 16)), math.degrees(q['tip'][1]), 0, 360, 1., -1, cv2.LINE_AA, 4)
+        elif q['kind'] == 'chair' and q.get('z', 0) < .5: cv2.circle(a, P(q['x'] + .05, q['y'] + .10), int(.33 * LR * 16), 1. - q.get('z', 0) * 2, -1, cv2.LINE_AA, 4); cv2.circle(b, P(q['x'], q['y']), int(.23 * LR * 16), 1. - q.get('z', 0) * 2, -1, cv2.LINE_AA, 4)
+        elif q['kind'] == 'table': cv2.rectangle(t, tuple(int(i / 16) for i in P(q['x'] - .55, q['y'] - q['L'] / 2)), tuple(int(i / 16) for i in P(q['x'] + .6, q['y'] + q['L'] / 2 + .1)), 1., -1)
+    a, b, t = cv2.GaussianBlur(a, (0, 0), .13 * LR), cv2.GaussianBlur(b, (0, 0), .06 * LR), cv2.GaussianBlur(t, (0, 0), .16 * LR); return 1 - (1 - .62 * a) * (1 - .38 * b) * (1 - .72 * t)
+@njit(cache=True, fastmath=True)
+def _paper(im, ib, zb, N, pa, K, s, F, cx, cy, eye, lit, lx0, lr):
+    """ivory paper under the open sky of this roof: brightest where it looks up, softer to the sides, darker close to the deck, warm where a bar of light stands"""
+    h, w = im.shape[:2]; rh, rw = ib.shape; q = s / K; lh, lw = lit.shape
+    for y in range(h):
+        ry = min(rh - 1, int((y + .5) * q))
+        for x in range(w):
+            rx = min(rw - 1, int((x + .5) * q)); i = ib[ry, rx]
+            if i < 0 or pa[i, 3] <= 0: continue
+            n0, n1, n2 = N[i]; z = 1 / zb[ry, rx]; X = ((x + .5) / K - cx) / F * z; Z = (cy - (y + .5) / K) / F * z
+            if n0 * X + n1 * z + n2 * Z > 0: n0, n1, n2 = -n0, -n1, -n2
+            up = max(0., n2); e = .70 + .30 * up - .10 * n1 - .07 * n0 - .10 * max(0., -n2); hz = (Z + eye) / 3.; e *= .74 + .26 * min(1., max(0., hz) / .75)
+            gx, gy = (X / 3. + lx0) * lr - .5, z / 3. * lr - .5; lx, ly = int(gx), int(gy); u, v = gx - lx, gy - ly; b = (lit[ly, lx] * (1 - u) + lit[ly, lx + 1] * u) * (1 - v) + (lit[ly + 1, lx] * (1 - u) + lit[ly + 1, lx + 1] * u) * v if 0 <= lx < lw - 1 and 0 <= ly < lh - 1 else 0.
+            for k in range(3): im[y, x, k] = min(255., pa[i, k] * e * (1 + b * (.10 + .05 * k)))
+class _C:
+    def __init__(s, v, n, K): s.cp = np.array((0, 0, HC * U)); s.cr = s.oR = np.eye(3); s.oP = np.zeros(3); s.cf = v.f() * 2 / (M.Z * M.D); s.pp = (2 * (CX - v.x) * v.q, 2 * v.h - M.H / 2); s.v = n; s.K = K; s.T = 0
+def chair(x, y, turn=0., **k): return dict(kind='chair', x=x, y=y, turn=turn, **k)
+def table(x, y, L=4., **k): return dict(kind='table', x=x, y=y, L=L, **k)
+def mats(q):
+    """tip = (angle, direction it falls to, in the ground), z = height above the deck"""
+    c, s = math.cos(q['turn']), math.sin(q['turn']); R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]); o = np.array((q['x'], q['y'], q.get('z', 0.)))
+    if q.get('tip'):
+        a, d = q['tip']; e = np.array((math.cos(d), math.sin(d), 0)); ax = np.array((-e[1], e[0], 0)); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); T = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K; p = e * .33; o = o + p - T @ p; R = T @ R
+    return np.c_[R * U, o * U]
+def _star(a):
+    """the five legs turn under the seat"""
+    if not a: return None
+    m = B.mat(rot=(0, 0, a)); return {**{f'leg{i}': m for i in range(5)}, **{f'wheel{i}': m for i in range(5)}}
+def pen(I, v, things, n, light=.5, shift=0., width=9., boil=True):
+    """draws on I (float BGR) and gives it back; n = frame (the hand redraws eight times a second)"""
+    H, W = I.shape[:2]; c = _C(v, (n // 3) % 4 if boil else 0, W / 2160); C = [q for q in things if q['kind'] == 'chair']; it = []
+    for i, q in enumerate(C): it.append(dict(B.item('nb_chair', at=mats(q)[None], parts=_star(q.get('star')), paper=PAPER, col=INK, seed=np.array([q.get('id', i) * 7.3]), dim=1.)))
+    for q in things:
+        if q['kind'] == 'table': A = np.c_[np.diag((U, U * q['L'] / 4., U)), np.array((q['x'], q['y'], 0)) * U]; it.append(B.item('nb_table', at=A[None], paper=q.get('paper', PAPER), col=q.get('ink', INK), seed=np.array([50.])))
+    if not it: return I
+    S = B.solve(c, it, width, wmin=3.6, wmax=1.5); O = I.clip(0, 255).astype(np.uint8); _paper(O, S['ib'], S['zb'], S['N'], S['pa'], c.K, B.RS, S['F'], M.W / 2 + c.pp[0], M.H / 2 + c.pp[1], HC * U, (bars(shift) * light * 2).astype(np.float32), 6., LR); B._ink(O, S['cap'], S['cc'], len(S['cap']), S['tab'], np.array(PAPER, float), c.K); return O.astype(np.float32)
