@@ -26,8 +26,8 @@ def words():
         for (x, y), s in zip(SEG, S0):
             if x <= (a + b) / 2 * F < y: o.append((round(s + a * F - x, 1), round(s + b * F - x, 1), t))
     return o
-# ---------------------------------------------------------------- shots
-A_, S2, D_, S5, F1, F2, F3, G1, G2, G3, G4, I1, I2, J_, F1b = 0, at(70), at(291), at(352), at(466), at(580), at(647), at(744), at(811), at(867), at(928), at(1030), at(1100), at(1193), at(505)
+# ---------------------------------------------------------------- shots (F1 waits 8 frames: he comes up out of the lower edge, his chin is in the picture from 474 on)
+A_, S2, D_, S5, F1, F2, F3, G1, G2, G3, G4, I1, I2, J_, F1b = 0, at(70), at(291), at(352), at(474), at(580), at(647), at(744), at(811), at(867), at(928), at(1030), at(1100), at(1193), at(505)
 RESIGN, BACK, CO, HEAD, SINK, TURN, BLAH, CARE, FREAK = at(143), at(257), at(424), F3 + 3, at(847), at(978), at(1164), at(1217), at(1241)
 V0 = R.View(.50, 1722, 425); V2 = R.View(.90, 1850, 300); V5 = R.View(.74, 1800, 395); V7 = R.View(.74, 1800, 395)
 # ---------------------------------------------------------------- the chairs: seats round the table, and a small world in which they roll, bump and lean
@@ -215,7 +215,7 @@ def room(n, W, H):
 # ---------------------------------------------------------------- words
 WALL, WALL2, WALL7, ROOF, ROOFD, ROOF1, ROOFA, ROOFY = 572, 650, 622, 590, 500, 372, 450, 312
 CAPS = [(A_, at(88) - 1, [('Expect to fire', A_)], WALL), (at(88), at(155) - 2, [('and expect people to resign.', 0)], WALL2), (at(155) - 1, at(256), [('In fact,', 0)], WALL2), (at(257), D_ - 3, [("if it doesn't happen,", 0)], WALL2), (D_, S5, [("you're not doing", -9), ('a good enough job.', at(301))], ROOFD),
-        (S5, at(381), [('People should be scrambling', 0)], WALL7), (at(381), F1 - 1, [('when you take over a company.', 0)], WALL7),
+        (S5, at(381), [('People should be scrambling', 0)], WALL7), (at(381), F1 - 6, [('when you take over a company.', 0)], WALL7),
         (F1, at(505), [('Now, the conventional wisdom,', 0)], WALL), (at(505), F2, [('which I do believe in, right?', 0)], WALL7), (at(581), F3 - 2, [('You want a smooth transition.', 0)], WALL7), (F3, G1 - 1, [('You want to transition', 0), ("so that people don't even notice.", at(672))], WALL7),
         (at(746), G2 - 2, [('But I feel like', 0), ('the longer you prolong,', at(764))], ROOF), (G2, G3, [('the longer you delay', 0), ('the inevitable,', at(847))], WALL), (G3, at(890), [('a.k.a.', 0)], ROOFA), (at(903), G4 - 1, [('yo.', 0)], ROOFY), (G4, at(966), [('Good news or bad news.', 0)], WALL7), (TURN, I1 - 1, [("I'm your new boss.", 0)], WALL7),
         (I1 + 1, at(1063), [('Because you can tell a team,', 0)], ROOF), (at(1063), I2, [('Because you can tell a team,', -9)], ROOF1), (I2, at(1162), [("hey, you're going to get", 0), ('a new owner, new management,', at(1132))], WALL), (at(1162), J_ + 3, [('blah, blah, blah.', 0)], WALL), (J_ + 3, NF, [("Half of them don't care,", 0), ('half of them freak out.', at(1230))], WALL)]
@@ -241,6 +241,7 @@ def voice(path):
         else: p[:r // 4] *= np.linspace(0, 1, r // 4)[:, None]
         if hi: p[-r:] *= u[::-1]
         else: e = round((1254.9 - a) / F * sr); p[e - r:e] *= u[::-1]; q = x[round(1091.5 / F * sr):][:len(p) - e + r].copy(); q[:r] *= u; p[e:] = 0; p[e - r:] += q; p[-r // 4:] *= np.linspace(1, 0, r // 4)[:, None]      # he talks on: his last word ends, five frames of the quiet roof follow
+        if a == 1030: m = round(2.2 / F * sr) + lo; t = x[round(1092 / F * sr):][:m + r].copy(); p[:m] = 0; p[m:m + r] *= u; t[:r] *= u; t[-r:] *= u[::-1]; p[:m + r] += t      # the last breath of the word before hangs over the cut: the quiet roof instead
         y[k - lo:k - lo + len(p)] += p[:len(y) - (k - lo)]
     w = wave.open(path, 'wb'); w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.clip(np.round(y), -32768, 32767).astype(np.int16).tobytes()); w.close()
 MAP = [(0, 'ten chairs bolt from the table round him (absurd picture)'), (S2, 'he is gone, chairs race past, one stays (cut, acting)'), (S2 + 26, 'it looks at us'), (RESIGN, 'it goes too'), (BACK, 'it looks round the corner again (joke)'), (D_, 'his face, close (size)'), (S5, 'chairs collide (verb)'), (CO - 14, 'they scatter, one falls, its star spins on (after-image)'), (F1, 'the same chairs, tidy at a table (reversal), him'), (F1b, 'the table alone, closer (size; he bends down, his chin leaves the filmed picture)'), (F2 + 6, 'all ten glide one seat on, silently'), (HEAD, 'an eleventh slides in at the head, nobody turns (quiet joke)'), (F3 + 48, 'only the light of the slats moves (rest)'), (G1, 'his face, close (size)'), (at(764), 'words: the longer you prolong'), (G2, 'him, table out of focus (depth)'), (SINK, 'the light leaves the deck (light)'), (G3, 'closer (size)'), (at(903), 'closer still on yo (size)'), (G4, 'the table alone, it comes into focus (focus)'), (TURN, 'ALL TEN TURN (BIG), then 1.2 s still'), (I1, 'his face (size)'), (at(1063), 'closer (size)'), (I2, 'wide: they still stare'), (at(1135), 'words: a new owner; the light comes back'), (BLAH, 'the backs sink: blah, blah, blah'), (J_, 'cut in his words'), (CARE, 'five turn their backs'), (FREAK, 'five bolt = first frame')]
