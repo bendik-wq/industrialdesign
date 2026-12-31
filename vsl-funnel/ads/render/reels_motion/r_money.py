@@ -22,7 +22,7 @@ A0, B0, C0, D0, F0, G0, H0 = AT[:7]
 # ---------------------------------------------------------------- shots. s = his size, te = far edge of the desk, view = letters of steel_light.VIEWS, L = their size, feet = where they stand, px = his place, blur = how far he is out of focus
 SHOT = [(0, dict(name='money', s=(.745, .775), te=1296, view='front', L=.955, feet=1400, ease=(0, 100))),
     (93, dict(name='town', s=(.60, .625), te=1262, view='front', L=.80, feet=1345, px=(384, 372), tx=(.080, .096), tower=28., X=.60)),
-    (A0 + 183, dict(name='face', s=(.965, 1.0), te=1470, row=1585)),
+    (A0 + 183, dict(name='face', s=(.965, 1.0), te=1392, row=1585)),
     (C0, dict(name='chair', s=(.60, .62), te=1262, view='back', L=.90, feet=1370, closed=True)),
     (333, dict(name='last', s=(.70, .735), te=1296, view='front', L=.90, feet=1395)),
     (F0, dict(name='debt', s=(.80, .815), te=1310, view='paper', L=.985, feet=1405)),
@@ -105,7 +105,7 @@ def word(P, n, c, o):
         return I
     I = lit(D, al)
     if (g != 1).any(): cs = [v['cx'] + (i - 2) * 121 * 2.787 / v['d'] for i in range(5)]; x_ = np.interp(xx, np.float32(sum(([a - 79, a + 79] for a in cs), [])), np.repeat(g, 2)); I *= x_[None, :, None].astype(np.float32)
-    d = np.clip((yy - v['feet']) / 215, 0, 1)[:, None]; pa = D['paper'] * (1 - al); fade = (1 - (1 - np.maximum(al, pa)[..., None]) * (d ** .9)[..., None] * .92 - (1 - np.maximum(al, pa)[..., None]) * (yy[:, None, None] > v['feet']) * .22 * on(n, ASK[0], BACK + 5, 6, 6)) * np.clip((v['y'][1] - yy) / 90, 0, 1)[:, None, None]; fade = np.maximum(fade, 0).astype(np.float32); I *= fade
+    d = np.clip((yy - v['feet']) / 215, 0, 1)[:, None]; pa = D['paper'] * (1 - al); fade = (1 - (1 - np.maximum(al, pa)[..., None]) * (d ** .9)[..., None] * .92) * (1 - (1 - np.maximum(al, pa)[..., None]) * (.86 * low(n) * Y.sm((c['feet'] + (yy - v['feet']) * c['L'] - LINE + 85) / 45))[:, None, None]) * np.clip((v['y'][1] - yy) / 90, 0, 1)[:, None, None]; fade = np.maximum(fade, 0).astype(np.float32); I *= fade
     r = np.zeros_like(al); j = np.round((2 * v['feet'] - yy - v['y'][0]) * q - .5).astype(int); ok = (j >= 0) & (j < h_) & (yy > v['feet'] - 2); r[ok] = al[j[ok]]; r = cv2.GaussianBlur(r, (0, 0), 3 * q) * np.clip(1.25 - d, 0, 1)
     k = c['L']; M = np.float32([[k * Q / q, 0, (540 - 540 * k) * Q + (k / q - 1) * .5 * Q], [0, k * Q / q, (c['feet'] - (v['feet'] - v['y'][0]) * k) * Q]]); fl = cv2.INTER_CUBIC if k * Q / q > .95 else cv2.INTER_AREA; W_ = lambda a: cv2.warpAffine(a, M, (OW, OH), flags=fl)
     if view in ('paper', 'close'):
@@ -157,13 +157,17 @@ def him(n):
 def on(n, a, b, i=5, o=5):
     if not a <= n < b: return 0.
     e = lambda u: u * u * (3 - 2 * u); return e(min(1., (n - a + 1) / i) if i else 1.) * e(min(1., (b - n) / (o + 1)) if o else 1.)
-CAPS = [(0, 50, 'is just a thing.', 1572, 0, 8), (100, 160, 'a lot of people', 1530, 6, 5), (B0 + 25, C0, 'throw it out there.', 1580, 4, 0), (C0 + 33, 316, 'investors', 300, 6, 6), (404, F0, 'the last resort', 1572, 6, 0), (F0 + 16, G0, 'focus on debt', 300, 5, 0), (G0 + 24, H0, 'to acquire companies', 822, 5, 0)]
+LINE = 1500                                                 # foot of every line on the desk: Instagram covers the lowest 380 px, nothing written below y 1530
+CAPS = [(0, 50, 'is just a thing.', LINE, 0, 8), (100, 160, 'a lot of people', LINE, 6, 5), (B0 + 25, C0, 'throw it out there.', LINE, 4, 0), (C0 + 33, 316, 'investors', 300, 6, 6), (404, F0, 'the last resort', LINE, 6, 0), (F0 + 16, G0, 'focus on debt', 300, 5, 0), (G0 + 24, H0, 'to acquire companies', 822, 5, 0)]
+def low(n):
+    """how much a line stands on the desk at frame n: there the mirror of the letters sinks, so that the words stay crisp. Before the loop closes it is already down"""
+    return max([on(n, a, b, i, o) for a, b, _, y, i, o in CAPS if y == LINE] + [on(n, ASK[0], BACK + 5, ASK[1] - ASK[0], 6), sm(n, NF - 14, NF - 2)])
 def captions(O, n):
     for a, b, t, y, i, o in CAPS:
         q = on(n, a, b, i, o)
         if q: O = Y.caption(O, Y.mask(t, 'caption', 51., 540, y, 1.4), q)
     q = on(n, ASK[0], BACK + 5, ASK[1] - ASK[0], 6)
-    if q: O = Y.caption(O, Y.mask('Comment', 'caption', 58., 540, 1112, 1.4), q); O = Y.caption(O, Y.mask('to implement', 'caption', 47., 540, 1572, 1.4), q); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 47., 540, 1638, 1.4), q)
+    if q: O = Y.caption(O, Y.mask('Comment', 'caption', 58., 540, 1112, 1.4), q); O = Y.caption(O, Y.mask('to implement my acquisitions system', 'caption', 34., 540, LINE - 2, 1.4), q)
     return O
 # ---------------------------------------------------------------- frames
 def frame(n, w=True):
