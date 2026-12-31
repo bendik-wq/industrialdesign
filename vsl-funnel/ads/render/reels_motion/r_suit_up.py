@@ -21,7 +21,7 @@ _t = np.arange(NF - TALK); SRC = [f for a, b in FR for f in range(a, b)] + [int(
 _fc = np.load(LF + '/face.npz')['p']; FX = np.nanmean(_fc[:, C.OVAL, 0], 1)
 ROW = 2150                                                  # row of the take that lies on the far edge of the table he sits at: just below the front edge of the table behind him
 # ---------------------------------------------------------------- the pieces of the set, how they go (first frame, last frame), all inside one unmoved picture
-GO = dict(town=(40, 48), books=(55, 68), wood=(71, 80), lamp=(83, 90), seat=(92, 99), desk=(100, 112)); DAY = (39, 124)      # had business | -iness | even before | (breath) | I had | anything
+GO = dict(town=(40, 48), books=(55, 68), wood=(71, 80), lamp=(83, 90), seat=(92, 99), desk=(99, 113)); DAY = (39, 124)      # had business | -iness | even before | (breath) | I had | anything
 ROWS = [('u', i) for i in (2, 1, 0)] + [('l', i) for i in range(7, -1, -1)]                                                 # shelves from the top down
 NIGHT, LAMP_ON = P5, P5 - 1                                # his hand is a telephone for only half a second: the light must be there
 # ---------------------------------------------------------------- shots. s = his size, te = far edge of the table, px = his place, fx = a fixed place of the take (nothing swims), hall = side of the room, alone = the lens is nearer than the telephone: it is not in the picture
@@ -54,7 +54,8 @@ def world(n):
         def off(k, L, p=2.1):
             a, b = GO[k]; f = lambda t: L * max(0., min(1.1, (t - a) / (b - a))) ** p
             w[k] = [float(n < b), f(n), f(n + .5) - f(n - .5)]
-        off('town', 1330.); off('wood', -2150.); off('lamp', -420.); off('seat', 900.); off('desk', .80, 1.7); a, b = GO['books']
+        off('town', 1330.); off('wood', -2150.); off('lamp', -420.); off('seat', 900.); a, b = GO['desk']; te = camera(n)['te']; y_ = lambda t: te + (1930 - te) * max(0., min(1., (t - a) / (b - a))) ** 1.35; u_ = lambda t: 1.45 - 1.45 * (te - 960) / (y_(t) - 960); w['desk'] = [float(n < b), u_(n), u_(n + .5) - u_(n - .5)]      # its edge comes down the picture almost evenly: no jump in brightness at the end
+        a, b = GO['books']
         for i in range(len(ROWS)): w['rows'][i] = 1 - sm(n, a + i * (b - a - 3) / (len(ROWS) - 1), a + 3 + i * (b - a - 3) / (len(ROWS) - 1))
         u = min(1., max(0., (n - DAY[0]) / (DAY[1] - DAY[0]))); w['day'] = .6 * u + .4 * u * u * (3 - 2 * u); w['mode'] = 'day' if n > DAY[1] else 'mix' if n > GO['town'][0] else 'set'
     if P2 <= n < NIGHT: w.update(day=1., mode='day')
