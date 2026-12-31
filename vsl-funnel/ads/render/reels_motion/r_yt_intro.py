@@ -29,7 +29,7 @@ f3 = np.float32
 
 # archive: clip, its frame, drawings it stands, point of the picture that stays in the middle, zoom
 ARCH = [('hard_3_shutter_up', 16, 2, (.5, .5), 1.05), ('hard_1_lamp_alone', 30, 1, (.5, .5), 1.05), ('hard_5_desk_worker', 20, 1, (.5, .55), 1.05), ('hard_6_girder_climb', 22, 2, (.58, .42), 1.4)]
-HANDS = [('buy_4_receiver_lift', 18, 1, (.5, .5), 1.05), ('buy_5_handshake', 20, 1, (.5, .5), 1.2), ('buy_6_key', 30, 1, (.5, .5), 1.05)]
+HANDS = [('buy_2_dial_finger', 29, 1, (.55, .5), 1.05), ('buy_5_handshake', 20, 1, (.5, .5), 1.2), ('buy_6_key', 30, 1, (.5, .5), 1.05)]
 STAND = (1.12, .04, 1.48)                                   # him before the wall: middle, crown, height (the microphone stays below the frame)
 BRAND = dict(reveal=(1779, 1580, 1856, 1632))                  # x0 y0 x1 y1 in the 4K picture: maker's mark on the clip microphone, in case it is ever seen
 
@@ -53,7 +53,8 @@ def arch(table, k, size, world, mean, **kw):
     c = cv2.VideoCapture(f'{LF}/archive/{clip}.mp4')
     c.set(cv2.CAP_PROP_POS_FRAMES, f + 2 * k)
     p = T.cover(T.pic(c.read()[1]), size, zoom * (1 + .02 * k), focus=focus)
-    return T.grade(p, world, **T.level(p, mean), **kw)
+    p = T.curve(p, **T.level(p, mean))
+    return T.grade(p * min(1., mean / float(T.luma(p).mean())), world, **kw)
 
 
 @lru_cache(8)
@@ -93,7 +94,7 @@ def door(S, d):
 
 
 def business(S, d):
-    g = T.film(arch(ARCH, d - 12, S, 'archive', .19), d)
+    g = T.film(arch(ARCH, d - 12, S, 'archive', .15 if d < 16 else .13), d)
     return T.ink(g, T.letters(S, T.set_type(S, 'a business.', fill=.86, x=.5, y=.40, align='c')), 'light', d)
 
 
@@ -113,9 +114,9 @@ def buy(S, d):
 def room(S, d):
     k = d - 24
     if k >= 9:
-        return T.film(arch(HANDS, k - 9, S, 'archive', .17), d)          # cold: a warm key would look like gold
-    p = T.cover(sheet('table', 2 * d), S, 1. if k < 6 else 1.46, focus=(.5, .47))          # frame 60: one hard step nearer
-    return T.film(T.grade(p, 'real', gain=1.12, contrast=.25), d, 'amber', thr=.72)
+        return T.film(arch(HANDS, k - 9, S, 'archive', .27 if k == 9 else .19), d)          # cold: a warm key would look like gold
+    p = T.cover(sheet('table', 2 * d), S, 1. if k < 6 else 1.36, focus=(.5, .47 if k < 6 else .56))          # frame 60: one hard step nearer
+    return T.film(T.grade(p, 'real', gain=1.10, gamma=.80 if k < 6 else .96, contrast=.10, tint=0., sat=1.25), d, 'amber', thr=.76, vig=.30)
 
 
 def wall_scene(S, k):
@@ -154,7 +155,7 @@ def reveal(S, d):
     if k == 8:
         return face(S, d, 'portrait_side', 1.05, -.02, 1.42, T.flat(S, T.rgb(12, 60, 45), .7, 1.2, (-.8, -.1)), 1, 3)
     if k == 9:
-        return face(S, d, 'portrait_street', .80, -.06, 1.16, T.flat(S, T.rgb(104, 58, 24), .85, 1.25, (.8, -.2)), 1, 3)
+        return face(S, d, 'portrait_side', 1.022, -.345, 2.7, T.flat(S, T.rgb(122, 68, 26), .85, 1.25, (-.9, -.2)), 1, 5)
     raw = cv2.imread(sorted(glob.glob(f'{LF}/josh/eye/0*.png'))[k - 10])
     p = T.cover(raw, S, 1.14 * (1 + .012 * (k - 10)), focus=(.45, .5))
     return T.film(T.grade(p, 'real', gain=1.04, gamma=1.16, contrast=.3), d, 'real', grain_=.8, vig=.28)
@@ -164,7 +165,7 @@ def name(S, d):
     k = d - 48
     z = 1 + .030 * T.slam(k - 6, (.7, 1.))[0] + .0016 * max(0, k - 7) / 2
     g = T.flat(S, T.DEEP * 1.12, .42, 1.3, (.35, 0))
-    p, m = person(g, 'name', 1.36, .03, 1.42, z, 1 + k if k < 10 else max(4, 20 - k), dict(gain=.95, gamma=1.2, contrast=.35))
+    p, m = person(g, 'reveal', 1.30, .03, 1.62, z, 1 + abs((k + 10) % 16 - 8), dict(gain=.95, gamma=1.2, contrast=.35))
     p = T.film(p, d, 'flat', grain_=.75 if k < 8 else .6, move=.5 if k < 8 else .2)
     w = T.set_type(S, ['Josh', 'Li'], cap=.325, x=.052, y=.5, lead=1.2)
     t = T.slam_type(S, w, k, 'l', travel=.24, table=(.8, 1.), rate=0., pivot=(S[1] * .5, S[0] * .5))
@@ -198,13 +199,13 @@ def main(a):
         s = T.Strobe()
         for d in range(N):
             s.add(T.out8(draw((270, 480), d)))
-        print(s.report())
+        print(s.report(), 'share of the picture that changes:', s.shares())
     elif a[0] == 'film':
         h = int(a[2]) if len(a) > 2 else 1080
         S, t, s = (h, h * 16 // 9), time.time(), T.Strobe()
         q = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{S[1]}x{S[0]}', '-r', '24', '-i', '-']
                              + (['-i', a[3], '-c:a', 'aac', '-b:a', '256k', '-ar', '48000'] if len(a) > 3 else [])
-                             + ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-threads', '2', '-pix_fmt', 'yuv420p',
+                             + ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', *(('-b:v', '64M', '-maxrate', '90M', '-bufsize', '90M') if h > 1200 else ('-b:v', '22M', '-maxrate', '34M', '-bufsize', '34M')), '-threads', '2', '-pix_fmt', 'yuv420p',
                                 '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-t', '5.5', a[1]], stdin=subprocess.PIPE)
         for d in range(N):
             p = T.out8(draw(S, d))

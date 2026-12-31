@@ -86,8 +86,8 @@ WORLDS = dict(
           (170, 253, 166, 74), (205, 252, 214, 136), (232, 247, 240, 212), (255, 246, 247, 232)],
     amber=[(0, 9, 7, 6), (24, 26, 20, 17), (52, 66, 38, 27), (90, 134, 78, 42), (132, 186, 126, 66), (176, 226, 178, 106),
            (212, 242, 216, 158), (255, 247, 244, 226)],
-    negative=[(0, 0, 4, 3), (24, 8, 26, 20), (60, 38, 64, 52), (108, 86, 121, 104), (156, 142, 168, 149), (196, 192, 208, 190),
-              (228, 230, 235, 219), (255, 246, 248, 236)])
+    negative=[(0, 0, 5, 4), (24, 5, 27, 20), (60, 20, 68, 50), (108, 58, 117, 88), (156, 104, 160, 127), (196, 142, 191, 158),
+              (228, 172, 212, 182), (255, 196, 226, 200)])
 HALO = dict(archive=(.86, 1., .92), green=(.62, 1., .8), heat=(1., .52, .2), amber=(1., .72, .4), negative=(.92, 1., .93),
             real=(1., .8, .58), flat=(.7, 1., .85))
 GLOW = dict(archive=.8, green=1., heat=1.3, amber=1., negative=.6, real=.8, flat=.3)
@@ -120,19 +120,20 @@ def level(p, mean, white=.985):
     return dict(gain=g, gamma=(lo + hi) / 2)
 
 
-def grade(p, world='archive', keep=None, mask=None, gain=1., gamma=1., contrast=0.):
+def grade(p, world='archive', keep=None, mask=None, gain=1., gamma=1., contrast=0., tint=1., sat=1.):
     """any picture -> one world; always the whole picture. keep: share of its own colour that stays.
-    mask: outline of a person; heat then burns the body before the wine red, negative keeps him pale"""
+    tint, sat (only 'real'): green in the shadows, strength of its own colours. mask: outline of a person; heat then burns the body before the wine red, negative keeps him pale"""
     p = curve(pic(p), gain, gamma, contrast)
     if world == 'real':                                     # own colour, toe and white point of the film
         b = np.maximum(p[..., 0] - np.maximum(p[..., 1], p[..., 2]), 0) * .75       # no blue cast in the dark cloth
         p = np.dstack([p[..., 0] - b, p[..., 1], p[..., 2]])
         L = luma(p)[..., None]
+        p = L + (p - L) * sat if sat != 1 else p
         q = INK + p * (CREAM * 1.01 - INK)
-        return q + (1 - np.clip(L * 3.2, 0, 1)) ** 2 * (rgb(2, 14, 10) - rgb(4, 4, 4)) * .8
+        return q + (1 - np.clip(L * 3.2, 0, 1)) ** 2 * (rgb(2, 14, 10) - rgb(4, 4, 4)) * .8 * tint
     L = luma(p)
     if world == 'heat':
-        L = .06 + .94 * L if mask is None else lerp(.07 + .17 * L, .36 + .72 * cv2.pow(L, .85), mask)
+        L = .06 + .94 * L if mask is None else lerp(.07 + .17 * L, .21 + .88 * cv2.pow(L, .85), mask)
     elif world == 'negative':
         L = 1 - L if mask is None else lerp(1.12 * cv2.pow(np.clip(1 - L, 0, 1), 1.7), .44 + .56 * (1 - L), mask)
     q = np.take(_lut(world), (np.clip(L, 0, 1) * 2047).astype(np.uint16), axis=0)
@@ -465,12 +466,17 @@ class Strobe:
         q = cv2.resize(pic(p), (64, 36), interpolation=cv2.INTER_AREA)
         s.L.append(np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4) @ np.float32((.0722, .7152, .2126)))
 
-    def report(s):
-        c = []
+    def _moves(s):
         for a, b in zip(s.L, s.L[1:]):
             ok = np.minimum(a, b) < .8
-            up, dn = ((b - a >= s.step) & ok).mean(), ((a - b >= s.step) & ok).mean()
-            c.append(0 if max(up, dn) < s.area else 1 if up >= dn else -1)
+            yield ((b - a >= s.step) & ok).mean(), ((a - b >= s.step) & ok).mean()
+
+    def shares(s, least=.15):
+        """{drawing: signed share of the picture that moves}: shows how near a cut is to the limit"""
+        return {i + 1: round(float(u if u >= v else -v), 2) for i, (u, v) in enumerate(s._moves()) if max(u, v) >= least}
+
+    def report(s):
+        c = [0 if max(u, v) < s.area else 1 if u >= v else -1 for u, v in s._moves()]
         n, worst, flashes = FPS // TWO, 0, 0
         for i in range(max(1, len(c) - n + 1)):
             v = [x for x in c[i:i + n] if x]
