@@ -25,20 +25,20 @@ GO = dict(town=(40, 48), books=(55, 68), wood=(71, 80), lamp=(83, 90), seat=(92,
 ROWS = [('u', i) for i in (2, 1, 0)] + [('l', i) for i in range(7, -1, -1)]                                                 # shelves from the top down
 NIGHT, LAMP_ON = P5, P5 - 1                                # his hand is a telephone for only half a second: the light must be there
 # ---------------------------------------------------------------- shots. s = his size, te = far edge of the table, px = his place, fx = a fixed place of the take (nothing swims), hall = side of the room, alone = the lens is nearer than the telephone: it is not in the picture
-SHOT = [(0, dict(name='library', s=(.645, .66), px=650, te=1417, ease=(-12, 36))),
-    (P2, dict(name='pop', alone=True, s=(.76, .775), px=470, te=1500)),
+SHOT = [(0, dict(name='library', s=(.645, .66), px=650, te=1336, ease=(-12, 36))),
+    (P2, dict(name='pop', alone=True, s=(.76, .775), px=470, te=1430)),
     (P3, dict(name='like', s=(.62, .625), px=700, te=1330)),
     (P3 + 26, dict(name='slick', alone=True, s=(.98, 1.0), px=520, te=1690)),
     (P4, dict(name='look', alone=True, s=(.70, .71), px=560, te=1480)),
     (P4 + 37, dict(name='near', s=.66, px=345, te=1287, view='phone_near')),
     (P5, dict(name='hello', alone=True, s=(.625, .63), px=452, te=1345, hall=18)),
-    (P6, dict(name='owner', s=(.70, .715), px=610, te=1390, hall=12)),
-    (P7, dict(name='better', s=(.63, .645), px=580, te=1356, hall=15)),
+    (P6, dict(name='owner', s=(.68, .695), px=610, te=1336, hall=12)),
+    (P7, dict(name='better', s=(.63, .645), px=580, te=1340, hall=15)),
     (P8, dict(name='good', alone=True, s=(.62, .635), px=(420, 430), te=1333, hall=15)),
-    (P9, dict(name='go', alone=True, s=(.86, .885), px=470, te=1552)),
-    (P10, dict(name='enough', alone=True, s=(.72, .74), px=560, te=1490, hall=5)),
-    (P11, dict(name='learn', alone=True, s=(.82, .805), px=560, te=1500)),
-    (TALK, dict(name='end', s=.645, px=650, te=1417)), (NF, {})]
+    (P9, dict(name='go', alone=True, s=(.84, .862), px=470, te=1440)),
+    (P10, dict(name='enough', alone=True, s=(.72, .74), px=560, te=1436, hall=5)),
+    (P11, dict(name='learn', alone=True, s=(.82, .805), px=560, te=1446)),
+    (TALK, dict(name='end', s=.645, px=650, te=1336)), (NF, {})]
 def shot(n): i = max(k for k, x in enumerate(SHOT[:-1]) if n >= x[0]); return SHOT[i][0], SHOT[i + 1][0], SHOT[i][1]
 def pair(v): return v if isinstance(v, tuple) else (v, v)
 @functools.lru_cache(64)
@@ -65,7 +65,7 @@ def world(n):
         w['seat'][0] = up(P7 + 2, 10); T = [P7 + 16 + 5 * i for i in range(6)] + [P8 + 2 + 3 * i for i in range(5)]          # one shelf for every few words, from below
         for i in range(len(ROWS)): v = up(T[len(ROWS) - 1 - i], 6); w['lit'][i] = v; w['rows'][i] = max(v, up(P7 + 4, 14))      # the dark shelves stand, then they light up
         w['wood'][0] = up(P7 + 4, 14); w['desk'][0] = up(P8 + 1, 12)
-    if n >= TALK: q = sm(n, ASK[0] - 12, ASK[0] + 6) * (1 - sm(n, NF - 15, NF - 2)); st.update(strip=lerp(1., .16, q), lamp=lerp(1., .22, q), soft=lerp(1., .4, q), city=lerp(1., .5, q), fill=lerp(.1, .03, q)); w.update(him=lerp(LIT, .30, q), ask=q, key=lerp(1., .3, q))
+    if n >= TALK: q = sm(n, ASK[0] - 12, ASK[0] + 6) * (1 - sm(n, NF - 15, NF - 2)); st.update(strip=lerp(1., .16, q), lamp=lerp(1., .22, q), soft=lerp(1., .4, q), city=lerp(1., .5, q), fill=lerp(.1, .03, q)); w.update(him=lerp(LIT, .30, q), key=lerp(1., .3, q), ask=sm(n, ASK[0] - 3, ASK[0] + 8) * (1 - sm(n, NF - 18, NF - 9)), dark=sm(n, ASK[0] - 14, ASK[0] - 2) * (1 - sm(n, NF - 10, NF - 1)))      # the telephone is gone before the word comes, and back after it
     return w
 LIT = 1.02                                                  # his light in the finished room
 ASK = (TALK + 16, NF - 9)
@@ -148,6 +148,7 @@ def prop(view):
 def shine(w, day, view=''):
     """strength of every lamp on them -> {lamp: colour}"""
     st = w['st']; a = dict(lamp=bgr(1., .66, .40) * .8 * st['lamp'], cold=bgr(.42, .62, 1.) * .27 * st['city'], rim=bgr(1., .78, .56) * .30 * (.15 + .85 * st['lamp']), key=bgr(1., .86, .74) * .30 * w['him'] / LIT * w['key'], day=bgr(1., 1., 1.) * 0, win=bgr(1., 1., 1.) * 0, env=bgr(.9, .95, 1.) * .012)
+    if view != 'chair' and w.get('dark', 0) > 0: a = {k: v * (1 - .985 * w['dark']) for k, v in a.items()}      # the request stands in front of the telephone: it goes into the dark
     return dict(lamp=a['lamp'] * 0, cold=a['cold'] * 0, rim=a['rim'] * 0, key=bgr(1., .98, .96) * .25, day=bgr(1., 1., 1.02) * (.85 if view == 'chair' else .42), win=bgr(.95, .98, 1.04) * .8, env=bgr(1., 1., 1.) * (.75 if view == 'chair' else .30)) if day else a
 def place(view, c, o):
     """where the render stands in this shot: it belongs to the take, so it grows with him about the edge of the table -> matrix"""
@@ -172,7 +173,7 @@ def plastic(c):
     D = prop('chair')
     return None if D is None else D
 def put_chair(P, cov, D, w, seat):
-    c = w['_c']; M = place('chair', c, {}); a = A.disc(warp(D['a'], M), 4.5 * Q); X = A.disc(warp(lit(D, shine(w, 0)), M), 4.5 * Q); a[int(c['te'] * Q):] = 0; return P * (1 - a[..., None]) + X * CHAIR_NIGHT, cov * (1 - a) + a, a
+    c = w['_c']; M = place('chair', c, {}); a = A.disc(warp(D['a'], M), 4.5 * Q); X = A.disc(warp(lit(D, shine(w, 0, 'chair')), M), 4.5 * Q); a[int(c['te'] * Q):] = 0; return P * (1 - a[..., None]) + X * CHAIR_NIGHT, cov * (1 - a) + a, a
 CHAIR_NIGHT = 1.
 # ---------------------------------------------------------------- him, and the take behind him
 _px = {}; _big = {}
@@ -266,10 +267,10 @@ def on(n, a, b, i=5, o=5):
     e = lambda u: u * u * (3 - 2 * u); return e(min(1., (n - a + 1) / i) if i else 1.) * e(min(1., (b - n) / (o + 1)) if o else 1.)
 INK = np.float32((.115, .10, .095))
 # (from, to, words, middle, foot, comes, goes): they lie on the table in front of him, where no hand comes; ivory on the dark wood, ink on the pale top. Only in the two big faces they stand on his shirt
-CAPS = [(0, 23, 'every day', 540, 1600, 0, 5), (26, 57, 'before I even had business', 540, 1600, 5, 4), (59, 100, 'before I had anything', 540, 1600, 5, 5), (138, 164, 'I suited up.', 540, 1600, 5, 5), (168, P2, 'I made the calls.', 540, 1600, 5, 0),
-    (P2 + 34, P3, 'a deal maker', 540, 1584, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 540, 1510, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 540, 1470, 4, 3), (P3 + 53, P4, 'he looks sexy.', 540, 1470, 4, 0),
-    (P5 + 2, P6, 'Hello.', 452, 1470, 4, 0), (P6 + 3, P7, "I'd like to speak|to the owner, please.", 540, 1584, 5, 0), (P7 + 26, P8, 'better and better', 540, 1540, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1500, 6, 0),
-    (P9 + 2, P9 + 27, 'You just go out there', 540, 1636, 4, 4), (P9 + 32, P10, 'f*ck it.', 540, 1636, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 540, 1575, 4, 3), (P10 + 22, P11, 'but I know enough.', 540, 1575, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 540, 1572, 5, 0)]
+CAPS = [(0, 23, 'every day', 540, 1510, 0, 5), (26, 57, 'before I even had business', 540, 1512, 5, 4), (59, 100, 'before I had anything', 540, 1510, 5, 5), (138, 164, 'I suited up.', 540, 1510, 5, 5), (168, P2, 'I made the calls.', 540, 1512, 5, 0),
+    (P2 + 34, P3, 'a deal maker', 540, 1514, 5, 0), (P3 + 3, P3 + 26, 'What does he look like?', 540, 1510, 4, 0), (P3 + 30, P3 + 52, 'He looks f*cking slick', 540, 1470, 4, 3), (P3 + 53, P4, 'he looks sexy.', 540, 1470, 4, 0),
+    (P5 + 2, P6, 'Hello.', 452, 1470, 4, 0), (P6 + 3, P6 + 20, "I'd like to speak", 540, 1506, 5, 2), (P6 + 22, P7, 'to the owner, please.', 540, 1506, 3, 0), (P7 + 26, P8, 'better and better', 540, 1512, 5, 0), (P8 + 4, P9, 'how good you can be', 540, 1500, 6, 0),
+    (P9 + 2, P9 + 27, 'You just go out there', 540, 1511, 4, 4), (P9 + 32, P10, 'f*ck it.', 540, 1511, 4, 0), (P10 + 3, P10 + 21, "I don't know enough", 540, 1511, 4, 3), (P10 + 22, P11, 'but I know enough.', 540, 1511, 4, 0), (P11 + 3, TALK, 'You just learn as you go.', 540, 1511, 5, 0)]
 def lines(c):
     """a caption -> [(words, cap height, middle, foot)], never nearer than 96 pixels to the edge"""
     _, _, t, x, y, _, _ = c; L = t.split('|'); cap = 47.; w = max(Y.width(l, 'caption', cap, 1.2) for l in L); cap = min(cap, cap * 760 / w); h = w * cap / 47. / 2; x = min(W - 96 - h, max(96 + h, x)); return [(l, cap, x, y + 60 * i) for i, l in enumerate(L)]
@@ -282,9 +283,9 @@ def captions(O, n):
             for l, cap, x, y in lines(c): m = Y.mask(l, 'caption', cap, x, y, 1.2); O = ink(O, m, q) if pale else Y.caption(O, m, q)
     for a, b, t, i, o in ((P4 + 39, P4 + 66, ('What does he', 'actually do?'), 5, 6), (P4 + 79, P5, ('He makes', 'the calls.'), 5, 0)):      # on the pale wall beside him
         q = on(n, a, b, i, o)
-        for j, l in enumerate(t if q else ()): O = ink(O, Y.mask(l, 'caption', 36., 702, 610 + 64 * j, 1., 'l'), q)
+        for j, l in enumerate(t if q else ()): O = ink(O, Y.mask(l, 'caption', 33., 694, 610 + 64 * j, 1., 'l'), q)
     q = on(n, ASK[0] + 6, ASK[1], 8, 7)
-    if q: O = Y.caption(O, Y.mask('Comment', 'caption', 54., 540, 1290, 1.4), q); O = Y.caption(O, Y.mask('to implement', 'caption', 45., 540, 1582, 1.4), q); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 45., 540, 1644, 1.4), q)
+    if q: O = Y.caption(O, Y.mask('Comment', 'caption', 54., 540, 1166, 1.4), q); O = Y.caption(O, Y.mask('to implement', 'caption', 45., 540, 1454, 1.4), q); O = Y.caption(O, Y.mask('my acquisitions system', 'caption', 45., 540, 1513, 1.4), q)
     return O
 def hands():
     """is a hand in the words? every caption, every frame, by the skin in the picture itself (the hand tracker loses fast hands)"""
@@ -297,6 +298,18 @@ def hands():
                 u = lambda x: int(np.clip((q['fx'] + (x - q['px']) / q['s']) / 4, 0, 959)); v = lambda y: int(np.clip((2160 + (y - q['foot']) / q['s']) / 4, 0, 539))
                 if (sk[v(y0):v(y1) + 1, u(x0):u(x1) + 1] > .5).sum() > 3: bad.setdefault(c[2], []).append(n); break
     return bad
+LOW = 1530                                                  # below it stands the text of the post
+def lowest():
+    """for every caption: its lowest and highest row of ink, how far it is from the edges, how near it comes to the telephone and to the edge of the table"""
+    r = []; M = [(c[0] + 1, c[1] - 1, c[2], [Y.mask(l, 'caption', cap, x, y, 1.2) for l, cap, x, y in lines(c)]) for c in CAPS] + [(P4 + 45, P4 + 60, 'What does he actually do?', [Y.mask(l, 'caption', 33., 694, 610 + 64 * j, 1., 'l') for j, l in enumerate(('What does he', 'actually do?'))]), (P4 + 84, P5 - 1, 'He makes the calls.', [Y.mask(l, 'caption', 33., 694, 610 + 64 * j, 1., 'l') for j, l in enumerate(('He makes', 'the calls.'))]), (ASK[0] + 16, ASK[1] - 9, 'the request', [Y.mask('Comment', 'caption', 54., 540, 1166, 1.4), Y.mask('OWNER', 'claim', 118., 540, 1374, 5.), Y.mask('to implement', 'caption', 45., 540, 1454, 1.4), Y.mask('my acquisitions system', 'caption', 45., 540, 1513, 1.4)])]
+    for a, b, t, m in M:
+        f = np.max([Y.full(q) for q in m], 0) > .08; ys, xs = np.nonzero(f); d = cv2.distanceTransform(np.uint8(~f), cv2.DIST_L2, 5); near = 9999
+        for n in (a, (a + b) // 2, b):
+            o = shot(n)[2]; D = prop(o.get('view', 'phone'))
+            if o.get('alone') or D is None: continue
+            ph = warp(D['a'], place(o.get('view', 'phone'), camera(n), o)) > .3; near = min(near, float(d[ph].min()) if ph.any() else 9999)
+        r.append((t, int(ys.max()) // Q, int(ys.min()) // Q, int(xs.min()) // Q, W - 1 - int(xs.max()) // Q, round(near) if near < 9999 else None, round(max(camera(a)['te'], camera(b)['te']))))
+    return r
 # ---------------------------------------------------------------- frames
 def focus(n):
     """the near shot: first he is sharp, then the telephone -> (blur of him, blur of the telephone)"""
@@ -321,7 +334,7 @@ def frame(n, w_=True, parts=None):
         if mode == 'night': T, _ = laminate(P, Al, c, w, False); P[tb:] = T * (1 - d[0]) + D * d[0]
         else: D, dc = pulled(D, tb, c, d[1] if d[0] else 9., d[2]); P[tb:] = D; cov = np.maximum(cov * (1 - Al), 0); cov[tb:] = dc
         P, _, ph2 = phone(P, None, c, o, w)
-        P0 = P; P = Y.block(P.copy(), 'OWNER', 'claim', 118., 540, 1500, w['ask'] * .95, track=5., reflect=.05) if w.get('ask', 0) > .01 else P
+        P0 = P; P = Y.block(P.copy(), 'OWNER', 'claim', 118., 540, 1374, w['ask'] * .95, track=5., reflect=.05) if w.get('ask', 0) > .01 else P
         T0 = Y.tone(P0); O = T0 if os.environ.get('NOGRADE') else GR.grade(T0.astype(np.float32), n + 1000, scene_='office')
         if P is not P0: O = O + (Y.tone(P) - T0)            # the letters come after the grade: film would give them a halo
         if mode == 'mix':
@@ -392,6 +405,8 @@ if __name__ == '__main__':
         for (a, t), (b, _) in zip(MAP, MAP[1:]): print(f'{a / F:5.1f} s  {a:4d}  {(b - a) / F:4.1f} s  {t}' + ('   <-- LONG' if (b - a) / F > 2.5 else ''))
         print(NF, 'frames', round(NF / F, 1), 's')
     elif m == 'hands': print({k: (min(v), max(v), len(v)) for k, v in hands().items()} or 'no hand in any caption')
+    elif m == 'low':
+        for r in lowest(): print(f'{r[0]:28s} lowest y {r[1]}  highest {r[2]}  edges {r[3]} {r[4]}  telephone {r[5]}  table from {r[6]}' + ('   <-- TOO LOW' if r[1] > LOW else ''))
     elif m == 'check': sys.exit(0 if check() else 1)
     elif m == 'voice': voice(sys.argv[2])
     elif m == 'part': check() or LOOSE or sys.exit('STOP: something is missing'); pieces(*map(int, sys.argv[2].split('/')), os.environ.get('DIR') or LF + '/part', 48, (OW, OH), frame, 14)
