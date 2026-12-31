@@ -34,6 +34,16 @@ def plate():
         c = I[1440:1540, 2020:2110].mean(0); t = np.ones(90, np.float32); t[:8] = np.linspace(0, 1, 8); t[-8:] = np.linspace(1, 0, 8); foot = 1935; k = np.linspace(1., .45, foot - y0)[:, None, None]; F[y0:foot, 2020 - x0:2110 - x0] = F[y0:foot, 2020 - x0:2110 - x0] * (1 - t[None, :, None]) + c[None] * k * t[None, :, None]
         m = np.zeros(I.shape[:2], np.float32); m[y0 + 40:, x0 + 20:x1 - 20] = 1; m = cv2.blur(m, (41, 81))[:, x0:x1, None]; I[:, x0:x1] = I[:, x0:x1] * (1 - m) + F * m; cv2.imwrite(p, I.clip(0, 255).astype(np.uint8))
     return cv2.imread(p)
+@functools.lru_cache(1)
+def _post():
+    """the thick post stands about 2 m from the lens, its foot is below every picture: it goes on downwards and hides what is behind it. rows 1100..3900, columns 2480..2880, with alpha"""
+    p = plate(); o = np.zeros((2800, 400, 4), np.float32); r = np.arange(1100, 3900); e = lambda r: 2502 + .0142 * (r - 1100.); g = lambda r: 2826 + .0189 * (r - 1100.); m = np.where(r < 2130, r, 2130 - np.abs((r - 2130 + 600) % 1200 - 600)); c = np.arange(2480, 2880, dtype=np.float32)
+    X = np.stack([c - e(a) + e(b) for a, b in zip(r, m)]).astype(np.float32); Y_ = np.repeat(m[:, None], 400, 1).astype(np.float32); o[..., :3] = cv2.remap(p, X, Y_, cv2.INTER_LINEAR); o[..., 3] = (sm(c[None], e(r)[:, None] + 1, e(r)[:, None] + 8) * (1 - sm(c[None], g(r)[:, None] - 8, g(r)[:, None] - 1))); d = (1 - .30 * sm(r.astype(np.float32), 1900., 3000.))[:, None, None]; o[..., :3] *= d; o[..., :3] *= o[..., 3:]; return o
+def front(I, v):
+    """the post in front of everything that stands on the deck"""
+    H, W = I.shape[:2]; k = W / 1080; s = v.q * k; x0 = (540 + (2480 - v.x) * v.q) * k
+    if x0 >= W: return I
+    P = cv2.warpAffine(cv2.GaussianBlur(_post(), (0, 0), max(.01, .42 / s)), np.float32([[s, 0, x0], [0, s, (v.h + (1100 - HOR) * v.q) * k]]), (W, H), flags=cv2.INTER_LINEAR); return P[..., :3] + I * (1 - P[..., 3:])
 DR = 260.                                                                   # deck picture: pixels a metre
 @functools.lru_cache(1)
 def boards():
