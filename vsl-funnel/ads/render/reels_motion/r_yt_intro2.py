@@ -1,15 +1,15 @@
 """r_yt_intro2: the long hard channel intro, 16.7 s, 16:9, 24 fps on twos (400 frames = 200 drawings), beat = 10 frames.
     . env.sh yt_intro2;  python3 r_yt_intro2.py all [D0 D1] | still D .. | film OUT.mp4 [H] [WAV] | check
 Look: lab/trailer_look.py; the person before the wall: r_yt_intro.py. Pictures come from $LF first, then from version 1.
-Times follow voice/hits2.json. d = number of the drawing (frame / 2), k = drawings since the start of a section.
+Times follow voice/hits3.json. d = number of the drawing (frame / 2), k = drawings since the start of a section.
 
   A    0  Everyone    10 tells you   20 to start (door)   30 a business.
   B   40  From        45 0           50 No customers.     57 No team.   65 No money.   70 No No No No
   C   75  silence: "Or", then black
   D   80  Buy one.    90 boardroom   93 nearer            95 Already open.   100 Already running.
-  E  105  Find it.   115 Fund it.   125 Sign it.         135 Own it.
-  F  145  tiles      150 negative   155 heat             160 real   162 .. portraits   172 eye   173 black
-  G  175  Josh Li    185 push       193 calm
+  E  105  Find it.   115 Fund it.   125 Sign it.         135 Own it. (three beats)
+  F  150  tiles      153 negative   155 heat   157 real  160 .. ten portraits   175 eye   178 black
+  G  180  Josh Li    190 push       195 calm
 """
 import glob
 import os
@@ -62,17 +62,17 @@ V.josh, V.sheet, V.SETS = josh, sheet, OLD + '/sets'
 # clip (part of its name in archive/, after | what stands in for it), its frame, how many drawings it stands, middle, zoom
 ROWS = dict(
     everyone=[('a1_crowd', 4, 2, (.5, .55), 1.05), ('a4_mouth', 4, 2, (.6, .5), 1.05), ('a3_crowd', 6, 1, (.5, .5), 1.05), ('a7_type', 2, 2, (.5, .5), 1.05), ('a2_crowd', 6, 1, (.5, .5), 1.05), ('a5_press', 10, 2, (.35, .5), 1.1)],
-    tells=[('a4_mouth', 12, 2, (.6, .55), 1.5), ('a8_trombone', 4, 2, (.5, .55), 1.1), ('a6_typists', 8, 1, (.5, .55), 1.05)],
-    business=[('a6_typists', 12, 2, (.5, .50), 1.15), ('a5_press', 14, 1, (.3, .45), 1.3), ('a2_crowd', 14, 2, (.5, .5), 1.1), ('d2_gears', 4, 1, (.5, .5), 1.05), ('hard_5', 20, 1, (.5, .6), 1.1), ('hard_6', 22, 3, (.58, .42), 1.4)],
-    zero=[('a3_crowd', 2, 1, (.5, .5), 1.05), ('a3_crowd', 4, 1, (.5, .5), 1.05), ('a3_crowd', 6, 1, (.5, .5), 1.05), ('a1_crowd', 14, 1, (.5, .5), 1.2), ('a1_crowd', 16, 1, (.5, .5), 1.5)],
+    tells=[('a8_trombone', 4, 2, (.5, .55), 1.1), ('e3_operators', 4, 2, (.5, .5), 1.05), ('e3b_operators', 6, 1, (.5, .5), 1.05)],
+    business=[('a6_typists', 12, 2, (.5, .50), 1.15), ('hard_2', 10, 1, (.4, .6), 1.1), ('d5_chimneys', 6, 2, (.5, .5), 1.1), ('hard_1', 30, 1, (.5, .5), 1.05), ('hard_5', 20, 1, (.5, .6), 1.1), ('hard_6', 22, 3, (.58, .42), 1.4)],
+    zero=[('a9_pendulum', 6, 3, (.35, .5), 1.05), ('e2_exchange', 6, 1, (.5, .5), 1.05), ('e2_exchange', 8, 1, (.5, .5), 1.35)],
     customers=[('b2_chairs', 4, 5, (.5, .6), 1.05), ('b1_chairs', 8, 2, (.45, .5), 1.05)],
-    team=[('b4_man', 8, 5, (.40, .5), 1.05), ('b3_bench', 8, 3, (.45, .4), 1.05)],
+    team=[('b4_man', 8, 5, (.45, .45), 1.12), ('b3_bench', 8, 3, (.45, .4), 1.05)],
     money=[('hard_4', 8, 3, (.6, .5), 1.05), ('hard_4', 14, 2, (.45, .72), 1.8)],
-    open=[('hard_3', 14, 3, (.5, .6), 1.1), ('hard_1', 44, 2, (.3, .3), 1.5)],
-    running=[('d1_switch', 9, 2, (.5, .5), 1.05), ('d2_gears', 6, 1, (.4, .5), 1.05), ('d3_belt', 4, 1, (.6, .4), 1.05), ('d2_gears', 14, 1, (.75, .4), 1.7)],
-    find=[('buy_2', 29, 2, (.5, .5), 1.05), ('a3_crowd', 12, 1, (.5, .4), 1.6), ('buy_3', 30, 2, (.6, .4), 1.4), ('a2_crowd', 12, 2, (.4, .5), 1.7), ('buy_2', 15, 1, (.7, .4), 1.6), ('buy_4', 18, 2, (.5, .5), 1.05)],
-    fund=[('e1_hand', 4, 2, (.45, .5), 1.05), ('a5_press', 6, 1, (.3, .7), 1.7), ('hard_5', 14, 2, (.5, .8), 1.6), ('hard_4', 16, 2, (.4, .7), 1.4), ('e1_hand', 14, 1, (.4, .35), 1.8), ('buy_1', 18, 2, (.5, .5), 1.05)],
-    sign=[('buy_1', 12, 2, (.35, .4), 1.6), ('hard_5', 24, 1, (.4, .8), 2.), ('buy_5', 10, 2, (.5, .5), 1.05), ('buy_1', 16, 2, (.4, .5), 1.1), ('buy_6', 20, 1, (.5, .5), 1.05), ('buy_5', 24, 2, (.45, .5), 1.7)])
+    open=[('hard_3', 14, 5, (.5, .6), 1.1)],
+    running=[('d1_switch', 9, 2, (.5, .5), 1.05), ('d2_gears', 6, 1, (.4, .5), 1.05), ('d3_belt', 4, 1, (.6, .4), 1.05), ('d4_cranks', 6, 1, (.5, .5), 1.05)],
+    find=[('buy_2', 29, 2, (.5, .5), 1.05), ('e4_eye', 8, 1, (.5, .5), 1.05), ('JOSH', 'up', 2, (1.30, .36), .78), ('buy_3', 30, 2, (.6, .4), 1.4), ('d6_arc', 4, 1, (.5, .5), 1.05), ('buy_4', 18, 2, (.5, .5), 1.05)],
+    fund=[('e1_hand', 4, 2, (.45, .5), 1.05), ('SET', 'vault', 1, (4, 8), 1.05), ('JOSH', 'gym', 2, (1.30, .16), .62), ('e1_hand', 14, 2, (.4, .35), 1.8), ('buy_1', 18, 1, (.5, .5), 1.05), ('SET', 'vault', 2, (8, 10), 1.35)],
+    sign=[('buy_1', 12, 2, (.35, .4), 1.6), ('buy_6', 20, 1, (.5, .5), 1.05), ('JOSH', 'fleece', 2, (1.32, .40), .86), ('buy_1', 16, 2, (.4, .5), 1.1), ('hard_3', 6, 1, (.5, .5), 1.2), ('buy_5', 24, 2, (.45, .5), 1.7)])
 MEAN = .155
 
 
@@ -84,13 +84,20 @@ def clip(name, f):
     return c.read()[1]
 
 
-def raw(row, k, S, push=.04):
-    """drawing k of a row: every picture moves (its own frames) and is pushed while it stands"""
-    R, i = ROWS[row], 0
+def pick(name, k):
+    """entry of a row that stands at drawing k, and how long it has stood"""
+    R, i = ROWS[name], 0
     while k >= R[i][2] and i < len(R) - 1:
         k -= R[i][2]
         i += 1
-    n, f, _, fo, z = R[i]
+    return R[i], k
+
+
+def raw(name, k, S, push=.04):
+    """drawing k of a row: every picture moves (its own frames) and is pushed while it stands"""
+    (n, f, _, fo, z), k = pick(name, k)
+    if n == 'SET':
+        return T.cover(sheet(f, fo[min(k, 1)]), S, z * (1 + push * k))
     return T.cover(T.pic(clip(n, f + 2 * k)), S, z * (1 + push * k), focus=fo)
 
 
@@ -100,7 +107,40 @@ def tone(p, mean):
 
 
 def row(name, k, S, d, world='archive', mean=MEAN, **kw):
+    e, j = pick(name, k)
+    if e[0] == 'JOSH':                                      # he stands in his own colours between the green pictures
+        return portrait(S, d, e[1], 2 + j, *e[3], e[4] * (1 + .05 * j), DARK, (-.6, 0))
     return T.film(T.grade(tone(raw(name, k, S, **kw), mean), world), d, world)
+
+
+def calm(g, m, amount=.62):
+    """the picture gives way under the letters where it is light: every word reads at once"""
+    h = g.shape[0]
+    return g * (1 - amount * np.clip(1.5 * T.blur(m, .035 * h), 0, 1) * T.smooth(T.blur(T.luma(g), .01 * h), .16, .5))[..., None]
+
+
+# ---------------------------------------------------------------- him: placed by his eyes
+# take: eyes x y and height from crown to chin in px of the 4K picture
+HEAD = dict(fleece=(1908, 888, 1092), gym=(1920, 888, 870), jacket=(1860, 828, 762), lens=(2052, 480, 1410), street=(2550, 990, 1512), think=(1890, 660, 1380), up=(1680, 840, 1572),
+            reveal=(1752, 840, 610), portrait_side=(1680, 782, 1032), portrait_cafe=(1752, 1008, 792))
+GR = dict(gain=.95, gamma=1.2, contrast=.35)
+GREEN, RUST, AMB, DARK = T.rgb(12, 60, 45), T.rgb(112, 38, 22), T.rgb(122, 68, 26), T.rgb(9, 36, 28)
+
+
+@lru_cache(6)
+def take(who, k):
+    L = find('josh', f'{who}/0*.png') or find('josh', f't_{who}/0*.png')
+    return cv2.imread(L[min(k, len(L) - 1)], -1)[:-30]
+
+
+def portrait(S, d, who, k, ex, ey, hh, ground, at):
+    """ex ey: where his eyes are, hh: crown to chin, all in frame heights"""
+    x, y, q = HEAD[who]
+    i = take(who, k)
+    H, W = i.shape[:2]
+    z = hh / q                                              # frame heights per px
+    p, _ = T.put(T.flat(S, ground, .8, 1.25, at), np.dstack([T.grade(i[..., :3], 'real', **GR), i[..., 3].astype(f3) / 255]).astype(f3), ex + (W / 2 - x) * z, ey + (H / 2 - y) * z, H * z)
+    return T.film(p, d, 'real', grain_=.75)
 
 
 def black(S):
@@ -219,8 +259,8 @@ def frm(S, d):
 def zero(S, d):
     k = d - 45
     pv = (S[1] / 2, S[0] / 2)
-    if k < 3:                                               # the hall, one hard step nearer; then only the ring, archive running inside it
-        g = T.cover(sheet('zero', (0, 8, 18)[k]), S, (1., 1., 1.22)[k], focus=(.5, .5)) if find('sets', 'zero/0*.png') else hall(S, k)
+    if k < 3:                                               # giant on the hit, pushed 30 % further; then only the ring, archive running inside it
+        g = T.cover(sheet('zero', (14, 16, 18)[k]), S, (1.12, 1.30, 1.52)[k], focus=(.5, .54)) if find('sets', 'zero/0*.png') else hall(S, k)
         return T.film(T.grade(g, 'green', contrast=.35, gain=.92), d, 'green')
     z, w = (1.25, 4.2)[k - 3], typ(S, '0', cap=.80)
     m = T.letters(S, w, z, pivot=pv)
@@ -243,7 +283,7 @@ def no(S, d):
         w = typ(S, ['No', wd], fill=.90, x=.05, align='l', y=.52)
         m = mx(T.hit(S, w[:1], j, 'above'), T.hit(S, w[1:], j - 1, 'right', 1.2))
     elif A == 1:
-        w = typ(S, ['No', wd], cap=.40, x=.95, align='r', y=.50)
+        w = typ(S, ['No', wd], cap=.36, x=.955, align='r', y=.60, lead=1.16)
         m = mx(T.hit(S, w[:1], j, 'below'), T.hit(S, w[1:], j - 1, 'left', 1.2))
     else:                                                   # cut by the frame
         w = typ(S, ['No', wd], cap=.50, x=-.03, align='l', y=.5, lead=1.12)
@@ -302,29 +342,26 @@ def already(S, d):
     q = T.set_type(S, 'running.'[:n], cap=.30, x=.06, align='l', y=.5)
     for a_ in q:
         a_.y = b.y
-    return T.ink(g, mx(a, T.letters(S, q)), 'light', d)
+    m = mx(a, T.letters(S, q))
+    return T.ink(calm(g, m), m, 'light', d)
 
 
 # ---------------------------------------------------------------- E  the engine: one layout, four verbs, always larger
-VERBS = (('Find', 'find', 'below', .62), ('Fund', 'fund', 'above', .74), ('Sign', 'sign', 'small', .86), ('Own', 'own', 'huge', 1.02))
+VERBS = (('Find', 'find', 'below', .62), ('Fund', 'fund', 'above', .74), ('Sign', 'sign', 'small', .86))
 
 
 def engine(S, d):
     k = d - 105
     i, j = divmod(k, 10)
-    v, r, how, fill = VERBS[i]
-    if i == 3:                                              # the word itself stands in the street, the lens rushes to it, the shops light up; one step nearer on the low stroke
-        z = 1. if j < 7 else 1.36 + .008 * (j - 7)
-        if find('sets', 'own/0*.png'):
-            p = T.cover(sheet('own', (0, 4, 8, 10, 12, 14, 16, 18, 20, 22)[j]), S, z, focus=(.5, .68))
-        else:
-            p = T.cover(sheet('table', 66), S, 1.6 * z, focus=(.5, .45))
+    v, r, how, fill = VERBS[min(i, 2)]
+    if d >= 135:                                            # the word itself, larger than the picture; back: the street; the shops light up; one step nearer
+        j = d - 135
+        z = (1.9, 1.47, 1.48, 1.49, 1.50)[j] if j < 5 else 1. + .01 * (j - 5) if j < 10 else 1.40 + .012 * (j - 10)
+        p = T.cover(sheet('own', (8, 8, 8, 9, 9, 8, 10, 12, 14, 16, 18, 20, 22, 22, 22)[j]), S, z, focus=(.5, .66))
+        p = T.zoom_blur(p, 1 / 1.3) if j == 0 else p
         return T.film(T.grade(p, 'real', gain=1.05, gamma=.86, contrast=.1, tint=0., sat=1.15), d, 'amber', thr=.76, vig=.3)
     heat = i == 2 and j == 9
-    if i == 1 and 5 <= j < 7 and find('sets', 'vault/0*.png'):
-        g = T.film(T.grade(tone(T.cover(sheet('vault', (4, 10)[j - 5]), S, 1.1 + .1 * (j - 5)), .24), 'archive'), d)
-    else:
-        g = row(r, j, S, d, 'heat' if heat else 'archive', push=.08)
+    g = row(r, j, S, d, 'heat' if heat else 'archive', push=.08)
     w = T.set_type(S, v + ' it.', fill=fill, x=.05 if i < 3 else -.01, y=.5, align='l')
     pv = (S[1] * .05, S[0] * .5)
     if j == 5:                                              # second beat: one step larger, dead stop
@@ -333,49 +370,46 @@ def engine(S, d):
         a = T.hit(S, w[:1], j, how, .9)
         b = T.hit(S, w[1:], j - 1, 'right' if i % 2 == 0 else 'below', .6)
         m = mx(a, b) if j < 5 else T.letters(S, w, 1.07 + .004 * (j - 5), pivot=pv)
-    return T.ink(g, m, 'light', d)
+    return T.ink(calm(g, m), m, 'light', d)
 
 
 # ---------------------------------------------------------------- F  who
-GR = dict(gain=.95, gamma=1.2, contrast=.35)
-GREEN, RUST, AMB, DARK = T.rgb(12, 60, 45), T.rgb(112, 38, 22), T.rgb(122, 68, 26), T.rgb(8, 30, 23)
-# drawing it starts, who, his picture, middle x, crown, height, ground, light from
-FACES = [(162, 'portrait_cafe', 3, .74, .14, 1.12, RUST, (.75, -.2)), (164, 'name', 6, .95, .06, 1.12, GREEN, (-.7, -.1)), (165, 'portrait_side', 3, 1.05, -.02, 1.42, AMB, (-.8, -.1)),
-         (167, 'reveal', 4, .80, -.10, 2.1, GREEN, (.8, -.2)), (168, 'portrait_side', 5, 1.022, -.345, 2.7, RUST, (-.9, -.2)), (169, 'name', 9, .75, -.35, 2.4, DARK, (.7, 0)),
-         (170, 'portrait_cafe', 6, .95, -.22, 2.0, AMB, (.8, -.2)), (171, 'reveal', 6, .78, -.20, 3.5, GREEN, (-.8, 0))]
+# drawing it starts, who, his picture, eyes x y, crown to chin, ground, light from
+FACES = [(160, 'jacket', 0, .70, .36, .52, RUST, (.75, -.2)), (163, 'portrait_cafe', 3, 1.12, .40, .66, GREEN, (-.7, -.1)), (165, 'portrait_side', 3, .98, .38, .78, AMB, (-.8, -.1)),
+         (167, 'think', 0, .72, .40, .90, DARK, (.8, -.2)), (169, 'street', 0, 1.15, .42, .98, RUST, (-.9, -.2)), (170, 'lens', 0, .80, .33, 1.05, GREEN, (.7, 0)),
+         (171, 'portrait_cafe', 6, 1.05, .42, 1.25, AMB, (-.8, -.2)), (172, 'reveal', 5, .72, .42, 1.35, DARK, (.8, 0)), (173, 'portrait_side', 5, 1.02, .42, 1.65, RUST, (-.8, 0)), (174, 'up', 0, .85, .45, 1.8, GREEN, (.8, 0))]
 
 
 def reveal(S, d):
-    k = d - 145
-    if k < 10:
+    k = d - 150
+    if k < 5:                                               # tiles in three drawings, the negative is there on the kick
         p, m = V.wall_scene(S, min(k, 7))
         p = T.film(T.grade(p, 'negative', mask=m), d, 'negative', grain_=.8)
-        return T.tiles_open(black(S), p, k, starts=(0, 0, 1, 3, 3, 4, 4, 5, 5)) if k < 7 else T.cover(p, S, 1.03 + .22 * T.slam(k - 8, (.8, 1.))[0], focus=(.68, .38))
-    if k < 15:                                              # heat, one hard step nearer on the tick
+        return T.tiles_open(black(S), p, k, starts=(0, 0, 0, 1, 1, 1, 2, 2, 2)) if k < 3 else T.cover(p, S, 1.0 if k == 3 else 1.24, focus=(.68, .38))
+    if k < 7:
         p, m = V.wall_scene(S, 3)
-        z = 1.25 if k < 13 else 1.9
-        return T.film(T.cover(T.grade(p, 'heat', mask=m, contrast=.3), S, z * (1 + .012 * (k - 10)), focus=(.68, .38)), d, 'heat', grain_=.8)
-    if k < 17:
+        return T.film(T.cover(T.grade(p, 'heat', mask=m, contrast=.3), S, 1.5 + .04 * (k - 5), focus=(.68, .38)), d, 'heat', grain_=.8)
+    if k < 10:
         g = T.flat(S, T.rgb(28, 104, 76), .72, 1.2, (-.55, -.1))
-        _, m = V.person(g, 'reveal', *V.STAND, 1, 1 + k - 15)
-        return V.face(S, d, 'reveal', *V.STAND, g * (1 - .62 * T.wall_shadow(S, m, .27))[..., None], 1, 1 + k - 15)
-    if d == 172:
-        p = T.cover(cv2.imread(find('josh', 'eye/0*.png')[0]), S, 1.7, focus=(.30, .55))
+        _, m = V.person(g, 'reveal', *V.STAND, 1, 1 + k - 7)
+        return V.face(S, d, 'reveal', *V.STAND, g * (1 - .62 * T.wall_shadow(S, m, .27))[..., None], 1, 1 + k - 7)
+    if d < 175:
+        s, who, n, ex, ey, hh, col, at = [f for f in FACES if f[0] <= d][-1]
+        return portrait(S, d, who, n + d - s, ex, ey, hh * (1 + .035 * (d - s)), col, at)
+    if d < 178:
+        p = T.cover(cv2.imread(find('josh', 'eye/0*.png')[d - 175]), S, (1.7, 1.8, 2.5)[d - 175], focus=(.30, .55))
         return T.film(T.grade(p, 'real', gain=1.04, gamma=1.16, contrast=.3), d, 'real', grain_=.8, vig=.28)
-    if d > 172:
-        return black(S)
-    s, who, n, cx, top, h, col, at = [f for f in FACES if f[0] <= d][-1]
-    return V.face(S, d, who, cx, top, h, T.flat(S, col, .8, 1.25, at), 1 + .03 * (d - s), n + d - s)
+    return black(S)
 
 
 # ---------------------------------------------------------------- G  the name
 def name(S, d):
-    k = d - 175
+    k = d - 180
     u = T.slam(k - 10, (.7, 1.))[0]
     z = 1 + .035 * u + .0014 * k
     g = T.flat(S, T.DEEP * 1.12, .42, 1.3, (.35, 0))
     p, m = V.person(g, 'reveal', 1.30, .03, 1.62, z, 1 + abs((k + 10) % 16 - 8), GR)
-    p = T.film(p, d, 'flat', grain_=.75 if k < 18 else .6, move=.5 if k < 18 else .2)
+    p = T.film(p, d, 'flat', grain_=.75 if k < 15 else .6, move=.5 if k < 15 else .2)
     w = T.set_type(S, ['Josh', 'Li'], cap=.325, x=.052, y=.5, lead=1.2)
     pv = (S[1] * .30, S[0] * .45)
     if k < 2:                                               # bigger than the picture, back to its place in three drawings
@@ -386,7 +420,7 @@ def name(S, d):
 
 
 BEATS = ((10, everyone), (20, tells), (30, start), (40, business), (45, frm), (50, zero), (70, no), (75, nono), (80, silence), (90, buy), (95, board), (105, already),
-         (145, engine), (175, reveal), (N, name))
+         (150, engine), (180, reveal), (N, name))
 
 
 def draw(S, d):
