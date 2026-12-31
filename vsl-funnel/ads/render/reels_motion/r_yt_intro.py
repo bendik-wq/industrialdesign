@@ -22,21 +22,23 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import trailer_look as T
 
 LF = os.environ['LF']
+SETS = os.environ.get('SETS', LF + '/sets')                # another folder for stand-ins
 N = 66
 cv2.setNumThreads(int(os.environ.get('OMP_NUM_THREADS', 1)))
 f3 = np.float32
 
 # archive: clip, its frame, drawings it stands, point of the picture that stays in the middle, zoom
-ARCH = [('hard_4_till', 8, 2, (.58, .45), 1.06), ('hard_2_furnace_man', 8, 1, (.40, .5), 1.03), ('hard_5_desk_worker', 20, 2, (.5, .55), 1.03), ('hard_6_girder_climb', 24, 1, (.56, .40), 1.5)]
-HANDS = [('buy_2_dial_finger', 31, 1, (.5, .5), 1.05), ('buy_4_receiver_lift', 18, 1, (.5, .5), 1.05), ('buy_1_pen_on_paper', 8, 1, (.3, .45), 1.25)]
-BRAND = dict(reveal=(1779, 1580, 1856, 1632))                  # x0 y0 x1 y1 in the 4K picture: maker's mark on the clip microphone
+ARCH = [('hard_3_shutter_up', 16, 2, (.5, .5), 1.05), ('hard_1_lamp_alone', 30, 1, (.5, .5), 1.05), ('hard_5_desk_worker', 20, 1, (.5, .55), 1.05), ('hard_6_girder_climb', 22, 2, (.58, .42), 1.4)]
+HANDS = [('buy_4_receiver_lift', 18, 1, (.5, .5), 1.05), ('buy_5_handshake', 20, 1, (.5, .5), 1.2), ('buy_6_key', 30, 1, (.5, .5), 1.05)]
+STAND = (1.12, .04, 1.48)                                   # him before the wall: middle, crown, height (the microphone stays below the frame)
+BRAND = dict(reveal=(1779, 1580, 1856, 1632))                  # x0 y0 x1 y1 in the 4K picture: maker's mark on the clip microphone, in case it is ever seen
 
 
 # ---------------------------------------------------------------- pictures
 @lru_cache(4)
 def sheet(kind, f):
     """picture of a set at film frame f, the nearest one there is"""
-    L = sorted(glob.glob(f'{LF}/sets/{kind}/0*.png'))
+    L = sorted(glob.glob(f'{SETS}/{kind}/0*.png'))
     n = [int(os.path.basename(p)[:5]) for p in L]
     return T.pic(cv2.imread(L[int(np.argmin([abs(a - f) for a in n]))]))
 
@@ -70,28 +72,29 @@ def josh(who, k=0):
     return i[:np.nonzero(i[..., 3].max(1) > 128)[0].max() - 3]
 
 
-def person(ground, who, cx, height, k=0, grade_=None, low=0.):
-    """him before a ground, standing on the lower edge of the frame; low: cut off below, in heights"""
+def person(ground, who, cx, top, height, z=1., k=0, grade_=None):
+    """him before a ground. cx: middle of the cut-out, top: crown of his head, height of the cut-out, all in frame
+    heights; z: growth about the middle of the frame"""
     j = josh(who, k)
     if grade_:
         j = np.dstack([T.grade(j[..., :3], 'real', **grade_), j[..., 3].astype(f3) / 255]).astype(f3)
-    return T.put(ground, j, cx, 1 + low - height / 2, height)
+    return T.put(ground, j, .889 + (cx - .889) * z, .5 + (top + height / 2 - .5) * z, height * z)
 
 
 # ---------------------------------------------------------------- the six beats: drawing d -> finished picture
 def door(S, d):
-    g = T.cover(sheet('door', 2 * d), S, 1.30 + .010 * d, focus=(.38, .52))
+    g = T.cover(sheet('door', 2 * d), S, 1.03 + .003 * d, focus=(.50, .5))
     g = T.film(T.grade(g, 'archive', contrast=.5, gain=1.10, gamma=1.08, keep=.04), d)
-    w = T.set_type(S, "Don’t start", fill=.86, x=.5, y=.60, align='c')
-    pv = (S[1] * .5, S[0] * .6)
+    w = T.set_type(S, "Don’t start", fill=.86, x=.5, y=.68, align='c')
+    pv = (S[1] * .5, S[0] * .68)
     a = T.slam_type(S, w[:1], d + 2, 'l', travel=.5, pivot=pv)
     b = T.slam_type(S, w[1:], d - 4, 'r', travel=.5, pivot=pv)
-    return T.ink(g, a if b is None else np.maximum(a, b), 'auto', d)
+    return T.ink(g, a if b is None else np.maximum(a, b), 'auto', d, wide=.012)
 
 
 def business(S, d):
     g = T.film(arch(ARCH, d - 12, S, 'archive', .19), d)
-    return T.ink(g, T.letters(S, T.set_type(S, 'a business.', fill=.86, x=.5, y=.5, align='c')), 'light', d)
+    return T.ink(g, T.letters(S, T.set_type(S, 'a business.', fill=.86, x=.5, y=.40, align='c')), 'light', d)
 
 
 def buy(S, d):
@@ -110,7 +113,7 @@ def buy(S, d):
 def room(S, d):
     k = d - 24
     if k >= 9:
-        return T.film(arch(HANDS, k - 9, S, 'amber', .15), d, 'amber')
+        return T.film(arch(HANDS, k - 9, S, 'archive', .17), d)          # cold: a warm key would look like gold
     p = T.cover(sheet('table', 2 * d), S, 1. if k < 6 else 1.46, focus=(.5, .47))          # frame 60: one hard step nearer
     return T.film(T.grade(p, 'real', gain=1.12, contrast=.25), d, 'amber', thr=.72)
 
@@ -120,13 +123,13 @@ def wall_scene(S, k):
     h, w = S
     z = T.push(k, .05)
     wall = T.lit_wall(S)
-    _, m = person(np.zeros((h, w, 3), f3), 'reveal', 1.17, .98 * z, 1 + k, low=.02)
+    _, m = person(np.zeros((h, w, 3), f3), 'reveal', *STAND, z, 1 + k)
     p = T.over(wall, wall * f3((.30, .42, .22)), T.wall_shadow(S, m, .27) * .9)
-    return person(p, 'reveal', 1.17, .98 * z, 1 + k, low=.02)
+    return person(p, 'reveal', *STAND, z, 1 + k)
 
 
-def face(S, d, who, cx, height, ground, low, k=0, grade_=None):
-    p, _ = person(ground, who, cx, height, k, grade_ or dict(gain=.95, gamma=1.2, contrast=.35), low)
+def face(S, d, who, cx, top, height, ground, z=1., k=0):
+    p, _ = person(ground, who, cx, top, height, z, k, dict(gain=.95, gamma=1.2, contrast=.35))
     return T.film(p, d, 'real', grain_=.75)
 
 
@@ -143,15 +146,15 @@ def reveal(S, d):
         return T.film(T.grade(p, 'heat', mask=m, contrast=.3), d, 'heat', grain_=.8)
     if k == 6:
         g = T.flat(S, T.rgb(28, 104, 76), .72, 1.2, (-.55, -.1))
-        _, m = person(g, 'reveal', 1.17, .98, 1 + k, low=.02)
+        _, m = person(g, 'reveal', *STAND, 1, 1 + k)
         g = g * (1 - .62 * T.wall_shadow(S, m, .27))[..., None]
-        return face(S, d, 'reveal', 1.17, .98, g, .02, 1 + k)
+        return face(S, d, 'reveal', *STAND, g, 1, 1 + k)
     if k == 7:                                              # nearer with every picture
-        return face(S, d, 'portrait_cafe', .74, 1.12, T.flat(S, T.rgb(112, 38, 22), .85, 1.25, (.75, -.2)), .26, 3)
+        return face(S, d, 'portrait_cafe', .74, .14, 1.12, T.flat(S, T.rgb(112, 38, 22), .85, 1.25, (.75, -.2)), 1, 3)
     if k == 8:
-        return face(S, d, 'portrait_side', 1.05, 1.42, T.flat(S, T.rgb(12, 60, 45), .7, 1.2, (-.8, -.1)), .40, 3)
+        return face(S, d, 'portrait_side', 1.05, -.02, 1.42, T.flat(S, T.rgb(12, 60, 45), .7, 1.2, (-.8, -.1)), 1, 3)
     if k == 9:
-        return face(S, d, 'portrait_street', .80, 1.16, T.flat(S, T.rgb(104, 58, 24), .85, 1.25, (.8, -.2)), .10, 3)
+        return face(S, d, 'portrait_street', .80, -.06, 1.16, T.flat(S, T.rgb(104, 58, 24), .85, 1.25, (.8, -.2)), 1, 3)
     raw = cv2.imread(sorted(glob.glob(f'{LF}/josh/eye/0*.png'))[k - 10])
     p = T.cover(raw, S, 1.14 * (1 + .012 * (k - 10)), focus=(.45, .5))
     return T.film(T.grade(p, 'real', gain=1.04, gamma=1.16, contrast=.3), d, 'real', grain_=.8, vig=.28)
@@ -161,12 +164,12 @@ def name(S, d):
     k = d - 48
     z = 1 + .030 * T.slam(k - 6, (.7, 1.))[0] + .0016 * max(0, k - 7) / 2
     g = T.flat(S, T.DEEP * 1.12, .42, 1.3, (.35, 0))
-    p, m = person(g, 'name', 1.31, 1.13 * z, 1 + k if k < 10 else max(4, 20 - k), dict(gain=.95, gamma=1.2, contrast=.35), .17)
+    p, m = person(g, 'name', 1.36, .03, 1.42, z, 1 + k if k < 10 else max(4, 20 - k), dict(gain=.95, gamma=1.2, contrast=.35))
     p = T.film(p, d, 'flat', grain_=.75 if k < 8 else .6, move=.5 if k < 8 else .2)
-    w = T.set_type(S, ['Josh', 'Li'], cap=.335, x=.055, y=.5, lead=1.2)
-    t = T.slam_type(S, w, k, 'l', travel=.24, table=(.8, 1.), rate=0., pivot=(S[1] * .055, S[0] * .5))
+    w = T.set_type(S, ['Josh', 'Li'], cap=.325, x=.052, y=.5, lead=1.2)
+    t = T.slam_type(S, w, k, 'l', travel=.24, table=(.8, 1.), rate=0., pivot=(S[1] * .5, S[0] * .5))
     if z > 1 and k > 1:
-        t = T.letters(S, w, z, pivot=(S[1] * .055, S[0] * .5))
+        t = T.letters(S, w, z, pivot=(S[1] * .5, S[0] * .5))
     return T.ink(p, t * (1 - m), 'light', d)
 
 

@@ -27,9 +27,12 @@ Used by `reels_motion/r_yt_intro.py`. Every picture is float32 BGR 0..1; lengths
 - From small to full size: average of many sizes, at most 5 px apart at the outer edge, or the steps show.
 
 ## Cost
-1920x1080, two threads: 0.4 to 1.0 s a drawing, the first with a new cut-out 1.5 s (reading the 4K file).
+1920x1080, two threads: 0.4 to 1.0 s a drawing, the first with a new cut-out 1.5 s (reading the 4K file). 3840x2160: 1.4 to 3.7 s.
 
 ## Lessons
 - Do not cut bright and dark pictures against each other in the fast part: hands and archive are levelled to the same mean, the first real picture of him stands before green, not before the white wall. The bright wall gave 4 large changes in one second.
 - `invert_map` needs a blur of 0.6 % of the height, otherwise letters get torn by small lights.
 - Makers' marks on a clip microphone are readable in 4K: `BRAND` in the edit removes only the mark.
+- A key or brass in the amber world looks like gold: such pictures belong in archive or green.
+- Slam blur longer than about a fifth of the height turns into speed lines: short travel (.24 to .5 heights).
+- `SETS=folder` lets the edit run on stand-ins while the 3D sets render; run `check` again with the real ones.
