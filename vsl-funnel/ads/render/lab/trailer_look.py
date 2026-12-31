@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fonts', 'InterDisplay-Black.ttf')
 FPS, TWO = 24, 2
+REF = 1080                                                  # height that all "px at 1080" belong to; an upright film sets it to 1920
 
 
 def rgb(*c):
@@ -151,7 +152,7 @@ def flat(size, colour=DEEP, fall=.35, light=1.25, at=(0., 0.)):
 # ------------------------------------------------------------------ film
 @lru_cache(4)
 def _grain(h, w, n=5):
-    s, G = h / 1080, []
+    s, G = h / REF, []
     for i in range(n):
         g = np.random.default_rng(900 + i).standard_normal((h + 64, w + 64), dtype=np.float32)
         a, b = cv2.GaussianBlur(g, (0, 0), max(.35, .92 * s)), cv2.GaussianBlur(np.roll(g, 31, 0), (0, 0), max(.6, 2.3 * s))
@@ -176,7 +177,7 @@ def grain(p, n, amount=1.):
 def halation(p, world='archive', amount=1., thr=.62):
     """light runs into the film round everything bright: tight rim, glow, wide veil"""
     h, w = p.shape[:2]
-    s, k = h / 1080, max(1, round(h / 270))
+    s, k = h / REF, max(1, round(h / REF * 4))
     c = np.float32(HALO[world][::-1])
     q = cv2.resize(p, (w // k, h // k), interpolation=cv2.INTER_AREA)
     q = q * smooth(luma(q), thr, 1.02)[..., None]
@@ -206,7 +207,7 @@ def gate(size, margin=(0, 0, 0, 0), radius=.075, soft=.012):
 def film(p, n, world='archive', glow=1., vig=None, grain_=1., soft=.7, lens=.0011, move=.5, thr=.62):
     """the finished ground under the letters. n: number of the drawing"""
     h, w = p.shape[:2]
-    s = h / 1080
+    s = h / REF
     if soft:
         p = cv2.GaussianBlur(p, (0, 0), max(.3, soft * s))
     if glow:
@@ -373,7 +374,7 @@ def letters(size, words, grow=1., shift=(0, 0), pivot=None, soft=.55):
         o = z / 2 - .5
         v = cv2.warpAffine(m if z > .4 else cv2.GaussianBlur(m, (0, 0), .35 / z), np.float32([[z, 0, X - x0 + o], [0, z, Y - y0 + o]]), (x1 - x0, y1 - y0))
         np.maximum(M[y0:y1, x0:x1], v, out=M[y0:y1, x0:x1])
-    return cv2.GaussianBlur(M, (0, 0), max(.25, soft * h / 1080)) if soft else M
+    return cv2.GaussianBlur(M, (0, 0), max(.25, soft * h / REF)) if soft else M
 
 
 def slam_type(size, words, k, way='l', travel=None, small=.2, rate=.013, table=SLAM, pivot=None):
@@ -389,7 +390,7 @@ def slam_type(size, words, k, way='l', travel=None, small=.2, rate=.013, table=S
             return letters(size, words, a * g, pivot=pivot)
         px = abs(a - c) * (max(q.x + q.w for q in words) - min(q.x for q in words)) / 2      # way of the outer edge
         n = int(np.clip(px / 5, 7, 40))
-        return sum(letters(size, words, lerp(c, a, (i + .5) / n), pivot=pivot, soft=max(1.2, .45 * px / n * 1080 / size[0])) for i in range(n)) / n
+        return sum(letters(size, words, lerp(c, a, (i + .5) / n), pivot=pivot, soft=max(1.2, .45 * px / n * REF / size[0])) for i in range(n)) / n
     d = travel if travel else .55
     s = (1 - u) * d * dict(l=-1, r=1, u=-1, d=1)[way]
     m = letters(size, words, g, (s, 0) if way in 'lr' else (0, s), pivot)

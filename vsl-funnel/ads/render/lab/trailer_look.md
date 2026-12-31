@@ -36,3 +36,12 @@ Used by `reels_motion/r_yt_intro.py`. Every picture is float32 BGR 0..1; lengths
 - A key or brass in the amber world looks like gold: such pictures belong in archive or green.
 - Slam blur longer than about a fifth of the height turns into speed lines: short travel (.24 to .5 heights).
 - `SETS=folder` lets the edit run on stand-ins while the 3D sets render; run `check` again with the real ones.
+
+## Upright (added with `reels_motion/r_glory.py`)
+- Set `T.REF = 1920` once. All "px at 1080" are then counted on the 1920 height, otherwise softness, grain and glow come out 1.8 times too coarse.
+- Selfie footage ends just under the collar. He stands with his chin at about y 1480 and the frame below about y 1610 runs into black: his own black shirt carries it, and that is where Instagram lays its text. Never extend the shirt.
+- Where his hair leaves the filmed picture, the ground is a strip that ends at the same edge (`window`), so it reads as framing. A head with a flat top before a wall looks broken.
+- Windows leave blue in black hair: `warm` takes blue out of everything dark, as a grade of the whole picture, before `grade('real')`.
+- `lab/cast_wall.py`: shadows of strangers on his wall. Heads in profile, a hand with one finger, free air between them and him; two are enough, four are a grey mass. Lamp size .017 keeps noses readable.
+- Letters over busy archive pictures: `say(..., calm=.6)` darkens the ground widely round the word instead of a shadow or outline.
+- A film on twos can use ones once, as an effect: in glory he runs smoothly only from "glory." on.
