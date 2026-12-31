@@ -15,6 +15,7 @@ Used by `reels_motion/r_yt_intro.py`. Every picture is float32 BGR 0..1; lengths
 | film | `film(p, n, world)` | n = number of the drawing, everything is repeatable |
 | camera | `cover`, `put`, `push`, `slam`, `streak` | |
 | type | `set_type`, `letters`, `slam_type`, `ink` | `ink(..., 'auto')` turns letters dark where they cross light |
+| hard landings | `hit`, `zoom_blur`, `sliced`, `holes` | nearly there and blurred in drawing 0, dead in drawing 1; from a side, from huge, from small; words cut in two by a picture; the middle of a 0 as a window to the next shot |
 | tiles | `tiles_open` | each tile comes from its nearest edge, one drawing at 72 %, then dead |
 | safety | `Strobe` | 10 % relative luminance on a quarter of the picture = one large change, limit 3 in any second |
 
@@ -45,3 +46,5 @@ Used by `reels_motion/r_yt_intro.py`. Every picture is float32 BGR 0..1; lengths
 - `lab/cast_wall.py`: shadows of strangers on his wall. Heads in profile, a hand with one finger, free air between them and him; two are enough, four are a grey mass. Lamp size .017 keeps noses readable.
 - Letters over busy archive pictures: `say(..., calm=.6)` darkens the ground widely round the word instead of a shadow or outline.
 - A film on twos can use ones once, as an effect: in glory he runs smoothly only from "glory." on.
+- Long version (`r_yt_intro2.py`): `Strobe.report()['calm']` is the test there: fewer than 3 flashes a second, a flash being two opposite large changes. Fast rows of archive share one mean luminance (`MEAN`).
+- Words larger than the picture are drawn at up to 15000 / letters px, not at twice their size: otherwise one 4K word needs a gigabyte.

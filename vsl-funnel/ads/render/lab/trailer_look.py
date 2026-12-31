@@ -315,17 +315,17 @@ def _pens(text, em, tr):
     return r, x
 
 
-@lru_cache(128)
+@lru_cache(24)
 def _mask(text, cap, tr):
-    """letters of one word at twice the drawn size, with a margin"""
-    em = cap / CAP * 2
+    """letters of one word drawn with capitals of `cap` px, with a margin (uint8)"""
+    em = cap / CAP
     pens, w = _pens(text, em, tr)
     pad = int(em * .12) + 4
     im = Image.new('L', (int(w + 2 * pad), int(em * 1.32)), 0)
     d, f = ImageDraw.Draw(im), _font(em)
     for c, x in zip(text, pens):
         d.text((pad + x, em * .98), c, font=f, fill=255, anchor='ls')
-    return np.asarray(im, np.float32) / 255, pad, em * .98
+    return np.asarray(im), pad, em * .98
 
 
 def _space(em, tr):
@@ -363,18 +363,75 @@ def letters(size, words, grow=1., shift=(0, 0), pivot=None, soft=.55):
     if pivot is None:
         pivot = ((min(a.x for a in words) + max(a.x + a.w for a in words)) / 2, (min(a.y - a.cap for a in words) + max(a.y for a in words)) / 2)
     for a in words:
-        m, pad, base = _mask(a.text, round(float(a.cap * max(1., grow)), 1), a.tr)
-        k = grow / max(1., grow)                            # drawn large enough for the size it is seen at
-        z = .5 * k
+        # drawn at twice the size it is seen at; very large words a little smaller, or they eat the memory
+        rc = round(float(min(2 * a.cap * max(1., grow), max(15000 / len(a.text), 900.))), 1)
+        m, pad, base = _mask(a.text, rc, a.tr)
+        z = a.cap * grow / rc
         X, Y = pivot[0] + (a.x - pivot[0]) * grow - pad * z + shift[0] * h, pivot[1] + (a.y - pivot[1]) * grow - base * z + shift[1] * h
         x0, y0 = max(0, int(X) - 1), max(0, int(Y) - 1)
         x1, y1 = min(w, int(X + m.shape[1] * z) + 3), min(h, int(Y + m.shape[0] * z) + 3)
         if x1 <= x0 or y1 <= y0:
             continue
         o = z / 2 - .5
-        v = cv2.warpAffine(m if z > .4 else cv2.GaussianBlur(m, (0, 0), .35 / z), np.float32([[z, 0, X - x0 + o], [0, z, Y - y0 + o]]), (x1 - x0, y1 - y0))
+        v = cv2.warpAffine(m if z > .4 else cv2.GaussianBlur(m, (0, 0), .35 / z), np.float32([[z, 0, X - x0 + o], [0, z, Y - y0 + o]]), (x1 - x0, y1 - y0)).astype(np.float32) / 255
         np.maximum(M[y0:y1, x0:x1], v, out=M[y0:y1, x0:x1])
     return cv2.GaussianBlur(M, (0, 0), max(.25, soft * h / REF)) if soft else M
+
+
+def zoom_blur(m, ratio, pivot=None):
+    """blur of a mask or picture that is flying at us: average over the sizes 1 .. ratio, in 5 steps"""
+    h, w = m.shape[:2]
+    c = pivot if pivot is not None else (w / 2, h / 2)
+    for i in range(1, 6):
+        z = ratio ** (1 / 2 ** i)
+        m = .5 * m + .5 * cv2.warpAffine(m, np.float32([[z, 0, c[0] * (1 - z)], [0, z, c[1] * (1 - z)]]), (w, h))
+    return m
+
+
+HOW = dict(left=(-1, 0), right=(1, 0), above=(0, -1), below=(0, 1))
+
+
+def hit(size, words, k, how='below', far=.5, grow=.013, pivot=None):
+    """hard landing in two drawings: k = 0 nearly there and blurred, k = 1 dead in its place, then slow growth.
+    how: left right above below, 'huge' (falls back from far beyond the frame), 'small' (jumps up from small)"""
+    if k < 0:
+        return None
+    if k:
+        return letters(size, words, push(k - 1, grow), pivot=pivot)
+    if how in HOW:
+        x, y = HOW[how]
+        return streak(letters(size, words, 1., (.12 * far * x, .12 * far * y), pivot, soft=1.), .42 * far, y != 0)
+    if pivot is None:
+        pivot = (size[1] / 2, size[0] / 2)
+    z, r = (1.22, 1.5) if how == 'huge' else (.80, 1 / 1.6)
+    return zoom_blur(letters(size, words, z, pivot=pivot, soft=1.), r, pivot)
+
+
+def sliced(m, y, gap=0., slip=0.):
+    """letters cut along a horizontal line y (0..1): halves apart by gap, slipped sideways by slip (heights)"""
+    h, w = m.shape
+    c, g, s = int(y * h), int(gap * h / 2), int(slip * h)
+    o = np.zeros_like(m)
+    up, lo = np.roll(m[:c], -s, 1), np.roll(m[c:], s, 1)
+    if s > 0:
+        up[:, -s:] = 0
+        lo[:, :s] = 0
+    elif s < 0:
+        up[:, :-s] = 0
+        lo[:, s:] = 0
+    if g < c:
+        o[:c - g] = up[g:]
+    if c + g < h:
+        o[c + g:] = lo[:h - c - g]
+    return o
+
+
+def holes(m):
+    """the closed white inside of letters (the middle of a 0)"""
+    q = cv2.copyMakeBorder(np.uint8(m > .5), 1, 1, 1, 1, cv2.BORDER_CONSTANT)
+    f = q.copy()
+    cv2.floodFill(f, None, (0, 0), 1)
+    return blur(np.float32(1 - f[1:-1, 1:-1]), .7 * m.shape[0] / 1080)
 
 
 def slam_type(size, words, k, way='l', travel=None, small=.2, rate=.013, table=SLAM, pivot=None):
@@ -483,4 +540,4 @@ class Strobe:
             v = [x for x in c[i:i + n] if x]
             worst = max(worst, len(v))
             flashes = max(flashes, sum(x != y for x, y in zip(v, v[1:])) // 2 + (1 if sum(x != y for x, y in zip(v, v[1:])) % 2 else 0))
-        return dict(changes_per_s=worst, flashes_per_s=flashes, at=[(i + 1, x) for i, x in enumerate(c) if x], ok=worst <= 3)
+        return dict(changes_per_s=worst, flashes_per_s=flashes, at=[(i + 1, x) for i, x in enumerate(c) if x], ok=worst <= 3, calm=flashes < 3)
