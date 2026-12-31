@@ -20,11 +20,11 @@ STAND = at(304); GO = STAND - B.PUSH; T1, T2 = at(491), at(511)      # the thick
 # ---------------------------------------------------------------- shots. s = his size, te = far edge of the desk, book = view of guest_book.VIEWS, px = his place, blur = how far he is out of focus, big = how much nearer the lens comes to the book
 SHOT = [(A0, dict(name='empty', s=(.485, .492), te=1015, book='desk', big=(1., 1.012))),
     (A0 + 46, dict(name='line1', book='near', big=(1., 1.05))),
-    (B0, dict(name='face', s=(.78, .80), te=1515)),
+    (B0, dict(name='face', s=(.755, .77), te=1500)),
     (B0 + 29, dict(name='bury', s=(.485, .49), te=1015, book='desk', big=(1., 1.01))),
     (C0, dict(name='medium', s=(.66, .675), te=1330)),
     (C0 + 45, dict(name='push', s=(.485, .497), te=1015, book='push', big=(1., 1.02))),
-    (D0, dict(name='company', s=(.80, .83), te=1520, px=(560, 540))),
+    (D0, dict(name='company', s=(.765, .785), te=1510, px=(560, 540))),
     (D0 + 56, dict(name='lamp', s=(.485, .49), te=1015, book='desk', big=(1., 1.01))),
     (D0 + 87, dict(name='edge', s=(.50, .505), te=945, book='edge', blur=5., big=(1., 1.03))),
     (at(490), dict(name='turn', s=(.497, .485), te=1015, book='turn', big=(1.02, 1.))), (NF, {})]
@@ -103,7 +103,10 @@ def lay_book(P, n, c, o):
     if nm in ('empty', 'line1'): I, al = with_pen(I, al, n, view, v, wt, tip)
     if nm == 'line1':                                       # the lamp is on the point of the pen, the empty lines run out of its light and out of focus
         yy, xx = np.mgrid[0:h1, 0:w1].astype(np.float32) * 1080 / w1; I = I * (.16 + .84 * np.exp(-(np.hypot((xx - 470) * .8, yy - 960) / 640) ** 2.4))[..., None]; k1 = np.clip((yy - 1180) / 300, 0, 1)[..., None]; k2 = np.clip((yy - 1480) / 400, 0, 1)[..., None]; k0 = np.clip((640 - yy) / 500, 0, 1)[..., None]; I = I * (1 - np.maximum(k1, k0)) + cv2.GaussianBlur(I, (0, 0), 2.2) * np.maximum(k1, k0); I = I * (1 - k2) + cv2.GaussianBlur(I, (0, 0), 5.) * k2
-    if mot: kx = max(1, int(abs(mot) * v['f'] / v['D'] * .40 * w1 / 1080)) | 1; I, al = cv2.blur(I * al[..., None], (kx, 1)), cv2.blur(al, (kx, 1)); I = I / np.maximum(al, 1e-3)[..., None]
+    if mot:                                                 # the shutter, each book with its own speed: the thin one is sharp until it is touched
+        gx, _ = ground(v, .01); right = up2(np.clip((gx - (X[k] - B.PW - .011)) / .003, 0, 1).astype(np.float32), h1, w1); O_, N_ = 0., 0.
+        for dx, m in ((mot, right), (E[min(B.PUSH, k + 1)] - E[k], 1 - right)): kx = int(abs(dx) * v['f'] / v['D'] * .30 * w1 / 1080) | 1; m = m * al; bl = lambda a: cv2.blur(cv2.blur(a, (kx, 1)), (kx // 2 | 1, 1)) if kx > 2 else a; O_ = O_ + bl(I * m[..., None]); N_ = N_ + bl(m)      # open and shut like a real shutter: soft ends, no double line
+        I, al = O_ / np.maximum(N_, 1e-3)[..., None], np.minimum(N_, 1.)
     k = c['big']; q = w1 / 1080.; M = np.float32([[k * Q / q, 0, (540 - 540 * k) * Q + (k / q - 1) * .5 * Q], [0, k * Q / q, (960 + (v['y'][0] - 960) * k) * Q]]); W_ = lambda a, bd=0.: cv2.warpAffine(a, M, (OW, OH), flags=cv2.INTER_CUBIC if k * Q / q > .95 else cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE if bd else cv2.BORDER_CONSTANT)
     a_ = np.clip(W_(al), 0, 1)[..., None]
     if sh is not None: yy = (np.arange(OH, dtype=np.float32) / Q)[:, None, None]; s_ = W_(np.where(al[..., None] < .5, sh, 1.).astype(np.float32), 1); P = np.where(yy >= c['te'], P * np.clip(s_, .05, 1.15), P)
@@ -112,15 +115,19 @@ GAIN = 1.22
 def sheets(n, I, al, sh, wt, v, pg):
     """the next paper comes over the desk and lies down: cut out of the picture in which it lies, moved along the plane"""
     for i, t in enumerate((HIRE, ADV, SET)):
-        if not t - 13 <= n < t: continue
-        u = 1 - ez(n, t - 16, t); D = load('desk', 3 + i); h1, w1 = I.shape[:2]; K = B.ink(D, pg); J = up2(view_light(D, wt), h1, w1) * K; m = cv2.resize((D['id'] == 11 + i).astype(np.float32), (w1, h1), interpolation=cv2.INTER_AREA); z = .022; X, Y_ = ground(v, z); dx, dy = ((-.62, .10), (.62, .06), (.10, -.62))[i]; X, Y_ = X - dx * u, Y_ - dy * u; d = Y_ - v.get('cy', 0.) + v['D']; q = w1 / 1080.; mx = (540 + (X - v.get('x', 0.)) * v['f'] / d) * q - .5; my = (v['hz'] + v['f'] * (v['e'] - z) / d - v['y'][0]) * q - .5; mx, my = (up2(a.astype(np.float32), h1, w1) for a in (mx, my)); W_ = lambda a: cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); m1 = W_(m); J1 = W_(J * m[..., None]); high = 1 + 1.5 * u
+        if not t - 15 <= n < t: continue
+        u = 1 - sm(n, t - 17, t) ** .8; D = load('desk', 3 + i); h1, w1 = I.shape[:2]; K = B.ink(D, pg); J = up2(view_light(D, wt), h1, w1) * K; m = cv2.resize((D['id'] == 11 + i).astype(np.float32), (w1, h1), interpolation=cv2.INTER_AREA); z = .022; X, Y_ = ground(v, z); dx, dy = ((-.62, .10), (.62, .06), (.10, -.62))[i]; X, Y_ = X - dx * u, Y_ - dy * u; d = Y_ - v.get('cy', 0.) + v['D']; q = w1 / 1080.; mx = (540 + (X - v.get('x', 0.)) * v['f'] / d) * q - .5; my = (v['hz'] + v['f'] * (v['e'] - z) / d - v['y'][0]) * q - .5; mx, my = (up2(a.astype(np.float32), h1, w1) for a in (mx, my)); W_ = lambda a: cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); m1 = W_(m); J1 = W_(J * m[..., None]); high = 1 + 1.5 * u
         s_ = cv2.GaussianBlur(cv2.warpAffine(m1, np.float32([[1, 0, 9 * high * q], [0, 1, 7 * high * q]]), (w1, h1)), (0, 0), 5 * high * q) * .55 * (1 - m1); I = I * (1 - s_[..., None]) * (1 - m1[..., None]) + J1; sh = sh * (1 - s_[..., None]); al = np.maximum(al, m1)
     return I, al, sh
 def with_pen(I, al, n, view, v, wt, tip):
     """the pen stands where the line ends: its picture and its shadow, moved with the point"""
     A_, D = (load('near', 0), load('near', 1)) if view == 'near' else (load('pen', 0), load('pen', 1)); h1, w1 = I.shape[:2]; q = w1 / 1080.; pen = cv2.resize((D['id'] == PEN).astype(np.float32), (w1, h1), interpolation=cv2.INTER_AREA); L0, L1 = (up2(view_light(x, wt), h1, w1) for x in (A_, D)); s_ = np.clip(L1 / np.maximum(L0, 1e-3), 0, 1.02)
     def at_(x, y): xm, ym = x - B.PW, B.PH / 2 - y; z = .0036 + float(B.rise(B.PW - x, B.BOOK['thin'])); d = ym - v.get('cy', 0.) + v['D']; return 540 + v['f'] * (xm - v.get('x', 0.)) / d, v['hz'] + v['f'] * (v['e'] - z) / d
-    x0, y0 = B.cell(0); r = at_(x0 + .0145 + .030, y0 - .003); p = at_(*tip); M = np.float32([[1, 0, (p[0] - r[0]) * q], [0, 1, (p[1] - r[1]) * q]]); W_ = lambda a, b: cv2.warpAffine(a, M, (w1, h1), flags=cv2.INTER_LINEAR, borderMode=b); m = W_(pen, cv2.BORDER_REPLICATE); s_ = np.where(pen[..., None] > .02, np.nan, s_); s_ = fill(s_, pen); s_ = W_(s_, cv2.BORDER_REPLICATE); J = W_(L1 * (2.2 if view == 'near' else 1.), cv2.BORDER_REPLICATE); return I * s_ * (1 - m[..., None]) + J * m[..., None], np.maximum(al, m)
+    x0, y0 = B.cell(0); r = at_(x0 + .0145 + (.021 if view == 'near' else .030), y0 - .003); p = at_(*tip); M = np.float32([[1, 0, (p[0] - r[0]) * q], [0, 1, (p[1] - r[1]) * q]]); W_ = lambda a, b: cv2.warpAffine(a, M, (w1, h1), flags=cv2.INTER_LINEAR, borderMode=b); m = W_(pen, cv2.BORDER_REPLICATE); s_ = np.where(pen[..., None] > .02, np.nan, s_); s_ = fill(s_, pen); s2 = s_
+    if view == 'near':                                      # the shadow on the page goes on to the edge of the page: above it, in the picture it comes from, lies the desk
+        pg = cv2.resize((A_['id'] == 1).astype(np.uint8), (w1, h1), interpolation=cv2.INTER_NEAREST) > 0; j = np.argmax(pg, 0) + 4; s2 = np.where((np.arange(h1)[:, None] < j[None])[..., None], s_[np.minimum(j, h1 - 1), np.arange(w1)][None], s_); s_ = np.where(pg[..., None], W_(s2.astype(np.float32), cv2.BORDER_REPLICATE), W_(s_, cv2.BORDER_REPLICATE))
+    else: s_ = W_(s_, cv2.BORDER_REPLICATE)
+    J = W_(L1 * (2.2 if view == 'near' else 1.), cv2.BORDER_REPLICATE); return I * s_ * (1 - m[..., None]) + J * m[..., None], np.maximum(al, m)
 def fill(s_, pen):
     k = np.float32(pen <= .02); a = np.nan_to_num(s_) * k[..., None]; g = lambda x: cv2.GaussianBlur(x, (0, 0), 5); return np.where(k[..., None] > 0, a, g(a) / np.maximum(g(k), 1e-3)[..., None]).astype(np.float32)
 PEN = 20
@@ -143,16 +150,31 @@ def him(n):
         if os.path.exists(p + '.png') and not os.environ.get('SMALL'): return (cv2.imread(p + '.jpg'), cv2.imread(p + '.png', -1).astype(np.float32) / 255, np.load(p + '.npy')), k
     if not LOOSE: sys.exit(f'STOP: no cut-out for frame {n} (frame {f} of the take)')
     im, a = small(f); return (im, a, (0., 0.)), .25
+def cutout(w, fr):
+    """studio_cut.py for this take: the veins of the marble behind him hang on to ear and neck as thin threads. Beside the face, from the eyes down to the collar, nothing thinner than a finger is his. Not where a hand is"""
+    q = C.cut
+    def cut(im, a, f, face=None, hands=None, dbg=None):
+        F_, al, (x0, y0) = q(im, a, f, face, hands, dbg); s = C.S; h, w_ = al.shape; u = s / .75; P_ = face * s - (x0, y0); l, r, t, b = P_[:, 0].min(), P_[:, 0].max(), P_[:, 1].min(), P_[:, 1].max(); fw, fh = r - l, b - t; y, x = np.ogrid[0:h, 0:w_]; cl = lambda v: np.clip(v, 0, 1)
+        m = (cl((y - t - .30 * fh) / (.10 * fh)) * cl((b + .32 * fh - y) / (.08 * fh)) * np.maximum(cl((l - x) / (.03 * fw)) * cl((x - l + .75 * fw) / (.08 * fw)), cl((x - r) / (.03 * fw)) * cl((r + .75 * fw - x) / (.08 * fw)))).astype(np.float32); hm = np.zeros((h, w_), np.uint8)
+        for h_ in (hands if hands is not None else ()):
+            h_ = h_[np.isfinite(h_[:, 0])] * s - (x0, y0)
+            if len(h_) > 4: cv2.fillConvexPoly(hm, cv2.convexHull(np.round(h_).astype(np.int32)), 1)
+        a0 = al.copy()
+        if hm.any(): m *= 1 - cv2.GaussianBlur(cv2.dilate(hm, C.E(60 * s)).astype(np.float32), (0, 0), 12 * s)
+        op = cv2.dilate(cv2.morphologyEx(al, cv2.MORPH_OPEN, C.E(13 * u)), C.E(3 * u)); lum = cv2.GaussianBlur(cv2.resize(im, (round(3840 * s), round(2160 * s)), interpolation=cv2.INTER_AREA)[y0:y0 + h, x0:x0 + w_].astype(np.float32).max(2), (0, 0), 1.2); br = np.float32((lum > 62) & (al > .15)); big = cv2.dilate(cv2.morphologyEx(br, cv2.MORPH_OPEN, C.E(12 * u)), C.E(8 * u)); crumb = C.G(cv2.dilate(br * (1 - big), C.E(5 * u)), 1.5 * u) * cl((b + .02 * fh - y) / (.06 * fh))      # bright and small beside dark hair: marble. The ear is bright and big
+        near = C.G(cv2.dilate(np.float32(al < .1), C.E(48 * u)), 6 * u)      # only at his outline: a light on the hair further in stays
+        al = al * (1 - np.clip(crumb * 1.4, 0, 1) * m * np.clip(near * 1.5, 0, 1)); al = al * (1 - m) + np.minimum(al, C.G(op, 1.5 * u)) * m; f3 = np.float32(cv2.resize(im, (round(3840 * s), round(2160 * s)), interpolation=cv2.INTER_AREA)[y0:y0 + h, x0:x0 + w_]); sk = np.uint8((f3[..., 2] - f3[..., 0] > 26) & (f3.mean(2) > 92)); sk = cv2.morphologyEx(sk, cv2.MORPH_OPEN, C.E(14 * u)); lost = int(((a0 - al) * sk).sum()); lost > 60 and print('SKIN LOST', f, lost, flush=True); al = np.where(cv2.dilate(sk, C.E(2 * u)) > 0, a0, al).astype(np.float32); return F_, al, (x0, y0)
+    C.cut = cut; C.run(fr, *w)
 # ---------------------------------------------------------------- words
 def on(n, a, b, i=5, o=5):
     if not a <= n < b: return 0.
     e = lambda u: u * u * (3 - 2 * u); return e(min(1., (n - a + 1) / i) if i else 1.) * e(min(1., (b - n) / (o + 1)) if o else 1.)
 LOW = 1610
-CAPS = [(0, A0 + 46, 'your first hundred clients', LOW, 0, 0), (A0 + 46, B0, 'always the hardest', 330, 4, 0), (B0 + 2, B0 + 32, 'cut through the bullsh*t', LOW, 3, 3), (C0 + 2, C0 + 45, 'your first hundred clients', LOW, 4, 0), (C0 + 47, GO + 8, 'just skip that', LOW, 4, 6), (STAND, D0, 'buy your competitors', LOW, 4, 0), (D0 + 20, D0 + 56, 'an existing company', LOW, 4, 0), (D0 + 58, D0 + 87, 'already set up', LOW, 4, 0), (D0 + 88, at(490), 'the foundation in place', LOW, 4, 0), (T1, T2 - 1, 'the systems', LOW, 4, 3), (T2, NF, 'the processes', LOW, 4, 0)]
+CAPS = [(0, A0 + 46, 'your first hundred clients', LOW, 0, 0), (A0 + 46, B0, 'always the hardest', 300, 4, 0, 425), (B0, B0 + 29, 'cut through the bullsh*t', LOW, 2, 0), (C0 + 2, C0 + 45, 'your first hundred clients', LOW, 4, 0), (C0 + 47, GO + 8, 'just skip that', LOW, 4, 6), (STAND, D0, 'buy your competitors', LOW, 4, 0), (D0 + 20, D0 + 56, 'an existing company', LOW, 4, 0), (D0 + 58, D0 + 87, 'already set up', LOW, 4, 0), (D0 + 88, at(490), 'the foundation in place', LOW, 4, 0), (T1, T2 - 1, 'the systems', LOW, 4, 3), (T2, NF, 'the processes', LOW, 4, 0)]
 def captions(O, n):
-    for a, b, t, y, i, o in CAPS:
+    for a, b, t, y, i, o, *x in CAPS:
         q = on(n, a, b, i, o)
-        if q: O = Y.caption(O, Y.mask(t, 'caption', 53., 540, y, 1.4), q)
+        if q: O = Y.caption(O, Y.mask(t, 'caption', 53., x[0] if x else 540, y, 1.4), q)
     return O
 # ---------------------------------------------------------------- frames
 def frame(n, w=True):
@@ -204,7 +226,7 @@ if __name__ == '__main__':
         q = sorted({SRC[n] for n in range(NF) if shot(n)[2]['name'] != 'line1'}); r = []
         for f in q: r[-1].__setitem__(1, f) if r and f == r[-1][1] + 1 else r.append([f, f])
         print(' '.join(f'{a}-{b}' for a, b in r))
-    elif m == 'cut': os.environ.setdefault('RVMQ', 'r50'); C.run([f for r in sys.argv[3:] for f in range(int(r.split('-')[0]), int(r.split('-')[-1]) + 1)], *map(int, sys.argv[2].split('/')))
+    elif m == 'cut': os.environ.setdefault('RVMQ', 'r50'); cutout(tuple(map(int, sys.argv[2].split('/'))), [f for r in sys.argv[3:] for f in range(int(r.split('-')[0]), int(r.split('-')[-1]) + 1)])
     elif m == 'map':
         for (a, t), (b, _) in zip(MAP, MAP[1:]): print(f'{a / F:5.1f} s  {a:4d}  {(b - a) / F:4.1f} s  {t}' + ('   <-- LONG' if (b - a) / F > 2.5 else ''))
         for a, b, t, *_ in CAPS: print(f'{(b - a) / F / len(t.split()):.2f} s a word  {a}-{b}  {t}')

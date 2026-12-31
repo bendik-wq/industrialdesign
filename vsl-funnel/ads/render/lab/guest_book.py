@@ -74,7 +74,7 @@ def pages():
     from PIL import ImageFont
     f1 = ImageFont.truetype(HERE + '/../../remotion/public/fonts/StudyTextBold.ttf', int(.0350 * PPM / 2)); q = PPM / 2; w, h = int(SW * q), int(SH * q)
     for i, t in enumerate(('HIRING', 'ADVERTISING', 'SETTING UP')):
-        A = Image.new('L', (w, h), 0); d = ImageDraw.Draw(A); s = min(1., (SW - .040) * q / d.textlength(t, font=f1)); f = ImageFont.truetype(HERE + '/../../remotion/public/fonts/StudyTextBold.ttf', int(.0350 * PPM / 2 * s)); y = int(.060 * q); d.text((int(.020 * q), y), t, font=f, fill=250, anchor='ls'); d.line([(int(.020 * q), int(.070 * q)), (int((SW - .020) * q), int(.070 * q))], fill=250, width=6)
+        A = Image.new('L', (w, h), 0); d = ImageDraw.Draw(A); s = min(1., (SW - .040) * q / d.textlength(t, font=f1)); f = ImageFont.truetype(HERE + '/../../remotion/public/fonts/StudyTextBold.ttf', int(.0350 * PPM / 2 * s)); y = int(.060 * q); d.text((int((.046 if i == 0 else .020) * q), y), t, font=f, fill=250, anchor='ls'); d.line([(int(.020 * q), int(.070 * q)), (int((SW - .020) * q), int(.070 * q))], fill=250, width=6)
         rr = np.random.default_rng(i)
         for j in range(7):                                  # a form with nothing in it
             yy = int((.088 + .0140 * j) * q); xm = .020 + (SW - .040) * (.32 + .10 * i); d.line([(int(.020 * q), yy), (int((xm - .008) * q), yy)], fill=105, width=3); d.line([(int(xm * q), yy), (int((SW - .020) * q), yy)], fill=105, width=3)
@@ -155,7 +155,7 @@ def scene(view, fr, scale, spp):
     def show(root, on):
         for o in ([root] if root.type == 'MESH' else [root, *root.children_recursive]): o.hide_render = not on
     x_, y_ = cell(0); S = first(); s0 = S[~np.isnan(S[:, 0])][0]; px, py = -PW + x_ + .0145, PH / 2 - y_
-    pn.location = (px + .030, py + .003, .0034 + float(rise(PW - (x_ + .0445), BOOK['thin'])) + .0002); pn.rotation_euler = (math.radians(-14), math.radians(33), math.radians(18)) if view != 'near' else (math.radians(-20), math.radians(58), math.radians(14))
+    off = .021 if view == 'near' else .030; pn.location = (px + off, py + .003, .0034 + float(rise(PW - (x_ + .0145 + off), BOOK['thin'])) + .0002); pn.rotation_euler = (math.radians(-14), math.radians(33), math.radians(18)) if view != 'near' else (math.radians(-20), math.radians(58), math.radians(14))
     from mathutils import Vector
     cx = v.get('x', 0.); k.cam.location = (cx, -v['D'] + v.get('cy', 0.), v['e']); k.cam.rotation_euler = Vector((0, 1, 0)).to_track_quat('-Z', 'Y').to_euler(); c = k.cam.data; c.sensor_width = 50 * 1080 / v['f']; c.shift_y = (v['hz'] - 960) / 1080; c.dof.use_dof = False; c.clip_start = .005
     r = sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x = 0, 1; r.border_min_y, r.border_max_y = 1 - v['y'][1] / 1920, 1 - v['y'][0] / 1920; q = r.image_settings; os.makedirs(f'{T}/{view}', exist_ok=True); X, E = way(); import time
