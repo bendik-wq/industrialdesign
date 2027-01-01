@@ -266,7 +266,7 @@ def corners():
     return {int(k): np.float32(v) for k, v in json.load(open(GAL + 'empty/corners.json'))['p1080'].items()}
 
 
-SIT = dict(take='tsunami', f=(449, 490), back=True, hold=2, px=(1957, 915), at=(.5, .36), push=0., world='real', g=dict(gain=1.03, gamma=1.86, contrast=.42, sat=.58, tint=.5), fall=((.5, .44), .06, .80, .985, .76), green=.62)
+SIT = dict(take='tsunami', f=(449, 470), back=True, hold=2, px=(1957, 915), at=(.5, .36), push=0., world='real', g=dict(gain=1.03, gamma=1.86, contrast=.42, sat=.58, tint=.5), fall=((.5, .44), .06, .80, .985, .76), green=.62)
 LAST = .76                                                  # filmed pixels -> film at 1080, when the camera stands
 
 

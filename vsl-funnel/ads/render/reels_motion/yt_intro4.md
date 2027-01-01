@@ -18,3 +18,6 @@ Bodoni Moda, weight 640, optical size 8: the thin lines hold at the size of a ph
 
 ## Pairs (`CHAIN`, `onto`)
 Each picture is given by the middle and the size of its shape; both pictures of a pair are laid on the same middle and size on the film. `onto` never lets a border into the frame: if a shape lies too close to the edge of its picture, it comes out larger than asked. Choose clips with air round the shape.
+
+## The gallery
+`gallery` glides past the portraits, `framed` lays his footage into the last frame. The camera goes straight at the wall, so the canvas is an upright rectangle: his crop stays the same and only grows with the corners in `corners.json`. Whole-picture grade only, the lamp of the gallery does not touch him. Filmed frames 449-470, forward and back: a blink starts at 471. The name comes when the frame has left the picture.
