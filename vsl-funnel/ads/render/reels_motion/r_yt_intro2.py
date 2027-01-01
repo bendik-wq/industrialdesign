@@ -60,7 +60,7 @@ V.josh, V.sheet, V.SETS = josh, sheet, OLD + '/sets'
 
 
 # ---------------------------------------------------------------- rows of pictures of one brightness
-# clip (part of its name in archive/, after | what stands in for it), its frame, how many drawings it stands, middle, zoom
+# clip (part of its name in archive/), its frame, how many drawings it stands, middle, zoom
 ROWS = dict(
     everyone=[('a1_crowd', 4, 2, (.5, .55), 1.05), ('a4_mouth', 4, 2, (.6, .5), 1.05), ('a3_crowd', 6, 1, (.5, .5), 1.05), ('a7_type', 2, 2, (.5, .5), 1.05), ('a2_crowd', 6, 1, (.5, .5), 1.05), ('a5_press', 10, 2, (.35, .5), 1.1)],
     tells=[('a8_trombone', 4, 2, (.5, .55), 1.1), ('e3_operators', 4, 2, (.5, .5), 1.05), ('e3b_operators', 6, 1, (.5, .5), 1.05)],
@@ -71,10 +71,11 @@ ROWS = dict(
     money=[('hard_4', 8, 3, (.6, .5), 1.05), ('hard_4', 14, 2, (.45, .72), 1.8)],
     open=[('hard_3', 14, 5, (.5, .6), 1.1)],
     running=[('d1_switch', 9, 2, (.5, .5), 1.05), ('d2_gears', 6, 1, (.4, .5), 1.05), ('d3_belt', 4, 1, (.6, .4), 1.05), ('d4_cranks', 6, 1, (.5, .5), 1.05)],
-    find=[('buy_2', 29, 2, (.5, .5), 1.05), ('e4_eye', 8, 1, (.5, .5), 1.05), ('HIM', 'd_eyes_office', 2, (.5, .5), 1.05), ('d9_shop', 8, 2, (.35, .5), 1.1), ('buy_3', 30, 1, (.6, .4), 1.3), ('buy_4', 18, 2, (.5, .5), 1.05)],
-    fund=[('e1_hand', 4, 2, (.45, .5), 1.05), ('SET', 'vault', 1, (4, 8), 1.05), ('HIM', 'd_hands_fold', 2, (.55, .6), 1.05), ('d8_stop', 1, 2, (.5, .5), 1.05), ('e5_iris', 14, 1, (.5, .5), 1.05), ('SET', 'vault', 2, (8, 10), 1.35)],
-    sign=[('buy_1', 12, 2, (.35, .4), 1.1), ('buy_1', 16, 1, (.30, .42), 2.1), ('HIM', 'd_jacket_collar', 2, (.45, .5), 1.05), ('buy_6', 20, 2, (.5, .5), 1.05), ('buy_5', 20, 1, (.5, .5), 1.05), ('buy_5', 24, 2, (.45, .5), 1.9)])
+    find=[('buy_2', 29, 2, (.5, .5), 1.05), ('e4_eye', 8, 1, (.5, .5), 1.05), ('HIM', 'd_eyes_office', 2, (.5, .5), 1.05), ('e7_find', 2, 2, (.6, .5), 1.1), ('e6_find', 4, 1, (.45, .5), 1.05), ('buy_4', 18, 2, (.5, .5), 1.05)],
+    fund=[('e1_hand', 4, 2, (.45, .5), 1.05), ('SET', 'vault', 1, (4, 8), 1.05), ('HIM', 'd_hands_fold', 2, (.55, .6), 1.05), ('e9_fund', 12, 2, (.5, .5), 1.1), ('e5_iris', 11, 1, (.5, .5), 1.05), ('SET', 'vault', 2, (8, 10), 1.35)],
+    sign=[('buy_1', 12, 2, (.35, .4), 1.1), ('buy_1', 16, 1, (.30, .42), 2.1), ('HIM', 'd_jacket_collar', 2, (.45, .5), 1.05), ('e13_stamp', 6, 2, (.40, .55), 1.15), ('e11_vault', 6, 3, (.45, .45), 1.25)])
 MEAN = .155
+PAGES = os.path.join(os.path.dirname(LF.rstrip('/')), 'pro_impossible', 'hero4k')      # our own contract in 3D, upright 4K pictures
 
 
 @lru_cache(40)
@@ -377,10 +378,9 @@ def engine(S, d):
 
 
 # ---------------------------------------------------------------- H  the two deals: slow, huge, proud
-# pictures of a deal (deals/): name, its frame, drawings it stands, middle, zoom. Own pictures of him: the first clinic, the handshake
-# (hands only), his walk through the second clinic. No name, no person, no number but the 100 %
-DEALS = ([('deal1_handshake_wide', 0, 5, (.50, .64), 1.25), ('deal1_front', 0, 4, (.69, .42), 1.9), ('deal1_handshake_close', 0, 3, (.52, .55), 1.2), ('deal1_front', 0, 3, (.66, .36), 2.9), ('deal1_front', 0, 9, (.5, .5), 1.05)],
-         [('deal2_stairs_up', 0, 5, (.5, .5), 1.05), ('deal2_arrive', 0, 4, (.5, .5), 1.05), ('deal2_studio', 0, 3, (.5, .5), 1.05), ('deal2_through_glass', 8, 3, (.6, .5), 1.1), ('deal2_roof_night', 6, 9, (.55, .5), 1.05)])
+# pictures of the second deal (deals/): name, its frame, drawings it stands, middle, zoom: his own walk through the clinic.
+# No name, no person, no number but the 100 %
+DEAL2 = [('deal2_stairs_up', 0, 5, (.5, .5), 1.05), ('deal2_arrive', 0, 4, (.5, .5), 1.05), ('deal2_studio', 0, 3, (.5, .5), 1.05), ('deal2_through_glass', 8, 3, (.6, .5), 1.1), ('deal2_roof_night', 6, 9, (.55, .5), 1.05)]
 
 
 @lru_cache(4)
@@ -391,49 +391,89 @@ def shot(name, f):
 
 def deal(n, k, S, mean, world='green'):
     """picture k of deal n; slow, always pushing"""
-    R, i = DEALS[n], 0
-    while k >= R[i][2] and i < len(R) - 1:
-        k -= R[i][2]
+    if n == 0 and k < 5:                                    # the pen on our contract: a wide piece of the upright picture, no stamped word in it
+        p = cv2.imread(f'{PAGES}/finale/{834 + 3 * k:05d}.jpg')[1490:2705]
+        return T.grade(tone(T.cover(T.pic(p), S, 1.03 * (1 + .012 * k)), mean), world)
+    if n == 0:                                              # the handshake
+        return T.grade(tone(T.cover(T.pic(clip('buy_5', 8 + 2 * (k - 15))), S, 1.25 * (1 + .025 * (k - 15)), focus=(.33, .62)), mean), world)
+    i = 0
+    while k >= DEAL2[i][2] and i < len(DEAL2) - 1:
+        k -= DEAL2[i][2]
         i += 1
-    name, f, _, fo, z = R[i]
-    p = T.cover(T.pic(shot(name, f + 2 * k)), S, z * (1 + .025 * k), focus=fo)
-    if 'handshake' in name:                                 # seen through a red filter: the hands become the light
-        p = np.repeat(np.clip(p[..., 2:] * 1.5 - p[..., :1] * .55, 0, 1), 3, 2)
-    return T.grade(tone(p, mean), world)
+    name, f, _, fo, z = DEAL2[i]
+    return T.grade(tone(T.cover(T.pic(shot(name, f + 2 * k)), S, z * (1 + .025 * k), focus=fo), mean), world)
+
+
+WIDE = 25.                                                  # width of the standing 100% in metres, fitted to the mask
+
+
+def front(f, size, wide=None):
+    """corners (left right at the foot, right left at the top) of the front plane of the set `hundred` in px, see its camera in trailer_sets"""
+    h, w = size
+    wide = wide or WIDE
+    p = .94 * (1 - np.exp(-f / 4.4)) + .06 * f / 20
+    eye = np.array((-wide * .60 + (wide * .60 + 4.6) * p, -6.6 - 11.4 * p, .75 + .25 * p))
+    aim = np.array((-wide * .27 + (wide * .27 + 1.6) * p, 0., 2.9 + .5 * p))
+    n = (aim - eye) / np.linalg.norm(aim - eye)
+    rt = np.cross(n, (0, 0, 1.))
+    rt /= np.linalg.norm(rt)
+    up = np.cross(rt, n)
+    q = np.array([(x, 0., z) for x, z in ((-wide / 2, 0.), (wide / 2, 0.), (wide / 2, 7.2), (-wide / 2, 7.2))]) - eye
+    return np.array([(w / 2 + w * 24 / 36 * (a @ rt) / (a @ n), h / 2 - w * 24 / 36 * (a @ up) / (a @ n) + .03 * w, a @ n) for a in q])
+
+
+def standing(S, d, k):
+    """the standing 100%, his first clinic on the fronts of the numerals"""
+    f = 2 * k
+    g = T.cover(sheet('hundred', f), S, 1.)
+    L = find('sets', 'hundred/mask/0*.png')
+    m = cv2.imread(L[int(np.argmin([abs(int(os.path.basename(p)[:5]) - f) for p in L]))])[..., 2]
+    m = T.blur(cv2.resize(m, S[::-1], interpolation=cv2.INTER_CUBIC).astype(f3) / 255, .8 * S[0] / 1080)
+    c = T.pic(shot('deal1_front', 0))
+    H, W = c.shape[:2]
+    c = c[int(.285 * H):int(.515 * H), int(.478 * W):int(.848 * W)]                     # the house without any sign
+    h, w = c.shape[:2]
+    x = w * (.01 + .008 * k)                                # it runs slowly over the stone
+    src = f3([[x, h], [x + .9 * w, h], [x + .9 * w, 0], [x, 0]])
+    q = front(f, S)
+    if (q[:, 2] > .3).all():
+        q = cv2.warpPerspective(c, cv2.getPerspectiveTransform(src, f3(q[:, :2])), S[::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    else:                                                   # an end of it stands beside the lens: the right part is enough
+        q = T.cover(c, S, 1.)
+    q = T.grade(tone(q, .42), 'green') * (.35 + 1.5 * T.luma(g))[..., None]             # the light of the hall lies on it
+    return T.film(T.over(T.grade(g, 'green', contrast=.35, gain=1.15), q, m * .92), d, 'green')
 
 
 def deals(S, d):
     k = d - 145
     pv = (S[1] / 2, S[0] / 2)
-    if k < 2:
+    if k < 1:
         return black(S)
-    if k < 5:                                               # three stops, each larger
-        return T.ink(black(S), T.letters(S, typ(S, 'He did it.', cap=(.055, .13, .30)[k - 2])), 'light', d)
+    if k < 5:                                               # tiny, larger on the hit, full for two drawings
+        return T.ink(black(S), T.letters(S, typ(S, 'He did it.', cap=(.055, .13, .30, .304)[k - 1])), 'light', d)
     if k < 10:                                              # wider than the picture
         g = T.film(T.flat(S, T.WINE * 1.1, .8, 1.35), d, 'heat')
         return T.ink(g, T.hit(S, typ(S, 'Twice.', fill=1.14, y=.52), k - 5, 'huge', grow=.05), 'light', d)
     n, j = (0, k - 10) if k < 30 else (1, k - 30)
     if j < 5:                                               # Deal one. / Deal two.
-        g = T.film(deal(n, j, S, .15, 'archive'), d, 'archive')
+        g = T.film(deal(n, j, S, (.21, .15)[n], 'archive'), d, 'archive')
         w = typ(S, 'Deal one.', fill=.86, x=.055, y=.76, align='l') if n == 0 else typ(S, ['Deal', 'two.'], cap=.42, x=.945, y=.5, align='r', lead=1.14)
         m = T.hit(S, w, j, 'left' if n == 0 else 'above', .8)
         return T.ink(calm(g, m), m, 'light', d)
-    if j < 15:                                              # 100%: the pictures run inside the numerals
+    if j < 15 and n == 0:                                   # 100% of stone, taller than the picture; the lens travels along it
+        return standing(S, d, j - 5)
+    if j < 15:                                              # we are inside the picture; back: it is the 0 of a 100% that the frame cuts; it passes from the 1 to the %
         i = j - 5
-        p = T.film(deal(n, j, S, .34, 'green' if n == 0 else 'amber'), d, 'green' if n == 0 else 'amber')
-        p = np.maximum(p, (T.rgb(38, 112, 82) if n == 0 else T.rgb(132, 74, 34)) * (.62 + .38 * T.luma(p)[..., None]))       # a floor, so that every numeral stands
-        if n == 0:                                          # rises from below
-            w = typ(S, '100%', fill=.92, y=.5)
-            e = (.42, .06, 0.)[i] if i < 3 else 0.
-            m = T.letters(S, w, 1. + .008 * i, (0, e), pv)
-            m = T.streak(m, (.22, .07)[i], True) if i < 2 else m
-        else:                                               # we are inside the picture; back: it is the 0 of a 100% wider than the frame
-            w = typ(S, '100%', fill=1.07, y=.5)
-            x = w[0].x + .335 * w[0].w                      # the left side of the first 0
-            z = (9., 3.2, 1.35, 1.)[i] if i < 4 else 1. + .007 * (i - 3)
-            c = T.lerp(x, S[1] * .5, min(1., (z - 1) / 1.5)) if i < 4 else x
-            m = T.letters(S, w, z, ((c - x) / S[0], 0), (x, S[0] * .5)) if i else np.ones(S, f3)
-            m = T.zoom_blur(m, 1 / 1.3, (c, S[0] * .5)) if i == 1 else m
+        p = T.film(deal(n, j, S, .34, 'amber'), d, 'amber')
+        p = np.maximum(p, T.rgb(132, 74, 34) * (.62 + .38 * T.luma(p)[..., None]))      # a floor, so that every numeral stands
+        w = typ(S, '100%', cap=.74, y=.5)
+        x = w[0].x + .335 * w[0].w                          # the left side of the first 0
+        z = (7., 2.6, 1.2, 1.)[i] if i < 4 else 1.
+        lo, hi = -.04 * S[1] - w[0].x, 1.035 * S[1] - w[0].x - w[0].w
+        mv = T.lerp(lo, hi, float(T.smooth(np.array(max(0, i - 3) / 6.))))
+        c = T.lerp(x + mv, S[1] * .5, min(1., (z - 1) / 1.2))
+        m = T.letters(S, w, z, ((c - x) / S[0], 0), (x, S[0] * .5)) if i else np.ones(S, f3)
+        m = T.zoom_blur(m, 1 / 1.3, (c, S[0] * .5)) if i == 1 else m
         return np.clip(T.over(black(S), p, m), 0, 1)
     i = j - 15                                              # seller financed.
     g = T.film(deal(n, j, S, .15, 'archive'), d, 'archive')
