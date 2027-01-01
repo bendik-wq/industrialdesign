@@ -2,14 +2,14 @@
     python3 trailer_sets.py prep                                       once: the body in its pose, the contract
     $BPY    trailer_sets.py render SET[:VARIANT] [FRAMES SCALE SPP]    -> $LF/tmp/sets/SET/NNNNN.exr (raw, linear, with masks)
     python3 trailer_sets.py finish SET[:VARIANT] [FRAMES]              -> $LF/sets/SET/NNNNN.png, exr/NNNNN.exr (linear), mask/NNNNN.png
-SET = door (0-23) | table (48-71) | zero | own | shops | vault | low (the table from close over the wood): these count from 0          VARIANT = a key of TEXT or the words themselves; also TEXT_='...'
+SET = door (0-23) | table (48-71) | zero | own | shops | vault | hundred (hundred:two = from the other side) | low (the table from close over the wood): these count from 0          VARIANT = a key of TEXT or the words themselves; also TEXT_='...'
 Metres, z up, the lens looks along +y. mask: R letters, G man, B contract (zero: B the light seen round and through the 0)."""
 import math, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); LF = os.environ['LF']; T = LF + '/tmp/sets'; OUT = LF + '/sets'; R_ = os.path.dirname(LF)
 FIG = os.environ.get('FIG', R_ + '/pro_impossible/tmp/fig'); PAGE = os.environ.get('PAGE', R_ + '/pro_impossible/tmp/c3d/b4k/print.png'); INTER = os.environ.get('FACE_BLACK', '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf')
-SPAN = dict(door='0-23', table='48-71', zero='0-19', own='0-23', shops='0-15', vault='0-11', low='0-11')
-TEXT = dict(one='Buy one.', seen='never seen someone', impossible='impossible'); FIRST = dict(table='', door='', zero='', own='', shops='', vault='', low='')
+SPAN = dict(door='0-23', table='48-71', zero='0-19', own='0-23', shops='0-15', vault='0-11', low='0-11', hundred='0-19')
+TEXT = dict(one='Buy one.', seen='never seen someone', impossible='impossible'); FIRST = dict(table='', door='', zero='', own='', shops='', vault='', low='', hundred='')
 W, H = 1920, 1080
 sm = lambda x, a=0., b=1.: (lambda t: t * t * (3 - 2 * t))(min(1., max(0., (x - a) / (b - a))))
 def frames(s): return [f for p in s.split(',') for f in range(int(p.split('-')[0]), int(p.split('-')[-1]) + 1) if f % 2 == 0]
@@ -226,10 +226,11 @@ def swing(f):
     """degrees: a crack of light on the first drawing, open on the fourth, then dead still"""
     K = ((-2, 0.), (0, 3.), (2, 34.), (4, 78.), (6, 116.)); return float(np.interp(f, *zip(*K)))
 # ---------------------------------------------------------------- 3 the zero
-def fog(k, y, c, r, hi, lo, box, col=(.92, .98, .87), keys=None, name='fog', band=(.10, 1.15), m_=None):
+def fog(k, y, c, r, hi, lo, box, col=(.92, .98, .87), keys=None, name='fog', band=(.10, 1.15), m_=None, power=1., wide=None):
     """a wall of light that is not a wall: a middle, a fall to the edges. keys = ((frame, factor), ...) lets it grow"""
-    s = N(k, name); e = s.n.new('ShaderNodeEmission'); x, _, z = s.xyz(); q = s.math('SQRT', s.math('ADD', s.math('POWER', s.math('DIVIDE', s.math('SUBTRACT', x, c[0]), r[0]), 2.), s.math('POWER', s.math('DIVIDE', s.math('SUBTRACT', z, c[1]), r[1]), 2.))); g = s.n.new('ShaderNodeValue'); g.outputs[0].default_value = 1.; s.l.new(s.math('MULTIPLY', s.ramp(q, *band, hi, lo), g.outputs[0]), e.inputs[1]); e.inputs[0].default_value = (*col, 1); s.l.new(e.outputs[0], s.o.inputs[0]); s.m.cycles.emission_sampling = 'NONE'
+    s = N(k, name); e = s.n.new('ShaderNodeEmission'); x, _, z = s.xyz(); W_ = s.n.new('ShaderNodeValue'); W_.outputs[0].default_value = r[0]; q = s.math('SQRT', s.math('ADD', s.math('POWER', s.math('DIVIDE', s.math('SUBTRACT', x, c[0]), W_.outputs[0]), 2.), s.math('POWER', s.math('DIVIDE', s.math('SUBTRACT', z, c[1]), r[1]), 2.))); g = s.n.new('ShaderNodeValue'); g.outputs[0].default_value = 1.; s.l.new(s.math('MULTIPLY', s.math('ADD', s.math('MULTIPLY', s.math('POWER', s.ramp(q, *band, 1., 0.), power), hi - lo), lo), g.outputs[0]), e.inputs[1]); e.inputs[0].default_value = (*col, 1); s.l.new(e.outputs[0], s.o.inputs[0]); s.m.cycles.emission_sampling = 'NONE'
     for f, v in keys or (): g.outputs[0].default_value = v; g.outputs[0].keyframe_insert('default_value', frame=f)
+    for f, v in wide or (): W_.outputs[0].default_value = v; W_.outputs[0].keyframe_insert('default_value', frame=f)
     m_ and mark(s.m, m_); x0, x1, z0, z1 = box; k.mesh(name, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], [(0, 1, 2, 3)], s.m)
 def grow(l, keys):
     e = l.data.energy
@@ -250,22 +251,35 @@ def figure(k, at):
     k.join([q for q in P if q.name.split('.')[0] in ('coat', 'sleeve', 'leg')], 'fig'); o = k.b.context.view_layer.objects.active; q = o.modifiers.new('r', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = .008; q.use_smooth_shade = True; q = o.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 9
     v, f, part = d['v'], d['f'], d['part']; skin = mark(k.pbr('skin2', (.14, .08, .055), .5), FIGURE); hr = mark(k.pbr('hr2', (.010, .008, .007), .5), FIGURE)
     o = k.mesh('head', [tuple(map(float, q)) for q in v], [tuple(map(int, q)) for q in f], skin, root, smooth=True); o.data.materials.append(hr); ce = v[f].mean(1); hd = np.isin(part, ('head', 'neck'))[f].all(1); o.data.polygons.foreach_set('material_index', (hd & (ce[:, 2] > np.interp(ce[:, 1], (.02, .10, .20), (1.66, 1.735, 1.80)))).astype(np.int32)); return root
+def stone(k):
+    """pale cast stone; only its front counts in the mask, so that pictures can run inside a numeral and its sides stay stone"""
+    s = N(k, 'mono'); g = s.n.new('ShaderNodeNewGeometry'); s.l.new(s.mix(s.noise(.9, detail=8), (.36, .355, .32), (.46, .45, .405)), s.I['Base Color']); s.l.new(s.ramp(s.noise(3., detail=6), .3, .7, .45, .62), s.I['Roughness']); s.l.new(s.bump(s.noise(5., detail=8), .35, .02), s.I['Normal']); a = s.n.new('ShaderNodeOutputAOV'); a.aov_name = 'mask'; q = s.n.new('ShaderNodeCombineXYZ'); s.l.new(s.ramp(s.math('MULTIPLY', s.xyz(g.outputs['Normal'])[1], -1.), .90, .97), q.inputs[0]); s.l.new(q.outputs[0], a.inputs['Color'])
+    return s
 def zero(k, v):
     """a hall as high as its 0. The light stands behind it, grows, and comes through it to us over the wet floor; one man in its way"""
     HH, HW_ = 14.6, 12.6; on = ((0, .16), (4, .40), (8, .78), (12, .96), (18, 1.06)); wall = k.pbr('concrete', (.034, .036, .034), .70, bump=.5, scale=2.4, cvar=.22, rvar=.12, dist=.02, detail=9.)
-    s = N(k, 'mono'); g = s.n.new('ShaderNodeNewGeometry'); s.l.new(s.mix(s.noise(.9, detail=8), (.36, .355, .32), (.46, .45, .405)), s.I['Base Color']); s.l.new(s.ramp(s.noise(3., detail=6), .3, .7, .45, .62), s.I['Roughness']); s.l.new(s.bump(s.noise(5., detail=8), .35, .02), s.I['Normal']); a = s.n.new('ShaderNodeOutputAOV'); a.aov_name = 'mask'; q = s.n.new('ShaderNodeCombineXYZ'); s.l.new(s.ramp(s.math('MULTIPLY', s.xyz(g.outputs['Normal'])[1], -1.), .90, .97), q.inputs[0]); s.l.new(q.outputs[0], a.inputs['Color'])
+    s = stone(k)
     o, w = letters(k, words(v or 'nought'), 13.7, 3.0, s.m, bev=.006); o.data.resolution_u = 48; k.b.context.view_layer.update(); q = [(o.matrix_world @ __import__('mathutils').Vector(q)).z for q in o.bound_box]; f = 13.7 / (max(q) - min(q)); o.scale = (f, f, 1); o.location.x *= f; w *= f; k.b.context.view_layer.update(); o.location.z -= min((o.matrix_world @ __import__('mathutils').Vector(q)).z for q in o.bound_box) + .02; print('0 is', w, 'wide', flush=True)
     for s_ in (-1, 1):
         k.box('side', (s_ * (HW_ + .5), -10, HH / 2), (1, 130, HH), wall)
         for y in np.arange(-70.4, 9, 6.2): k.box('pier', (s_ * (HW_ - .45), y, HH / 2), (1.3, 1.5, HH), wall, .05); k.box('base', (s_ * (HW_ - .55), y, .5), (1.6, 1.8, 1.), wall, .04)
     k.box('ceil', (0, -10, HH + .5), (28, 130, 1), wall); [k.box('beam', (0, y, HH - .35), (26, 1.2, .9), wall, .04) for y in np.arange(-70.4, 9, 6.2)]
     k.box('floor', (0, -10, -.5), (28, 130, 1), wet(k, size=.16, lo=.035, hi=.13, rip=.004))
-    fog(k, 15, (0, 5.0), (11.5, 11.0), 2.0, .012, (-14, 14, -1, 16), keys=on, m_=SHEET, band=(.02, 1.02))
+    fog(k, 15, (0, 5.0), (14.5, 13.0), 2.1, .012, (-14, 14, -1, 16), keys=on, m_=SHEET, band=(.0, 1.05), power=1.7)
     grow(k.area((0, 13.5, 8.), (0, -16, 0.), 9, 8, 17000., (.93, 1., .88), glossy=False, spread=110), on); grow(k.area((0, 9, 13.8), (0, 4, 2.), 14, 3, 1100., (.93, 1., .88), glossy=False), on)
     c = k.D.collections.new('mono'); c.objects.link(o); k.area((-9, -24, 4.), (0, 0, 2.5), 6, 5, 2700., (.90, .95, .84), only='mono'); k.area((-7, -46, 12.5), (0, 0, 6.), 6, 4, 350., (.78, .92, .84), glossy=False)      # the stone of the 0 has a light of its own, low from the left: he stays black before it, the hall stays dark
     figure(k, (0., -4.6, 0.))
     def cam(f): p = .93 * (1 - math.exp(-f / 3.6)) + .07 * f / 20; y = -66. + 32.4 * p; return (0., y, 1.70), (0., 0., 1.70), -y - 2.
     k.cam.data.shift_y = .165; k.cam.data.dof.aperture_fstop = 8.; k.sc.render.motion_blur_shutter = .8; track(k, cam, 20)
+def hundred(k, v):
+    """100% taller than the picture. The lens runs along it, low over the wet floor, from the 1 to the % (two: from the % back to the 1), while the dark behind opens from one side to the other"""
+    sg = -1. if v == 'two' else 1.; HC = 7.2; s = stone(k); o, w = letters(k, '100%', HC, 2.2, s.m, bev=.006, space=.955); o.data.resolution_u = 40; k.b.context.view_layer.update(); q = [(o.matrix_world @ __import__('mathutils').Vector(q)).z for q in o.bound_box]; f = HC / (max(q) - min(q)); o.scale = (f, f, 1); o.location.x *= f; w *= f; k.b.context.view_layer.update(); o.location.z -= min((o.matrix_world @ __import__('mathutils').Vector(q)).z for q in o.bound_box) + .02; print('100% is', w, 'wide', flush=True)
+    dark = k.pbr('concrete', (.030, .032, .030), .70, bump=.5, scale=2.4, cvar=.22, rvar=.12, dist=.02, detail=9.); k.box('floor', (0, -10, -.5), (90, 60, 1), wet(k, size=.22, lo=.035, hi=.12, rip=.003)); k.box('back', (0, 14.2, 17), (120, .5, 36), dark)          # nothing else: no pillars, no ceiling, they stood in the holes of the noughts
+    on = ((0, .30), (4, .66), (8, .92), (12, 1.), (18, 1.05)); fog(k, 13, (-sg * 7., 3.0), (9., 9.5), 2.1, .010, (-60, 60, -1, 34), keys=on, m_=SHEET, band=(.0, 1.05), power=1.5, wide=((0, 7.), (4, 15.), (8, 22.), (12, 25.), (18, 26.)))
+    grow(k.area((-sg * 3., 11.8, 6.), (sg * 2., -12, 0.), 22, 6, 12500., (.93, 1., .88), glossy=False), on)
+    c = k.D.collections.new('mono'); c.objects.link(o); k.area((-sg * 15., -15, 3.2), (0, 0, 2.2), 5, 5, 2100., (.90, .95, .84), only='mono'); k.area((sg * 16., -12, 9.), (sg * 4., 0, 4.), 5, 3, 900., (.86, .95, .90), only='mono')
+    def cam(f): p = .94 * (1 - math.exp(-f / 4.4)) + .06 * f / 20; return (sg * (-w * .60 + (w * .60 + 4.6) * p), -6.6 - 11.4 * p, .75 + .25 * p), (sg * (-w * .27 + (w * .27 + 1.6) * p), 0., 2.9 + .5 * p), 7. + 11. * p
+    k.cam.data.lens = 24.; k.cam.data.shift_y = .03; k.cam.data.dof.aperture_fstop = 5.6; k.sc.render.motion_blur_shutter = .45; track(k, cam, 20)
 TEXT['nought'] = '0'; TEXT['own'] = 'Own it.'
 # ---------------------------------------------------------------- 4, 5 the street
 SC = 70.                                                    # the shop of figures3d.py is a model 112 mm wide; here it is 7.8 m
@@ -295,7 +309,7 @@ def hold(x):
     cs = getattr(a, 'fcurves', None) or [c for L in a.layers for st in L.strips for b in st.channelbags for c in b.fcurves]
     for c in cs:
         for p in c.keyframe_points: p.interpolation = 'CONSTANT'
-def asphalt(k, puddle=.5, rough=.24, size=.30):
+def asphalt(k, puddle=.5, rough=.15, size=.30):
     """a road after rain: water in the hollows gives everything back, the stones between draw it long"""
     s = N(k, 'road'); g = s.n.new('ShaderNodeNewGeometry').outputs['Position']; dry = s.ramp(s.noise(size, (1.6, .7, 1), 6, g), puddle - .22, puddle + .24); s.l.new(s.mix(dry, (.0045, .0048, .0052), (.012, .0122, .0125)), s.I['Base Color']); s.l.new(s.ramp(dry, 0, 1, .045, rough), s.I['Roughness']); s.I['Specular IOR Level'].default_value = .65
     st = s.math('MULTIPLY', s.noise(70., (1.3, .6, 1), 3, g), s.ramp(dry, 0., 1., .06, 1.)); s.l.new(s.bump(st, .55, .010, s.bump(s.noise(2.2, (1, .5, 1), 2, g), .35, .006)), s.I['Normal']); return s.m
@@ -325,7 +339,7 @@ def own(k, v):
         for sg in (-1, 1):
             t = max(0, 2 * ((4 - i) * 2 + (sg < 0))) + 2 if i < 5 else 0; on = ((-2, 0.), (t, 1.)) if t else ((-2, 1.),)          # far ones burn already, then one after another towards us, right, left, right
             S.put((sg * (fx + r.uniform(-.05, .10)), 1.0 + 8.05 * i + (0. if sg > 0 else -2.6), -.20), -sg * math.pi / 2, on, up=float(r.choice((0., 0., .8, 1.3))), wide=1.02, high=float(r.uniform(.92, 1.16)), brick=float(r.uniform(.45, 1.25)), inside=float(r.uniform(1.9, 2.8)), flip=bool(r.random() < .5))
-    k.box('ground', (0, 60, -.1), (60, 220, .2), asphalt(k)); [k.box('walk', (s_ * 9.8, -16, .06), (9.2, 24, .24), k.pbr('walk', (.05, .05, .05), .5, bump=.4, scale=20, rvar=.15), .03) for s_ in (-1, 1)]
+    k.box('ground', (0, 60, -.1), (60, 220, .2), asphalt(k, .64)); [k.box('walk', (s_ * 9.8, -16, .06), (9.2, 24, .24), k.pbr('walk', (.05, .05, .05), .5, bump=.4, scale=20, rvar=.15), .03) for s_ in (-1, 1)]
     for y, sg in ((12., -1), (29., 1), (46., -1), (62., 1)): lamppost(k, sg * 5.35, y, iron, 800., -sg)
     towers(k, 230, 520, 70, 4, x=(-150, 150), h=(45, 150), lit=.26); fog(k, 92, (0, 5), (46, 26), .075, .0, (-60, 60, -1, 50), col=(1., .74, .48), band=(.0, 1.2)); f_ = k.D.objects['fog']; f_.visible_diffuse = False; m = f_.data.materials[0].node_tree; o_ = next(q for q in m.nodes if q.type == 'OUTPUT_MATERIAL'); e = next(q for q in m.nodes if q.type == 'EMISSION'); ad, tr = m.nodes.new('ShaderNodeAddShader'), m.nodes.new('ShaderNodeBsdfTransparent'); m.links.new(e.outputs[0], ad.inputs[0]); m.links.new(tr.outputs[0], ad.inputs[1]); m.links.new(ad.outputs[0], o_.inputs[0])
     s = N(k, 'cream'); s.I['Base Color'].default_value = (.86, .83, .72, 1); s.l.new(s.ramp(s.noise(1.2, detail=5), .3, .7, .28, .46), s.I['Roughness']); s.I['Emission Color'].default_value = (.97, .92, .79, 1); g_ = s.n.new('ShaderNodeNewGeometry'); s.l.new(s.ramp(s.math('MULTIPLY', s.xyz(g_.outputs['Normal'])[1], -1.), .80, .98, .02, .50), s.I['Emission Strength']); mark(s.m, LETTER)
@@ -372,7 +386,7 @@ def vault(k, v):
         k.cyl('grip', .030, 1.5, bolt, (-s_ * (lw - .30), y - TH / 2 - .15, 1.85), n=24, bev=.01, parent=h); [k.cyl('gf', .022, .13, bolt, (-s_ * (lw - .30), y - TH / 2 - .085, z), (math.pi / 2, 0, 0), n=16, parent=h) for z in (1.25, 2.45)]
         for z in (.7, OH / 2, OH - .7): k.cyl('pin', .085, .55, bolt, (s_ * .06, -.16, z), n=32, bev=.015, parent=h)
         for f, a in ((-2, 0.), (0, 2.6), (2, 42.), (4, 88.), (6, 97.), (8, 97.)): h.rotation_euler[2] = s_ * math.radians(a); h.keyframe_insert('rotation_euler', frame=f)
-    straight(k)
+    straight(k); k.sc.render.use_persistent_data = False      # with the scene kept between pictures the steel once mirrored the lamps of another moment
     def cam(f): p = .7 * (1 - math.exp(-f / 3.)) + .3 * f / 12; return (.25 - .15 * p, -9.4 + .9 * p, 1.35), (.1, 0., 1.9), 8.6 - .9 * p
     k.cam.data.dof.aperture_fstop = 8.; k.cam.data.lens = 34.; k.sc.render.motion_blur_shutter = .7; track(k, cam, 12)
 def straight(k):
@@ -385,7 +399,7 @@ def straight(k):
 def low(k, v):
     """the boardroom once more, a hand above the wood"""
     table(k, v); c = k.cam; c.animation_data_clear(); c.data.animation_data_clear()
-    def cam(f): p = .8 * (1 - math.exp(-f / 2.8)) + .2 * f / 12; y = .9 + 1.9 * p; return (.55 - .35 * p, y, .93), (.10, 7.9, 1.28), 7.9 - y
+    def cam(f): p = .8 * (1 - math.exp(-f / 2.8)) + .2 * f / 12; y = .9 + 3.1 * p; return (.55 - .40 * p, y, .93), (.10, 7.9, 1.28), 7.9 - y
     k.cam.data.lens = 30.; k.cam.data.shift_y = .02; k.cam.data.dof.aperture_fstop = 2.8; track(k, cam, 12)
 # ----------------------------------------------------------------
 def render(name, v, fr, scale=1., spp=32):
@@ -412,7 +426,7 @@ def rays(a, m, D, f, c=(.51, .43), st=.015, wide_=.007, tint=(.92, 1., .90)):
     for i in range(n): z = 1 + 1.1 * (i / n) ** 1.2; acc += (1 - i / n) * cv2.warpAffine(q, np.float32([[z, 0, c[0] * (1 - z)], [0, z, c[1] * (1 - z)]]), (w // 4, h // 4), flags=cv2.INTER_LINEAR)
     acc = cv2.GaussianBlur(acc / (n / 2), (0, 0), 5 * w / 1920); wide = cv2.GaussianBlur(q, (0, 0), 60 * w / 1920); g = cv2.resize(st * acc + wide_ * wide, (w, h), interpolation=cv2.INTER_CUBIC); return a + g * np.float32(tint)
 part_ = lambda **q: lambda a, m, D, f: rays(a, m, D, f, **q)
-EXTRA = dict(door=rays, zero=part_(c=(.5, .50), st=.050, wide_=.012), own=part_(c=(.5, .52), st=.012, wide_=.016, tint=(1., .94, .82)), shops=part_(c=(.5, .5), st=.006, wide_=.014, tint=(1., .92, .80)), vault=part_(c=(.5, .5), st=.035, wide_=.010))
+EXTRA = dict(door=rays, zero=part_(c=(.5, .50), st=.050, wide_=.012), own=part_(c=(.5, .52), st=.012, wide_=.016, tint=(1., .94, .82)), shops=part_(c=(.5, .5), st=.006, wide_=.014, tint=(1., .92, .80)), hundred=part_(c=(.5, .55), st=.040, wide_=.012), vault=part_(c=(.5, .5), st=.035, wide_=.010))
 def finish(name, v, fr):
     import cv2; d = T + '/' + folder(name, v) + os.environ.get('TAG', ''); o = OUT + '/' + folder(name, v) + os.environ.get('TAG', ''); [os.makedirs(o + q, exist_ok=True) for q in ('', '/exr', '/mask')]
     for f in fr:
