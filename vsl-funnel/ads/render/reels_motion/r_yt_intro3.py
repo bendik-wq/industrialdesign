@@ -34,7 +34,7 @@ JOSH = dict(
     waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.66, gamma=2.6, contrast=.32), side=(.12, .88, 2, 3), floor=.02),
     lifts=dict(take='tsunami', f=(161, 171), seq=(0, 1, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10), px=(1793, 886), at=(.5, .455), scale=1.0, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .46), .28, .92, .94, .95)),
     looks=dict(take='glory', f=(767, 773), hold=2, px=(1686, 833), at=(.5, .455), scale=.84, push=.014, follow=1., world='real', g=dict(gain=.92, gamma=1.80, contrast=.44, sat=.62, tint=.5), side=(.225, .36, .70, .86), floor=.01),
-    below=dict(take='suit_up', f=(996, 1005), hold=2, px=(1845, 1030), at=(.50, .46), scale=1.02, push=.03, world='archive', g=dict(gain=.74, gamma=2.5, contrast=.35), side=(-.10, .80, 2, 3), floor=.06),
+    below=dict(take='suit_up', f=(996, 1005), hold=2, px=(1845, 1030), at=(.50, .46), scale=1.02, push=.03, world='archive', g=dict(gain=.74, gamma=2.5, contrast=.35), side=(-.05, .42, .50, .90), floor=.02),
     veins=dict(take='wheel', f=(870, 879), hold=2, px=(1888, 866), at=(.56, .40), scale=.98, push=.03, world='archive', g=dict(gain=.86, gamma=2.3, contrast=.40), fall=((.44, .30), .36, .92, .96, .80)),
     sits=dict(take='tsunami', f=(449, 478), hold=2, px=(1957, 915), at=(.5, .34), scale=.74, push=.035, world='real', g=dict(gain=1.03, gamma=1.86, contrast=.42, sat=.58, tint=.5), fall=((.5, .42), .06, .80, .985, .76), green=.62))
 
@@ -228,8 +228,8 @@ LION = dict(still=(.497, .384, .155), first=(958 / 1920, 436 / 1080, 264 / 1920)
 
 def lion(S, k, n):
     """his eyes stand where Josh's eyes stood and will stand: he fills the picture as Josh does"""
-    f = k + 2
-    p = shot3d('lion', f, n)
+    f = k + 4                                               # the light comes down his forehead; the cold point in the eyes appears in picture 11
+    p = shot3d('lion', f, 14)
     done = any(len(glob.glob(f'{V2}/aura_sets/lion/{d}0*.jpg')) >= 11 for d in ('', 'proxy/'))
     x, y, d = np.array(LION['first']) + (np.array(LION['last']) - LION['first']) * min(1., f / 13) if done else LION['still']
     return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (d * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], (x, y)), 'archive', gain=.86, gamma=1.55), 'soft'
@@ -306,9 +306,43 @@ def J(name):
     return lambda S, k, n: him(S, k, name, n)
 
 
+ROME = dict(x=(.5029, .5042, .5052), y=.463, d=(.1292, .1333, .1355))                         # middle between the stone eyes and their distance in pictures 24, 48, 72
+
+
+def rome(S, k, n):
+    """the Roman with the hard brow: his eyes stand where Josh's stood in the last picture before, same distance, the light arrives"""
+    s = JOSH['below']
+    m = (400 - 390) - 1
+    q = np.load(f"{R}/{s['take']}/face.npz")['p'][s['f'][0] + m // s['hold'], :, :2]
+    a, b = (q[33] + q[133]) / 2, (q[362] + q[263]) / 2
+    z = s['scale'] * (1 + s['push']) * S[0] / 1080
+    at = [s['at'][i] + z * ((a + b)[i] / 2 - s['px'][i]) / S[1 - i] for i in (0, 1)]
+    f = 32 + 7 * k
+    p = clip(AU + 'marble_man.mp4', f)
+    x, d = [float(np.interp(f, (24, 48, 72), ROME[c])) for c in 'xd']
+    return T.grade(place(p, S, z * float(np.hypot(*(a - b))) / (d * p.shape[1]) * (1 + .01 * k / n), at, (x, ROME['y'])), 'archive', gain=.95, gamma=1.15, contrast=.25), 'archive'
+
+
+STRIKE = ((.500, .400), (.530, .880)), ((.155, .250), (.335, .745))                          # main line of the lightning in its picture -> strongest vein of the marble behind him at 410
+
+
+def strike(S, k, n):
+    """one strike, four pictures, dying; its line is the vein of the next shot"""
+    p = clip(AU + 'lightning_one.mp4', 20 + k)
+    h, w = p.shape[:2]
+    a, b = [complex(x * w, y * h) for x, y in STRIKE[0]]
+    c, d = [complex(x * S[1], y * S[0]) for x, y in STRIKE[1]]
+    m = (d - c) / (b - a)
+    t = c - m * a
+    y = (np.arange(h, dtype=f3) / h)[:, None, None]
+    p = np.clip(np.repeat(T.luma(p)[..., None], 3, 2) * 1.08 - .08, 0, 1) * (1 - T.smooth(y, .80, .915))      # without the ground
+    p = np.clip(cv2.warpAffine(p, f3([[m.real, -m.imag, t.real], [m.imag, m.real, t.imag]]), S[::-1], flags=cv2.INTER_CUBIC), 0, 1)
+    return T.grade(p * (1., .82, .60, .40)[min(k, 3)], 'archive', gain=1.0, gamma=1.05), 'archive'
+
+
 # first frame, what
 SHOTS = [(0, J('bowed')), (60, crowd), (90, nought), (110, made('bust')), (130, outline), (150, black), (160, J('lifts')), (176, lion), (186, J('looks')), (200, chair), (220, chain),
-         (260, made('king', 'own')), (290, black), (300, shake), (340, stairs), (390, J('below')), (410, J('veins')), (430, iris), (440, ring), (446, black), (450, J('sits')), (N, None)]
+         (260, made('king', 'own')), (290, black), (300, shake), (340, stairs), (390, J('below')), (400, rome), (406, strike), (410, J('veins')), (430, iris), (440, ring), (446, black), (450, J('sits')), (N, None)]
 
 # ---------------------------------------------------------------- letters: small, they stand. first frame, last, lines, height of the capitals, x, y, align
 TR = -.022
@@ -357,7 +391,7 @@ def draw(S, f):
     return np.clip(p, 0, 1)
 
 
-BOARD = [6, 40, 76, 100, 122, 132, 146, 155, 160, 168, 174, 178, 184, 188, 198, 208, 224, 231, 237, 241, 245, 249, 253, 258, 264, 284, 296, 322, 345, 365, 388, 400, 420, 436, 443, 458, 470, 488]
+BOARD = [6, 40, 76, 100, 122, 132, 146, 155, 160, 168, 174, 178, 184, 188, 198, 208, 224, 231, 237, 241, 245, 249, 253, 258, 264, 284, 296, 322, 345, 365, 388, 392, 399, 400, 403, 405, 406, 408, 410, 425, 436, 443, 458, 470, 488]
 
 
 def main(a):
