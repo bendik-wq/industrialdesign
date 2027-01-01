@@ -26,6 +26,8 @@
 ## State (1 Jan 2027)
 - The owner went on: "add his two 100% seller finance deals to it as well, also more aura music". Now 510 frames, 21.25 s. Section H (beats 29 to 38) between the engine and Josh: He did it. / Twice. / Deal one. 100% seller financed. / Deal two. 100% seller financed. Only these facts.
 - `r_yt_intro2.py` follows voice/mix.json. Second half-size draft with both pieces of music is done.
-- Own pictures of him in H: first clinic (signs covered), handshake (hands only), walk through the second clinic. In the engine only parts of him (eyes, hands, collar); his face comes in F.
-- Portraits are placed by his eyes: table `HEAD` (eyes and head height in the 4K picture), `portrait()`.
-- Open: all pictures of the sets zero, own, shops, vault, hundred; decide flat or standing 100%; final 3840x2160 and 1920x1080 with music a, music b and silent.
+- FINAL rendered 1 Jan 2027: 3840x2160 and 1920x1080, each with music a, music b and silent (R/yt_intro2/out/josh_intro2_*).
+- Deal one shows no place: pen on our own contract, standing 100% (set `hundred`) with signature and key on the fronts (`front()` is the camera of the set, `WIDE` its width), handshake from the archive. Never use deals/deal1_front.png (rights not clear).
+- Deal two is his own walk through the clinic. Not used because of their licence mark: e12, e14, e15, g4.
+- In the engine only parts of him (eyes, hands, collar); his face comes in F. Portraits are placed by his eyes: table `HEAD`, `portrait()`.
+- e13_stamp shows JPEG blocks in this grade: g3_paper_stacks (same photograph, wider) is used.

@@ -72,8 +72,8 @@ ROWS = dict(
     open=[('hard_3', 14, 5, (.5, .6), 1.1)],
     running=[('d1_switch', 9, 2, (.5, .5), 1.05), ('d2_gears', 6, 1, (.4, .5), 1.05), ('d3_belt', 4, 1, (.6, .4), 1.05), ('d4_cranks', 6, 1, (.5, .5), 1.05)],
     find=[('buy_2', 29, 2, (.5, .5), 1.05), ('e4_eye', 8, 1, (.5, .5), 1.05), ('HIM', 'd_eyes_office', 2, (.5, .5), 1.05), ('e7_find', 2, 2, (.6, .5), 1.1), ('e6_find', 4, 1, (.45, .5), 1.05), ('buy_4', 18, 2, (.5, .5), 1.05)],
-    fund=[('e1_hand', 4, 2, (.45, .5), 1.05), ('SET', 'vault', 1, (4, 8), 1.05), ('HIM', 'd_hands_fold', 2, (.55, .6), 1.05), ('e9_fund', 12, 2, (.5, .5), 1.1), ('e5_iris', 11, 1, (.5, .5), 1.05), ('SET', 'vault', 2, (8, 10), 1.35)],
-    sign=[('buy_1', 12, 2, (.35, .4), 1.1), ('buy_1', 16, 1, (.30, .42), 2.1), ('HIM', 'd_jacket_collar', 2, (.45, .5), 1.05), ('e13_stamp', 6, 2, (.40, .55), 1.15), ('e11_vault', 6, 3, (.45, .45), 1.25)])
+    fund=[('e1_hand', 4, 2, (.45, .5), 1.05), ('SET', 'vault', 1, (0, 0), 1.25), ('HIM', 'd_hands_fold', 2, (.55, .6), 1.05), ('e9_fund', 12, 2, (.5, .5), 1.1), ('e5_iris', 11, 1, (.5, .5), 1.05), ('SET', 'vault', 2, (2, 8), 1.05)],
+    sign=[('buy_1', 12, 2, (.35, .4), 1.1), ('buy_1', 16, 1, (.30, .42), 2.1), ('HIM', 'd_jacket_collar', 2, (.45, .5), 1.05), ('g3_paper', 6, 2, (.50, .50), 1.15), ('e11_vault', 6, 3, (.45, .45), 1.25)])
 MEAN = .155
 PAGES = os.path.join(os.path.dirname(LF.rstrip('/')), 'pro_impossible', 'hero4k')      # our own contract in 3D, upright 4K pictures
 
@@ -424,7 +424,7 @@ def front(f, size, wide=None):
 
 def standing(S, d, k):
     """the standing 100%: on the fronts of the numerals the signature on our contract, then the key. No place is shown here"""
-    f = 2 * k
+    f = min(2 * k + 2, 18)                                  # the 100% must stand on the hit: the very first, blurred picture of the travel stays out
     g = T.cover(sheet('hundred', f), S, 1.)
     L = find('sets', 'hundred/mask/0*.png')
     m = cv2.imread(L[int(np.argmin([abs(int(os.path.basename(p)[:5]) - f) for p in L]))])[..., 2]

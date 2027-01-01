@@ -364,7 +364,7 @@ def letters(size, words, grow=1., shift=(0, 0), pivot=None, soft=.55):
         pivot = ((min(a.x for a in words) + max(a.x + a.w for a in words)) / 2, (min(a.y - a.cap for a in words) + max(a.y for a in words)) / 2)
     for a in words:
         # drawn at twice the size it is seen at; very large words a little smaller, or they eat the memory
-        rc = round(float(min(2 * a.cap * max(1., grow), max(15000 / len(a.text), 900.))), 1)
+        rc = round(float(min(2 * a.cap * max(1., grow), max(15000 / len(a.text), 900.), 7000.)), 1)
         m, pad, base = _mask(a.text, rc, a.tr)
         z = a.cap * grow / rc
         X, Y = pivot[0] + (a.x - pivot[0]) * grow - pad * z + shift[0] * h, pivot[1] + (a.y - pivot[1]) * grow - base * z + shift[1] * h
