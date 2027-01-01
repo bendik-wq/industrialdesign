@@ -91,7 +91,7 @@ def dust(S, n):
 def scratch(S, n, cut):
     """one fine upright scratch that runs for a part of some shots. cut: number that belongs to the shot"""
     r = np.random.default_rng(900 + cut)
-    if r.random() > .55:
+    if r.random() > .30:
         return 0.
     h, w = S
     a, length, x = r.integers(0, 14), r.integers(12, 26), r.uniform(.12, .88)
@@ -101,16 +101,18 @@ def scratch(S, n, cut):
     y = np.arange(h, dtype=f3) / h
     c = x * w + (1.6 * np.sin(k * .7 + 3 * y) + .5 * k) * h / 1080
     d = np.abs(np.arange(w, dtype=f3)[None] - c[:, None]) * 1080 / h
-    return (np.exp(-(d / .75) ** 2) * (.16 + .12 * np.sin(9 * y + k * 1.3) ** 2)[:, None])[..., None].astype(f3)
+    return (np.exp(-(d / .75) ** 2) * (.12 + .10 * np.sin(9 * y + k * 1.3) ** 2)[:, None])[..., None].astype(f3)
 
 
-def old(p, n, cut=0, mean=.27, contrast=.12, shade=.72):
+def old(p, n, cut=0, mean=.27, contrast=.12, shade=.72, lev=None):
     """whole picture -> OLD. p: picture 0..1, n: frame of the film (grain, weave), cut: first frame of the shot (scratch), shade: how dark the foot of the picture is"""
     S = p.shape[:2]
     h, w = S
     s = h / 1080
     r = np.random.default_rng(300 + n)
     g = T.luma(p)
+    if lev:                                                 # a flat copy: black and white where they belong
+        g = np.clip((g - lev[0]) / (lev[1] - lev[0]), 0, 1)
     g = np.repeat(g[..., None], 3, 2)
     g = T.luma(V.tone(g, mean))
     g = cv2.GaussianBlur(g, (0, 0), 1.25 * s)               # the lens of the time
@@ -138,13 +140,41 @@ def old(p, n, cut=0, mean=.27, contrast=.12, shade=.72):
 GONE = []
 
 
-def reel(slot, stand, f=0, z=1., fo=(.5, .5), mean=.27, step=1., rise=.03):
-    """OLD shot: the scout's clip `slot`, or a stand-in from the archive of version 2. f: first picture, step: pictures a film frame"""
-    p = OLD + slot + '.mp4'
-    if not os.path.exists(p):
-        GONE.append(slot)
-        p = stand
-    return lambda S, k, n, F: (old(T.cover(V.clip(p, int(f + step * k)), S, z * (1 + rise * k / max(1, n)), focus=fo), F, F - k, mean), None)
+def reel(slot, f=0, z=1., fo=(.5, .5), mean=.24, step=1., rise=.03, lev=None, **more):
+    """OLD shot from the scout's film `slot`. f: first picture, step: pictures a film frame, z, fo: crop"""
+    return lambda S, k, n, F: (old(T.cover(V.clip(OLD + slot + '.mp4', int(f + step * k)), S, z * (1 + rise * k / max(1, n)), focus=fo), F, F - k, mean, lev=lev, **more), None)
+
+
+@lru_cache(4)
+def photo(slot, sky):
+    """an old photograph with a white ground: the ground goes down, the people or the house stay. One picture, its own mask"""
+    p = V.clip(OLD + slot + '.mp4', 36)
+    h, w = p.shape[:2]
+    a = cv2.resize(T.out8(p), (960, 540), interpolation=cv2.INTER_AREA)
+    if slot == 'tophat':                                    # two men in front of a light street, outlined by hand
+        m = np.zeros((540, 960), np.uint8)
+        cv2.fillPoly(m, [np.int32(TWO) * 8], 255, cv2.LINE_AA, 3)
+        ground = 1 - m.astype(f3) / 255
+    else:                                                   # sky: what is light and hangs together with the upper edge; one pixel over the border, or the house gets a bright rim
+        g = (cv2.cvtColor(a, cv2.COLOR_BGR2GRAY) > 255 * sky[1]).astype(np.uint8)
+        g[int(sky[2] * 540):] = 0
+        _, lab = cv2.connectedComponents(g)
+        g = np.isin(lab, [q for q in np.unique(lab[0]) if q and g[0][lab[0] == q].any()]).astype(np.uint8)
+        g = np.maximum(g, ((cv2.cvtColor(a, cv2.COLOR_BGR2GRAY) > 255 * .70) & (np.arange(540)[:, None] < .30 * 540)).astype(np.uint8))          # bits of sky between the branches
+        ground = cv2.dilate(g, np.ones((3, 3), np.uint8)).astype(f3)
+    M = cv2.resize(cv2.GaussianBlur(ground.astype(f3), (0, 0), 1.3), (w, h), interpolation=cv2.INTER_CUBIC)
+    return p * (1 - (1 - sky[0]) * np.clip(M, 0, 1))[..., None]
+
+
+def still(slot, sky, z=1., fo=(.5, .5), mean=.2, rise=.05, **more):
+    return lambda S, k, n, F: (old(T.cover(photo(slot, sky), S, z * (1 + rise * k / max(1, n)), focus=fo), F, F - k, mean, **more), None)
+
+
+# the two men in `tophat`, picture 36, in 960 x 540
+TWO = [(28, 540), (40, 470), (56, 400), (60, 350), (80, 300), (100, 283), (165, 270), (172, 250), (170, 225), (180, 205), (193, 200), (192, 185), (203, 176), (204, 165), (185, 160), (169, 148), (178, 142), (210, 152), (208, 125), (203, 75), (190, 50),
+       (205, 44), (270, 42), (324, 46), (320, 90), (318, 125), (322, 148), (350, 141), (353, 148), (326, 165), (322, 176), (329, 195), (322, 220), (315, 240), (308, 256), (330, 282), (375, 303), (405, 310), (432, 318), (430, 300), (445, 283), (452, 275),
+       (465, 279), (480, 279), (491, 295), (494, 312), (502, 298), (492, 265), (490, 235), (488, 208), (464, 203), (461, 190), (475, 178), (490, 188), (488, 150), (482, 110), (473, 84), (500, 79), (609, 70), (612, 120), (616, 165), (640, 167), (644, 174), (621, 186),
+       (622, 205), (625, 222), (616, 240), (608, 266), (630, 290), (655, 318), (720, 335), (745, 350), (790, 375), (806, 408), (812, 540)]
 
 
 def new(fn):
@@ -169,15 +199,14 @@ def onto(p, S, c, r, C, RR, turn=0.):
 
 
 # film frames, world, picture, first, step, (middle of the shape, its size) in the picture, the same on the film, brightness
-EYE, TOWER, WHEEL, ARCH, LINE = ((.5, .47), .30), ((.5, .46), .52), ((.5, .50), .74), ((.5, .50), .5), ((.5, .5), .5)
+EYE, TOWER, WHEEL, ARCH, LINE = ((.5, .47), .30), ((.5, .46), .52), ((.48, .44), .74), ((.5, .50), .5), ((.5, .5), .5)
 # a source 'slot' is the scout's clip; until it is there the line after it stands in
-CHAIN = [(5, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.585, .445), .125), EYE, .125), (5, 'OLD', 'ticker', 0, 1, ((.5, .5), .5), EYE, .25),
-         (5, 'OLD', 'derrick_one', 0, 1, ((.5, .5), .6), TOWER, .26), (5, 'NEW', AU + 'tower_night.mp4', 30, 2, ((.365, .25), .205), TOWER, .08),                          # find it
+CHAIN = [(5, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.525, .450), .125), ((.52, .44), .52), .11), (5, 'OLD', 'ticker', 0, 1, ((.5, .5), .5), ((.52, .44), .52), .22),
+         (5, 'OLD', OLD + 'derrick_one.mp4', 20, 1, ((.43, .30), .36), TOWER, .22), (5, 'NEW', AU + 'tower_night.mp4', 30, 2, ((.381, .25), .205), TOWER, .08),                          # find it
          (4, 'NEW', AR + 'e1_handwheel.mp4', 0, 1, ((.45, .40), .74), WHEEL, .12), (4, 'OLD', 'locowheel', 0, 1, ((.5, .5), .7), WHEEL, .27),
-         (4, 'NEW', AU + 'sun_arch.mp4', 96, 6, ((.60, .38), .42), ARCH, .12), (4, 'OLD', 'pour', 0, 1, ((.5, .5), .5), ARCH, .26),                                       # fund it, on the stroke at 400
+         (4, 'NEW', AU + 'sun_arch.mp4', 96, 6, ((.60, .38), .42), ARCH, .12), (4, 'OLD', OLD + 'pour.mp4', 30, 1, ((.56, .50), .62), ARCH, .24),                                       # fund it, on the stroke at 400
          (7, 'NEW', 'PEN', 839, 1, ((.42, .66), .36), LINE, .13), (7, 'OLD', 'share', 0, 1, ((.5, .5), .5), LINE, .27)]                                                   # sign it
-STAND = dict(ticker=(AR + 'e4_eye_lens.mp4', 4, ((.44, .55), .52)), derrick_one=(AR + 'd5_chimneys.mp4', 2, ((.33, .40), .60)), locowheel=(AR + 'd2_gears.mp4', 2, ((.24, .74), .95)),
-             pour=(OA + 'hard_2_furnace_man.mp4', 4, ((.5, .5), .5)), share=(OA + 'buy_1_pen_on_paper.mp4', 6, ((.38, .42), .5)))
+STAND = dict(ticker=(AR + 'e4_eye_lens.mp4', 4, ((.475, .505), .52)), locowheel=(OLD + 'locomotive.mp4', 38, ((.66, .33), .56)), share=(OA + 'buy_1_pen_on_paper.mp4', 6, ((.34, .60), .5)))
 
 
 def foot(S, k=.60, a=.66, b=.90):
@@ -199,7 +228,7 @@ def chain(S, k, n, F):
     p = T.pic(cv2.imread(f'{R}/pro_impossible/hero4k/finale/{f + st * k:05d}.jpg')[1490:2705]) if src == 'PEN' else V.clip(src, f + st * k)
     p = onto(p, S, c, r, C, RR * (1 + .006 * k))
     if world == 'OLD':
-        return old(p, F, F - k, mean), None
+        return old(p, F, F - k, mean, lev=(.22, .70) if 'derrick' in src else None, contrast=.35 if 'derrick' in src else .12), None
     p = V.tone(p, mean) * (foot(S, 1., .62, .84) if 'tower' in src else foot(S))             # the tower: a hotel sign stands at its foot
     if 'sun_arch' in src:
         return T.grade(p, 'heat', gain=.62, contrast=.35), 'heat'
@@ -250,7 +279,7 @@ def still3d(shot, k):
     """finished > proxy > the nearest test picture"""
     for sub in ('', 'proxy/'):
         p = f'{GAL}{shot}/{sub}{k:05d}.exr'
-        if os.path.exists(p):
+        if os.path.exists(p) and (sub or len(glob.glob(f'{GAL}{shot}/0*.exr')) > 20):
             return linear(p)
     GONE.append('gallery ' + shot)
     L = glob.glob(f'{GAL}{shot}/0*.exr')
@@ -296,11 +325,11 @@ def framed(S, k, n):
     return room * (1 - M) + p * M * T.smooth(d, .42, .92), 'own'
 
 
-SHOTS = [(0, him('bowed')), (40, reel('hats', AR + 'a1_crowd_stream.mp4', 0, 1.15, mean=.22, step=.75)), (70, reel('gate', AR + 'd5_chimneys.mp4', 0, mean=.25, step=.75)), (100, new(nought)), (120, new(V.outline)),
-         (150, reel('mansion', AR + 'd9_shop_street.mp4', 0, mean=.24)), (180, new(V.black)), (190, him('lifts')), (206, new(V.lion)), (216, him('looks')), (230, new(V.black)),
-         (240, reel('tanks', AR + 'd5_chimneys.mp4', 4, 1.3, mean=.24)), (250, reel('derricks', OA + 'hard_6_girder_climb.mp4', 4, mean=.25)), (260, reel('locomotive', AR + 'd3_belt.mp4', 2, mean=.25)),
-         (270, reel('tophat', AR + 'b4_man_bridge.mp4', 4, 1.2, mean=.24)), (290, reel('crowd_old', AR + 'a3_crowd_street.mp4', 0, mean=.25)), (300, new(tower)), (310, reel('hands', AR + 'd8_stop_wheel.mp4', 0, mean=.24)),
-         (320, reel('steel', OA + 'hard_2_furnace_man.mp4', 4, mean=.24)), (330, new(tower)), (350, new(chair)), (380, chain), (430, new(king)), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
+SHOTS = [(0, him('bowed')), (40, reel('gate', 2, 1.10, (.5, .50), .23, lev=(.06, .58))), (70, reel('crowd_old', 2, 1.25, (.62, .62), .22, lev=(.05, .60))), (100, new(nought)), (120, new(V.outline)),
+         (150, reel('tophat_b', 10, 1.38, (.42, .36), .19, lev=(.10, .46), contrast=.35)), (180, new(V.black)), (190, him('lifts')), (206, new(V.lion)), (216, him('looks')), (230, new(V.black)),
+         (240, reel('tanks', 6, 1.12, (.62, .40), .22)), (250, reel('locomotive', 19, 1.06, (.42, .5), .25, lev=(.06, .80))), (270, still('tophat', (.17,), 1.34, (.36, .42), .125)),
+         (290, reel('crowd_old', 56, 1.9, (.72, .72), .20, lev=(.05, .60))), (300, new(tower)), (310, reel('hands', 4, 1.25, (.60, .45), .20)), (320, reel('steel', 11, 1.05, (.42, .48), .20)),
+         (330, still('mansion', (.10, .42, .66), 1.0, (.5, .5), .13, .07)), (350, new(chair)), (380, chain), (430, new(king)), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
          (560, new(gallery)), (590, new(V.rome)), (600, new(V.strike)), (604, him('veins')), (610, new(V.iris)), (620, new(V.ring)), (626, new(V.black)), (630, new(framed)), (N, None)]
 
 
@@ -383,7 +412,7 @@ def main(a):
     elif a[0] == 'look':
         look()
     elif a[0] == 'missing':
-        print('stand-ins:', sorted(set(GONE + [x for x in STAND if not os.path.exists(OLD + x + '.mp4')])))
+        print('stand-ins:', sorted(set([x for x in STAND if not os.path.exists(OLD + x + '.mp4')])))
     elif a[0] in ('film', 'check'):
         V.draw, V.N, V.SHOTS = draw, N, SHOTS               # the writer and the checks of version 3 on this film
         V.main(a)

@@ -13,8 +13,8 @@ The grade of version 3.
 ## Letters
 Bodoni Moda, weight 640, optical size 8: the thin lines hold at the size of a phone. Capitals 5.2 % of the height, slightly open. `face(False)` switches to InterDisplay for comparison.
 
-## Pictures that are still missing
-`reel(slot, stand-in)`: as soon as `old/<slot>.mp4` is there, it is used. `missing` lists the stand-ins.
+## Old films and photographs
+`reel` = a film from `old/`; `lev` sets black and white of a flat copy. `still` = a photograph with a white ground: the ground goes down by its own mask (sky that hangs together with the upper edge, or an outline drawn by hand), so that hats, faces and windows come out of the dark. Medals are kept out by the crop. A house with a light sky behind it looks as if it were lit inside once the sky is night.
 
 ## Pairs (`CHAIN`, `onto`)
 Each picture is given by the middle and the size of its shape; both pictures of a pair are laid on the same middle and size on the film. `onto` never lets a border into the frame: if a shape lies too close to the edge of its picture, it comes out larger than asked. Choose clips with air round the shape.
