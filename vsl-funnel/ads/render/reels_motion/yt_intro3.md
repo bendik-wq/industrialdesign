@@ -8,7 +8,8 @@ Why: version 2 was a film about a sentence. This one is a film about a man: abou
 - `take` cuts only the needed piece of each filmed frame out of the 4K files. `JOSH` holds take, frames, the point that stays fixed, scale, push and grade.
 - Only crop, whole-picture grade and one falloff of the room (`fall`, applied before the grade, or dark walls turn pink). No cut-out, no relight, no warp, no interpolation. Filmed frames stand 2 film frames; the lift on the drop runs at true speed and then slows (`seq`).
 - `follow`: the crop goes with his smoothed eye position, so a hand-held phone stands still. Use it only where the room is nearly black.
-- A bright room next to a strong face: falloff with a wide soft edge and its middle a little beside the face, on the dark side. A hard oval looks like a keyhole.
+- No oval falloff round a head: it looks like a hole, and on a bright wall like a white outline. Use `side` (light falls off to the left and right) or a very wide, soft `fall`.
+- `green`: bright green glass in the room is held down by its colour, over the whole picture, so that his face is the brightest thing.
 - Frames are chosen by measuring (face landmarks: mouth opening, eye opening, gaze, height of the brows against the take's own middle) and then by looking. Raised brows ask a question; low brows answer. The last picture must look into the lens.
 - On the drop his eyes, the lion's eyes and the close-up share one line, and the heads one size.
 - Shadows are lifted three times in a test picture to look for blocks. 38 Mbit/s 4K is clean at 1 to 1.5 times.

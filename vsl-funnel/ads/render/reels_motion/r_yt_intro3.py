@@ -25,17 +25,18 @@ f3 = np.float32
 # ---------------------------------------------------------------- him
 # name: take, filmed frames (first, last), film frames each stands, point of the 4K picture (px) that lies at `at` (parts of the frame),
 # scale at 1080 (1 = one filmed pixel is one pixel of the film), push over the shot, world, grade, fall (centre, inner, outer radius in heights, strength, narrowness)
-# follow: the crop goes with his eyes (camera shake of the phone taken out, part 0-1); top: the upper edge of the filmed picture goes into black
+# side: light of the room from left to right, 0 at the first number, full between the second and third, 0 at the fourth (parts of the width; no oval round a head)
+# green: how far the green glass of the room is held down (by its colour, whole picture)
+# follow: the crop goes with his eyes (camera shake of the phone taken out, part 0-1)
 # filmed frames chosen by looking: mouth shut or as good as shut, no blink in the middle, eyes not searching
 JOSH = dict(
     bowed=dict(take='tsunami', f=(128, 142), back=True, hold=2, px=(1770, 905), at=(.56, .43), scale=.80, push=.05, world='archive', g=dict(gain=.90, gamma=2.2, contrast=.40), fall=((.57, .50), .33, .80, .90, .95)),
-    waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.60, gamma=2.65, contrast=.32), fall=((.72, .50), .34, .98, .985, .80)),
-    lifts=dict(take='tsunami', f=(159, 170), seq=(0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11), px=(1793, 886), at=(.5, .455), scale=1.0, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .46), .28, .92, .94, .95)),
-    looks=dict(take='unicorn', f=(1211, 1218), hold=2, px=(1922, 822), at=(.5, .455), scale=1.49, push=.012, follow=1., world='real', g=dict(gain=.98, gamma=1.62, contrast=.46, sat=.66, tint=.5), fall=((.5, .49), .13, .60, 1., 1.27)),
-    below=dict(take='suit_up', f=(996, 1005), hold=2, px=(1845, 1030), at=(.50, .46), scale=1.02, push=.03, world='archive', g=dict(gain=.74, gamma=2.5, contrast=.35), fall=((.56, .36), .20, 1.05, .985, .85)),
+    waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.72, gamma=2.55, contrast=.32), side=(.12, .88, 2, 3), floor=.02),
+    lifts=dict(take='tsunami', f=(161, 171), seq=(0, 1, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10), px=(1793, 886), at=(.5, .455), scale=1.0, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .46), .28, .92, .94, .95)),
+    looks=dict(take='glory', f=(767, 773), hold=2, px=(1686, 833), at=(.5, .455), scale=.84, push=.014, follow=1., world='real', g=dict(gain=.92, gamma=1.80, contrast=.44, sat=.62, tint=.5), side=(.225, .36, .70, .86), floor=.01),
+    below=dict(take='suit_up', f=(996, 1005), hold=2, px=(1845, 1030), at=(.50, .46), scale=1.02, push=.03, world='archive', g=dict(gain=.74, gamma=2.5, contrast=.35), side=(-.10, .80, 2, 3), floor=.06),
     veins=dict(take='wheel', f=(870, 879), hold=2, px=(1888, 866), at=(.56, .40), scale=.98, push=.03, world='archive', g=dict(gain=.86, gamma=2.3, contrast=.40), fall=((.44, .30), .36, .92, .96, .80)),
-    sits=dict(take='glory', f=(756, 775), back=True, hold=2, px=(1700, 835), at=(.5, .40), scale=.44, push=.03, follow=1., world='real', g=dict(gain=1.02, gamma=1.74, contrast=.42, sat=.60, tint=.5), fall=((.533, .435), .12, .485, 1., 1.35), top=.05),
-    was=dict(take='tsunami', f=(449, 478), hold=2, px=(1957, 915), at=(.5, .34), scale=.74, push=.035, world='real', g=dict(gain=.94, gamma=1.90, contrast=.40, sat=.58, tint=.5), fall=((.5, .44), .24, .80, .96, .95)))
+    sits=dict(take='tsunami', f=(449, 478), hold=2, px=(1957, 915), at=(.5, .34), scale=.74, push=.035, world='real', g=dict(gain=1.03, gamma=1.86, contrast=.42, sat=.58, tint=.5), fall=((.5, .42), .06, .80, .985, .76), green=.62))
 
 
 def decode(take, a, b):
@@ -80,6 +81,11 @@ def fall(S, at, inner, outer, k, kx=.8):
     return (1 - k * T.smooth(d, inner, outer))[..., None].astype(f3)
 
 
+def side(S, a, b, c, d, floor=0.):
+    x = (np.arange(S[1], dtype=f3) + .5) / S[1]
+    return (floor + (1 - floor) * T.smooth(x, a, b) * (1 - T.smooth(x, c, d)))[None, :, None].astype(f3)
+
+
 @lru_cache(8)
 def eyes(take):
     """middle between his eyes, every filmed frame, smoothed over a third of a second"""
@@ -107,10 +113,12 @@ def him(S, k, n, length):
         i = cv2.GaussianBlur(i, (0, 0), .42 * (1 / z - .6))
     M = f3([[z, 0, s['at'][0] * S[1] - z * (px[0] - x0)], [0, z, s['at'][1] * S[0] - z * (px[1] - y0)]])
     p = cv2.warpAffine(i.astype(f3) / 255, M, S[::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    if s.get('top'):                                        # no edge where the filmed picture ends
-        y = (np.arange(S[0], dtype=f3) - M[1, 2]) / S[0]
-        p = p * T.smooth(y, 0, s['top'])[:, None, None]
-    p = np.clip(p, 0, 1) * fall(S, *s['fall']) ** (1 / s['g']['gamma'])           # before the grade: dark walls stay in the ink
+    p = np.clip(p, 0, 1)
+    if s.get('green'):
+        m = T.smooth((p[..., 1] - .5 * (p[..., 0] + p[..., 2])) / (p[..., 1] + .05), .0, .10) * T.smooth(p[..., 1], .10, .30)
+        p = p * (1 - s['green'] * T.blur(m, .004 * S[0]))[..., None]
+    w = (fall(S, *s['fall']) if 'fall' in s else 1) * (side(S, *s['side'], s['floor']) if 'side' in s else 1)
+    p = p * w ** (1 / s['g']['gamma'])                      # before the grade: dark walls stay in the ink
     return T.grade(p, s['world'], **s['g']), s['world']
 
 
@@ -189,7 +197,7 @@ def chain(S, k, n):
         p = v2set(src[4:], f + st * k) if src.startswith('SET') else clip(src, f + st * k)
     p = T.cover(p, S, z * (1 + .006 * k), focus=fo)
     if 'rocket' in src:                                     # day for night: the sun beside the flame is held down
-        p = p ** 2 * fall(S, (.45, .48), .0, .68, .98, 1.2)
+        p = p ** 2 * side(S, .24, .44, .46, .86)
     p = tone(p, mean)
     if 'sun_arch' in src:                                   # the one dark ember among the green
         return T.grade(p, 'heat', gain=.62, contrast=.35), 'heat'
@@ -224,12 +232,25 @@ def lion(S, k, n):
     p = shot3d('lion', f, n)
     done = any(len(glob.glob(f'{V2}/aura_sets/lion/{d}0*.jpg')) >= 11 for d in ('', 'proxy/'))
     x, y, d = np.array(LION['first']) + (np.array(LION['last']) - LION['first']) * min(1., f / 13) if done else LION['still']
-    return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (d * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], (x, y)), 'archive', gamma=1.06), 'soft'
+    return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (d * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], (x, y)), 'archive', gain=.86, gamma=1.55), 'soft'
+
+
+CHAIR = dict(x=.506, at=.70, z=1.06, y=.5)                  # where the chair stands in the render, where it stands in the film
+
+
+def chair(S, k, n):
+    """the empty chair on the right third; the dark hall goes on to the left"""
+    p = shot3d('chair', k, n)
+    z = S[1] / p.shape[1] * CHAIR['z'] * (1 + .02 * k / n)
+    edge = CHAIR['at'] - CHAIR['x'] * z * p.shape[1] / S[1]                                  # left border of the render in the film
+    return T.grade(place(p, S, z, (CHAIR['at'], .5), (CHAIR['x'], CHAIR['y'])) * side(S, edge + .005, edge + .20, 2, 3), 'archive', gamma=1.06), 'soft'
 
 
 def shake(S, k, n):
+    """a photograph: two sizes of the same hands, both moving"""
     p = clip(OA + 'buy_5_handshake.mp4', 6)
-    return T.grade(tone(T.cover(p, S, 1.10 * (1 + .05 * k / n), focus=(.40, .55)), .10), 'archive', contrast=.3) * fall(S, (.40, .5), .45, 1.1, .6), 'archive'
+    z, fo = (1.10 * (1 + .05 * k / 20), (.46, .55)) if k < 20 else (1.95 * (1 + .05 * (k - 20) / 20), (.56, .40))
+    return T.grade(tone(T.cover(p, S, z, focus=fo), .10), 'archive', contrast=.3) * side(S, -.1, .18, .52, .86, .05), 'archive'
 
 
 def stairs(S, k, n):
@@ -272,7 +293,7 @@ def outline(S, k, n):
     p, w = him(S, k, 'waits', n)
     m = T.luma(T.cover(clip(AU + 'smoke_roll.mp4', 20 + k), S, 1.1, focus=(.4, .5)))
     x = T.grid(*S)[0] * S[0] / S[1]
-    return p + (m * .055 * (1 - T.smooth(x, -.15, .12)))[..., None] * f3([.92, 1.05, .98]), w
+    return p + (m * .042 * (1 - T.smooth(x, -.15, .12)))[..., None] * f3([.80, 1.05, .72]), w
 
 
 def black(S, k, n):
@@ -286,15 +307,15 @@ def J(name):
 
 
 # first frame, what
-SHOTS = [(0, J('bowed')), (60, crowd), (90, nought), (110, made('bust')), (130, outline), (150, black), (160, J('lifts')), (176, lion), (186, J('looks')), (200, made('chair')), (220, chain),
+SHOTS = [(0, J('bowed')), (60, crowd), (90, nought), (110, made('bust')), (130, outline), (150, black), (160, J('lifts')), (176, lion), (186, J('looks')), (200, chair), (220, chain),
          (260, made('king', 'own')), (290, black), (300, shake), (340, stairs), (390, J('below')), (410, J('veins')), (430, iris), (440, ring), (446, black), (450, J('sits')), (N, None)]
 
 # ---------------------------------------------------------------- letters: small, they stand. first frame, last, lines, height of the capitals, x, y, align
 TR = -.022
-LOW = dict(x=.5, y=.885, align='c')                         # one place and one size for every small line
-TYPE = [(66, 89, 'Everyone tells you to start a business.', .050, LOW), (142, 149, 'Or', .050, LOW), (204, 219, 'Buy one.', .050, LOW),
+LOW = dict(x=.5, y=.885, align='c')                         # one place and one size for every small line (but the chair stands there, so "Buy one." has the dark beside it)
+TYPE = [(66, 89, 'Everyone tells you to start a business.', .050, LOW), (142, 149, 'Or', .050, LOW), (204, 219, 'Buy one.', .050, dict(x=.24, y=.50, align='c')),
         (222, 233, 'Find it.', .050, LOW), (234, 247, 'Fund it.', .050, LOW), (248, 259, 'Sign it.', .050, LOW), (280, 289, 'Own it.', .050, LOW), (294, 299, 'Twice.', .070, dict(x=.5, y=.5, align='c')),
-        (310, 339, 'DEAL one', 0, None), (350, 389, 'DEAL two', 0, None), (460, 507, 'Josh Li', .105, dict(x=.5, y=.90, align='c'))]
+        (310, 339, 'DEAL one', 0, None), (350, 389, 'DEAL two', 0, None), (460, 507, 'Josh Li', .100, dict(x=.5, y=.90, align='c'))]
 
 
 def block(S, which):
