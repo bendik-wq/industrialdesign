@@ -22,7 +22,7 @@ _filmed = V.filmed
 V.filmed = lru_cache(3)(lambda n, f: _filmed(n, f) if n != 'sit4' else (cv2.imread(f'{LF}/josh/{n}/{f:05d}.jpg'), json.load(open(f'{LF}/josh/{n}/origin.json'))))
 N = 720
 f3 = np.float32
-OLD = LF + '/old/'
+OLD = LF + '/reel/'                                        # a copy of old/: the scout may be writing there while we render
 AR, OA, AU = V.AR, V.OA, V.AU
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -187,25 +187,25 @@ def him(name):
 
 
 # ---------------------------------------------------------------- pairs: the same shape at the same place, in the same size
-def onto(p, S, c, r, C, RR, turn=0.):
-    """point c (parts of the picture) with the size r (parts of its height) -> C, RR (parts of the film). Never less than the whole frame"""
+def onto(p, S, c, r, C, RR, turn=0., free=False):
+    """point c (parts of the picture) with the size r (parts of its height) -> C, RR (parts of the film). Never less than the whole frame, unless free: then it lies on black"""
     h, w = p.shape[:2]
-    z = max(RR * S[0] / (r * h), C[0] * S[1] / (c[0] * w), (1 - C[0]) * S[1] / ((1 - c[0]) * w), C[1] * S[0] / (c[1] * h), (1 - C[1]) * S[0] / ((1 - c[1]) * h))
+    z = RR * S[0] / (r * h) if free else max(RR * S[0] / (r * h), C[0] * S[1] / (c[0] * w), (1 - C[0]) * S[1] / ((1 - c[0]) * w), C[1] * S[0] / (c[1] * h), (1 - C[1]) * S[0] / ((1 - c[1]) * h))
     M = cv2.getRotationMatrix2D((c[0] * w, c[1] * h), turn, z)
     M[:, 2] += (C[0] * S[1] - c[0] * w, C[1] * S[0] - c[1] * h)
     if z < .9:
         p = cv2.GaussianBlur(p, (0, 0), .42 * (1 / z - .6))
-    return np.clip(cv2.warpAffine(p, M, S[::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101), 0, 1)
+    return np.clip(cv2.warpAffine(p, M, S[::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT if free else cv2.BORDER_REFLECT_101), 0, 1)
 
 
 # film frames, world, picture, first, step, (middle of the shape, its size) in the picture, the same on the film, brightness
 EYE, TOWER, WHEEL, ARCH, LINE = ((.5, .47), .30), ((.5, .46), .52), ((.48, .44), .74), ((.5, .50), .5), ((.5, .5), .5)
 # a source 'slot' is the scout's clip; until it is there the line after it stands in
-CHAIN = [(5, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.525, .450), .125), ((.52, .44), .52), .11), (5, 'OLD', 'ticker', 0, 1, ((.5, .5), .5), ((.52, .44), .52), .22),
+CHAIN = [(5, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.525, .450), .125), ((.52, .44), .52), .11), (5, 'OLD', 'ticker', 20, 1, ((.5, .47), .385), ((.545, .45), .50), .15),
          (5, 'OLD', OLD + 'derrick_one.mp4', 20, 1, ((.43, .30), .36), TOWER, .22), (5, 'NEW', AU + 'tower_night.mp4', 30, 2, ((.381, .25), .205), TOWER, .08),                          # find it
-         (4, 'NEW', AR + 'e1_handwheel.mp4', 0, 1, ((.45, .40), .74), WHEEL, .12), (4, 'OLD', 'locowheel', 0, 1, ((.5, .5), .7), WHEEL, .27),
+         (4, 'NEW', AR + 'e1_handwheel.mp4', 0, 1, ((.45, .40), .74), WHEEL, .12), (4, 'OLD', 'locowheel', 10, 1, ((.49, .47), .665), WHEEL, .21),
          (4, 'NEW', AU + 'sun_arch.mp4', 96, 6, ((.60, .38), .42), ARCH, .12), (4, 'OLD', OLD + 'pour.mp4', 30, 1, ((.56, .50), .62), ARCH, .24),                                       # fund it, on the stroke at 400
-         (7, 'NEW', 'PEN', 839, 1, ((.42, .66), .36), LINE, .13), (7, 'OLD', 'share', 0, 1, ((.5, .5), .5), LINE, .27)]                                                   # sign it
+         (6, 'NEW', 'PEN', 840, 1, ((.42, .66), .36), LINE, .13), (8, 'OLD', 'share', 20, 1, ((.692, .075), .5), ((.5, .35), .86), .26)]                                      # sign it
 STAND = dict(ticker=(AR + 'e4_eye_lens.mp4', 4, ((.475, .505), .52)), locowheel=(OLD + 'locomotive.mp4', 38, ((.66, .33), .56)), share=(OA + 'buy_1_pen_on_paper.mp4', 6, ((.34, .60), .5)))
 
 
@@ -226,9 +226,9 @@ def chain(S, k, n, F):
             GONE.append(src)
             src, f, (c, r) = STAND[src]
     p = T.pic(cv2.imread(f'{R}/pro_impossible/hero4k/finale/{f + st * k:05d}.jpg')[1490:2705]) if src == 'PEN' else V.clip(src, f + st * k)
-    p = onto(p, S, c, r, C, RR * (1 + .006 * k))
+    p = onto(p, S, c, r, C, RR * (1 + .006 * k), free='share' in src)                # the paper lies on a black table: its first line is the one to read
     if world == 'OLD':
-        return old(p, F, F - k, mean, lev=(.22, .70) if 'derrick' in src else None, contrast=.35 if 'derrick' in src else .12), None
+        return old(p, F, F - k, mean, lev=(.22, .70) if 'derrick' in src else None, contrast=.35 if 'derrick' in src or 'share' in src else .12), None
     p = V.tone(p, mean) * (foot(S, 1., .62, .84) if 'tower' in src else foot(S))             # the tower: a hotel sign stands at its foot
     if 'sun_arch' in src:
         return T.grade(p, 'heat', gain=.62, contrast=.35), 'heat'
@@ -248,8 +248,14 @@ def tower(S, k, n):
     return T.grade(np.repeat(T.luma(p)[..., None], 3, 2), 'archive', contrast=.28), 'archive'
 
 
+def skyline(S, k, n, F):
+    """old power: New York in 1903; its tower stands where the glass tower stands in the next picture"""
+    p = onto(V.clip(OLD + 'skyline_old.mp4', 80 + k), S, (.742 + .0006 * (9 - k), .14), .09, (.565, .33), .09 * 2.36 * (1 + .01 * k / n))
+    return old(p, F, F - k, .17, contrast=.3, lev=(.12, .80)), None
+
+
 def chair(S, k, n):
-    return V.chair(S, min(k, 23), n)                        # 24 pictures so far, 30 needed: the last one stands
+    return V.chair(S, k, n)
 
 
 def king(S, k, n):
@@ -318,8 +324,10 @@ def framed(S, k, n):
     if f >= 40:
         return p, 'real'
     room = T.cover(still3d('empty', f), S)
+    room = T.luma(room)[..., None] * f3([.98, 1.03, .94]) * .72 + room * .28                  # the lamp is warm; on the wood it must not look like gold
     M = np.zeros(S, np.uint8)
-    cv2.fillConvexPoly(M, np.int32(np.round(q * z * 16)), 255, cv2.LINE_AA, 4)
+    over = f3([[-2.5, -2.5], [2.5, -2.5], [2.5, 2.5], [-2.5, 2.5]])                            # his picture runs a little over the edge of the canvas
+    cv2.fillConvexPoly(M, np.int32(np.round((q + over) * z * 16)), 255, cv2.LINE_AA, 4)
     M = cv2.GaussianBlur(M, (0, 0), .7 * z).astype(f3)[..., None] / 255
     d = cv2.GaussianBlur(M[..., 0], (0, 0), 9 * z)[..., None]                                  # the lip of the frame throws a narrow shadow on the picture
     return room * (1 - M) + p * M * T.smooth(d, .42, .92), 'own'
@@ -328,7 +336,7 @@ def framed(S, k, n):
 SHOTS = [(0, him('bowed')), (40, reel('gate', 2, 1.10, (.5, .50), .23, lev=(.06, .58))), (70, reel('crowd_old', 2, 1.25, (.62, .62), .22, lev=(.05, .60))), (100, new(nought)), (120, new(V.outline)),
          (150, reel('tophat_b', 10, 1.38, (.42, .36), .19, lev=(.10, .46), contrast=.35)), (180, new(V.black)), (190, him('lifts')), (206, new(V.lion)), (216, him('looks')), (230, new(V.black)),
          (240, reel('tanks', 6, 1.12, (.62, .40), .22)), (250, reel('locomotive', 19, 1.06, (.42, .5), .25, lev=(.06, .80))), (270, still('tophat', (.17,), 1.34, (.36, .42), .125)),
-         (290, reel('crowd_old', 56, 1.9, (.72, .72), .20, lev=(.05, .60))), (300, new(tower)), (310, reel('hands', 4, 1.25, (.60, .45), .20)), (320, reel('steel', 11, 1.05, (.42, .48), .20)),
+         (290, skyline), (300, new(tower)), (310, reel('hands', 4, 1.25, (.60, .45), .20)), (320, reel('steel', 11, 1.05, (.42, .48), .20)),
          (330, still('mansion', (.10, .42, .66), 1.0, (.5, .5), .13, .07)), (350, new(chair)), (380, chain), (430, new(king)), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
          (560, new(gallery)), (590, new(V.rome)), (600, new(V.strike)), (604, him('veins')), (610, new(V.iris)), (620, new(V.ring)), (626, new(V.black)), (630, new(framed)), (N, None)]
 
