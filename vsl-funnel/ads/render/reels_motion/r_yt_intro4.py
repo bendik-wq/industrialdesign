@@ -17,7 +17,9 @@ T = V.T
 
 LF = os.environ['LF'].rstrip('/')
 R = os.path.dirname(LF)
-V.LF = R + '/yt_intro3'                                     # his cut frames and the stairs of version 3
+V.LF = R + '/yt_intro3'                                     # his cut frames and the stairs of version 3; frames that only this film needs lie in its own folder
+_filmed = V.filmed
+V.filmed = lru_cache(3)(lambda n, f: _filmed(n, f) if n != 'sit4' else (cv2.imread(f'{LF}/josh/{n}/{f:05d}.jpg'), json.load(open(f'{LF}/josh/{n}/origin.json'))))
 N = 720
 f3 = np.float32
 OLD = LF + '/old/'
@@ -50,7 +52,7 @@ TYPE = [(50, 99, 'You were told to start a business.', .052, LOW), (104, 119, 'F
         (230, 239, '1872.', .19, dict(x=.5, y=.5, align='c')), (250, 289, 'Rockefeller buys out his rivals.', .052, LOW),
         (292, 309, 'There are two types of people.', .052, LOW), (312, 329, 'The ones who start.', .052, LOW), (332, 349, 'The ones who own.', .052, LOW), (356, 379, ('You already know', 'which one you are.'), .052, dict(x=.10, y=.50, align='l', lead=1.9)),
         (382, 399, 'Find it.', .052, LOW), (401, 415, 'Fund it.', .052, LOW), (416, 429, 'Sign it.', .052, LOW), (446, 459, 'Own it.', .052, LOW), (461, 469, 'He did it.', .060, dict(x=.5, y=.5, align='c')), (471, 479, 'Twice.', .060, dict(x=.5, y=.5, align='c')),
-        (488, 519, 'DEAL one', 0, None), (528, 559, 'DEAL two', 0, None), (650, 717, 'Josh Li', .110, dict(x=.5, y=.895, align='c'))]
+        (488, 519, 'DEAL one', 0, None), (528, 559, 'DEAL two', 0, None), (668, 717, 'Josh Li', .110, dict(x=.5, y=.895, align='c'))]
 
 
 def block(S, which):
@@ -226,10 +228,72 @@ def king(S, k, n):
     return p * foot(S, .45), w
 
 
+# ---------------------------------------------------------------- the gallery: old portraits, and the last frame
+GAL = LF + '/gallery/'
+WALK, INTO = 6, 54                                          # walk: pictures 6-35 on 560-589; empty: pictures 0-53 on 630-683, then the camera stands
+
+
+@lru_cache(4)
+def linear(p):
+    """clean linear picture of the 3D people -> picture with the glow of the lens (as in version 3)"""
+    import OpenEXR
+    import trailer_sets as W
+    c = {n: q.pixels for t in OpenEXR.File(p, separate_channels=True).parts for n, q in t.channels.items()}
+    a = np.maximum(np.stack([c[x].astype(f3) for x in 'RGB'], -1), 0)
+    h, w = a.shape[:2]
+    q = cv2.resize(np.clip(a - .45, 0, 8.), (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    b = sum(g * cv2.GaussianBlur(q, (0, 0), r * w / 1920) for r, g in ((2.5, .10), (11, .06), (45, .035))) * f3((1.1, 1., .86))
+    return np.ascontiguousarray(W.enc(W.tone(a + cv2.resize(b, (w, h), interpolation=cv2.INTER_CUBIC)))[..., ::-1].astype(f3))
+
+
+def still3d(shot, k):
+    """finished > proxy > the nearest test picture"""
+    for sub in ('', 'proxy/'):
+        p = f'{GAL}{shot}/{sub}{k:05d}.exr'
+        if os.path.exists(p):
+            return linear(p)
+    GONE.append('gallery ' + shot)
+    L = glob.glob(f'{GAL}{shot}/0*.exr')
+    return linear(min(L, key=lambda p: abs(int(os.path.basename(p)[:5]) - k)))
+
+
 def gallery(S, k, n):
-    """stand-in until the 3D gallery is there: nothing but the dark"""
-    GONE.append('gallery')
-    return V.black(S, k, n)
+    return T.cover(still3d('walk', WALK + k), S), 'own'
+
+
+@lru_cache(1)
+def corners():
+    return {int(k): np.float32(v) for k, v in json.load(open(GAL + 'empty/corners.json'))['p1080'].items()}
+
+
+SIT = dict(take='tsunami', f=(449, 490), back=True, hold=2, px=(1957, 915), at=(.5, .36), push=0., world='real', g=dict(gain=1.03, gamma=1.86, contrast=.42, sat=.58, tint=.5), fall=((.5, .44), .06, .80, .985, .76), green=.62)
+LAST = .76                                                  # filmed pixels -> film at 1080, when the camera stands
+
+
+def framed(S, k, n):
+    """he sits in the last frame. The camera goes straight at the wall, so the canvas is an upright rectangle on every picture: his footage is laid into it
+    with the same crop all the way, only its size grows. Whole-picture grade as in version 3; the lamp of the gallery does not touch him"""
+    C = corners()
+    f = min(k, INTO - 1)
+    q, z = C[f], S[0] / 1080
+    full = (C[INTO - 1][1, 0] - C[INTO - 1][0, 0]) / 1920
+    m = (q[1, 0] - q[0, 0]) / 1920
+    u = 1 + .02 * max(0, k - f) / 36                        # the last breath of the push
+    s = dict(SIT)
+    c, r0, r1, a, kx = SIT['fall']
+    s['scale'] = LAST / full * m * u
+    at = lambda p: ((q[0, 0] + p[0] * m * 1920) / 1920, (q[0, 1] + p[1] * m * 1080) / 1080)
+    s['at'], s['fall'] = at(SIT['at']), (at(c), r0 * m * u, r1 * m * u, a, kx)
+    V.JOSH['sit4'] = s
+    p, _ = V.him(S, k, 'sit4', n)
+    if f >= 40:
+        return p, 'real'
+    room = T.cover(still3d('empty', f), S)
+    M = np.zeros(S, np.uint8)
+    cv2.fillConvexPoly(M, np.int32(np.round(q * z * 16)), 255, cv2.LINE_AA, 4)
+    M = cv2.GaussianBlur(M, (0, 0), .7 * z).astype(f3)[..., None] / 255
+    d = cv2.GaussianBlur(M[..., 0], (0, 0), 9 * z)[..., None]                                  # the lip of the frame throws a narrow shadow on the picture
+    return room * (1 - M) + p * M * T.smooth(d, .42, .92), 'own'
 
 
 SHOTS = [(0, him('bowed')), (40, reel('hats', AR + 'a1_crowd_stream.mp4', 0, 1.15, mean=.22, step=.75)), (70, reel('gate', AR + 'd5_chimneys.mp4', 0, mean=.25, step=.75)), (100, new(nought)), (120, new(V.outline)),
@@ -237,7 +301,7 @@ SHOTS = [(0, him('bowed')), (40, reel('hats', AR + 'a1_crowd_stream.mp4', 0, 1.1
          (240, reel('tanks', AR + 'd5_chimneys.mp4', 4, 1.3, mean=.24)), (250, reel('derricks', OA + 'hard_6_girder_climb.mp4', 4, mean=.25)), (260, reel('locomotive', AR + 'd3_belt.mp4', 2, mean=.25)),
          (270, reel('tophat', AR + 'b4_man_bridge.mp4', 4, 1.2, mean=.24)), (290, reel('crowd_old', AR + 'a3_crowd_street.mp4', 0, mean=.25)), (300, new(tower)), (310, reel('hands', AR + 'd8_stop_wheel.mp4', 0, mean=.24)),
          (320, reel('steel', OA + 'hard_2_furnace_man.mp4', 4, mean=.24)), (330, new(tower)), (350, new(chair)), (380, chain), (430, new(king)), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
-         (560, new(gallery)), (590, new(V.rome)), (600, new(V.strike)), (604, him('veins')), (610, new(V.iris)), (620, new(V.ring)), (626, new(V.black)), (630, him('sits')), (N, None)]
+         (560, new(gallery)), (590, new(V.rome)), (600, new(V.strike)), (604, him('veins')), (610, new(V.iris)), (620, new(V.ring)), (626, new(V.black)), (630, new(framed)), (N, None)]
 
 
 def draw(S, f):
@@ -301,7 +365,11 @@ BOARD = [20, 45, 60, 85, 110, 135, 165, 195, 210, 220, 234, 245, 255, 265, 280, 
 
 def main(a):
     os.makedirs(LF + '/stills', exist_ok=True)
-    if a[0] == 'still':
+    if a[0] == 'take':
+        V.JOSH = dict(sit4=dict(SIT, scale=LAST / 1.35))    # the widest crop that the canvas can ask for
+        V.LF = LF
+        V.take_all()
+    elif a[0] == 'still':
         for f in map(int, a[1:]):
             cv2.imwrite(f'{LF}/stills/f{f:03d}.png', T.out8(draw((1080, 1920), f)))
     elif a[0] == 'board':
@@ -315,7 +383,7 @@ def main(a):
     elif a[0] == 'look':
         look()
     elif a[0] == 'missing':
-        print('stand-ins:', sorted(set(GONE + ['gallery'] + [x for x in STAND if not os.path.exists(OLD + x + '.mp4')])))
+        print('stand-ins:', sorted(set(GONE + [x for x in STAND if not os.path.exists(OLD + x + '.mp4')])))
     elif a[0] in ('film', 'check'):
         V.draw, V.N, V.SHOTS = draw, N, SHOTS               # the writer and the checks of version 3 on this film
         V.main(a)
