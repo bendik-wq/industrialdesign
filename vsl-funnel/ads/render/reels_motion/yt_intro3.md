@@ -6,13 +6,23 @@ Why: version 2 was a film about a sentence. This one is a film about a man: abou
 
 ## How he is made
 - `take` cuts only the needed piece of each filmed frame out of the 4K files. `JOSH` holds take, frames, the point that stays fixed, scale, push and grade.
-- Only crop, whole-picture grade and one falloff of the room (`fall`, applied before the grade, or dark walls turn pink). No cut-out, no relight, no warp, no interpolation. Every filmed frame stands 2 film frames.
-- Frames are chosen by measuring (face landmarks: mouth opening, eye opening, gaze) and then by looking. Mouth shut matters more than length: the bowed shot is 15 frames, played forward and back.
-- On the drop his eyes, the lion's eyes and the close-up share one place in the picture.
+- Only crop, whole-picture grade and one falloff of the room (`fall`, applied before the grade, or dark walls turn pink). No cut-out, no relight, no warp, no interpolation. Filmed frames stand 2 film frames; the lift on the drop runs at true speed and then slows (`seq`).
+- `follow`: the crop goes with his smoothed eye position, so a hand-held phone stands still. Use it only where the room is nearly black.
+- A bright room next to a strong face: falloff with a wide soft edge and its middle a little beside the face, on the dark side. A hard oval looks like a keyhole.
+- Frames are chosen by measuring (face landmarks: mouth opening, eye opening, gaze, height of the brows against the take's own middle) and then by looking. Raised brows ask a question; low brows answer. The last picture must look into the lens.
+- On the drop his eyes, the lion's eyes and the close-up share one line, and the heads one size.
 - Shadows are lifted three times in a test picture to look for blocks. 38 Mbit/s 4K is clean at 1 to 1.5 times.
 
+## The rest
+- Every picture that is not him goes through brightness only, then the green ink. One exception in the whole film: the arch on the sun, dark ember, 4 frames.
+- `CHAIN`: one word = one thought = 2 or 3 pictures of the same brightness.
+- Eye to eclipse: the middle of the iris is measured in each picture (`EYE`), the disc takes its place and size (`IR`, `ECL`). The filmed ring is cut off above and below, so its outer glow is made by the lens blur.
+- 3D shots: finished folder, else `proxy`, else stills (`shot3d`).
+- Day for night (rocket): square the picture, hold the sun down with the falloff.
+- Look through enlarged stock for readable signs before grading. One hotel sign was cropped away that way.
+
 ## Type
-InterDisplay Black, capitals 5 to 5.5 % of the height, never on the same frame as a new picture, never over his eyes. Under small letters the picture gives way a little.
+InterDisplay Black. All small lines: capitals 5 % of the height, same place (`LOW`, lower middle). Only the deal block, "Twice." and the name differ. Never on the same frame as a new picture where there is time, never over his eyes. Under small letters the picture gives way a little.
 
 ## Checks
 `check`: large light changes, flashes a second, shots that are less than half near black.

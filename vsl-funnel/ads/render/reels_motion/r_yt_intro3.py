@@ -1,7 +1,7 @@
 """r_yt_intro3: "He lifts his head". 21.25 s, 510 frames, 24 fps, 16:9. About 30 shots, slow, dark, one man.
     . env.sh yt_intro3;  python3 r_yt_intro3.py take            cuts the needed frames of his takes out of the 4K files ($LF/josh)
                          python3 r_yt_intro3.py still F ..      | board | check | film OUT.mp4 [H] [WAV]
-F = frame of the film. True 24 pictures a second; his filmed frames stand 2 film frames each (half speed, nothing interpolated).
+F = frame of the film. True 24 pictures a second; his filmed frames stand 2 film frames each (half speed, nothing interpolated); the lift runs at true speed and then slows.
 He is only cropped and graded as a whole picture. `fall` = the one vignette of the room, flat over him. Look: lab/trailer_look.py. Plan: yt_intro3.md
 """
 import glob
@@ -25,16 +25,17 @@ f3 = np.float32
 # ---------------------------------------------------------------- him
 # name: take, filmed frames (first, last), film frames each stands, point of the 4K picture (px) that lies at `at` (parts of the frame),
 # scale at 1080 (1 = one filmed pixel is one pixel of the film), push over the shot, world, grade, fall (centre, inner, outer radius in heights, strength, narrowness)
+# follow: the crop goes with his eyes (camera shake of the phone taken out, part 0-1); top: the upper edge of the filmed picture goes into black
 # filmed frames chosen by looking: mouth shut or as good as shut, no blink in the middle, eyes not searching
 JOSH = dict(
     bowed=dict(take='tsunami', f=(128, 142), back=True, hold=2, px=(1770, 905), at=(.56, .43), scale=.80, push=.05, world='archive', g=dict(gain=.90, gamma=2.2, contrast=.40), fall=((.57, .50), .33, .80, .90, .95)),
-    waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.64, gamma=2.55, contrast=.30), fall=((.58, .50), .36, 1.15, .95, .72)),
-    lifts=dict(take='tsunami', f=(160, 167), hold=2, px=(1790, 896), at=(.5, .455), scale=1.0, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .44), .28, .92, .94, .95)),
-    looks=dict(take='tsunami', f=(1635, 1641), hold=2, px=(1970, 821), at=(.5, .455), scale=1.50, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .44), .36, 1.0, .94, .95)),
+    waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.60, gamma=2.65, contrast=.32), fall=((.72, .50), .34, .98, .985, .80)),
+    lifts=dict(take='tsunami', f=(159, 170), seq=(0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11), px=(1793, 886), at=(.5, .455), scale=1.0, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .46), .28, .92, .94, .95)),
+    looks=dict(take='unicorn', f=(1211, 1218), hold=2, px=(1922, 822), at=(.5, .455), scale=1.49, push=.012, follow=1., world='real', g=dict(gain=.98, gamma=1.62, contrast=.46, sat=.66, tint=.5), fall=((.5, .49), .13, .60, 1., 1.27)),
     below=dict(take='suit_up', f=(996, 1005), hold=2, px=(1845, 1030), at=(.50, .46), scale=1.02, push=.03, world='archive', g=dict(gain=.74, gamma=2.5, contrast=.35), fall=((.56, .36), .20, 1.05, .985, .85)),
-    brow=dict(take='glory', f=(764, 773), hold=2, px=(1672, 838), at=(.5, .40), scale=.80, push=.03, world='archive', g=dict(gain=.86, gamma=2.1, contrast=.40), fall=((.5, .46), .30, .84, .97, 1.15)),
     veins=dict(take='wheel', f=(870, 879), hold=2, px=(1888, 866), at=(.56, .40), scale=.98, push=.03, world='archive', g=dict(gain=.86, gamma=2.3, contrast=.40), fall=((.44, .30), .36, .92, .96, .80)),
-    sits=dict(take='tsunami', f=(449, 478), hold=2, px=(1957, 915), at=(.5, .34), scale=.74, push=.035, world='real', g=dict(gain=.94, gamma=1.90, contrast=.40, sat=.58, tint=.5), fall=((.5, .44), .24, .80, .96, .95)))
+    sits=dict(take='glory', f=(756, 775), back=True, hold=2, px=(1700, 835), at=(.5, .40), scale=.44, push=.03, follow=1., world='real', g=dict(gain=1.02, gamma=1.74, contrast=.42, sat=.60, tint=.5), fall=((.533, .435), .12, .485, 1., 1.35), top=.05),
+    was=dict(take='tsunami', f=(449, 478), hold=2, px=(1957, 915), at=(.5, .34), scale=.74, push=.035, world='real', g=dict(gain=.94, gamma=1.90, contrast=.40, sat=.58, tint=.5), fall=((.5, .44), .24, .80, .96, .95)))
 
 
 def decode(take, a, b):
@@ -56,9 +57,10 @@ def take_all(names=None):
             continue
         d = f'{LF}/josh/{n}'
         os.makedirs(d, exist_ok=True)
+        m = 140 if s.get('follow') else 60
         hw, hh = 960 / s['scale'], 540 / s['scale']
         cx, cy = s['px'][0] + (.5 - s['at'][0]) * 2 * hw, s['px'][1] + (.5 - s['at'][1]) * 2 * hh
-        x0, y0, x1, y1 = [int(v) for v in (max(0, cx - hw - 60), max(0, cy - hh - 60), min(3840, cx + hw + 60), min(2160, cy + hh + 60))]
+        x0, y0, x1, y1 = [int(v) for v in (max(0, cx - hw - m), max(0, cy - hh - m), min(3840, cx + hw + m), min(2160, cy + hh + m))]
         for f, i in decode(s['take'], *s['f']):
             cv2.imwrite(f'{d}/{f:05d}.jpg', i[y0:y1, x0:x1], [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         json.dump([x0, y0], open(d + '/origin.json', 'w'))
@@ -78,19 +80,36 @@ def fall(S, at, inner, outer, k, kx=.8):
     return (1 - k * T.smooth(d, inner, outer))[..., None].astype(f3)
 
 
+@lru_cache(8)
+def eyes(take):
+    """middle between his eyes, every filmed frame, smoothed over a third of a second"""
+    p = np.load(f'{R}/{take}/face.npz')['p'][..., :2].astype(f3)
+    return np.stack([np.convolve(np.pad((p[:, 33, c] + p[:, 263, c]) / 2, 6, 'edge'), GS, 'valid') for c in (0, 1)], 1)
+
+
+GS = np.exp(-np.arange(-6, 7) ** 2 / (2 * 1.6 ** 2))
+GS /= GS.sum()
+
+
 def him(S, k, n, length):
     """k: film frame since the start of the shot"""
     s = JOSH[n]
     a, b = s['f']
-    j = k // s['hold']
+    j = s['seq'][min(k, len(s['seq']) - 1)] if 'seq' in s else k // s['hold']
     if s.get('back'):                                       # there and back again: real pictures only, his mouth stays shut
         j = j if j <= b - a else max(0, 2 * (b - a) - j)
     i, (x0, y0) = filmed(n, min(a + j, b))
+    px = s['px']
+    if s.get('follow'):
+        px = f3(px) * (1 - s['follow']) + eyes(s['take'])[min(a + j, b)] * s['follow']
     z = s['scale'] * S[0] / 1080 * (1 + s['push'] * k / max(1, length - 1))
     if z < .98:                                             # fewer pixels than filmed: average first
         i = cv2.GaussianBlur(i, (0, 0), .42 * (1 / z - .6))
-    M = f3([[z, 0, s['at'][0] * S[1] - z * (s['px'][0] - x0)], [0, z, s['at'][1] * S[0] - z * (s['px'][1] - y0)]])
+    M = f3([[z, 0, s['at'][0] * S[1] - z * (px[0] - x0)], [0, z, s['at'][1] * S[0] - z * (px[1] - y0)]])
     p = cv2.warpAffine(i.astype(f3) / 255, M, S[::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    if s.get('top'):                                        # no edge where the filmed picture ends
+        y = (np.arange(S[0], dtype=f3) - M[1, 2]) / S[0]
+        p = p * T.smooth(y, 0, s['top'])[:, None, None]
     p = np.clip(p, 0, 1) * fall(S, *s['fall']) ** (1 / s['g']['gamma'])           # before the grade: dark walls stay in the ink
     return T.grade(p, s['world'], **s['g']), s['world']
 
@@ -103,14 +122,24 @@ def clip(path, f):
     return T.pic(c.read()[1])
 
 
+STILL = dict(lion=('stills/00024', 'stills/00046', 'stills/00046'), chair=('stills/new_00012',))           # stand-ins as long as a shot is not rendered
+
+
 @lru_cache(6)
 def shot3d(name, f, n):
-    """picture f of n of a 3D shot; until it is rendered the nearest still"""
-    L = sorted(glob.glob(f'{V2}/aura_sets/{name}/0*.jpg'))
-    if len(L) < 6:
-        L = sorted(glob.glob(f'{V2}/aura_sets/{name}/stills/0*.jpg')) or L
-        return T.pic(cv2.imread(L[min(len(L) - 1, int(len(L) * f / n))]))
-    return T.pic(cv2.imread(L[min(f, len(L) - 1)]))
+    """picture f of n of a 3D shot: finished > proxy > stills"""
+    d = f'{V2}/aura_sets/{name}/'
+    for sub in ('', 'proxy/'):
+        L = sorted(glob.glob(d + sub + '0*.jpg'))
+        if len(L) >= 6:
+            q = [int(os.path.basename(p)[:5]) for p in L]
+            if q[-1] >= READY.get(name, n) - 2:
+                return T.pic(cv2.imread(L[int(np.argmin([abs(a - f) for a in q]))]))
+    L = [d + p + '.jpg' for p in STILL.get(name, ()) if os.path.exists(d + p + '.jpg')] or sorted(glob.glob(d + 'stills/0*.jpg'))
+    return T.pic(cv2.imread(L[min(len(L) - 1, int(len(L) * f / n))]))
+
+
+READY = {}
 
 
 @lru_cache(6)
@@ -142,27 +171,39 @@ def place(src, S, z, at, px):
 
 AR = V2 + '/archive/'
 OA = V1 + '/archive/'
-# the chain: (film frames, source, frame, middle, zoom). One movement, left to right or upward, one brightness
-CHAIN = [(8, OA + 'buy_4_receiver_lift.mp4', 14, (.5, .5), 1.1), (6, AR + 'e7_find_cord.mp4', 6, (.6, .5), 1.1), (6, AR + 'e11_vault_key.mp4', 4, (.45, .45), 1.2), (4, 'SET vault', 2, (.5, .5), 1.05),
-         (4, AR + 'e1_handwheel.mp4', 6, (.45, .5), 1.05), (4, AR + 'd1_switch.mp4', 8, (.5, .5), 1.05), (4, OA + 'hard_3_shutter_up.mp4', 10, (.5, .5), 1.05), (4, 'SET shops', 14, (.5, .55), 1.05)]
+AU = V2 + '/aura/'
+# the chain: (film frames, source, first picture, pictures a film frame, middle, zoom, light). One word = one thought. Left to right or upward, one brightness
+CHAIN = [(8, AU + 'horse_eye.mp4', 8, 2, (.47, .45), 1.55, .125), (6, AU + 'tower_night.mp4', 30, 2, (.345, .2), 2.55, .075),              # find it
+         (6, AR + 'e1_handwheel.mp4', 0, 1, (.40, .5), 1.12, .12), (4, AU + 'sun_arch.mp4', 96, 6, (.62, .42), 1.25, .12), (4, AU + 'rocket_lift.mp4', 172, 6, (.62, .42), 1.7, .13),     # fund it
+         (4, 'PEN', 842, 1, (.45, .80), 1.38, .13), (4, AR + 'e11_vault_key.mp4', 4, 1, (.45, .45), 1.2, .13), (4, 'SET shops', 14, 2, (.5, .55), 1.05, .12)]       # sign it
 
 
 def chain(S, k, n):
-    for m, src, f, fo, z in CHAIN:
+    for m, src, f, st, fo, z, mean in CHAIN:
         if k < m:
             break
         k -= m
-    p = v2set(src[4:], f + 2 * k) if src.startswith('SET') else clip(src, f + k)
-    return T.grade(tone(T.cover(p, S, z * (1 + .004 * k), focus=fo), .13), 'archive', contrast=.25), 'archive'
+    if src == 'PEN':                                        # the pen from our own film "impossible", without its words
+        p = T.pic(cv2.imread(f'{R}/pro_impossible/hero4k/finale/{f + st * k:05d}.jpg')[1490:2705])
+    else:
+        p = v2set(src[4:], f + st * k) if src.startswith('SET') else clip(src, f + st * k)
+    p = T.cover(p, S, z * (1 + .006 * k), focus=fo)
+    if 'rocket' in src:                                     # day for night: the sun beside the flame is held down
+        p = p ** 2 * fall(S, (.45, .48), .0, .68, .98, 1.2)
+    p = tone(p, mean)
+    if 'sun_arch' in src:                                   # the one dark ember among the green
+        return T.grade(p, 'heat', gain=.62, contrast=.35), 'heat'
+    return T.grade(np.repeat(T.luma(p)[..., None], 3, 2), 'archive', contrast=.28), 'archive'
 
 
 def crowd(S, k, n):
-    p = clip(AR + 'a1_crowd_stream.mp4', k * 23 // n)
-    return T.grade(tone(T.cover(p, S, 1.06 * (1 + .03 * k / n), focus=(.5, .45)), .115), 'archive', contrast=.2) * fall(S, (.5, .5), .35, 1.1, .7), 'archive'
+    """everyone: a dark stream, no single face to look at; slower than it was filmed"""
+    p = T.cover(clip(AR + 'a1_crowd_stream.mp4', k * 15 // n), S, 1.45 * (1 + .03 * k / n), focus=(.5, .40))
+    return T.grade(tone(T.blur(p, .0035 * S[0]), .070), 'archive', contrast=.25) * fall(S, (.5, .36), .18, .85, .93), 'archive'
 
 
 def nought(S, k, n):
-    return T.grade(T.cover(v2set('zero', 14 + 4 * k // n), S, 1.0 * (1 + .05 * k / n), focus=(.5, .54)), 'archive', contrast=.35, gain=.92, gamma=1.25), 'archive'
+    return T.grade(T.cover(v2set('zero', 14 + 4 * k // n), S, 1.0 * (1 + .05 * k / n), focus=(.5, .54)), 'archive', contrast=.45, gain=.66, gamma=1.15) * fall(S, (.5, .44), .24, .66, .94), 'archive'
 
 
 def made(name, world='archive', zoom=1., at=(.5, .5)):
@@ -173,16 +214,13 @@ def made(name, world='archive', zoom=1., at=(.5, .5)):
     return f
 
 
-LION = dict(px=(.497, .384), dist=.155)                     # middle between his eyes and their distance, parts of the rendered picture
+LION = dict(px=(.497, .384), dist=.155, eyes=340)          # middle between his eyes and their distance, parts of the rendered picture; distance on the film at 1080
 
 
 def lion(S, k, n):
-    """his eyes stand where Josh's eyes stood, at the same distance"""
-    d = 226 * JOSH['lifts']['scale'] * S[0] / 1080
-    p = shot3d('lion', k, n)
-    x, y = T.grid(*p.shape[:2])
-    p = p * (T.smooth(1 - np.abs(x) * p.shape[0] / p.shape[1], 0, .10) * T.smooth(1 - np.abs(y), 0, .05))[..., None]        # its black has no edge
-    return T.grade(place(p, S, d / (LION['dist'] * p.shape[1]) * (1 + .012 * k / n), JOSH['lifts']['at'], LION['px']), 'archive', gamma=1.06), 'soft'
+    """his eyes stand where Josh's eyes stood and will stand, at the same distance: he fills the picture as Josh does"""
+    p = shot3d('lion', k + 2, n)
+    return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (LION['dist'] * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], LION['px']), 'archive', gamma=1.06), 'soft'
 
 
 def shake(S, k, n):
@@ -191,38 +229,46 @@ def shake(S, k, n):
 
 
 def stairs(S, k, n):
-    return T.grade(T.cover(deal('deal2_stairs_up', k * 11 // n), S, 1.03 * (1 + .03 * k / n)), 'archive', gain=.90, gamma=2.3, contrast=.35) * fall(S, (.72, .30), .30, 1.1, .85), 'archive'
-
-
-def glass(S, k, n):
-    """his figure in the glass; the frame goes with him, so that he stands and the room passes"""
-    q = 6 * k / max(1, n - 1)                               # the first seven pictures on disc (every second filmed one)
-    x = float(np.interp(round(q), [0, 4, 6], [.587, .421, .354]))
-    p = place(deal('deal2_through_glass', round(q)), S, 1.30 * S[0] / 1080 * (1 + .03 * k / n), (.34, .44), (x, .42))
-    return T.grade(p * fall(S, (.36, .42), .26, 1.0, .9) ** .5, 'archive', gain=1.15, gamma=1.75, contrast=.35), 'archive'
+    """his own walk up the stairs, every filmed picture"""
+    p = T.pic(cv2.imread(f'{LF}/deal/stairs/{min(k, 49):05d}.jpg'))
+    return T.grade(T.cover(p, S, 1.03 * (1 + .03 * k / n)), 'archive', gain=.90, gamma=2.3, contrast=.35) * fall(S, (.66, .28), .28, 1.05, .88), 'archive'
 
 
 IRIS = (.5, .5)
+EYE = ((.3029, .4926), (.2966, .4852), (.2680, .4778), (.2779, .4759))                       # middle of his iris in the four pictures, measured; its radius is 88 of 1080
 
 
 def iris(S, k, n):
     """one eye; its middle stands at IRIS, the ring of light takes its place"""
     L = sorted(glob.glob(V1 + '/josh/eye/0*.png'))
-    p = T.pic(cv2.imread(L[min(k // 4, len(L) - 1)]))
-    return T.grade(place(p, S, 2.0 * S[0] / 1080 * (1 + .05 * k / n), IRIS, EYE), 'archive', gain=.95, gamma=2.3, contrast=.45) * fall(S, IRIS, .22, .78, .93), 'archive'
+    j = min(k // 3, 3)
+    return T.grade(place(T.pic(cv2.imread(L[j])), S, 2.0 * S[0] / 1080 * (1 + .05 * k / n), IRIS, EYE[j]), 'archive', gain=.95, gamma=2.3, contrast=.45) * fall(S, IRIS, .22, .78, .93), 'archive'
 
 
-EYE = (.2955, .4925)
+ECL = dict(name='ecl_ring', f=(176, 3), mid=(.4988, .5030), r=.4555)                                # the real one; middle and radius in parts of its height
+IR = 88 / 1080 * 2.0 * 1.05                                                     # radius of his iris on the film, in heights, at the end of `iris`
 
 
 def ring(S, k, n):
-    """stand-in for the eclipse: black disc, thin ring of light where the iris was"""
-    h, w = S
+    """the real eclipse: its disc stands exactly on the iris"""
+    p = clip(AU + ECL['name'] + '.mp4', ECL['f'][0] + ECL['f'][1] * k)
+    h, w = p.shape[:2]
+    z = IR * S[0] / (ECL['r'] * h) * (1 + .03 * k / n)
     x, y = T.grid(h, w)
-    a = w / h
-    d = np.hypot(x - (2 * IRIS[0] - 1) * a, y - (2 * IRIS[1] - 1)) - .35
-    g = np.where(d > 0, np.exp(-np.maximum(d, 0) / .016) * .95 + .16 * np.exp(-np.maximum(d, 0) / .16), 0) * (.55 + .45 * np.clip((x - y) / 1.2, -1, 1))
-    return T.grade(np.repeat(g[..., None].astype(f3), 3, 2), 'archive'), 'archive'
+    d = np.hypot(x - (2 * ECL['mid'][0] - 1) * w / h, y - (2 * ECL['mid'][1] - 1)) / 2
+    p = np.clip(p - .05, 0, 1) * (1 - T.smooth(d, ECL['r'] + .004, .497))[..., None]        # the filmed picture ends here, the glow of the lens goes on
+    p = place(p, S, z, IRIS, ECL['mid'])
+    x, y = T.grid(*S)
+    out = T.smooth(np.hypot(x, y) / 2 / IR, .985, 1.01)[..., None]                          # the moon stays black
+    return T.grade(p * 1.1 + out * (1.2 * T.blur(p, .02 * S[0]) + 2.2 * T.blur(p, .07 * S[0])), 'archive', gain=1.1, gamma=1.2), 'archive'
+
+
+def outline(S, k, n):
+    """he waits in front of the wall; very faint smoke lies over the room (the only place)"""
+    p, w = him(S, k, 'waits', n)
+    m = T.luma(T.cover(clip(AU + 'smoke_roll.mp4', 20 + k), S, 1.1, focus=(.4, .5)))
+    x = T.grid(*S)[0] * S[0] / S[1]
+    return p + (m * .055 * (1 - T.smooth(x, -.15, .12)))[..., None] * f3([.92, 1.05, .98]), w
 
 
 def black(S, k, n):
@@ -236,16 +282,15 @@ def J(name):
 
 
 # first frame, what
-SHOTS = [(0, J('bowed')), (60, crowd), (90, nought), (110, made('bust')), (130, J('waits')), (150, black), (160, J('lifts')), (176, lion), (186, J('looks')), (200, made('chair')), (220, chain),
-         (260, made('king', 'own')), (290, black), (300, shake), (340, stairs), (370, glass), (390, J('below')), (410, J('veins')), (430, iris), (440, ring), (446, black), (450, J('sits')), (N, None)]
+SHOTS = [(0, J('bowed')), (60, crowd), (90, nought), (110, made('bust')), (130, outline), (150, black), (160, J('lifts')), (176, lion), (186, J('looks')), (200, made('chair')), (220, chain),
+         (260, made('king', 'own')), (290, black), (300, shake), (340, stairs), (390, J('below')), (410, J('veins')), (430, iris), (440, ring), (446, black), (450, J('sits')), (N, None)]
 
 # ---------------------------------------------------------------- letters: small, they stand. first frame, last, lines, height of the capitals, x, y, align
 TR = -.022
-LOW = dict(x=.5, y=.885, align='c')
-DEAL = dict(x=.90, align='r')
-TYPE = [(66, 89, 'Everyone tells you to start a business.', .050, LOW), (142, 149, 'Or', .050, dict(x=.16, y=.885, align='l')), (204, 219, 'Buy one.', .055, dict(x=.70, y=.50, align='c')),
-        (222, 231, 'Find it.', .055, LOW), (232, 249, 'Fund it.', .055, LOW), (250, 259, 'Sign it.', .055, LOW), (280, 289, 'Own it.', .055, dict(x=.28, y=.30, align='c')), (294, 299, 'Twice.', .070, dict(x=.5, y=.5, align='c')),
-        (310, 339, 'DEAL one', 0, None), (350, 389, 'DEAL two', 0, None), (460, 507, 'Josh Li', .120, dict(x=.5, y=.80, align='c'))]
+LOW = dict(x=.5, y=.885, align='c')                         # one place and one size for every small line
+TYPE = [(66, 89, 'Everyone tells you to start a business.', .050, LOW), (142, 149, 'Or', .050, LOW), (204, 219, 'Buy one.', .050, LOW),
+        (222, 233, 'Find it.', .050, LOW), (234, 247, 'Fund it.', .050, LOW), (248, 259, 'Sign it.', .050, LOW), (280, 289, 'Own it.', .050, LOW), (294, 299, 'Twice.', .070, dict(x=.5, y=.5, align='c')),
+        (310, 339, 'DEAL one', 0, None), (350, 389, 'DEAL two', 0, None), (460, 507, 'Josh Li', .105, dict(x=.5, y=.90, align='c'))]
 
 
 def block(S, which):
@@ -280,12 +325,14 @@ def draw(S, f):
             if f >= 490:
                 m = m * float(1 - T.smooth(np.array((f - 489) / 18.), .25, .95))
             g = T.blur(m, .045 * S[0])                      # the picture gives way under small letters: they read at once
-            p = p * (1 - .80 * np.clip(2.6 * g, 0, 1) * T.smooth(T.blur(T.luma(p), .012 * S[0]), .05, .35))[..., None]
+            p = p * (1 - f3([.82, .78, .90]) * (np.clip(2.6 * g, 0, 1) * T.smooth(T.blur(T.luma(p), .012 * S[0]), .05, .35))[..., None])       # dimmed light stays green
             p = T.ink(p, m, 'light', f)
+    if f >= 488:                                            # no steps in the last black
+        p = p + (np.random.default_rng(f).random(S + (1,), f3) - .5) * (1.6 / 255) * (p > .002)
     return np.clip(p, 0, 1)
 
 
-BOARD = [6, 40, 76, 100, 122, 132, 146, 155, 160, 174, 182, 192, 208, 224, 231, 237, 241, 245, 249, 253, 258, 264, 284, 296, 322, 345, 380, 400, 420, 436, 443, 470]
+BOARD = [6, 40, 76, 100, 122, 132, 146, 155, 160, 168, 174, 178, 184, 188, 198, 208, 224, 231, 237, 241, 245, 249, 253, 258, 264, 284, 296, 322, 345, 365, 388, 400, 420, 436, 443, 458, 470, 488]
 
 
 def main(a):
