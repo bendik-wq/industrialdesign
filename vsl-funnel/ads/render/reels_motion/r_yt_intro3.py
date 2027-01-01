@@ -130,24 +130,24 @@ def clip(path, f):
     return T.pic(c.read()[1])
 
 
-STILL = dict(lion=('stills/00024', 'stills/00046', 'stills/00046'), chair=('stills/new_00012',))           # stand-ins as long as a shot is not rendered
+# film frame 0 of each shot = this picture of the render; 4K needs exactly first .. first + length - 1
+FIRST = dict(bust=4, lion=4, chair=0, king=0)
 
 
 @lru_cache(6)
-def shot3d(name, f, n):
-    """picture f of n of a 3D shot: finished > proxy > stills"""
-    d = f'{V2}/aura_sets/{name}/'
-    for sub in ('', 'proxy/'):
-        L = sorted(glob.glob(d + sub + '0*.jpg'))
-        if len(L) >= 6:
-            q = [int(os.path.basename(p)[:5]) for p in L]
-            if q[-1] >= READY.get(name, n) - 2:
-                return T.pic(cv2.imread(L[int(np.argmin([abs(a - f) for a in q]))]))
-    L = [d + p + '.jpg' for p in STILL.get(name, ()) if os.path.exists(d + p + '.jpg')] or sorted(glob.glob(d + 'stills/0*.jpg'))
-    return T.pic(cv2.imread(L[min(len(L) - 1, int(len(L) * f / n))]))
-
-
-READY = {}
+def shot3d(name, k):
+    """picture of a 3D shot, k = frames since its cut; the clean linear file, finished > proxy. Glow of the lens here, grain only once, at the end"""
+    import OpenEXR
+    import trailer_sets as W
+    f = FIRST[name] + k
+    p = next(q for q in (f'{V2}/aura_sets/{name}/{sub}{f:05d}.exr' for sub in ('', 'proxy/')) if os.path.exists(q))
+    c = {n: q.pixels for t in OpenEXR.File(p, separate_channels=True).parts for n, q in t.channels.items()}
+    a = np.maximum(np.stack([c[x].astype(f3) for x in 'RGB'], -1), 0)
+    h, w = a.shape[:2]
+    q = cv2.resize(np.clip(a - .45, 0, 8.), (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    b = sum(g * cv2.GaussianBlur(q, (0, 0), r * w / 1920) for r, g in ((2.5, .10), (11, .06), (45, .035))) * f3((1.1, 1., .86))
+    a = a + cv2.resize(b, (w, h), interpolation=cv2.INTER_CUBIC)
+    return np.ascontiguousarray(W.enc(W.tone(a))[..., ::-1].astype(f3))
 
 
 @lru_cache(6)
@@ -217,30 +217,28 @@ def nought(S, k, n):
 def made(name, world='archive', zoom=1., at=(.5, .5)):
     """one of the five pictures of light and stone; the render has its own glow"""
     def f(S, k, n):
-        p = T.cover(shot3d(name, k, n), S, zoom * (1. + .02 * k / n), focus=at)
+        p = T.cover(shot3d(name, k), S, zoom * (1. + .02 * k / n), focus=at)
         return (T.grade(p, 'archive', gamma=1.06) if world == 'archive' else p), 'soft' if world == 'archive' else 'own'
     return f
 
 
-# middle between his eyes and their distance, parts of the rendered picture: in the stills, and in the finished shot (first and last of its 14 pictures)
-LION = dict(still=(.497, .384, .155), first=(958 / 1920, 436 / 1080, 264 / 1920), last=(958 / 1920, 432.5 / 1080, 270 / 1920), eyes=310)      # eyes: distance on the film at 1080
+# middle between his eyes and their distance, parts of the rendered picture, pictures 0 and 13; eyes: distance on the film at 1080
+LION = dict(first=(958 / 1920, 436 / 1080, 264 / 1920), last=(958 / 1920, 432.5 / 1080, 270 / 1920), eyes=310)
 
 
 def lion(S, k, n):
-    """his eyes stand where Josh's eyes stood and will stand: he fills the picture as Josh does"""
-    f = k + 4                                               # the light comes down his forehead; the cold point in the eyes appears in picture 11
-    p = shot3d('lion', f, 14)
-    done = any(len(glob.glob(f'{V2}/aura_sets/lion/{d}0*.jpg')) >= 11 for d in ('', 'proxy/'))
-    x, y, d = np.array(LION['first']) + (np.array(LION['last']) - LION['first']) * min(1., f / 13) if done else LION['still']
+    """his eyes stand where Josh's eyes stood and will stand: he fills the picture as Josh does; the light comes down his forehead, the cold point in the eyes comes in picture 11"""
+    p = shot3d('lion', k)
+    x, y, d = np.array(LION['first']) + (np.array(LION['last']) - LION['first']) * (FIRST['lion'] + k) / 13
     return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (d * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], (x, y)), 'archive', gain=.86, gamma=1.55), 'soft'
 
 
-CHAIR = dict(x=.506, at=.70, z=1.06, y=.5)                  # where the chair stands in the render, where it stands in the film
+CHAIR = dict(x=.495, at=.70, z=1.06, y=.5)                  # where the chair stands in the render, where it stands in the film
 
 
 def chair(S, k, n):
     """the empty chair on the right third; the dark hall goes on to the left"""
-    p = shot3d('chair', k, n)
+    p = shot3d('chair', k)
     z = S[1] / p.shape[1] * CHAIR['z'] * (1 + .02 * k / n)
     edge = CHAIR['at'] - CHAIR['x'] * z * p.shape[1] / S[1]                                  # left border of the render in the film
     return T.grade(place(p, S, z, (CHAIR['at'], .5), (CHAIR['x'], CHAIR['y'])) * side(S, edge + .005, edge + .20, 2, 3), 'archive', gamma=1.06), 'soft'

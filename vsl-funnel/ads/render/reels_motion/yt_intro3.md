@@ -18,7 +18,8 @@ Why: version 2 was a film about a sentence. This one is a film about a man: abou
 - Every picture that is not him goes through brightness only, then the green ink. One exception in the whole film: the arch on the sun, dark ember, 4 frames.
 - `CHAIN`: one word = one thought = 2 or 3 pictures of the same brightness.
 - Eye to eclipse: the middle of the iris is measured in each picture (`EYE`), the disc takes its place and size (`IR`, `ECL`). The filmed ring is cut off above and below, so its outer glow is made by the lens blur.
-- 3D shots: finished folder, else `proxy`, else stills (`shot3d`).
+- 3D shots: the clean linear EXR, finished folder before `proxy` (`shot3d`); `FIRST` = picture of the render on the first film frame. Grain comes once, at the end. Bust 4-23, lion 4-13, chair 0-19, king 0-29.
+- Rise: Josh from below, the Roman (`rome`, eyes on Josh's eyes, same distance), one strike (`strike`, its line laid on the strongest vein of the next shot), Josh before the marble.
 - Day for night (rocket): square the picture, hold the sun down with the falloff.
 - Look through enlarged stock for readable signs before grading. One hotel sign was cropped away that way.
 
