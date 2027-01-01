@@ -105,7 +105,7 @@ def air(a, D, f, path_):
     """light in the haze between lens and whatever stands behind, from the depth of the picture: no noise, no cost in the renderer"""
     import cv2; h, w = a.shape[:2]; M, mm = (lambda q: (q[:4], q[4, 0]))(np.load(path_)); g = 2 if w > 2000 else 1; W_, H_ = w // g, h // g; Z = next(v for n, v in D.items() if 'Depth' in n); Z = cv2.resize(np.minimum(Z, 90.), (W_, H_), interpolation=cv2.INTER_NEAREST) if g > 1 else np.minimum(Z, 90.)
     E = S.load(T + '/gobo.exr')[0]; far = cv2.erode(np.minimum(next(v for n, v in E.items() if 'Depth' in n), 90.).astype(np.float32), np.ones((1, 1))); Li = np.linalg.inv(np.load(T + '/gobo_cam.npy')); n = SHAFT['size']; kx = n / 2 / math.tan(math.radians(SHAFT['cone'] * 1.1 / 2)); tc = math.tan(math.radians(SHAFT['cone'] / 2)); y, x = np.mgrid[0:H_, 0:W_].astype(np.float32); d = np.stack([(x + .5 - W_ / 2) / (W_ * mm / 36), -(y + .5 - H_ / 2) / (W_ * mm / 36), -np.ones_like(x)], -1)
-    A_ = (Li @ M).astype(np.float32); o = A_[:3, 3]; d = d @ A_[:3, :3].T; N_ = 110; z0, z1 = 5., 42.; r = np.random.default_rng(7); j = r.random((H_, W_)).astype(np.float32); vol = np.random.default_rng(2).random((24, 24, 24)).astype(np.float32); vol = np.stack([cv2.GaussianBlur(np.tile(v, (3, 3)), (0, 0), 1.1)[24:48, 24:48] for v in vol]); vol = (np.roll(vol, 1, 0) + 2 * vol + np.roll(vol, -1, 0)) / 4; vol = (vol - vol.mean()) / vol.std(); out = np.zeros((H_, W_), np.float32); L_ = np.linalg.norm(np.array(SHAFT['aim']) - np.array(SHAFT['src']))
+    A_ = (Li @ M).astype(np.float32); o = A_[:3, 3]; d = d @ A_[:3, :3].T; N_ = 76; z0, z1 = 5., 42.; r = np.random.default_rng(7); j = r.random((H_, W_)).astype(np.float32); vol = np.random.default_rng(2).random((24, 24, 24)).astype(np.float32); vol = np.stack([cv2.GaussianBlur(np.tile(v, (3, 3)), (0, 0), 1.1)[24:48, 24:48] for v in vol]); vol = (np.roll(vol, 1, 0) + 2 * vol + np.roll(vol, -1, 0)) / 4; vol = (vol - vol.mean()) / vol.std(); out = np.zeros((H_, W_), np.float32); L_ = np.linalg.norm(np.array(SHAFT['aim']) - np.array(SHAFT['src']))
     for i in range(N_):
         t = z0 * (z1 / z0) ** ((i + j) / N_); dt = t * math.log(z1 / z0) / N_; p = o + d * t[..., None]; q = -p[..., 2]; rr = np.hypot(p[..., 0], p[..., 1]) / np.maximum(q * tc, 1e-3); on = (rr < 1) & (t < Z) & (q > .5)
         if not on.any(): continue
@@ -189,10 +189,13 @@ def car(k):
     for f in range(-1, NOW[0] + 1): g.default_value = .95 * sm(tau(f), 33., 38.); g.keyframe_insert('default_value', frame=f)
     lens(k, lambda f: ((-9.6 + .25 * f / 47, -7.0 + .2 * f / 47, .50), (-.75, -.1, .78), (-1.9, -.9, .6)), 92., 4.)
 # ----------------------------------------------------------------
+BOX = dict(king=(0., 1., 0., .93), lion=(.18, .81, 0., 1.), bust=(.09, .66, 0., .91))          # left, right, bottom, top: where there is anything at all
 def render(name, fr, scale=1., spp=48):
     if not os.environ.get('WRITTEN'): NOW[:] = TAKE[name]
-    k = S.kit(spp, scale); k.sc.cycles.denoising_quality = 'HIGH'; globals()[name](k); d = f'{T}/{name}' + os.environ.get('TAG', ''); os.makedirs(d, exist_ok=True); k.sc.render.use_persistent_data = False; k.sc.view_layers[0].use_pass_z = True; print('built', flush=True)
+    k = S.kit(spp, scale); y = k.sc.cycles; y.denoising_quality = 'HIGH'; y.adaptive_min_samples = int(os.environ.get('AMIN', 0)) or max(4, int(spp) // 2); y.adaptive_threshold = float(os.environ.get('ATHR', .02)); globals()[name](k); d = f'{T}/{name}' + os.environ.get('TAG', ''); os.makedirs(d, exist_ok=True); k.sc.render.use_persistent_data = False; k.sc.view_layers[0].use_pass_z = True; print('built', flush=True)
     if name == 'chair': k.sc.frame_set(0); gobo(k)
+    if scale >= 2: y.denoising_quality, y.denoising_prefilter, y.adaptive_min_samples = 'BALANCED', 'FAST', 4; b = BOX.get(name); r = k.sc.render; r.use_border = bool(b); r.use_crop_to_border = False; b and [setattr(r, 'border_' + q, v) for q, v in zip(('min_x', 'max_x', 'min_y', 'max_y'), b)]          # outside is nothing but black
+    if os.environ.get('CROP'): r = k.sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (float(q) for q in os.environ['CROP'].split(','))
     for f in fr:
         p = f'{d}/{f:05d}.exr'
         if os.path.exists(p) and not os.environ.get('FORCE'): continue
@@ -205,7 +208,7 @@ def finish(name, fr, d=None, o=None):
     import cv2; d = d or f'{T}/{name}' + os.environ.get('TAG', ''); o = o or f'{OUT}/{name}' + os.environ.get('TAG', ''); os.makedirs(o + '/mask', exist_ok=True)
     for f in fr:
         D, get = S.load(f'{d}/{f:05d}.exr'); a = np.maximum(get('Combined', 'RGB'), 0); a = air(a, D, f, f'{d}/{f:05d}.npy') if name == 'chair' else a; S.save_exr(f'{o}/{f:05d}.exr', a); cv2.imwrite(f'{o}/mask/{f:05d}.png', (np.clip(get('mask', 'RGB'), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1]); cv2.imwrite(f'{o}/{f:05d}.jpg', (film(a, f) * 255 + .5).astype(np.uint8)[..., ::-1], [1, 95])
-KIND = dict(proxy=('_p', 1., 8, '/proxy'), final=('_f', 2., 12, ''))           # raw folder, scale, samples, where it goes
+KIND = dict(proxy=('_p', 1., 8, '/proxy'), final=('_f', 2., 5, ''))           # raw folder, scale, samples, where it goes
 def loop(todo):
     """one worker for everything, can be stopped and started again: `todo` is a file with lines 'king proxy', read anew before every chunk; threads from the file beside it. Raw files go as soon as their picture is done"""
     import subprocess as sp

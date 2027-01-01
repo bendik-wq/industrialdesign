@@ -18,7 +18,7 @@ Output `$LF/aura_sets/NAME/`: `NNNNN.exr` linear half float without glow or grai
 | `lion` | 14 | over the crown, down the brow, into the eyes |
 | `chair` | 24 | one shaft from far above and behind; the tracery falls towards us as a shadow |
 | `king` | 34 | warm, low, from behind; the focus is on the black king from frame 18 |
-| `car` | 10 | a line grows from tail to nose, then the lamps |
+| `car` | 10 | a line grows from tail to nose, then the lamps (stills only, not used) |
 
 Shots are written in 48 frames; `TAKE` says how many film frames run through which part, `tau` translates. Lion: middle of the eyes in 4K pixels: frame 0 (1652, 871) and (2179, 872), frame 13 (1645, 865) and (2186, 866).
 
@@ -32,3 +32,6 @@ Shots are written in 48 frames; `TAKE` says how many film frames run through whi
 - Dust: few points, half of them soft and dim. Many sharp ones are stars.
 - A bright floor pulls the eye from the chair: the floor has a third of what is right for it, the chair gets its edges from two lamps that light nothing else.
 - Judge with numbers: median under 6 per cent, and a thumbnail that reads at once.
+
+## Cost of 4K
+Native 3840 x 2160 with 5 samples, denoiser FAST / BALANCED, only the box round the thing is rendered (`BOX`, measured on the proxies): 80 to 105 s a picture with 2 threads. In 1:1 crops under grain it cannot be told from 64 samples (2 to 3 of 255 off). Half of the time went into black background and into the careful denoiser pass. Rendering 2880 x 1620 and enlarging saves a quarter to a third more and is softer in the mane.
