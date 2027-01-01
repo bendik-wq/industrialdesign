@@ -23,9 +23,9 @@
     SOUND: main version with hits, harder than version 1: tight deep drum on the beats, second lower drum and short low tom figures in E, sub drop on b16, b27 and b35, one beat of full silence at C, low tone that climbs a little from A to B and in E. Still clean: own synthesis, no hiss, no whoosh, no risers, nothing harsh above 5 kHz. It has to be audible on a phone: every hit needs a knock at 200 to 900 Hz. Second version silent.
     OUTPUT: 3840x2160 and 1920x1080, each with hits and silent. Also a 1080p contact sheet of all 200 drawings.
 
-## State
-- First half-size draft (16.7 s with sound) was sent to the owner; question open: hard enough?
-- Agreed changes: more real pictures of him (heat 2 drawings, negative 3), one picture of him in each of Find, Fund and Sign, the 0 giant on its first drawing, no picture twice, final hold 5 drawings shorter in favour of "Own it.", verbs readable over light hands.
-- Sets `zero`, `own`, `shops`, `vault` (lab/trailer_sets.py) only partly rendered. Archive part 2 and the new cut-outs unfinished.
-- Next: finish sets and cut-outs, second draft, then final 3840x2160 and 1920x1080, each with hits and silent.
-- Also paused: daily reels `nervous` (r_nervous.py, draft stage) and `glory` (trailer look, footage prepared), then too_smart, scars and a fifth.
+## State (1 Jan 2027)
+- The owner went on: "add his two 100% seller finance deals to it as well, also more aura music". Now 510 frames, 21.25 s. Section H (beats 29 to 38) between the engine and Josh: He did it. / Twice. / Deal one. 100% seller financed. / Deal two. 100% seller financed. Only these facts.
+- `r_yt_intro2.py` follows voice/mix.json. Second half-size draft with both pieces of music is done.
+- Own pictures of him in H: first clinic (signs covered), handshake (hands only), walk through the second clinic. In the engine only parts of him (eyes, hands, collar); his face comes in F.
+- Portraits are placed by his eyes: table `HEAD` (eyes and head height in the 4K picture), `portrait()`.
+- Open: all pictures of the sets zero, own, shops, vault, hundred; decide flat or standing 100%; final 3840x2160 and 1920x1080 with music a, music b and silent.
