@@ -49,7 +49,7 @@ LOW = dict(x=.5, y=.885, align='c')
 TYPE = [(50, 99, 'You were told to start a business.', .052, LOW), (104, 119, 'From zero.', .052, LOW), (124, 149, 'With your own savings.', .052, LOW), (156, 179, 'Old money knew another way.', .052, LOW),
         (230, 239, '1872.', .19, dict(x=.5, y=.5, align='c')), (250, 289, 'Rockefeller buys out his rivals.', .052, LOW),
         (292, 309, 'There are two types of people.', .052, LOW), (312, 329, 'The ones who start.', .052, LOW), (332, 349, 'The ones who own.', .052, LOW), (356, 379, ('You already know', 'which one you are.'), .052, dict(x=.10, y=.50, align='l', lead=1.9)),
-        (382, 403, 'Find it.', .052, LOW), (404, 421, 'Fund it.', .052, LOW), (422, 429, 'Sign it.', .052, LOW), (446, 459, 'Own it.', .052, LOW), (461, 469, 'He did it.', .060, dict(x=.5, y=.5, align='c')), (471, 479, 'Twice.', .060, dict(x=.5, y=.5, align='c')),
+        (382, 399, 'Find it.', .052, LOW), (401, 415, 'Fund it.', .052, LOW), (416, 429, 'Sign it.', .052, LOW), (446, 459, 'Own it.', .052, LOW), (461, 469, 'He did it.', .060, dict(x=.5, y=.5, align='c')), (471, 479, 'Twice.', .060, dict(x=.5, y=.5, align='c')),
         (488, 519, 'DEAL one', 0, None), (528, 559, 'DEAL two', 0, None), (650, 717, 'Josh Li', .110, dict(x=.5, y=.895, align='c'))]
 
 
@@ -67,7 +67,7 @@ def words(S, i):
 
 
 # ---------------------------------------------------------------- OLD: 16 mm film that lay in a drawer. For archive pictures only, never for him
-SEPIA = np.array([T.rgb(*c) for c in ((21, 18, 15), (46, 40, 34), (94, 84, 72), (150, 138, 120), (201, 190, 168), (228, 219, 198))], f3)      # brown-black .. faded ivory; no gold, no orange
+SEPIA = np.array([T.rgb(*c) for c in ((12, 10, 8), (36, 31, 26), (90, 80, 68), (150, 138, 120), (201, 190, 168), (228, 219, 198))], f3)      # brown-black .. faded ivory; no gold, no orange
 STOPS = np.float32([0, .12, .35, .60, .84, 1.])
 _SL = np.stack([np.interp(np.linspace(0, 1, 1024), STOPS, SEPIA[:, c]) for c in range(3)], 1).astype(f3)
 
@@ -168,24 +168,37 @@ def onto(p, S, c, r, C, RR, turn=0.):
 
 # film frames, world, picture, first, step, (middle of the shape, its size) in the picture, the same on the film, brightness
 EYE, TOWER, WHEEL, ARCH, LINE = ((.5, .47), .30), ((.5, .46), .52), ((.5, .50), .74), ((.5, .50), .5), ((.5, .5), .5)
-CHAIN = [(6, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.585, .445), .125), EYE, .125), (6, 'OLD', AR + 'e4_eye_lens.mp4', 4, 1, ((.44, .55), .52), EYE, .25),
-         (6, 'OLD', AR + 'd5_chimneys.mp4', 2, 1, ((.33, .40), .60), TOWER, .28), (6, 'NEW', AU + 'tower_night.mp4', 30, 2, ((.365, .25), .30), TOWER, .09),
-         (6, 'NEW', AR + 'e1_handwheel.mp4', 0, 1, ((.45, .40), .74), WHEEL, .12), (4, 'OLD', AR + 'd2_gears.mp4', 2, 1, ((.24, .74), .95), WHEEL, .27),
-         (4, 'NEW', AU + 'sun_arch.mp4', 96, 6, ((.60, .38), .42), ARCH, .12), (4, 'OLD', OA + 'hard_2_furnace_man.mp4', 4, 1, ((.5, .5), .5), ARCH, .26),
-         (4, 'NEW', 'PEN', 842, 1, ((.42, .66), .36), LINE, .13), (4, 'OLD', OA + 'buy_1_pen_on_paper.mp4', 6, 1, ((.38, .42), .5), LINE, .27)]
+# a source 'slot' is the scout's clip; until it is there the line after it stands in
+CHAIN = [(5, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.585, .445), .125), EYE, .125), (5, 'OLD', 'ticker', 0, 1, ((.5, .5), .5), EYE, .25),
+         (5, 'OLD', 'derrick_one', 0, 1, ((.5, .5), .6), TOWER, .26), (5, 'NEW', AU + 'tower_night.mp4', 30, 2, ((.365, .25), .205), TOWER, .08),                          # find it
+         (4, 'NEW', AR + 'e1_handwheel.mp4', 0, 1, ((.45, .40), .74), WHEEL, .12), (4, 'OLD', 'locowheel', 0, 1, ((.5, .5), .7), WHEEL, .27),
+         (4, 'NEW', AU + 'sun_arch.mp4', 96, 6, ((.60, .38), .42), ARCH, .12), (4, 'OLD', 'pour', 0, 1, ((.5, .5), .5), ARCH, .26),                                       # fund it, on the stroke at 400
+         (7, 'NEW', 'PEN', 839, 1, ((.42, .66), .36), LINE, .13), (7, 'OLD', 'share', 0, 1, ((.5, .5), .5), LINE, .27)]                                                   # sign it
+STAND = dict(ticker=(AR + 'e4_eye_lens.mp4', 4, ((.44, .55), .52)), derrick_one=(AR + 'd5_chimneys.mp4', 2, ((.33, .40), .60)), locowheel=(AR + 'd2_gears.mp4', 2, ((.24, .74), .95)),
+             pour=(OA + 'hard_2_furnace_man.mp4', 4, ((.5, .5), .5)), share=(OA + 'buy_1_pen_on_paper.mp4', 6, ((.38, .42), .5)))
+
+
+def foot(S, k=.60, a=.66, b=.90):
+    """the foot of the picture lies in the dark where a line stands"""
+    return (1 - k * T.smooth(np.arange(S[0], dtype=f3) / S[0], a, b))[:, None, None]
 
 
 def chain(S, k, n, F):
-    k0 = k
     for m, world, src, f, st, (c, r), (C, RR), mean in CHAIN:
         if k < m:
             break
         k -= m
+    if src in STAND:
+        if os.path.exists(OLD + src + '.mp4'):
+            src = OLD + src + '.mp4'
+        else:
+            GONE.append(src)
+            src, f, (c, r) = STAND[src]
     p = T.pic(cv2.imread(f'{R}/pro_impossible/hero4k/finale/{f + st * k:05d}.jpg')[1490:2705]) if src == 'PEN' else V.clip(src, f + st * k)
     p = onto(p, S, c, r, C, RR * (1 + .006 * k))
     if world == 'OLD':
         return old(p, F, F - k, mean), None
-    p = V.tone(p, mean)
+    p = V.tone(p, mean) * (foot(S, 1., .62, .84) if 'tower' in src else foot(S))             # the tower: a hotel sign stands at its foot
     if 'sun_arch' in src:
         return T.grade(p, 'heat', gain=.62, contrast=.35), 'heat'
     return T.grade(np.repeat(T.luma(p)[..., None], 3, 2), 'archive', contrast=.28), 'archive'
@@ -200,12 +213,17 @@ def nought(S, k, n):
 
 
 def tower(S, k, n):
-    p = V.tone(T.cover(V.clip(AU + 'tower_night.mp4', 20 + 2 * k), S, 2.55 * (1 + .03 * k / n), focus=(.345, .2)), .085)
+    p = V.tone(T.cover(V.clip(AU + 'tower_night.mp4', 20 + 2 * k), S, 2.55 * (1 + .03 * k / n), focus=(.345, .23)), .085) * foot(S, 1., .66, .86)
     return T.grade(np.repeat(T.luma(p)[..., None], 3, 2), 'archive', contrast=.28), 'archive'
 
 
 def chair(S, k, n):
     return V.chair(S, min(k, 23), n)                        # 24 pictures so far, 30 needed: the last one stands
+
+
+def king(S, k, n):
+    p, w = V.made('king', 'own')(S, k, n)
+    return p * foot(S, .45), w
 
 
 def gallery(S, k, n):
@@ -218,7 +236,7 @@ SHOTS = [(0, him('bowed')), (40, reel('hats', AR + 'a1_crowd_stream.mp4', 0, 1.1
          (150, reel('mansion', AR + 'd9_shop_street.mp4', 0, mean=.24)), (180, new(V.black)), (190, him('lifts')), (206, new(V.lion)), (216, him('looks')), (230, new(V.black)),
          (240, reel('tanks', AR + 'd5_chimneys.mp4', 4, 1.3, mean=.24)), (250, reel('derricks', OA + 'hard_6_girder_climb.mp4', 4, mean=.25)), (260, reel('locomotive', AR + 'd3_belt.mp4', 2, mean=.25)),
          (270, reel('tophat', AR + 'b4_man_bridge.mp4', 4, 1.2, mean=.24)), (290, reel('crowd_old', AR + 'a3_crowd_street.mp4', 0, mean=.25)), (300, new(tower)), (310, reel('hands', AR + 'd8_stop_wheel.mp4', 0, mean=.24)),
-         (320, reel('steel', OA + 'hard_2_furnace_man.mp4', 4, mean=.24)), (330, new(tower)), (350, new(chair)), (380, chain), (430, new(V.made('king', 'own'))), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
+         (320, reel('steel', OA + 'hard_2_furnace_man.mp4', 4, mean=.24)), (330, new(tower)), (350, new(chair)), (380, chain), (430, new(king)), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
          (560, new(gallery)), (590, new(V.rome)), (600, new(V.strike)), (604, him('veins')), (610, new(V.iris)), (620, new(V.ring)), (626, new(V.black)), (630, him('sits')), (N, None)]
 
 
@@ -278,7 +296,7 @@ def look():
     cv2.imwrite(LF + '/look.jpg', np.vstack([line(np.zeros((1, W)))] + X), [1, 94])
 
 
-BOARD = [20, 45, 60, 85, 110, 135, 165, 195, 210, 220, 234, 245, 255, 265, 280, 295, 305, 315, 325, 340, 365] + [382, 388, 394, 400, 406, 411, 415, 419, 423, 427] + [450, 465, 475, 500, 540, 575, 595, 601, 607, 615, 622, 650, 690]
+BOARD = [20, 45, 60, 85, 110, 135, 165, 195, 210, 220, 234, 245, 255, 265, 280, 295, 305, 315, 325, 340, 365] + [382, 387, 392, 397, 402, 406, 410, 414, 419, 426] + [450, 465, 475, 500, 540, 575, 595, 601, 607, 615, 622, 650, 690]
 
 
 def main(a):
@@ -297,7 +315,7 @@ def main(a):
     elif a[0] == 'look':
         look()
     elif a[0] == 'missing':
-        print('stand-ins:', sorted(set(GONE + ['gallery'])))
+        print('stand-ins:', sorted(set(GONE + ['gallery'] + [x for x in STAND if not os.path.exists(OLD + x + '.mp4')])))
     elif a[0] in ('film', 'check'):
         V.draw, V.N, V.SHOTS = draw, N, SHOTS               # the writer and the checks of version 3 on this film
         V.main(a)
