@@ -1,0 +1,307 @@
+"""r_yt_intro4: "Old money". 30 s, 720 frames, 24 fps, 16:9. Two worlds that answer each other: OLD film and the cold NEW one of version 3.
+    . env.sh yt_intro4;  python3 r_yt_intro4.py still F .. | board | look | check | film OUT.mp4 [H] [WAV] | take [names] | missing
+Everything of version 3 (him, lion, chair, chain, hands, stairs, eclipse) comes from r_yt_intro3.py, which stays as it is. Plan: yt_intro4.md
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+from functools import lru_cache
+import cv2
+import numpy as np
+from PIL import ImageFont
+import r_yt_intro3 as V
+T = V.T
+
+LF = os.environ['LF'].rstrip('/')
+R = os.path.dirname(LF)
+V.LF = R + '/yt_intro3'                                     # his cut frames and the stairs of version 3
+N = 720
+f3 = np.float32
+OLD = LF + '/old/'
+AR, OA, AU = V.AR, V.OA, V.AU
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# ---------------------------------------------------------------- letters: Bodoni Moda, low optical size (the thin lines hold), a little heavier than regular
+SERIF = (640, 8)
+INTER = T._font, T.CAP, T.SPACE, dict(T.PAIR)
+
+
+@lru_cache(64)
+def _serif(px):
+    f = ImageFont.truetype(os.path.join(HERE, '..', 'fonts', 'BodoniModa.ttf'), px)
+    f.set_variation_by_axes(list(SERIF))
+    return f
+
+
+def face(serif=True):
+    """switch the letters of trailer_look: Bodoni Moda or InterDisplay"""
+    T._font, T.CAP, T.SPACE, T.PAIR = (_serif, .751, 0., {}) if serif else INTER
+    T._mask.cache_clear()
+    words.cache_clear()
+
+
+TR = .012                                                   # slightly open
+LOW = dict(x=.5, y=.885, align='c')
+# first frame, last, line, height of the capitals, place. None: the deal block
+TYPE = [(50, 99, 'You were told to start a business.', .052, LOW), (104, 119, 'From zero.', .052, LOW), (124, 149, 'With your own savings.', .052, LOW), (156, 179, 'Old money knew another way.', .052, LOW),
+        (230, 239, '1872.', .19, dict(x=.5, y=.5, align='c')), (250, 289, 'Rockefeller buys out his rivals.', .052, LOW),
+        (292, 309, 'There are two types of people.', .052, LOW), (312, 329, 'The ones who start.', .052, LOW), (332, 349, 'The ones who own.', .052, LOW), (356, 379, ('You already know', 'which one you are.'), .052, dict(x=.10, y=.50, align='l', lead=1.9)),
+        (382, 403, 'Find it.', .052, LOW), (404, 421, 'Fund it.', .052, LOW), (422, 429, 'Sign it.', .052, LOW), (446, 459, 'Own it.', .052, LOW), (461, 469, 'He did it.', .060, dict(x=.5, y=.5, align='c')), (471, 479, 'Twice.', .060, dict(x=.5, y=.5, align='c')),
+        (488, 519, 'DEAL one', 0, None), (528, 559, 'DEAL two', 0, None), (650, 717, 'Josh Li', .110, dict(x=.5, y=.895, align='c'))]
+
+
+def block(S, which):
+    a = T.set_type(S, f'Deal {which}.', cap=.044, x=.915, y=.540, align='r', tr=TR)
+    b = T.set_type(S, '100%', cap=.145, x=.918, y=.685, align='r', tr=0.)
+    c = T.set_type(S, 'seller financed.', cap=.044, x=.915, y=.828, align='r', tr=TR)
+    return np.maximum.reduce([T.letters(S, w) for w in (a, b, c)])
+
+
+@lru_cache(4)
+def words(S, i):
+    a, b, l, cap, at = TYPE[i]
+    return block(S, l.split()[1]) if at is None else T.letters(S, T.set_type(S, l, cap=cap, tr=TR if cap < .1 else 0., **at))
+
+
+# ---------------------------------------------------------------- OLD: 16 mm film that lay in a drawer. For archive pictures only, never for him
+SEPIA = np.array([T.rgb(*c) for c in ((21, 18, 15), (46, 40, 34), (94, 84, 72), (150, 138, 120), (201, 190, 168), (228, 219, 198))], f3)      # brown-black .. faded ivory; no gold, no orange
+STOPS = np.float32([0, .12, .35, .60, .84, 1.])
+_SL = np.stack([np.interp(np.linspace(0, 1, 1024), STOPS, SEPIA[:, c]) for c in range(3)], 1).astype(f3)
+
+
+def dust(S, n):
+    """specks and a hair now and then; mostly dark (dirt on the print), some light (dirt on the negative). -> dark mask, light mask"""
+    h, w = S
+    r = np.random.default_rng(51000 + n)
+    M = [np.zeros((h, w), np.uint8), np.zeros((h, w), np.uint8)]
+    for _ in range(r.poisson(2.2)):
+        x, y, s = r.integers(w), r.integers(h), r.uniform(.8, 2.6) * h / 1080
+        cv2.ellipse(M[r.random() < .35], ((float(x), float(y)), (2 * s, 2 * s * r.uniform(.5, 1.)), float(r.uniform(0, 180))), int(r.uniform(110, 220)), -1, cv2.LINE_AA)
+    if r.random() < .035:                                   # a hair, one picture in thirty
+        p = np.cumsum(np.vstack([[r.uniform(.1, .9) * w, r.uniform(.1, .9) * h], r.normal(0, 7 * h / 1080, (14, 2)) + r.normal(0, 7 * h / 1080, 2)]), 0)
+        cv2.polylines(M[0], [np.int32(p * 8)], False, 120, max(1, round(1.3 * h / 1080)), cv2.LINE_AA, 3)
+    return [cv2.GaussianBlur(m, (0, 0), .8 * h / 1080).astype(f3)[..., None] / 255 for m in M]
+
+
+def scratch(S, n, cut):
+    """one fine upright scratch that runs for a part of some shots. cut: number that belongs to the shot"""
+    r = np.random.default_rng(900 + cut)
+    if r.random() > .55:
+        return 0.
+    h, w = S
+    a, length, x = r.integers(0, 14), r.integers(12, 26), r.uniform(.12, .88)
+    k = n - cut
+    if not a <= k < a + length:
+        return 0.
+    y = np.arange(h, dtype=f3) / h
+    c = x * w + (1.6 * np.sin(k * .7 + 3 * y) + .5 * k) * h / 1080
+    d = np.abs(np.arange(w, dtype=f3)[None] - c[:, None]) * 1080 / h
+    return (np.exp(-(d / .75) ** 2) * (.16 + .12 * np.sin(9 * y + k * 1.3) ** 2)[:, None])[..., None].astype(f3)
+
+
+def old(p, n, cut=0, mean=.27, contrast=.12, shade=.72):
+    """whole picture -> OLD. p: picture 0..1, n: frame of the film (grain, weave), cut: first frame of the shot (scratch), shade: how dark the foot of the picture is"""
+    S = p.shape[:2]
+    h, w = S
+    s = h / 1080
+    r = np.random.default_rng(300 + n)
+    g = T.luma(p)
+    g = np.repeat(g[..., None], 3, 2)
+    g = T.luma(V.tone(g, mean))
+    g = cv2.GaussianBlur(g, (0, 0), 1.25 * s)               # the lens of the time
+    g = g + contrast * (g - .35) * (1 - np.abs(2 * g - 1))
+    q = cv2.resize(np.clip(g - .55, 0, 1), (w // 4, h // 4), interpolation=cv2.INTER_AREA)          # halation: the light runs
+    g = g + cv2.resize(.55 * cv2.GaussianBlur(q, (0, 0), 2.6 * s) + .50 * cv2.GaussianBlur(q, (0, 0), 11 * s), (w, h), interpolation=cv2.INTER_CUBIC)
+    x, y = T.grid(h, w)
+    u = np.clip(np.abs(x) * h / w, 0, 1) ** 4 + np.clip(np.abs(y), 0, 1) ** 4                      # darker to the edges of the gate, not an oval
+    g = g * (1 - .30 * np.clip(u, 0, 1)) * (1 + .012 * np.sin(n * 1.9) + r.normal(0, .006))           # the crank was not even: under 2 %
+    g = g * (1 - shade * T.smooth((y + 1) / 2, .64, .90))     # the lower part lies in the dark: the line stands there
+    G = T._grain(h, w)
+    a, b = G[int(r.integers(len(G)))], G[int(r.integers(len(G)))]
+    i, j = r.integers(0, 64, 2)
+    k = .034 * (.35 + 1.9 * np.sqrt(np.clip(g, 0, 1)) * (1 - .75 * np.clip(g, 0, 1)))
+    fine, rough = a[i:i + h, j:j + w], cv2.resize(b[:h // 2 + 1, :w // 2 + 1], (w, h), interpolation=cv2.INTER_LINEAR)
+    g = g + k * (.75 * fine + .65 * rough)
+    d = np.clip(.45 * np.sin([n * .83, n * 1.13 + 1]) + r.normal(0, .28, 2), -1, 1) * s                # gate weave, at most one pixel
+    g = cv2.warpAffine(g, f3([[1.004, 0, d[0] - .002 * w], [0, 1.004, d[1] - .002 * h]]), (w, h), borderMode=cv2.BORDER_REPLICATE)
+    c = _SL[np.clip(g * 1023, 0, 1023).astype(np.int32)]
+    dark, light = dust(S, n)
+    c = c * (1 - .55 * dark)
+    return np.clip(c + (SEPIA[-1] - c) * np.clip(light * .6 + scratch(S, n, cut), 0, 1), 0, 1)
+
+
+GONE = []
+
+
+def reel(slot, stand, f=0, z=1., fo=(.5, .5), mean=.27, step=1., rise=.03):
+    """OLD shot: the scout's clip `slot`, or a stand-in from the archive of version 2. f: first picture, step: pictures a film frame"""
+    p = OLD + slot + '.mp4'
+    if not os.path.exists(p):
+        GONE.append(slot)
+        p = stand
+    return lambda S, k, n, F: (old(T.cover(V.clip(p, int(f + step * k)), S, z * (1 + rise * k / max(1, n)), focus=fo), F, F - k, mean), None)
+
+
+def new(fn):
+    """a shot of version 3 in its new place"""
+    return lambda S, k, n, F: fn(S, k, n)
+
+
+def him(name):
+    return new(lambda S, k, n: V.him(S, k, name, n))
+
+
+# ---------------------------------------------------------------- pairs: the same shape at the same place, in the same size
+def onto(p, S, c, r, C, RR, turn=0.):
+    """point c (parts of the picture) with the size r (parts of its height) -> C, RR (parts of the film). Never less than the whole frame"""
+    h, w = p.shape[:2]
+    z = max(RR * S[0] / (r * h), C[0] * S[1] / (c[0] * w), (1 - C[0]) * S[1] / ((1 - c[0]) * w), C[1] * S[0] / (c[1] * h), (1 - C[1]) * S[0] / ((1 - c[1]) * h))
+    M = cv2.getRotationMatrix2D((c[0] * w, c[1] * h), turn, z)
+    M[:, 2] += (C[0] * S[1] - c[0] * w, C[1] * S[0] - c[1] * h)
+    if z < .9:
+        p = cv2.GaussianBlur(p, (0, 0), .42 * (1 / z - .6))
+    return np.clip(cv2.warpAffine(p, M, S[::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101), 0, 1)
+
+
+# film frames, world, picture, first, step, (middle of the shape, its size) in the picture, the same on the film, brightness
+EYE, TOWER, WHEEL, ARCH, LINE = ((.5, .47), .30), ((.5, .46), .52), ((.5, .50), .74), ((.5, .50), .5), ((.5, .5), .5)
+CHAIN = [(6, 'NEW', AU + 'horse_eye.mp4', 12, 2, ((.585, .445), .125), EYE, .125), (6, 'OLD', AR + 'e4_eye_lens.mp4', 4, 1, ((.44, .55), .52), EYE, .25),
+         (6, 'OLD', AR + 'd5_chimneys.mp4', 2, 1, ((.33, .40), .60), TOWER, .28), (6, 'NEW', AU + 'tower_night.mp4', 30, 2, ((.365, .25), .30), TOWER, .09),
+         (6, 'NEW', AR + 'e1_handwheel.mp4', 0, 1, ((.45, .40), .74), WHEEL, .12), (4, 'OLD', AR + 'd2_gears.mp4', 2, 1, ((.24, .74), .95), WHEEL, .27),
+         (4, 'NEW', AU + 'sun_arch.mp4', 96, 6, ((.60, .38), .42), ARCH, .12), (4, 'OLD', OA + 'hard_2_furnace_man.mp4', 4, 1, ((.5, .5), .5), ARCH, .26),
+         (4, 'NEW', 'PEN', 842, 1, ((.42, .66), .36), LINE, .13), (4, 'OLD', OA + 'buy_1_pen_on_paper.mp4', 6, 1, ((.38, .42), .5), LINE, .27)]
+
+
+def chain(S, k, n, F):
+    k0 = k
+    for m, world, src, f, st, (c, r), (C, RR), mean in CHAIN:
+        if k < m:
+            break
+        k -= m
+    p = T.pic(cv2.imread(f'{R}/pro_impossible/hero4k/finale/{f + st * k:05d}.jpg')[1490:2705]) if src == 'PEN' else V.clip(src, f + st * k)
+    p = onto(p, S, c, r, C, RR * (1 + .006 * k))
+    if world == 'OLD':
+        return old(p, F, F - k, mean), None
+    p = V.tone(p, mean)
+    if 'sun_arch' in src:
+        return T.grade(p, 'heat', gain=.62, contrast=.35), 'heat'
+    return T.grade(np.repeat(T.luma(p)[..., None], 3, 2), 'archive', contrast=.28), 'archive'
+
+
+def nought(S, k, n):
+    """the hall a little further away, so that the man stands above the line"""
+    p = V.v2set('zero', 14 + 4 * k // n)
+    y = (np.arange(S[0], dtype=f3) / S[0])[:, None, None]
+    p = V.place(p, S, .86 * S[1] / p.shape[1] * (1 + .05 * k / n), (.5, .44), (.5, .5)) * V.side(S, .07, .22, .78, .93) * (1 - T.smooth(y, .80, .865)) * T.smooth(y, .012, .07)
+    return T.grade(p, 'archive', contrast=.45, gain=.66, gamma=1.15) * V.fall(S, (.5, .40), .24, .66, .94), 'archive'
+
+
+def tower(S, k, n):
+    p = V.tone(T.cover(V.clip(AU + 'tower_night.mp4', 20 + 2 * k), S, 2.55 * (1 + .03 * k / n), focus=(.345, .2)), .085)
+    return T.grade(np.repeat(T.luma(p)[..., None], 3, 2), 'archive', contrast=.28), 'archive'
+
+
+def chair(S, k, n):
+    return V.chair(S, min(k, 23), n)                        # 24 pictures so far, 30 needed: the last one stands
+
+
+def gallery(S, k, n):
+    """stand-in until the 3D gallery is there: nothing but the dark"""
+    GONE.append('gallery')
+    return V.black(S, k, n)
+
+
+SHOTS = [(0, him('bowed')), (40, reel('hats', AR + 'a1_crowd_stream.mp4', 0, 1.15, mean=.22, step=.75)), (70, reel('gate', AR + 'd5_chimneys.mp4', 0, mean=.25, step=.75)), (100, new(nought)), (120, new(V.outline)),
+         (150, reel('mansion', AR + 'd9_shop_street.mp4', 0, mean=.24)), (180, new(V.black)), (190, him('lifts')), (206, new(V.lion)), (216, him('looks')), (230, new(V.black)),
+         (240, reel('tanks', AR + 'd5_chimneys.mp4', 4, 1.3, mean=.24)), (250, reel('derricks', OA + 'hard_6_girder_climb.mp4', 4, mean=.25)), (260, reel('locomotive', AR + 'd3_belt.mp4', 2, mean=.25)),
+         (270, reel('tophat', AR + 'b4_man_bridge.mp4', 4, 1.2, mean=.24)), (290, reel('crowd_old', AR + 'a3_crowd_street.mp4', 0, mean=.25)), (300, new(tower)), (310, reel('hands', AR + 'd8_stop_wheel.mp4', 0, mean=.24)),
+         (320, reel('steel', OA + 'hard_2_furnace_man.mp4', 4, mean=.24)), (330, new(tower)), (350, new(chair)), (380, chain), (430, new(V.made('king', 'own'))), (460, new(V.black)), (480, new(V.shake)), (520, new(V.stairs)),
+         (560, new(gallery)), (590, new(V.rome)), (600, new(V.strike)), (604, him('veins')), (610, new(V.iris)), (620, new(V.ring)), (626, new(V.black)), (630, him('sits')), (N, None)]
+
+
+def draw(S, f):
+    i = next(i for i in range(len(SHOTS)) if SHOTS[i + 1][0] > f)
+    a, fn = SHOTS[i]
+    p, world = fn(S, f - a, SHOTS[i + 1][0] - a, f)
+    if world:
+        p = T.film(np.ascontiguousarray(p.astype(f3)), f, dict(soft='archive', own='amber').get(world, world), glow=.15 if world in ('soft', 'own') else .75, vig=.10, grain_=.62, soft=.45, lens=0, move=0)
+    if f < 10:
+        p = p * float(T.smooth(np.array((f - 3) / 6.)))
+    if f >= 700:
+        u = (f - 699) / 18.
+        p = p * V.fall(S, (.5, .40), .30 * (1 - .6 * u), 1.0 - .55 * u, min(1., 1.3 * u)) * float(1 - T.smooth(np.array(u), .35, 1.))
+    for j, t in enumerate(TYPE):
+        if t[0] <= f <= t[1]:
+            m = words(S, j) * (float(1 - T.smooth(np.array((f - 699) / 18.), .25, .95)) if f >= 700 else 1)
+            g = T.blur(m, .045 * S[0])
+            dim = (np.clip(2.6 * g, 0, 1) * T.smooth(T.blur(T.luma(p), .012 * S[0]), .05, .35))[..., None]
+            p = p * (1 - (f3([.82, .78, .90]) if world else .74) * dim)
+            p = T.ink(p, m, IVORY if not world and p.mean() > .05 else 'light', f)
+    if f >= 698:
+        p = p + (np.random.default_rng(f).random(S + (1,), f3) - .5) * (1.6 / 255) * (p > .002)
+    return np.clip(p, 0, 1)
+
+
+IVORY = T.rgb(242, 236, 220)
+face(True)
+
+
+def look():
+    """OLD beside NEW; the letters in both faces, at full size and at the size of a phone"""
+    S, P = (1080, 1920), []
+    for c, f, z, fo in ((AR + 'a1_crowd_stream.mp4', 6, 1.25, (.5, .45)), (AR + 'd9_shop_street.mp4', 8, 1.0, (.5, .5)), (AR + 'd5_chimneys.mp4', 10, 1.0, (.5, .5))):
+        q = T.cover(V.clip(c, f), S, z, focus=fo)
+        nw = T.grade(V.tone(q, .11), 'archive', contrast=.25)
+        nw = T.film(np.ascontiguousarray(nw.astype(f3)), f, 'archive', glow=.75, vig=.10, grain_=.62, soft=.45, lens=0, move=0)
+        P.append(np.hstack([cv2.resize(T.out8(x), (960, 540), interpolation=cv2.INTER_AREA) for x in (old(q, 40 + f, 40, .24), nw)]))
+    cv2.imwrite(LF + '/look_old.jpg', np.vstack(P), [1, 94])
+    def line(a, font=1.0):
+        b = np.zeros((54, a.shape[1], 3), np.uint8) + np.uint8([10, 14, 12])
+        return cv2.putText(b, line.t, (14, 37), 0, font, (150, 190, 200), 2, cv2.LINE_AA)
+    W = 1920
+    F = (60, 165, 265, 365, 500)
+    full, phone = [], []
+    for serif in (True, False):
+        face(serif)
+        D = {f: T.out8(draw(S, f)) for f in F}
+        full.append(np.vstack([D[265][860:1040, 380:1340], D[365][440:660, 120:1080], D[500][500:950, 960:1920]]))
+        phone.append(np.hstack([cv2.copyMakeBorder(cv2.resize(D[f], (360, 202), interpolation=cv2.INTER_AREA), 8, 8, 12, 12, 0) for f in F]))
+    face(True)
+    X = [np.vstack(P)]
+    for t, a in (('FULL SIZE, 1:1   left Bodoni Moda, right InterDisplay', np.hstack(full)), ('PHONE, 360 px wide   above Bodoni Moda, below InterDisplay', np.vstack(phone))):
+        line.t = t
+        X += [line(np.zeros((1, W))), a]
+    line.t = 'OLD film   |   NEW (version 3)'
+    cv2.imwrite(LF + '/look.jpg', np.vstack([line(np.zeros((1, W)))] + X), [1, 94])
+
+
+BOARD = [20, 45, 60, 85, 110, 135, 165, 195, 210, 220, 234, 245, 255, 265, 280, 295, 305, 315, 325, 340, 365] + [382, 388, 394, 400, 406, 411, 415, 419, 423, 427] + [450, 465, 475, 500, 540, 575, 595, 601, 607, 615, 622, 650, 690]
+
+
+def main(a):
+    os.makedirs(LF + '/stills', exist_ok=True)
+    if a[0] == 'still':
+        for f in map(int, a[1:]):
+            cv2.imwrite(f'{LF}/stills/f{f:03d}.png', T.out8(draw((1080, 1920), f)))
+    elif a[0] == 'board':
+        P = []
+        for f in [int(x) for x in a[1:]] or BOARD:
+            p = cv2.resize(T.out8(draw((1080, 1920), f)), (400, 225), interpolation=cv2.INTER_AREA)
+            cv2.putText(p, str(f), (6, 16), 0, .42, (70, 170, 255), 1, cv2.LINE_AA)
+            P.append(p)
+        P += [P[0] * 0] * (-len(P) % 4)
+        cv2.imwrite(f'{LF}/board.jpg', np.vstack([np.hstack(P[i:i + 4]) for i in range(0, len(P), 4)]), [1, 92])
+    elif a[0] == 'look':
+        look()
+    elif a[0] == 'missing':
+        print('stand-ins:', sorted(set(GONE + ['gallery'])))
+    elif a[0] in ('film', 'check'):
+        V.draw, V.N, V.SHOTS = draw, N, SHOTS               # the writer and the checks of version 3 on this film
+        V.main(a)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

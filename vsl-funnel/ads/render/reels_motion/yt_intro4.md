@@ -1,0 +1,20 @@
+# Long YouTube intro, version 4: "Old money"
+
+`r_yt_intro4.py`, folder `R/yt_intro4`. 720 frames = 30 s, 24 fps, beat = 10 frames. Version 3 stays as it is; its shots are imported, not copied.
+
+Idea: two worlds that answer each other. The viewer owns the first 18 seconds, the proof comes after.
+
+## OLD (`old`)
+Archive pictures only, never Josh. Brightness goes through six inks from brown-black to faded ivory: low saturation, no gold, no orange. Soft lens of the time, light that runs round highlights, two sizes of grain, about two specks a picture, a hair in one picture of thirty, one fine scratch in about half of the shots for a part of the shot, weave of at most 1 px, brightness uneven by under 2 %. The edges darken along the gate, not as an oval. The foot of the picture lies in the dark, because the line stands there.
+
+## NEW
+The grade of version 3.
+
+## Letters
+Bodoni Moda, weight 640, optical size 8: the thin lines hold at the size of a phone. Capitals 5.2 % of the height, slightly open. `face(False)` switches to InterDisplay for comparison.
+
+## Pictures that are still missing
+`reel(slot, stand-in)`: as soon as `old/<slot>.mp4` is there, it is used. `missing` lists the stand-ins.
+
+## Pairs (`CHAIN`, `onto`)
+Each picture is given by the middle and the size of its shape; both pictures of a pair are laid on the same middle and size on the film. `onto` never lets a border into the frame: if a shape lies too close to the edge of its picture, it comes out larger than asked. Choose clips with air round the shape.
