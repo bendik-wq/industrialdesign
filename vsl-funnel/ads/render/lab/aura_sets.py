@@ -9,7 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import trailer_sets as S
 from trailer_sets import N, sm, LF
 LIB = os.environ.get('LIB3D', os.path.dirname(os.path.dirname(LF)) + '/lib3d'); T = LF + '/tmp/aura'; OUT = LF + '/aura_sets'; END = 48; STILLS = (2, 24, 46)
-TAKE = dict(king=(34, 2., 47.), bust=(26, 0., 47.), lion=(14, 25., 46.), chair=(24, 0., 47.), car=(10, 8., 44.))      # frames of the film, and which part of the written shot (0-47) they run through
+TAKE = dict(king=(34, 2., 47.), bust=(26, 0., 47.), lion=(14, 25., 46.), chair=(30, 0., 47. * 29 / 23), car=(10, 8., 44.))      # frames of the film, and which part of the written shot (0-47) they run through
 NOW = [48, 0., 47.]
 def tau(f): n, a, b = NOW; return a + (b - a) * f / (n - 1)
 NAMES = ('bust', 'lion', 'chair', 'king', 'car'); COLD = (.86, .96, .93); BONE = (1., .95, .85)
@@ -194,6 +194,7 @@ def render(name, fr, scale=1., spp=48):
     if not os.environ.get('WRITTEN'): NOW[:] = TAKE[name]
     k = S.kit(spp, scale); y = k.sc.cycles; y.denoising_quality = 'HIGH'; y.adaptive_min_samples = int(os.environ.get('AMIN', 0)) or max(4, int(spp) // 2); y.adaptive_threshold = float(os.environ.get('ATHR', .02)); globals()[name](k); d = f'{T}/{name}' + os.environ.get('TAG', ''); os.makedirs(d, exist_ok=True); k.sc.render.use_persistent_data = False; k.sc.view_layers[0].use_pass_z = True; print('built', flush=True)
     if name == 'chair': k.sc.frame_set(0); gobo(k)
+    if os.environ.get('QUICK'): y.denoising_quality, y.denoising_prefilter, y.adaptive_min_samples = 'BALANCED', 'FAST', 4
     if scale >= 2: y.denoising_quality, y.denoising_prefilter, y.adaptive_min_samples = 'BALANCED', 'FAST', 4; b = BOX.get(name); r = k.sc.render; r.use_border = bool(b); r.use_crop_to_border = False; b and [setattr(r, 'border_' + q, v) for q, v in zip(('min_x', 'max_x', 'min_y', 'max_y'), b)]          # outside is nothing but black
     if os.environ.get('CROP'): r = k.sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (float(q) for q in os.environ['CROP'].split(','))
     for f in fr:
