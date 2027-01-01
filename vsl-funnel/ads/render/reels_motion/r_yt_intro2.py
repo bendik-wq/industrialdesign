@@ -423,15 +423,18 @@ def front(f, size, wide=None):
 
 
 def standing(S, d, k):
-    """the standing 100%, his first clinic on the fronts of the numerals"""
+    """the standing 100%: on the fronts of the numerals the signature on our contract, then the key. No place is shown here"""
     f = 2 * k
     g = T.cover(sheet('hundred', f), S, 1.)
     L = find('sets', 'hundred/mask/0*.png')
     m = cv2.imread(L[int(np.argmin([abs(int(os.path.basename(p)[:5]) - f) for p in L]))])[..., 2]
     m = T.blur(cv2.resize(m, S[::-1], interpolation=cv2.INTER_CUBIC).astype(f3) / 255, .8 * S[0] / 1080)
-    c = T.pic(shot('deal1_front', 0))
-    H, W = c.shape[:2]
-    c = c[int(.285 * H):int(.515 * H), int(.478 * W):int(.848 * W)]                     # the house without any sign
+    if k < 5:
+        c = T.pic(cv2.imread(f'{PAGES}/finale/{840 + 2 * k:05d}.jpg')[1525:2150])
+    else:
+        c = clip('buy_6', 14 + 2 * k)
+        H, W = c.shape[:2]
+        c = T.pic(c[int(.27 * H):int(.27 * H) + int(W / 3.47)])
     h, w = c.shape[:2]
     x = w * (.01 + .008 * k)                                # it runs slowly over the stone
     src = f3([[x, h], [x + .9 * w, h], [x + .9 * w, 0], [x, 0]])
