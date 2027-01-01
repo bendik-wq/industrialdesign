@@ -31,7 +31,7 @@ f3 = np.float32
 # filmed frames chosen by looking: mouth shut or as good as shut, no blink in the middle, eyes not searching
 JOSH = dict(
     bowed=dict(take='tsunami', f=(128, 142), back=True, hold=2, px=(1770, 905), at=(.56, .43), scale=.80, push=.05, world='archive', g=dict(gain=.90, gamma=2.2, contrast=.40), fall=((.57, .50), .33, .80, .90, .95)),
-    waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.72, gamma=2.55, contrast=.32), side=(.12, .88, 2, 3), floor=.02),
+    waits=dict(take='unicorn', f=(1641, 1650), hold=2, px=(1745, 742), at=(.69, .48), scale=.80, push=.03, world='archive', g=dict(gain=.66, gamma=2.6, contrast=.32), side=(.12, .88, 2, 3), floor=.02),
     lifts=dict(take='tsunami', f=(161, 171), seq=(0, 1, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10), px=(1793, 886), at=(.5, .455), scale=1.0, push=.012, world='real', g=dict(gain=.95, gamma=1.85, contrast=.40, sat=.66, tint=.5), fall=((.5, .46), .28, .92, .94, .95)),
     looks=dict(take='glory', f=(767, 773), hold=2, px=(1686, 833), at=(.5, .455), scale=.84, push=.014, follow=1., world='real', g=dict(gain=.92, gamma=1.80, contrast=.44, sat=.62, tint=.5), side=(.225, .36, .70, .86), floor=.01),
     below=dict(take='suit_up', f=(996, 1005), hold=2, px=(1845, 1030), at=(.50, .46), scale=1.02, push=.03, world='archive', g=dict(gain=.74, gamma=2.5, contrast=.35), side=(-.10, .80, 2, 3), floor=.06),
