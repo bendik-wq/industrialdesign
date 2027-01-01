@@ -209,16 +209,20 @@ def finish(name, fr, d=None, o=None):
     for f in fr:
         D, get = S.load(f'{d}/{f:05d}.exr'); a = np.maximum(get('Combined', 'RGB'), 0); a = air(a, D, f, f'{d}/{f:05d}.npy') if name == 'chair' else a; S.save_exr(f'{o}/{f:05d}.exr', a); cv2.imwrite(f'{o}/mask/{f:05d}.png', (np.clip(get('mask', 'RGB'), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1]); cv2.imwrite(f'{o}/{f:05d}.jpg', (film(a, f) * 255 + .5).astype(np.uint8)[..., ::-1], [1, 95])
 KIND = dict(proxy=('_p', 1., 8, '/proxy'), final=('_f', 2., 5, ''))           # raw folder, scale, samples, where it goes
+def missing(todo):
+    """what is still to do: a line is 'king final' or 'king final 4-33' (only these film frames)"""
+    J = []
+    for l in open(todo):
+        w = l.split('#')[0].split()
+        if len(w) < 2: continue
+        tag, sc, spp, sub = KIND[w[1]]; o = f'{OUT}/{w[0]}{sub}'; fr = [f for f in (frames(w[2]) if len(w) > 2 else range(TAKE[w[0]][0])) if 0 <= f < TAKE[w[0]][0] and not os.path.exists(f'{o}/{f:05d}.jpg')]
+        if fr: J.append((w[0], fr, tag, sc, spp, o))
+    return J
 def loop(todo):
     """one worker for everything, can be stopped and started again: `todo` is a file with lines 'king proxy', read anew before every chunk; threads from the file beside it. Raw files go as soon as their picture is done"""
     import subprocess as sp
     while True:
-        job = None
-        for l in open(todo):
-            w = l.split('#')[0].split()
-            if len(w) < 2: continue
-            tag, sc, spp, sub = KIND[w[1]]; spp = int(w[2]) if len(w) > 2 else spp; o = f'{OUT}/{w[0]}{sub}'; miss = [f for f in range(TAKE[w[0]][0]) if not os.path.exists(f'{o}/{f:05d}.jpg')]
-            if miss: job = (w[0], miss[:6], tag, sc, spp, o); break
+        J = missing(todo); job = J[0][:1] + (J[0][1][:6],) + J[0][2:] if J else None
         if not job: print('ALLDONE', flush=True); return
         n, fr, tag, sc, spp, o = job; p = os.path.join(os.path.dirname(todo), 'threads'); thr = open(p).read().strip() if os.path.exists(p) else '2'; t = time.time()
         r = sp.run(['nice', os.environ['BPY'], os.path.abspath(__file__), 'render', n, ','.join(map(str, fr)), str(sc), str(spp)], env={**os.environ, 'TAG': tag, 'THR': thr, 'FORCE': ''}, capture_output=True, text=True); d = f'{T}/{n}{tag}'; ok = [f for f in fr if os.path.exists(f'{d}/{f:05d}.exr')]
