@@ -214,13 +214,17 @@ def made(name, world='archive', zoom=1., at=(.5, .5)):
     return f
 
 
-LION = dict(px=(.497, .384), dist=.155, eyes=340)          # middle between his eyes and their distance, parts of the rendered picture; distance on the film at 1080
+# middle between his eyes and their distance, parts of the rendered picture: in the stills, and in the finished shot (first and last of its 14 pictures)
+LION = dict(still=(.497, .384, .155), first=(958 / 1920, 436 / 1080, 264 / 1920), last=(958 / 1920, 432.5 / 1080, 270 / 1920), eyes=310)      # eyes: distance on the film at 1080
 
 
 def lion(S, k, n):
-    """his eyes stand where Josh's eyes stood and will stand, at the same distance: he fills the picture as Josh does"""
-    p = shot3d('lion', k + 2, n)
-    return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (LION['dist'] * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], LION['px']), 'archive', gamma=1.06), 'soft'
+    """his eyes stand where Josh's eyes stood and will stand: he fills the picture as Josh does"""
+    f = k + 2
+    p = shot3d('lion', f, n)
+    done = any(len(glob.glob(f'{V2}/aura_sets/lion/{d}0*.jpg')) >= 11 for d in ('', 'proxy/'))
+    x, y, d = np.array(LION['first']) + (np.array(LION['last']) - LION['first']) * min(1., f / 13) if done else LION['still']
+    return T.grade(place(p, S, LION['eyes'] * S[0] / 1080 / (d * p.shape[1]) * (1 + .015 * k / n), JOSH['lifts']['at'], (x, y)), 'archive', gamma=1.06), 'soft'
 
 
 def shake(S, k, n):
